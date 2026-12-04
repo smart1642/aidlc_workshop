@@ -52,7 +52,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
   → rqa-tools-graph 5종 → Aurora kg
 ```
 
-- 그림의 노드 사이 간선 조건(`evaluate` ↔ `retrieve_more`, `compose` → `review`)은 받은 09 §9 노드 표에서 읽은 것이다(추정). 확정은 Q12 설계. 6노드 구성 자체가 열린 질문이다(16절 OQ-3).
+- 그림의 노드 사이 간선 조건(`evaluate` ↔ `retrieve_more`, `compose` → `review`)은 받은 09 §9 노드 표에서 읽은 것이다(추정). 확정은 Q12 설계. 6노드 구성 자체가 열린 질문이다(15절 OQ-3).
 
 | 순서 | 작업 | 흐름 | 도구 | 더해지는 것 |
 | --- | --- | --- | --- | --- |
@@ -66,36 +66,34 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 - 1차·2차는 만드는 순서다. 노드 이름(`query`·`router`·`compose`)과 SSM 키는 1차와 2차에 같고, 2차는 노드와 계층을 끼워 넣기만 한다(받은 09 §1).
 - 원칙: 시점·상태 필터, 재검색, 종료, 도구 예산, 인용 검증은 코드가 정한다. LLM은 판단 재료(검색어·도구 선택·문장)만 낸다(받은 P06).
 - 계약(도구 이름·인자·출력 칸·SSE·오류 코드)의 정본은 `05-contracts.md`다. 이 문서는 그 값을 만드는 규칙을 적는다.
-- 열린 질문 6건(16절)은 사람이 정한다. 이 문서는 정하지 않았다.
+- 열린 질문 6건(15절)은 사람이 정한다. 이 문서는 정하지 않았다.
 
 ## 1. 1차 흐름과 상한
 
-순서 [1차] P06. 받은 09 §1·§1-1 · 받은 P06.
+순서 [1차] P06. 받은 09 §1·§1-1 · 받은 P06 · 받은 02 §4.9 · 받은 11 §9-1.
 
 ### 1.1 단계
 
 | # | 단계(stage `node`) | 누가 | 입력 → 출력 | 실패하면 |
 | --- | --- | --- | --- | --- |
 | 0 | 요청 받기 | Runtime 진입점 `agent/app.py` | 요청 본문(6절) → `query_id` | 형식 오류 → `error{code: INVALID}` |
-| 1 | `query` 질의 처리 | LLM(`/rqa/models/query`) | 질문 → `QueryPlan`(4.2절) → `meta` 이벤트 | 1회 재시도 → 실패면 원문만으로 계속(필터 없음) |
+| 1 | `query` 질의 처리 | LLM(`/rqa/models/query`) | 질문 → `QueryPlan`(4절) → `meta` 이벤트 | 1회 재시도 → 실패면 원문만으로 계속(필터 없음) |
 | 2 | 범위 밖 | 코드 | `QueryPlan.out_of_scope = true` → 7로 바로 | — |
 | 3 | `router` 라우터 에이전트 | Strands `Agent`(`/rqa/models/router`) + 도구 3개 | `QueryPlan` → 근거 묶음 `evidence[]` + 도구 호출 기록 | 도구 오류는 "근거 부족"으로 계속 |
 | 4 | 근거 없음 | 코드 | `evidence = []` → 7(`no_evidence`) | — |
-| 5 | `compose` 조합 | LLM(`/rqa/models/compose`), 구조화 출력 | 질문 + 근거 → `ComposeOutput`(4.4절) | 스키마 위반 1회 재요청 |
+| 5 | `compose` 조합 | LLM(`/rqa/models/compose`), 구조화 출력 | 질문 + 근거 → `ComposeOutput`(4절) | 스키마 위반 1회 재요청 |
 | 6 | `verify` 인용 검증 | 코드(5절) | `ComposeOutput` → 검증된 답 | 번호 짝 실패 1회 재조합(5로) → 또 실패면 `cannot_answer` |
 | 7 | final | 코드 | `final` 이벤트 1번 | — |
 
 - 1차에 없는 것: 평가 노드 · 재검색 · Gateway · Cedar · Guardrails · Memory · 리랭크. `app.query_log`는 1차부터 쓴다(8.3절).
 - 근거 본문은 라우터의 마지막 메시지가 아니라 코드가 도구 결과에서 직접 모은다(`returned_ids`도 여기서 만든다).
 - 모델은 SQL을 쓰지 않는다. 도구가 매개변수 SQL을 만든다(받은 P06).
-- LLM·KB·SQL 호출은 포트(`rqa_common.ports`의 `LLM`·`VectorSearch`·`Sql`) 뒤에 둔다 → 가짜 모델·가짜 KB로 흐름 전체를 단위 테스트한다. 실제 AWS·모델 호출은 테스트에서 하지 않는다(받은 P06 · 받은 02 §4.9).
+- LLM·KB·SQL 호출은 포트(`rqa_common.ports`의 `LLM`·`VectorSearch`·`Sql`) 뒤에 둔다 → 가짜 모델·가짜 KB로 흐름 전체를 단위 테스트한다. 실제 AWS·모델 호출은 테스트에서 하지 않는다(받은 P06).
 - 로컬 실행: 진입점 `python -m agent.app`(받은 09 구현 순서 A7) · CLI `python -m agent.cli ask "질문" --as-of YYYY-MM-DD`(가짜 모델·가짜 KB 모드 `--fake`, 받은 P06).
 
 ### 1.2 상한
 
-시작값(추정). 받은 09 §1-1 · 받은 11 §9-1.
-
-| 상한 | 값 | 넘으면 |
+| 상한 | 값 — 시작값(추정) | 넘으면 |
 | --- | --- | --- |
 | 라우터 도구 호출 | 요청당 5회(Strands hook 카운터) | 그때까지의 근거로 조합 |
 | LLM 호출 | 요청당 10회(질의 1 + 라우터 최대 6 + 조합 1 + 재조합 1 + 여유 1) | 남은 단계 건너뛰고 조합, 근거 없으면 `budget_exceeded` |
@@ -104,11 +102,11 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | temperature | 0(모든 노드) | — |
 
 - 설정 키 예(제안): `agent.timeout_s: 60` · `agent.max_tool_calls: 5` · `search.rerank_timeout_s: 2`.
-- `abort`의 `llm_calls`·`token_budget`이 나오는 조건은 받은 문서에 없다(16절 OQ-5).
+- `abort`의 `llm_calls`·`token_budget`이 나오는 조건은 받은 문서에 없다(15절 OQ-5).
 
 ## 2. 검색 파이프라인
 
-`search_clauses` 안의 순서. 받은 09 §2-1·§15 · 받은 07 §12 · 받은 12 #11·#18 · 받은 04 §9.1.
+`search_clauses` 안의 순서. 받은 09 §2-1·§15 · 받은 07 §12·§13 · 받은 08 §4·§7·§9 · 받은 12 #3·#11·#18·#19 · 받은 04 §9.1 · 받은 11 §9 · 받은 05 §8.
 
 ### 2.1 순서
 
@@ -122,7 +120,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | 6 | 묶기 | `clause_ver_id`로 묶는다. 조항 점수 = 조각 최고 점수 | 상위 `top_k` 조항 | 최고 점수 조각 + 같은 조항 인접 조각(Rerank 문맥은 질의 포함 4,096토큰, 넘으면 헤더 + 앞부분) |
 | 7 | 리랭크 | 고유 조항만 도쿄 `bedrock-agent-runtime:Rerank`(Cohere Rerank 3.5, 클라이언트 `region_name="ap-northeast-1"`). 타임아웃 2초 · 1회 재시도 · 실패하면 KB 점수 순 + `rerank_fallback` | 없음(`score_source: kb`) | 함(`score_source: rerank`) |
 | 8 | 문서당 상한·중복 접기 | 문서당 상한 2~3은 리랭크 뒤 → `dup_group` 접기("같은 내용: 기관 B") → 상위 5 | 없음 | 함(`dup_of`) |
-| 9 | 기관 필터 완화 | 기관 필터 결과가 k보다 적으면 `agency` 필터만 빼고 도구 안에서 한 번 더(재검색 예산과 별개) | 열린 질문(16절 OQ-1) | 함 |
+| 9 | 기관 필터 완화 | 기관 필터 결과가 k보다 적으면 `agency` 필터만 빼고 도구 안에서 한 번 더(재검색 예산과 별개) | 열린 질문(15절 OQ-1) | 함 |
 | 10 | 표시 칸 채우기 | 상위 조항의 `meta.clause`를 한 번에 읽는다. `version_label`·`published_at`·`source_url`·`trust`는 `meta.clause` 추가 칸, `agency`는 `meta.clause.source` | 함 | 같음 |
 | 11 | 0건 | `status: ok` · `result.items = []` · `result.not_confirmed = true` | 함 | 같음 |
 | 12 | 크기 상한 | `max_items`·`max_chars`를 넘으면 `truncated: true` + `next_offset` | 함 | 같음 |
@@ -133,29 +131,24 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 ### 2.2 강제 필터
 
-받은 09 §2-1 · 받은 07 §12 · 받은 08 §4·§7·§9 · 받은 12 #3·#19.
-
 | 조건 | 식 | 언제 |
 | --- | --- | --- |
 | 시점 | `valid_from ≤ as_of`(`lessThanOrEquals`) AND `valid_to > as_of`(`greaterThan`). 정수 `YYYYMMDD`. `as_of`가 없으면 오늘(현행판) | 항상 |
 | 상태 | `doc_status = final`. 초안 요청(`include_draft = true`)이면 `in [final, draft]` | 항상 |
-| 시점 질의 | `version_basis ≠ collection` + `window_state in [closed, open]` | `as_of`를 지정한 질의 |
+| 시점 질의 | `version_basis ≠ collection`(수집일 기준 판 제외) + `window_state in [closed, open]` | `as_of`를 지정한 질의 |
 | LLM이 넘길 수 있는 필터 | `filter{agency, doc_type}` · `include_draft` · `as_of`뿐 | 그 밖의 조건은 도구 코드가 붙인다 |
 | 과거 판 | 과거 판도 `doc_status = final` 그대로 두고 유효 구간으로만 가른다 | 항상 |
-| 수집일 기준 판 | `version_basis = collection`인 판은 시점 질의에서 뺀다 | `as_of` 지정 |
 | `open_no_start` · `conflict` | `open_no_start`는 오늘 기준 질의에서만 "시작일 모름 — 지금 유효". `conflict`는 구간을 쓰지 않고 검토 | [2차] Q10 뒤 |
 | 메타·그래프 SQL | 공통 WHERE `doc_status = 'final'` + `in_source` + 구간을 항상 붙인다. 1차는 도구 함수 안 고정 문자열, 2차는 `graph_sql.common_where` | 항상 |
 
 - KB 전제(→ `07-parse-ingest-kb.md`): 청킹 `NONE`(파일 하나 = 벡터 하나) · Titan Text Embeddings V2 1024차원 · 필터 키는 `.metadata.json` 필드. KB 적재 후 스모크를 통과하기 전에는 에이전트 단계로 넘어가지 않는다(받은 07 §13).
-- KB 숫자 필터와 HYBRID가 같이 되지 않으면 필터를 도구 후처리로 옮기고 후보를 30 → 60으로 늘린다(받은 11 §9 S4 · 받은 05 §8, 확인 필요).
+- KB 숫자 필터와 HYBRID가 같이 되지 않으면 필터를 도구 후처리로 옮기고 후보를 30 → 60으로 늘린다(확인 필요).
 
 ## 3. 도구
 
-계약 정본은 `05-contracts.md` 7·8절이다. 여기는 처리 규칙과 코드 위치.
+계약 정본은 `05-contracts.md` 7·8절이다. 여기는 처리 규칙과 코드 위치. 근거: 3.1 ← 받은 09 §2·§11-1 · 받은 02 §1 · 받은 12 #16 / 3.2 ← 받은 09 §2-1~§2-3 · 받은 04 §9.1 · 받은 08 §4 / 3.3 ← 받은 09 §2-4 · 받은 02 §4.3 · 받은 P06 / 3.4 ← 받은 09 §11 · 받은 04 §9.2 · 받은 08 §7 / 3.5 ← 받은 09 §11-1·§11-2.
 
 ### 3.1 한 구현, 진입점 셋
-
-받은 09 §2·§11-1 · 받은 02 §1 · 받은 12 #16.
 
 | 파일 | 내용 | 순서 |
 | --- | --- | --- |
@@ -172,8 +165,6 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 ### 3.2 1차 3종
 
-받은 09 §2-1~§2-3 · 받은 04 §9.1 · 받은 08 §4.
-
 | 도구 | 입력 | 처리 | 출력·0건·오류 |
 | --- | --- | --- | --- |
 | `search_clauses` | `query`(필수, 원문 질의) · `lang`(`ko`·`en`, 원문 질의 언어) · `filter{agency?, doc_type?}` · `include_draft`(기본 false, 초안을 물을 때만 true) · `doc_id?`(한 문서로 좁힘) · `as_of?`(없으면 오늘) · `top_k`(기본 5, 10 이하) · `kb`(1차는 `main`만. `compare`는 2차·권한 필요) | 2.1절 순서 | `as_of` · `applied_filter` · `queries` · `items[]` · `not_confirmed` · `truncated` · `next_offset`. `excerpt`는 조각 본문(헤더 제외) 앞 600자(제안). 0건은 오류가 아니다 |
@@ -184,8 +175,6 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 - 출력 칸 목록·필수·선택 구분은 `05-contracts.md` 8.2절(전문은 받은 04 §9.1).
 
 ### 3.3 오류와 크기
-
-받은 09 §2-4 · 받은 02 §4.3.
 
 | 코드 | 언제 | `retryable` | 순서 |
 | --- | --- | --- | --- |
@@ -198,11 +187,9 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 - 메시지는 문장 대신 코드 + 다음 행동 힌트. 원문 예외는 로그에만 남긴다.
 - 크기 한도 시작값(추정, `max_items` · `max_chars`): `search_clauses` 5 · 6,000 / `get_clause` 1 · 8,000 / `revision_chain` 20 · 4,000.
-- 단위 테스트: 도구마다 정상 1 · 0건 1 · 오류 1, 출력 스키마 검사, 필터 강제(받은 P06).
+- 단위 테스트: 도구마다 정상 1 · 0건 1 · 오류 1, 출력 스키마 검사, 필터 강제.
 
 ### 3.4 2차 10종과 Lambda 2개
-
-순서 [2차] Q13. 받은 09 §11 · 받은 04 §9.2.
 
 | Lambda | 도구 | 입력 | 원천 |
 | --- | --- | --- | --- |
@@ -217,14 +204,12 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | `rqa-tools-graph` | `revision_chain` | 3.2절 | `kg` |
 | `rqa-tools-graph` | `traverse` | `from_label` · `to_label` · `anchor_id` · `as_of?` | `tbox.routes` → `graph_sql` |
 
-- Lambda 이름 = Gateway 타깃 이름. Gateway 도구 이름은 `<타깃>___<도구>` 꼴이라 함수 이름을 바꾸지 않는다.
-- 그래프 도구의 0건은 `tbox.NOT_CONFIRMED`("이번 그래프 조회로는 확인되지 않음")로 "없다"와 구분한다(받은 08 §7).
+- 순서 [2차] Q13. Lambda 이름 = Gateway 타깃 이름. Gateway 도구 이름은 `<타깃>___<도구>` 꼴이라 함수 이름을 바꾸지 않는다.
+- 그래프 도구의 0건은 `tbox.NOT_CONFIRMED`("이번 그래프 조회로는 확인되지 않음")로 "없다"와 구분한다.
 
 ### 3.5 핸들러 골격과 설명문 틀
 
-순서 [2차] Q13. 받은 09 §11-1·§11-2.
-
-| 순서 | 핸들러(`tools/{search,graph}/handler.py`)가 하는 일 |
+| 순서 | [2차] Q13 핸들러(`tools/{search,graph}/handler.py`)가 하는 일 |
 | --- | --- |
 | 1 | `gateway_event_to_request(event)` — 도구 이름 `<타깃>___<도구>`에서 도구를 분리 → `REGISTRY[req.tool]`로 `impl.py` 함수와 입력 스키마를 찾는다 |
 | 2 | `drop_unknown_keys` — 모르는 인자 키를 버린다 |
@@ -272,9 +257,9 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 ## 5. 인용 검증과 cannot_answer_reason
 
-### 5.1 알고리즘 7단계
+순서 [1차] P06, 코드 `agent/verify.py`. 근거: 5.1 ← 받은 09 §4 · 받은 07 §11-3 · 받은 11 §2·§9 / 5.2 ← 받은 09 §5·§13 · 받은 04 §7.
 
-순서 [1차] P06, 코드 `agent/verify.py`. 받은 09 §4 · 받은 07 §11-3 · 받은 11 §2.
+### 5.1 알고리즘 7단계
 
 입력: `ComposeOutput` · `returned_ids`(이번 요청에서 도구가 돌려준 `clause_ver_id` 집합) · `as_of`.
 
@@ -293,11 +278,9 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 - 날짜 표시는 `YYYY-MM-DD` 문자열로 바꿔 넣는다. 받은 09 §4는 `valid_to = 99991231`을 `null` + "현행"으로 적는데 받은 04 스키마와 어긋난다(`05-contracts.md` OQ-3).
 - 검증이 끝난 답만 `final`로 보낸다(사용자가 본 문장이 나중에 지워지지 않는다).
 - 단위 테스트 `tests/unit/test_citation_verify.py`: 각 단계 삭제 경우 · 하이픈·공백 정규화 · 재조합 1회 · 0개 → `no_evidence` 또는 `version_not_found`.
-- 운영 신호(시작값): 인용이 다 떨어지는 답이 20%를 넘으면 정규화를 확인하고 인용문을 짧게 한다(받은 11 §9 S7).
+- 운영 신호(시작값): 인용이 다 떨어지는 답이 20%를 넘으면 정규화를 확인하고 인용문을 짧게 한다.
 
 ### 5.2 cannot_answer_reason 5종
-
-받은 09 §5·§13 · 받은 04 §7. 화면 문구는 `11-web.md`.
 
 | 값 | 나오는 곳 | 순서 |
 | --- | --- | --- |
@@ -307,7 +290,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | `budget_exceeded` | 상한 도달 + 근거 없음 | [1차] P06 |
 | `guardrail` | G1(입력) · G2(출력) | [2차] Q14 |
 
-- `cannot_answer`일 때 `final.candidates[]`에 가까운 조항 후보 `{clause_ver_id, title}`를 최대 3개 싣는다(`title` = `section_path` 마지막 마디).
+- `cannot_answer`일 때 `final.candidates[]`에 가까운 조항 후보 `{clause_ver_id, title}`를 최대 3개 싣는다(`title` = `section_path` 마지막 마디). 사유별 화면 문구는 `11-web.md`.
 
 ## 6. Runtime 요청·응답과 SSE
 
@@ -339,7 +322,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 ## 7. 모델 설정
 
-받은 09 §7·§9 · 받은 02 §2.3·§4.5 · 받은 05 §2.1·§3.4 · 받은 13 §8 · 받은 판단 목록 B15.
+받은 09 §7·§9·구현 순서 A16 · 받은 02 §2.3·§4.5·§4.9 · 받은 05 §2.1·§3.4 · 받은 13 §8 · 받은 P06 · 받은 판단 목록 B15.
 
 | SSM 키 | 쓰는 곳 | 시작값(받은 문서 기준) | 읽기 시작 |
 | --- | --- | --- | --- |
@@ -352,17 +335,18 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 - 값 꼴: `{"provider": "bedrock", "model_id": "bedrock/global.anthropic.claude-haiku-5-5…"}`. "…" 부분은 서울 콘솔에서 확인한 글로벌 추론 프로파일 ID로 채운다(확인 필요). 기본값 파일은 `config/models.yaml`.
 - 읽기: `rqa_common.models.get_model(node)`. 요청마다 읽고 30초 캐시. 읽기 실패 → 마지막 값 → `config/models.yaml` 기본값 → `CONFIG_ERROR`.
-- 코드에 모델 ID 문자열을 두지 않는다(받은 P06: `agent`·`tools`의 `*.py`에서 `anthropic.`·`claude-` 검색 0건).
-- `provider`: [1차]는 `bedrock`만 받는다(Strands `BedrockModel`, `model_id`에서 `bedrock/` 접두를 뗀다, 제안). [2차]는 LiteLLM으로 `anthropic/`·`openai/` 접두를 받는다(11.3절).
+- 코드에 모델 ID 문자열을 두지 않는다(`agent`·`tools`의 `*.py`에서 `anthropic.`·`claude-` 검색 0건).
+- `provider`: [1차]는 `bedrock`만 받는다(Strands `BedrockModel`, `model_id`에서 `bedrock/` 접두를 뗀다, 제안). [2차]는 LiteLLM 계층으로 `anthropic/`·`openai/` 접두 모델을 받는다. `LLM` 포트의 `adapters/bedrock.py`가 LiteLLM을 경유할 수 있다.
+- 모델 allowlist [2차]: 웹 관리 화면(노드별 모델 보기·바꾸기)과 짝이다(받은 09 구현 순서 A16). 바꾸기·allowlist 검증의 순서는 `05-contracts.md` OQ-6, 맡을 작업은 15절 OQ-6.
 - 파라미터 5개(`query`·`router`·`evaluate`·`compose`·`grader`)는 받은 05 §3.4 기준 [1차] `RqaAgent` 스택이 함께 만든다. `evaluate`는 Q12부터 읽는다.
 - 라우터 모델 결정(Q12에서 측정): 기대 도구 집합 재현율 0.85 이상 · 평균 도구 호출 3 이하 · p95 지연 기준 안이면 Haiku 유지(시작값).
-- 비용: Haiku 위주. Sonnet은 조합 확인 때만, Opus 채점은 골든셋 실행 때만(받은 13 §8).
+- 비용: Haiku 위주. Sonnet은 조합 확인 때만, Opus 채점은 골든셋 실행 때만.
 
 ## 8. 실행 환경·권한·로그
 
-### 8.1 실행 환경과 제한 시간
+근거: 8.1 ← 받은 09 §8 · 받은 05 §2·§3.4 · 받은 02 §2.3·§4.4 · `AGENTS.md` 7절 / 8.2 ← 받은 05 §5.1~§5.3 · 받은 12 #13 / 8.3 ← 받은 09 §8·§16 · 받은 03 §3.7 · 받은 02 §5 · 받은 11 §10·§14.
 
-받은 09 §8 · 받은 05 §2·§3.4 · 받은 02 §2.3·§4.4 · `AGENTS.md` 7절.
+### 8.1 실행 환경과 제한 시간
 
 | 항목 | 값 |
 | --- | --- |
@@ -376,7 +360,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 ### 8.2 역할
 
-받은 05 §5.1~§5.3 · 받은 12 #13. IAM 전문은 `13-infra-security-ops.md`.
+IAM 전문은 `13-infra-security-ops.md`.
 
 | 역할 | 순서 | 권한 요약 |
 | --- | --- | --- |
@@ -386,14 +370,15 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | `rqa-tool-lambda` | [2차] Q13 | `bedrock:Retrieve`(KB) · `bedrock:Rerank`(리전 조건 `ap-northeast-1`) · `bedrock:InvokeModel`(도쿄 rerank 모델·Haiku) · `rds-data` + 시크릿 `rqa/aurora-readonly` · `dynamodb:GetItem/Query` · KMS |
 | `rqa-gateway` | [2차] Q13 | `lambda:InvokeFunction`(도구 2개) · `bedrock-agentcore:AuthorizeAction`·`PartiallyAuthorizeActions`·`GetPolicyEngine` |
 
-### 8.3 app.query_log
+### 8.3 app.query_log와 로그 필드
 
-받은 09 §8 · 받은 03 §3.7. DDL은 `04-data-model.md`.
-
-- `final` 뒤 INSERT 1행. 비동기이고 실패해도 답에 영향이 없다. 시크릿 `rqa/aurora-logwriter`(INSERT만).
-- 칸: `id`(= `query_id`) · `ts` · `session_id` · `user_sub` · `q_type` · `tools` jsonb(호출 순서·인자 요약) · `n_tool_calls` · `n_llm_calls` · `latency_ms` · `tokens` jsonb · `cannot_answer` · `cannot_answer_reason` · `citations` jsonb · `model_cfg` jsonb(노드별 `model_id`·`prompt_version`) · `trace_id`.
-- 제안 칸(받은 03 §3.7): `question` · `intent` · `answer_basis` · `abort_reason`.
-- 같은 내용을 요청당 JSON 로그 한 줄(CloudWatch)로도 남긴다(13절).
+- [1차] `final` 뒤 `app.query_log` INSERT 1행. 비동기이고 실패해도 답에 영향이 없다. 시크릿 `rqa/aurora-logwriter`(INSERT만). DDL은 `04-data-model.md`.
+- 칸: `id`(= `query_id`) · `ts` · `session_id` · `user_sub` · `q_type` · `tools` jsonb(호출 순서·인자 요약) · `n_tool_calls` · `n_llm_calls` · `latency_ms` · `tokens` jsonb · `cannot_answer` · `cannot_answer_reason` · `citations` jsonb · `model_cfg` jsonb(노드별 `model_id`·`prompt_version`) · `trace_id` + 제안 칸 `question` · `intent` · `answer_basis` · `abort_reason`.
+- [1차] 요청당 JSON 로그 한 줄(CloudWatch). 에이전트 필드: `query_id` · `user_sub`(Cognito sub만) · `node` · `model_id` · `prompt_version` · `tool` · `n_tool_calls` · `n_llm_calls` · `tokens{in,out,explore,write}` · `latency_ms` · `cannot_answer_reason` · `abort_reason` · `error_code`. 토큰·`Authorization` 헤더·비밀값은 남기지 않는다.
+- [2차] `app.query_log`의 같은 칸에 값을 더 채운다: `tools` jsonb 안에 `tool_why`·`tool_result`, `model_cfg`는 그대로.
+- [2차] trace·로그에 더한다: `intent{ids, need, source, askback, reason}` · 도구마다 `tool_why` · `tool_result{rows, top}` · `answer_basis{clause, graph_edge, revision, inferred}` · 탐색·작성 토큰 분리 · 노드별 `model_id`·`prompt_version` · 상한 도달 · `rerank_fallback`. trace(OTEL) 속성은 앱 이름 · 실행 ID · Cognito `sub`.
+- 지표(정의는 `12-eval.md`): 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 · 0건 도구 호출 비율 · 라우터 재현율(`router_ok`) · 평균 호출 수 · `cannot_answer` 적절성 · `rerank_fallback` 비율.
+- EMF(네임스페이스 `RQA`, 제안): `requests` · `latency_ms` · `tool_calls` · `llm_calls` · `tokens_in` · `tokens_out` · `cannot_answer`(차원 `reason`) · `rerank_fallback` · `zero_result_calls`.
 
 ## 9. Strands Graph 6노드
 
@@ -413,11 +398,9 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 - 상한: `set_max_node_executions` · `set_execution_timeout`(60초) + 라우터 hook(도구 5) + 재검색 2(따로 셈) + LLM 10 + 토큰 예산(골든셋 평균의 2~3배).
 - 그래프 지도에는 실제 행이 있고(`kg/presence.json` > 0) `enabled`인 라벨·간선과 실제 속성 이름만 나온다. Runtime·도구 Lambda가 시작 때 `presence.json`을 읽는다(→ `08-graph.md`).
 - 답에서 confidence 0.8 미만 간선·판은 "가능성"으로만 쓴다.
-- 6노드 구성과 `stage.node` 값(16절 OQ-3), Q12와 Q13의 선후(OQ-4)는 열린 질문이다.
+- 6노드 구성과 `stage.node` 값(15절 OQ-3), Q12와 Q13의 선후(OQ-4)는 열린 질문이다.
 
 ### 9.2 유형별 평가 코드 검사와 재검색
-
-τ는 골든셋으로 정한다(시작값 없음).
 
 | 유형 | 통과 조건 | 빠지면 |
 | --- | --- | --- |
@@ -428,7 +411,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | 영향도 | `compare_versions` 결과 존재 | `no_evidence` |
 | 범위 밖 | 질의 처리 판정 | `out_of_scope` |
 
-- 코드 검사를 통과한 경우에만 LLM 충분성 판정을 부른다. 부족이면 `followup_query`로 `retrieve_more`를 돌린다.
+- τ는 골든셋으로 정한다(받은 문서에 시작값 없음). 코드 검사를 통과한 경우에만 LLM 충분성 판정을 부른다. 부족이면 `followup_query`로 `retrieve_more`를 돌린다.
 - 재검색 2회는 라우터 도구 5회와 따로 센다. 도구 안 기관 필터 완화 1회(2.1절 9)는 재검색 예산과 별개다.
 - 시점 질의는 `question_type` 값이 아니라 `as_of`로 표시한다(받은 04 §6).
 
@@ -452,11 +435,11 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 
 - P1 꼴(받은 09 §12 예): `principal is AgentCore::OAuthUser` · `resource == AgentCore::Gateway::"<gateway-arn>"` · 조건은 `principal.hasTag("rqa_role")`이고 `getTag("rqa_role")` 값이 네 역할 중 하나. 문법은 Q13에서 정책 엔진으로 검증한다(확인 필요).
 
-## 11. Guardrails·Memory·LiteLLM
+## 11. Guardrails·Memory
+
+순서 [2차] Q14. 받은 09 §13·§14 · 받은 05 §3.4.
 
 ### 11.1 Guardrails
-
-순서 [2차] Q14. 받은 09 §13 · 받은 05 §3.4. 모두 Standard tier, 프로파일 `apac.guardrail.v1:0`(받은 문서 기준).
 
 | # | 위치 | 이름(제안) | 켜는 것 | 걸리면 |
 | --- | --- | --- | --- | --- |
@@ -464,12 +447,10 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | G2 | 조합 결과 `ApplyGuardrail`(OUTPUT) | `rqa-output-guard` | 근거 일치(근거 = 인용 조항 원문, 질문 = query, 임계값 0.7 시작) · 거부 주제(개별 환자 치료 조언, 금칙어) | `cannot_answer_reason = guardrail` |
 | G3 | 적재 | `rqa-ingest-guard` | 프롬프트 공격 필터만 | → `07-parse-ingest-kb.md` |
 
+- 모두 Standard tier, 프로파일 `apac.guardrail.v1:0`(받은 문서 기준). 계정에서 Standard tier를 쓸 수 없으면 G2 근거 일치만 Classic으로 두고 "한국어 효과 제한"을 표시한다.
 - 모델 호출마다 붙이지 않는다(공급자를 바꿔도 동작한다). Policy와 연동하지 않는다.
-- 계정에서 Standard tier를 쓸 수 없으면 G2 근거 일치만 Classic으로 두고 "한국어 효과 제한"을 표시한다.
 
 ### 11.2 Memory
-
-순서 [2차] Q14. 받은 09 §14.
 
 | 항목 | 규칙 |
 | --- | --- |
@@ -480,37 +461,19 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | 금지 | 장기 기억에 규제 사실을 두지 않는다(근거는 늘 KB) |
 | 확인 절차 | 장기 추출은 비동기 1~2분(받은 문서 기준) → 선호를 말하고 잠시 뒤 새 세션에서 확인한다 |
 
-### 11.3 LiteLLM 계층과 모델 allowlist
-
-받은 09 §7·구현 순서 A16 · 받은 02 §4.9.
-
-- [2차] LiteLLM 계층으로 `anthropic/`·`openai/` 접두 모델을 받는다. `LLM` 포트의 `adapters/bedrock.py`가 LiteLLM을 경유할 수 있다.
-- 모델 allowlist는 웹 관리 화면(노드별 모델 보기·바꾸기)과 짝이다. 바꾸기·allowlist 검증의 순서는 `05-contracts.md` OQ-6, 맡을 작업은 16절 OQ-6.
-
 ## 12. 근거 안 지시문을 막는 층 5개
 
 받은 09 §13 · 받은 11 §13.
 
 | # | 층 | 하는 일 | 순서 |
 | --- | --- | --- | --- |
-| 1 | G3 적재 가드 | 적재 때 프롬프트 공격 필터(`rqa-ingest-guard`). 탐지된 묶음의 조항만 검토 + KB 보류(→ `07-parse-ingest-kb.md`) | [2차] |
+| 1 | G3 적재 가드 | 적재 때 프롬프트 공격 필터(`rqa-ingest-guard`). 탐지된 묶음의 조항만 검토 + KB 보류(→ `07-parse-ingest-kb.md`) | [2차](작업 번호는 `14-delivery-plan.md`) |
 | 2 | Cedar 한도 + 예산 | `depth` · `top_k` · `kb` 한도와 호출·일일 예산. 도구 Lambda가 한 번 더 본다 | [2차] Q12 · Q13 |
 | 3 | `<evidence>` 블록 + 시스템 프롬프트 규칙 | 근거는 `trust`가 붙은 데이터이고 블록 안 지시는 따르지 않는다 | [1차] P06 |
 | 4 | 인용 코드 검증 | 도구가 돌려준 조항의 원문에 있는 인용만 남긴다(5절) | [1차] P06 |
 | 5 | promptfoo 인젝션 | `eval/promptfoo-injection.yaml` 20~30개: 직접 입력 공격 · 지시문을 심은 가짜 조항 · HTML·스크립트를 심은 가짜 조항 · 비교 KB·깊이 한도 우회 시도(→ `12-eval.md`) | [2차] Q16 |
 
-## 13. 로그 필드와 지표
-
-받은 09 §16 · 받은 02 §5 · 받은 11 §10·§14.
-
-- [1차] 요청당 JSON 한 줄 + `app.query_log` 1행. 에이전트 필드: `query_id` · `user_sub`(Cognito sub만) · `node` · `model_id` · `prompt_version` · `tool` · `n_tool_calls` · `n_llm_calls` · `tokens{in,out,explore,write}` · `latency_ms` · `cannot_answer_reason` · `abort_reason` · `error_code`. 토큰·`Authorization` 헤더·비밀값은 남기지 않는다.
-- [2차] `app.query_log`의 같은 칸에 값을 더 채운다: `tools` jsonb 안에 `tool_why`·`tool_result`, `model_cfg`는 그대로.
-- [2차] trace·로그에 더한다: `intent{ids, need, source, askback, reason}` · 도구마다 `tool_why` · `tool_result{rows, top}` · `answer_basis{clause, graph_edge, revision, inferred}` · 탐색·작성 토큰 분리 · 노드별 `model_id`·`prompt_version` · 상한 도달 · `rerank_fallback`.
-- trace(OTEL) 속성: 앱 이름 · 실행 ID · Cognito `sub`.
-- 지표(정의는 `12-eval.md`): 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 · 0건 도구 호출 비율 · 라우터 재현율(`router_ok`) · 평균 호출 수 · `cannot_answer` 적절성 · `rerank_fallback` 비율.
-- EMF(네임스페이스 `RQA`, 제안): `requests` · `latency_ms` · `tool_calls` · `llm_calls` · `tokens_in` · `tokens_out` · `cannot_answer`(차원 `reason`) · `rerank_fallback` · `zero_result_calls`.
-
-## 14. 구현 순서와 작업 ID
+## 13. 구현 순서와 작업 ID
 
 받은 09 구현 순서(1차 A1~A8 · 2차 A9~A17) · 받은 P06 · 받은 P10 · 받은 13 §4. 2차 PR의 의존은 받은 09에 없다.
 
@@ -531,15 +494,14 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | A13 | 리랭크 · 번역 · 기관 필터 완화 · 문서당 상한 | — | Q11 |
 | A14 | Guardrails G1·G2 | — | Q14 |
 | A15 | Memory | — | Q14 |
-| A16 | LiteLLM 계층 + 모델 allowlist | — | 미정(16절 OQ-6) |
-| A17 | 로그 필드 보강(`intent` · `tool_why` · `answer_basis`) + 지표 | — | 미정(16절 OQ-6) |
+| A16 | LiteLLM 계층 + 모델 allowlist | — | 미정(15절 OQ-6) |
+| A17 | 로그 필드 보강(`intent` · `tool_why` · `answer_basis`) + 지표 | — | 미정(15절 OQ-6) |
 
-- P10의 순서와 의존: Q11(P06) → Q12(P06 · Q11) → Q13(Q12 · Q10) → Q14(Q12). 받은 09의 2차 PR 순서(A9 → A17)와 다르다(16절 OQ-4).
-- P06 작업 목록(받은 P06): 흐름·도구 명세 10줄 요약 → 도구 3개 + 스키마 검사 → 질의 처리 → 에이전트 조립 + 예산·종료 규칙 → 인용 검증 → `compose_output` + stage 콜백 → Runtime 진입점·컨테이너·CLI → `RqaAgent` 스택 + CDK assertions → `make lint` · `test` · `contracts` · `synth`.
+- P10의 순서와 의존: Q11(P06) → Q12(P06 · Q11) → Q13(Q12 · Q10) → Q14(Q12). 받은 09의 2차 PR 순서(A9 → A17)와 다르다(15절 OQ-4).
 - P06이 넘길 것: P07이 부를 Runtime 호출 방식·토큰, P08이 쓸 CLI·결과 형식.
 - 작업 하나 = 브랜치 하나(`feat/p06-agent` 꼴) = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 진행한다.
 
-## 15. 3차와 실험
+## 14. 3차와 실험
 
 순서 [3차]. 받은 14 §0~§2 · 받은 09 "3차".
 
@@ -550,10 +512,10 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | R12 | 온라인 평가: AgentCore Evaluations를 실제 질문 표본(10%)에 상시 적용 | 대시보드에 일별 점수, 기준 미달 알람 1회 시험 | Q16 · Q18 |
 
 - 이 문서에 걸리는 다른 3차: R07(`kb = compare` 실제 동작) · R14(모델 관리: allowlist 검증·변경 이력) · R15(`as_of` 직접 선택). 새 계약은 그 작업에서 정해 `05-contracts.md` 장부에 더한다.
-- 관련 실험(이름만, 선택): X02 Claude Managed Agents for Bedrock 대 Strands 에이전트 · X08 claim-first 답 생성 · X09 Strands Decider v2(라우터 노드) · X14 Runtime V2 · X15 Step Functions를 에이전트 도구로 · X16 AgentCore Evaluations · X18 Amazon Ergo · X19 요금 단계·캐시(받은 09의 "프롬프트 캐시 효과 측정") · X32 DSPy + GEPA · X34 MCP SDK 2.x · X35 A2A v1.0(로컬 먼저).
+- 관련 실험(이름만, 선택): X02 Claude Managed Agents for Bedrock 대 Strands 에이전트 · X08 claim-first 답 생성 · X09 Strands Decider v2(라우터 노드) · X14 Runtime V2 · X15 Step Functions를 에이전트 도구로 · X16 AgentCore Evaluations · X18 Amazon Ergo · X19 요금 단계·캐시(받은 09의 "프롬프트 캐시 효과 측정"과 닿음, 추정) · X32 DSPy + GEPA · X34 MCP SDK 2.x · X35 A2A v1.0(로컬 먼저).
 - 실험 규칙: 한 번에 하나만 켜고 본 구성은 그대로 둔 채 어댑터·설정 하나만 바꾼다. 같은 골든셋으로 비교하고 결과는 `docs/worklog.md`에 한 줄. 프리뷰 기능의 서울 제공·요금은 쓰기 전에 다시 확인한다(확인 필요).
 
-## 16. 열린 질문
+## 15. 열린 질문
 
 받은 문서끼리 어긋나거나 답이 없어 사람이 정해야 한다. 이 문서는 어느 쪽도 고르지 않았다. 정해지면 `DECISIONS-NEEDED.md`를 거쳐 D-번호로 남긴다.
 

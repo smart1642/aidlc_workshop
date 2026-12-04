@@ -123,7 +123,7 @@
 | `whole` | 규칙 없는 문서 | — | 없음 | 문서 전체 1조항(`h.1`) | — |
 | `baseline` | 대체 경로 결과 | `whole`·번호 사슬 일반 규칙 | — | 2차 §15 | — |
 
-- `clauses.json`의 `method` enum은 `numbered`·`law_kr`·`law_cfr`·`webpage`·`table_rows`·`whole`·`baseline`이다(받은 04 §3). 1차가 쓰는 값은 앞 4종이다.
+- `clauses.json`의 `method` enum은 `numbered`·`law_kr`·`law_cfr`·`webpage`·`table_rows`·`whole`·`baseline`이다(받은 04 §3). 1차가 쓰는 값은 `numbered`·`law_kr`·`law_cfr`·`whole`이다. 2차에서 쓰는 `outline`·`parts_only`는 받은 04 §3 enum에 없어 덧붙여야 한다(§14, 확인 필요).
 - 2차로 미루는 method: `outline`(FDA 가이던스 `I. > A. > 1.`), `parts_only`, `table_rows`, `webpage`(칸 이름: 값). §14.
 
 ### 4.1 공통 규칙 (1차)
@@ -537,7 +537,7 @@ clause_ver_id = clause_key "@" version_id               ; version_id = YYYY-MM-D
 
 | # | 질문 | 어긋난 곳 | 필요한 때 |
 | --- | --- | --- | --- |
-| 1 | `parser_version` 꼴 | 받은 03 §6: `parse-{코드}+kordoc-{버전}+rules-{h8}` / 받은 07 §7: `+pdfplumber-{v}` 포함. S3 불변 경로에 들어간다 | P04 전(`04-data-model.md` OQ-1) |
+| 1 | `parser_version` 꼴 | 받은 03 §6: `parse-{코드}+kordoc-{버전}+rules-{clause_rules 해시 8자}` / 받은 07 §7: `+pdfplumber-{v}` 포함. S3 불변 경로에 들어간다 | P04 전(`04-data-model.md` OQ-1) |
 | 2 | 무효화를 어느 작업에서 만드나 | 받은 03 §2.3·받은 01 F4-06: 1차 / 받은 07 §18·받은 P05·받은 P10 Q09: 2차 | P05 전(`04-data-model.md` OQ-2) |
 | 3 | `open_no_start` 판의 `valid_from` 값 | 받은 03 §3.3은 `NOT NULL` / 받은 07 §10은 수집일을 안 씀 / 받은 08은 오늘 기준 질의에서 유효 | P05 전(`04-data-model.md` OQ-7) |
 | 4 | 조항 수 급감 때 baseline 재분할이 1차인가 2차인가 | 받은 P04: 1차에서 재분할 + 검토 / 받은 07 §6·§15: 1차는 재분할 없이 안 싣고, 대체 경로는 2차(받은 P04도 "고도화"는 2차) | P04 전 |
@@ -551,6 +551,8 @@ clause_ver_id = clause_key "@" version_id               ; version_id = YYYY-MM-D
 | 브랜치 이름 | 받은 P04 `p04-parse`, 받은 P05 `p05-ingest-kb-graph` | `feat/p04-parse` · `feat/p05-ingest-kb-graph` | `docs/inputs/README.md` 2절 |
 | `clause_key` 둘째 마디 | 받은 P04 메모의 예 `MFDS/GMP고시/제12조의2` | 레지스트리 `doc_id` | 받은 03 §6, 받은 07 §4 |
 | 사이드카 `trust` | 받은 07 §11-4 예에 없음 | 받은 03 §5 표를 따라 1차에 포함(`04-data-model.md` §6) | 받은 12 우선순위(03 → 07) |
+| 2차 OCR 검토 kind | 받은 07 §14 `ocr_confidence` | `ocr_low_conf` | 받은 03 §3.6 kind 표가 정본(받은 12 우선순위 03 → 07) |
+| 2차 method 값 | 받은 04 §3 enum에 `outline`·`parts_only` 없음, 받은 07 §3·§14는 사용 | 덧붙이기로 enum에 추가(계약 변경은 Q06 작업에서 확인) | 받은 13 §4 덧붙이기 원칙 |
 | 적재 마무리 | 받은 05 §3.5의 `rqa-ingest-finalize` Lambda | 없음(SF SDK 통합) | 받은 12 #7 |
 | 건수 게이트 | 받은 05 §3.5·받은 01 F4-04가 1차 | 2차(§17) | 받은 12 #6 |
 | 산출물·기록 위치 | `aidlc-docs/`, `docs/design/` | `aidlc/`, `docs/inputs/design/` | `docs/inputs/README.md` 2절 |
@@ -569,6 +571,7 @@ clause_ver_id = clause_key "@" version_id               ; version_id = YYYY-MM-D
 | 사이드카만 바뀐 판이 재임베딩되는지 | P05 뒤·Q09 | 수집 작업 통계 |
 | Glue Python Shell 1 DPU·Data API 묶음 크기 200 | P05 | 표본 적재 시간 실측(시작값(추정)) |
 | 의존성 라이선스(`docs/licenses.md`) | P04 | 표 작성 |
+| `clauses.json` `method` enum에 `outline`·`parts_only` 추가 | Q06 | `05-contracts.md`에 덧붙이기로 기록, 바꿔야 하면 멈추고 묻기 |
 | 열린 질문 1~5 | 각 "필요한 때" | 사람이 정하고 D-번호로 기록 |
 
 ## 수용 기준

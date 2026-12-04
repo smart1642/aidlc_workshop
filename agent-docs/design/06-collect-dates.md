@@ -414,6 +414,7 @@ python eval/sample_s1.py \
 | 결과 행 | `SK=RES#{run_id}#{site_code}` — 속성은 CSV 칸 + `row_status`(CSV `status` 값, GSI1에 안 들어가게 이름만 다름) + `linked_sk` + `res_run_id`(GSI2) | 무조건 덮어쓰기 |
 | 문서 상태 | `SK=DOC` — `last_status`·`last_checked_at`·`last_run_id` | 무조건 덮어쓰기 |
 
+- 판·`LATEST`·문서 상태·결과 행의 `PK`는 모두 `DOC#{source}#{doc_id}`(받은 03 §2.1). 실행 요약만 `PK=RUN#{run_id}`.
 - 한 `TransactWriteItems`로(반쯤 기록된 상태 없음). 판 항목 칸: `file_sha, content_hash, version_id, version_basis, version_label, published_at, effective_at, doc_status, status, url, etag, last_modified, s3_key, meta_key, run_id, fetched_at` + 날짜 칸(10.7절). 칸 전체 정의는 `04-data-model.md`.
 - `version_id`가 적재에서 확정돼 바뀌어도 `SK`는 다시 쓰지 않는다. 확정 값은 `version_id` 속성에 둔다(받은 03 §2.1, 판 순서는 `valid_from`·`version_id` 속성).
 
@@ -495,7 +496,7 @@ python eval/sample_s1.py \
 ### 9.3 연속 실패와 자동 테스트
 
 - 같은 호스트 연속 실패 시 남은 요청 생략 규칙은 [2차] Q02(14.2절). [1차]는 `BLOCKED`·`ERROR`로 문서 단위 기록만.
-- 자동 테스트(`tests/unit` 등)는 네트워크를 막고 저장된 HTML·JSON 픽스처만 쓴다. 규제 사이트는 부르지 않는다. 실사이트 호출은 `tests/live`에서 사람이 수동으로(기본 실행에서 제외, 표시만. 받은 P02).
+- 자동 테스트(`tests/unit` 등)는 네트워크를 막고 저장된 HTML·JSON 픽스처만 쓴다. 규제 사이트는 부르지 않는다. 실사이트 호출은 `tests/live`에서 사람이 수동으로(기본 실행에서 제외, 표시만. 받은 P02). P02는 기관별 1건씩 받는 수동 스크립트를 `tests/live/`에 두고, 시험은 머지 뒤 사람이 WSL에서 한다(P09).
 
 ## 10. 날짜 식별 모듈 [1차]
 
@@ -701,7 +702,7 @@ date_rules:
 | 매일 바뀌는 목록 | `kind: list_page`는 판·KB·그래프·알림 대상 아님 | 레지스트리만 |
 | 공식판 ≠ 현행본(eCFR 연간판) | 현행 시행일이 더 늦으면 검토함(S1에 CFR이 있을 때만) | 검토 |
 | 해시 흔들림 | `hash.mode: rows`(표 화면: `wait_for` 뒤 행 정렬 텍스트). PDF는 파일 해시가 달라도 텍스트 같으면 `UNCHANGED` | — |
-| 같은 호스트 연속 실패 | 연속 2회(안내 페이지·429·연결 실패, 403 제외)면 그 실행 남은 요청 생략 + 생략 기록(DynamoDB 호스트 상태 `PK=HOST#{host}`, `SK=STATE`). 본문 200자 미만이면 브라우저로 다시 | 생략 |
+| 같은 호스트 연속 실패 | 연속 2회(안내 페이지·429·연결 실패, 403 제외)면 그 실행 남은 요청 생략 + 생략 기록(DynamoDB 호스트 상태 `PK=HOST#{host}`(제안), `SK=STATE`, 받은 03 §2.1). 본문 200자 미만이면 브라우저로 다시 | 생략 |
 | robots.txt | 기본 따름. 다른 길이 없을 때만 `robots_override: true` + `reason`을 PR로. 예외 건수를 결과·보고서에 | — |
 | 허브(목록) 페이지 | 실행당 1번 읽고 `raw/`에 저장 안 함. 매칭 0건이면 실패가 아니라 검토함 `hub_mapping_missing` | 검토 |
 | 첨부 | 키 `{doc_id}#{기관 파일 ID}`(레지스트리 SK `ATT#{기관 파일 ID}`), 받은 첨부는 다시 안 받음 | — |
@@ -797,17 +798,17 @@ date_rules:
 | C8 | `ingest/collect/manual_put.py` | P02 | C4·C5 |
 | C9 | `common/rqa_common/collect_result.py` + CSV 테스트 | P03 | C5 |
 | C10 | 표본 50건 실행·결과 정리(`docs/worklog.md`) | 사람 실행(P09 배포 뒤) | 전부 |
-| C11 | 다운로드 Map → Distributed Map + ResultWriter, 247건 | Q04 | — |
-| C12 | 가짜 개정·차단 규칙 1개씩(차단 20% → 해시 되돌림 → `same_label` → 호스트 상태 → `robots_override` → 허브·첨부) + 단위 테스트 | Q02 | — |
-| C13 | Playwright Lambda 컨테이너 + `fetch`·`match` 칸 | Q03 | — |
+| C11 | 다운로드 Map → Distributed Map + ResultWriter, 247건 | Q04 | P03 · Q02 |
+| C12 | 가짜 개정·차단 규칙 1개씩(차단 20% → 해시 되돌림 → `same_label` → 호스트 상태 → `robots_override` → 허브·첨부) + 단위 테스트 | Q02 | P02 |
+| C13 | Playwright Lambda 컨테이너 + `fetch`·`match` 칸 | Q03 | P02 |
 | C14 | Harness 수집 에이전트 + SF `invokeHarness` 분기 | Q05 | Q03 |
-| C15 | Scheduler + `cycle` 거름 + SNS 운영 알림 | Q04 | — |
+| C15 | Scheduler + `cycle` 거름 + SNS 운영 알림 | Q04 | P03 · Q02 |
 | C16 | EMF 지표·알람 | Q04 후속(2차 관찰, 14.6절) | — |
 | C17 | 사유 요약 + 인용 대조 + 검증 호출 | Q01 | P03 |
 | (받은 06 §17) | 패턴 승인 화면 | Q19 | Q15 |
 
 - C11~C17을 받은 P10의 Q 항목에 맞춘 것은 이 기준선의 정리다. C15·C16의 Q 번호는 받은 P10에 정확한 짝이 없다(17절 확인 필요).
-- P02 범위 밖: Playwright · Harness · Scheduler · 247건 전체 · 가짜 개정·차단 대응 전부 · SQS·Pipes·SNS 알림 · S3 Tables 이력 · 날짜 식별·결과 CSV(P03) · 파싱(P04) · 적재 SF(P05)(받은 P02).
+- P02 범위 밖: Playwright · Harness · Scheduler · 247건 전체 · 가짜 개정·차단 대응 전부 · 후보 탐색(S3 단계) · A2A · SQS·Pipes·SNS 알림 · S3 Tables 이력 · 날짜 식별·결과 CSV(P03) · 파싱(P04) · 적재 SF(P05)(받은 P02).
 - P03 범위 밖: 사유 요약 · 패턴 승인 화면 · 개정 중요도 · 247건 전체 실행 설정 · `GET /api/collect/results.csv`(P07) · `date_rules` 실제 패턴을 지어내 `approved: true`로 넣는 것(받은 P03).
 - 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것)에 P02는 "P03이 읽을 레지스트리 필드 · P05가 읽을 매니페스트", P03은 "P07이 부를 함수 이름·인자 · P08 날짜 평가가 읽을 필드"를 적는다(받은 P02·P03).
 
@@ -838,7 +839,7 @@ date_rules:
 
 | # | 질문 | 선택지 · 영향 |
 | --- | --- | --- |
-| 1 | `fetch=hub_match`(38행, 표본 10)와 `hub_search`(34행, 표본 6)를 [1차] P02에서 어떻게 처리하나. 받은 06 §4-2는 `fetch.browser`·`api.kind`만 정의하고 허브 처리(§15)는 2차 칸이며, 받은 P02는 2차 칸을 만들지 말라고 한다. 그런데 표본 50행 중 16행이 허브·검색 경로다 | (가) P02에 최소 허브 처리를 넣는다 · (나) 1차는 `BLOCKED`(사유 `manual_required` 유사)로 두고 사람이 `manual_put.py`로 넣는다 · (다) Q02로 미룬다. 표본 실행 결과(수용 기준)와 `date_rules` 초안 범위가 바뀐다 |
+| 1 | `fetch=hub_match`(38행, 표본 10)와 `hub_search`(34행, 표본 6)를 [1차] P02에서 어떻게 처리하나. 받은 06 §4-2는 `fetch.browser`·`api.kind`만 정의하고 허브 처리(§15)는 2차 칸이며, 받은 P02는 06의 2차 칸(가짜 개정·차단 대응 전부)을 이번 몫이 아니라고 한다. 그런데 표본 50행 중 16행이 허브·검색 경로다 | (가) P02에 최소 허브 처리를 넣는다 · (나) 1차는 `BLOCKED`(사유 `manual_required` 유사)로 두고 사람이 `manual_put.py`로 넣는다 · (다) Q02로 미룬다. 표본 실행 결과(수용 기준)와 `date_rules` 초안 범위가 바뀐다 |
 | 2 | 결과 CSV `check_needed`는 받은 04 §5에서 enum 한 값(`""` 포함)인데, 받은 06 §10-1은 "코드 여러 개면 `;`로 잇기(제안)"라 한다. 계약을 바꾸지 않으려면 둘 중 하나여야 한다 | (가) 한 값만 쓰고 우선순위를 정한다 · (나) 계약에 덧붙이기(MINOR)로 구분자 허용 명시. 계약 변경이므로 코드 전에 사람이 정한다 |
 | 3 | `sample_s1.py` 입력 인자 이름이 받은 06 `--input`과 받은 P02 `--in`으로 다르다. `must`·`swap` 목록 파일 형식도 이 리포에서는 `s1_sample.csv`의 `pick` 칸으로 대신할지 별도 CSV로 둘지 미정 | P02 작업에서 하나로 정하고 보고. 호환을 위해 둘 다 받는 방법도 가능 |
 | 4 | `kind` 판정(`regulation`·`list_page`·`not_a_regulation`·`version_of`)의 "최소 규칙"이 받은 P03에는 언급만 있고 받은 06에는 입력 값 우선 말고 규칙이 없다. 응답이 입력 `kind`와 다를 때(받은 13 §3: 실제 값을 쓰고 `docs/worklog.md`에 남김) 무엇을 "실제 값"으로 볼지 기준이 없다 | 예: 해시가 매 실행 바뀌는 화면 → `list_page` 후보. 기준을 정하거나 `check_needed=list_page`로만 표시 |
@@ -852,15 +853,15 @@ date_rules:
 | `site_code` 패턴 | `site_code_pattern` 예 `^FDA` | `^PUB-FDA-` 꼴 | `site_code`가 `PUB-…`로 바뀜(받은 13 §3) |
 | `kind`·`doc_id` 출력 칸 | `sample_s1.py`가 비워 둠(받은 06 §2-2) | 입력의 `kind`(초안)를 그대로 옮기고 `doc_id` 칸은 없음 | 입력 CSV에 `kind`가 이미 있음(받은 13 §3) |
 | 표본 파일 위치 | `1차 수집 대상.csv`를 `<path>`에서 읽음 | `config/targets_public.csv` → `config/s1_sample.csv` 대조 테스트 | 받은 13 §3 |
-| `date_rules` 승인 | 동률이 PR로(받은 06 §9-4) | 전부 동률인 1인이 PR로 승인. 에이전트는 초안만 | 받은 13 §1·§7 |
+| `date_rules` 승인 | 사람이 PR로(받은 06 §9-4) | 전부 동률인 1인이 PR로 승인. 에이전트는 초안만 | 받은 13 §1·§7 |
 | 일정 표기 | 날짜가 붙은 확인 표기 | "해당 작업 단계에서 확인"(확인 필요 표) | 받은 13 §1, 날짜 없음 |
 | 로그인·팀 표기 | `<팀 메일>`·"누가·언제" 기록 | placeholder 연락처, 사람 이름 없이 날짜·주소·`run_id` | 공개 리포(`AGENTS.md` 3절) |
 | 실행 시작 | `aws s3 cp`·`start-execution` 예를 문서가 직접 실행 | 사람이 로컬(WSL)에서만 실행. 에이전트는 코드·단위 테스트·`cdk synth`까지 | `AGENTS.md` 7절 |
 | `target_account` | "04에 칸 추가(제안)" | 받은 04 §1에 선택 필드로 이미 있음 | 받은 04 §1 |
 | 날짜 골든셋 건수 | 20건(받은 12 · 받은 13 §7) | 실제 파일 19건 기준 | 받은 골든셋 v0.1 |
 | Q05 조건 | 날짜가 붙은 배포 성공 조건 | "CDK 배포를 한 번 해 보고 되면" | 받은 13 §4 |
-| 보강 제안(결정 필요) | — | 입력 `fetch`(7값)와 `docs[]`의 `fetch.*` 칸이 이름이 겹쳐 혼동되므로, 구현 때 입력 쪽을 `fetch_hint`처럼 구분해 부르는 것을 검토 | 계약 이름 변경이라 이 문서는 바꾸지 않음. 사람이 정함 |
-| 보강 제안(결정 필요) | — | `hub_match`·`hub_search` 처리를 `sources.yaml`에 `discovery` 이전 단계 칸(예 `hub`)으로 두는 것 | 새 칸이므로 17절 열린 질문 1과 함께 결정 |
+| 보강 제안(결정 필요) | — | 입력 `fetch`(7값)와 `docs[]`의 `fetch.*` 칸이 이름이 겹쳐 혼동되므로, 구현 때 두 칸을 코드·문서에서 구분해 부르는 것을 검토 | 계약 이름 변경이라 이 문서는 바꾸지 않음. 사람이 정함 |
+| 보강 제안(결정 필요) | — | `hub_match`·`hub_search` 처리를 `sources.yaml`에 `discovery` 이전 단계 칸으로 두는 것 | 새 칸이므로 17절 열린 질문 1과 함께 결정 |
 | 보강 제안(결정 필요) | — | 해시 정규화 점검용 변경 감지 골든셋 C06을 P02 단위 테스트 픽스처 유형(짧은 직접 쓴 글)으로 재현 | 계약 변경 없음. 추가 테스트 |
 
 ## 확인 필요
@@ -894,6 +895,7 @@ date_rules:
 - [ ] 차단 패턴 페이지가 판으로 저장되지 않는다(`BLOCKED`, `crawl_suspect`).
 - [ ] `manual_put.py`로 넣은 파일이 다운로드 Lambda로 받은 파일과 같은 사이드카·레지스트리 모양이다.
 - [ ] `robots` Disallow 시험 입력이 `BLOCKED(robots_disallow)`가 된다.
+- [ ] `make contracts`에서 만든 예제 매니페스트·`.meta.json`이 스키마를 통과한다.
 - [ ] `make synth` 합성이 성공한다(IngestStack 수집 부분). 에이전트는 AWS를 호출하지 않았다.
 
 [1차] P03
@@ -903,6 +905,7 @@ date_rules:
 - [ ] 결과 CSV 머리줄이 `05-contracts.md`의 18칸 순서와 같고, 첫 바이트가 UTF-8 BOM이다.
 - [ ] 표본 결과 CSV의 모든 행에 날짜 또는 `check_needed`가 있다(S2). `reason_summary`·`reason_quote`·`ref_enfc`·`diff_vs_ref`는 빈 값이다.
 - [ ] 수집일까지 내려간 행은 `effective_date`가 비고 `collection_only`가 붙는다.
+- [ ] `make contracts`에서 `collect_result` 예제가 통과한다.
 - [ ] 엑셀에서 한글이 깨지지 않는다(BOM).
 
 [2차] Q01~Q05·Q19
