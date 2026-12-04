@@ -1,18 +1,17 @@
-# 협업 규칙 (CONTRIBUTING)
+# 작업 규칙 (CONTRIBUTING)
 
-> 사람·AI 에이전트 모두 따르는 **브랜치·커밋·PR·머지·릴리즈 규칙의 원천**. 다른 문서는 여기를 가리키기만 한다.
+> 1인 개인 프로젝트(동률) + AI 에이전트(Claude Code) 기준. **브랜치·커밋·PR·머지·릴리즈 규칙의 원천**. 다른 문서는 여기를 가리키기만 한다.
 > 기계가 검사하는 것: 커밋 메시지(`commit-msg` 훅), 비밀·금지 파일(`pre-commit` 훅), 브랜치 이름·PR 대상·PR 제목·문서 형식(CI). 훅 켜기는 [git 명령 0절](docs/guide/git-commands.md#0-처음-한-번).
 
 ## 0. 한눈에
 
 | 항목 | 규칙 |
 | --- | --- |
-| 상시 브랜치 | `main`(릴리즈·배포) · `develop`(통합, 기본 브랜치). 둘 다 **직접 push 금지**, PR만 |
-| 작업 브랜치 | `develop`에서 따서 `develop`으로 PR. `hotfix/`만 `main` |
+| 상시 브랜치 | `main`(릴리즈) · `develop`(통합, 기본 브랜치) |
+| 작업 | 기능·여러 파일 → 작업 브랜치 → PR → `develop`. 문서만·작은 수정 → `develop` 직접 push 가능 |
+| AI-DLC | intent 하나 = 작업 브랜치 하나 = PR 하나. 게이트 승인마다 1커밋 |
 | 커밋 | Conventional Commits, 요약은 **한글** — `feat(order): 주문 생성 API 추가` |
-| PR 제목 | 커밋 형식과 같다(Squash 때 그대로 `develop` 커밋이 됨) |
 | 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
-| 승인 | 리드(동률) 승인 필수(CODEOWNERS). 리드 본인 PR은 팀원 1명 리뷰 뒤 리드가 머지 |
 | 버전 | SemVer 태그 `vX.Y.Z`, `CHANGELOG.md` |
 
 ## 1. 브랜치
@@ -21,95 +20,86 @@
 
 | 브랜치 | 용도 | 직접 push |
 | --- | --- | --- |
-| `main` | 릴리즈. 머지 하나 = 릴리즈 하나, 태그 `vX.Y.Z`. AWS 배포는 여기서만 | 금지 |
-| `develop` | 통합. GitHub 기본 브랜치. 항상 CI 통과 상태 | 금지 |
+| `main` | 릴리즈. 머지 하나 = 릴리즈 하나, 태그 `vX.Y.Z`. 배포는 여기서만 | 금지(PR만) |
+| `develop` | 개발 통합. GitHub 기본 브랜치. 항상 CI 통과 상태 | 문서만·작은 수정만(2.3) |
 
 ### 1.2 작업 브랜치
 
-이름은 `<종류>/<이름>`, **영문 소문자·숫자·`-`·`.`**(kebab-case). 한 브랜치 = 한 가지 일, 짧게. 머지 뒤 자동 삭제.
+이름은 `<종류>/<이름>`, **영문 소문자·숫자·`-`·`.`**. 한 브랜치 = 한 가지 일, 짧게. 머지 뒤 원격에서 자동 삭제.
 
 | 종류 | 용도 | 따는 곳 → PR 대상 | 예 |
 | --- | --- | --- | --- |
-| `inception/` | 개인 Inception(`inception/<이름>`), 통합(`inception/merge`) | develop → develop | `inception/dongryul` |
-| `feat/` | Unit Construction(`feat/<unit>`), Unit 밖 기능 | develop → develop | `feat/order-service` |
+| `feat/` | 기능·AI-DLC intent | develop → develop | `feat/order-dashboard` |
 | `fix/` | 버그 수정 | develop → develop | `fix/login-timeout` |
-| `design/` | 기능 변화 없는 화면·디자인 | develop → develop | `design/order-list-layout` |
+| `design/` | 기능 변화 없는 화면·디자인(PR에 "기능 변화 없음") | develop → develop | `design/list-layout` |
 | `refactor/` · `test/` | 동작 변화 없는 코드 개선 · 테스트만 | develop → develop | `refactor/order-repo` |
-| `cr/` | 확정된 요구사항의 변경 요청(CR) | develop → develop | `cr/cr-001-export-csv` |
+| `cr/` | 정해진 요구사항의 변경 요청 | develop → develop | `cr/cr-001-export-csv` |
 | `adopt/` | 외부 자료·샘플 반영(출처는 PR 본문) | develop → develop | `adopt/aws-sample-auth` |
-| `docs/` · `chore/` | 문서만 · 설정·CI·의존성·릴리즈 준비 | develop → develop | `chore/release-v0.1.0` |
-| `hotfix/` | 배포 뒤 긴급 수정 | main → main, 이어서 `main` → `develop` PR | `hotfix/api-500` |
+| `docs/` · `chore/` | 문서만 · 설정·CI·의존성·AI-DLC 버전·릴리즈 준비 | develop → develop | `chore/aidlc-2.11.3` |
+| `hotfix/` | `main` 긴급 수정 | main → main, 이어서 `main` → `develop` PR | `hotfix/api-500` |
 
-- 예외: 클라우드 AI 세션이 정해 주는 `claude/…`, Dependabot의 `dependabot/…`는 이름 그대로(대상 `develop`). 종류는 PR 제목 접두사로 드러낸다.
-- `main`으로 PR할 수 있는 것: `develop`(릴리즈), `hotfix/…`. `develop`으로는 위 표의 브랜치와 `main`(hotfix 반영)만.
-- 여러 날 걸리는 일은 같은 브랜치에서 잇고, 하루 끝에는 push 해 둔다(유실 방지).
+- 클라우드 세션이 정해 주는 `claude/…`, Dependabot의 `dependabot/…`는 이름 그대로(대상 `develop`). 종류는 PR 제목 접두사로.
+- `main`으로 PR할 수 있는 것: `develop`(릴리즈), `hotfix/…`.
+- 여러 날·여러 대화에 걸치는 일은 같은 브랜치에서 잇는다.
 
-## 2. 커밋
+## 2. 커밋·push
 
 ### 2.1 형식 ([Conventional Commits](https://www.conventionalcommits.org/ko/v1.0.0/))
 
 ```text
 <type>(<scope>): <요약>
 
-<본문 — 선택. 무엇을·왜. 72자 줄바꿈>
+<본문 — 선택. 무엇을·왜>
 
 <꼬리 — 선택. Refs: #12 / BREAKING CHANGE: … / Co-Authored-By: …>
 ```
 
-- 요약: **한글**, 50자 안팎, 마침표 없음, "~함/~추가" 같은 짧은 말. Dependabot·GitHub가 만든 제목은 그대로.
-- `scope`(선택): Unit 이름 또는 영역 — `order-service`, `inception`, `ci`, `deps`.
+- 요약: **한글**, 50자 안팎, 마침표 없음. Dependabot·GitHub가 만든 제목은 그대로.
+- `scope`(선택): 영역·intent 이름 — `order`, `aidlc`, `ci`, `deps`.
 - 호환이 깨지는 변경: `type!:` 또는 꼬리에 `BREAKING CHANGE:`.
 
 | type | 용도 |
 | --- | --- |
-| `feat` | 기능 추가 |
-| `fix` | 버그 수정 |
-| `aidlc` | `aidlc-docs/`·`proposals/` 산출물(AI-DLC 단계 진행·승인) |
-| `docs` | 그 밖의 문서 |
-| `design` | 기능 변화 없는 화면·디자인 |
+| `feat` · `fix` | 기능 추가 · 버그 수정 |
+| `aidlc` | AI-DLC 산출물(`aidlc/spaces/…`)만 바뀐 커밋 — 게이트 승인 기록 |
+| `docs` · `design` | 그 밖의 문서 · 기능 변화 없는 화면 |
 | `refactor` · `perf` · `test` | 동작 변화 없는 개선 · 성능 · 테스트 |
 | `build` · `ci` · `chore` | 빌드·의존성 · CI · 기타 설정 |
 | `revert` · `release` | 되돌리기 · 릴리즈 PR(`release: v0.1.0`) |
 
 ```text
-aidlc(inception): requirements analysis 승인
-aidlc(order-service): functional design 승인
-feat(order-service): 주문 생성 API 구현
-chore(deps): esbuild 0.25 반영
+aidlc(order-dashboard): requirements 승인
+feat(order-dashboard): 주문 목록 API 구현
+chore(aidlc): AI-DLC 2.11.3 설치
 ```
 
 ### 2.2 커밋 단위
 
-- **AI-DLC 단계 하나를 승인할 때마다 1커밋**(산출물 + 그 단계 코드).
-- 한 커밋에 한 가지. 여러 Unit을 섞지 않는다.
-- 이미 push한 커밋 제목은 고치지 않는다(공유 브랜치 기록을 바꾸지 않음).
+- **AI-DLC 게이트를 승인할 때마다 1커밋**(그 단계 산출물 + 코드). 한 커밋에 한 가지.
+- 이미 push한 커밋 제목은 고치지 않는다.
 - AI 에이전트 커밋은 꼬리에 세션이 정한 `Co-Authored-By` 줄.
 
-## 3. Push
+### 2.3 `develop` 직접 push
 
-- `main`·`develop` 직접 push 금지(ruleset이 막음). 공유 브랜치 force push 금지.
-- 내 작업 브랜치에서만 `git push --force-with-lease` 허용(`--force` 금지). PR 리뷰가 시작된 뒤에는 쓰지 않는다.
-- 비밀은 push 전에 훅이 막는다. 그래도 올라갔으면 [`SECURITY.md`](SECURITY.md) 2절.
+| 되는 것 | 안 되는 것(PR로) |
+| --- | --- |
+| 문서만 바뀐 변경, 한 가지 일의 작은 수정(`fix`·`chore` 성격) | 기능 구현, AI-DLC intent, 여러 파일에 걸친 코드 변경 |
 
-## 4. PR
+1. 세션·작업 브랜치에서 커밋
+2. `git fetch origin develop && git merge origin/develop`
+3. `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (스택이 정해지면 빌드·테스트도)
+4. `git push origin HEAD:develop` (작업 브랜치에도 push)
 
-### 4.1 올리기 전
+- force push 금지(모든 공유 브랜치). 거절되면 멈추고 원인부터 본다.
 
-1. 최신 `develop` 반영: `git fetch origin && git merge origin/develop` (rebase 대신 merge — 공용 AI-DLC 파일 자동 병합 때문, [팀 진행 절차 5절](docs/team/aidlc-team-workflow.md#5-공용-파일-충돌-처리))
-2. 충돌은 로컬에서 해결
-3. 내 Unit·주제 밖 파일이 바뀌지 않았는지 `git diff --stat origin/develop`
-4. 로컬 검사: `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (스택이 정해지면 빌드·테스트 명령 추가)
+## 3. PR
 
-### 4.2 규칙
+- 올리기 전: `git fetch origin && git merge origin/develop` → 로컬 검사(2.3의 3번).
+- 제목 = 커밋 형식(CI `pr-rules`가 검사, Squash 때 그대로 `develop` 커밋이 됨). 본문은 템플릿 칸만.
+- 리뷰어가 없으므로 **스스로 볼 것**: diff 전체를 한 번 읽기, 범위 밖 파일 없음, AI가 만든 코드의 비밀·외부 호출.
+- 머지 조건: CI 초록. 리뷰 승인은 요구하지 않는다.
 
-- 제목 = 커밋 형식(CI `pr-rules`가 검사). 본문은 템플릿 칸만 채운다.
-- 작게: 1 PR = 1 Unit 단계 묶음 또는 1 주제. 400줄을 넘기면 나눌 수 있는지 먼저 본다(AI-DLC 산출물 제외).
-- 관련 Issue가 있으면 본문에 `Closes #번호`.
-- 아직 리뷰받을 상태가 아니면 **Draft PR**로 올린다.
-- 머지 조건: CI 통과 + 리드 승인 + 리뷰 대화 모두 해결.
-- 리뷰 응답은 1영업일 안. 리뷰 코멘트 접두사: `[필수]` 고쳐야 머지 · `[제안]` 선택 · `[질문]` 답만.
-
-## 5. 머지
+## 4. 머지
 
 | From → To | 방식 | 이유 |
 | --- | --- | --- |
@@ -117,12 +107,11 @@ chore(deps): esbuild 0.25 반영
 | `develop` → `main` | **Merge commit** | Squash하면 두 브랜치 기록이 갈라져 다음 릴리즈 때 충돌 |
 | `hotfix/…` → `main`, `main` → `develop` | **Merge commit** | 같음 |
 
-- ruleset이 허용 방식을 묶어 둔다: `main`은 Merge commit만, `develop`은 Squash + Merge commit(hotfix 반영용)([GitHub 설정](docs/guide/github-settings.md) 4절). `develop`에서 작업 브랜치는 반드시 Squash — 머지하는 사람(리드)이 버튼을 확인한다.
-- 머지한 브랜치는 원격에서 자동 삭제.
+- ruleset이 `main`은 Merge commit만 허용([GitHub 설정](docs/guide/github-settings.md) 4절). `develop`은 버튼을 보고 Squash.
 
-## 6. 버전·릴리즈
+## 5. 버전·릴리즈
 
-[SemVer](https://semver.org/lang/ko/). 첫 배포 전은 `0.x`, 워크샵 최종 결과물이 `1.0.0`.
+[SemVer](https://semver.org/lang/ko/). 첫 배포 전은 `0.x`.
 
 | 자리 | 올리는 경우 |
 | --- | --- |
@@ -130,37 +119,28 @@ chore(deps): esbuild 0.25 반영
 | MINOR | 기능 추가(`feat`·`cr`·`adopt`가 든 릴리즈) |
 | PATCH | `fix`·`hotfix`·`design`·`docs`만 든 릴리즈 |
 
-- 작업 PR은 버전을 올리지 않고 `CHANGELOG.md` "미배포"에 한 줄(Added·Changed·Fixed·Removed + Issue·결정 번호).
-- 릴리즈 순서
-  1. `chore/release-vX.Y.Z`(develop에서) — "미배포"를 `## [X.Y.Z] - YYYY-MM-DD`로 옮김(스택이 정해지면 매니페스트 버전도) → `develop` Squash
-  2. `develop` → `main` PR, 제목 `release: vX.Y.Z`, Merge commit
-  3. `main` 머지 커밋에 태그: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z` → GitHub Release 작성(자동 생성 노트)
+- 작업 브랜치는 버전을 올리지 않고 `CHANGELOG.md` "미배포"에 한 줄(Added·Changed·Fixed·Removed + 결정 번호).
+- 릴리즈: ① `chore/release-vX.Y.Z` — "미배포" → `## [X.Y.Z] - YYYY-MM-DD`(스택이 정해지면 매니페스트 버전도) → `develop` ② `develop` → `main` PR `release: vX.Y.Z`, Merge commit ③ `main` 머지 커밋에 태그 `vX.Y.Z` push → GitHub Release(자동 노트).
 - 태그는 옮기거나 지우지 않는다(잘못 낸 릴리즈는 다음 PATCH). 사전 배포는 `X.Y.Z-rc.N`.
+- 플랫폼 버전은 AI-DLC 버전(2.11.3, [AI-DLC 설치](docs/guide/aidlc-setup.md))과 따로.
 
-## 7. 배포 (AWS, 수동)
-
-- 대상: 워크샵용 AWS 계정. **`main`(또는 태그) 기준으로만**, 사람이 직접.
-- 담당: 리드 또는 리드가 지정한 1명(동시 배포 금지).
-- 절차·명령: AI-DLC Construction의 Infrastructure Design·Build and Test 산출물로 확정되면 `docs/guide/`에 따라하기 문서로 추가.
-- 배포 뒤 팀 채널에 공유: 태그·커밋 해시·시각·결과.
-
-## 8. 비밀·공개 리포
+## 6. 비밀·공개 리포
 
 이 리포는 **Public**이다.
 
-- `.env`·AWS 키·토큰·비밀번호 커밋 금지(`.env.example`만). AWS 인증은 각자 로컬 AWS CLI 프로파일·SSO로만.
-- 회사 내부 정보(사내 시스템명·URL·계정·실데이터·고객 정보)를 코드·문서·Issue·PR에 넣지 않는다. 예시 데이터는 모두 가짜.
+- `.env`·API 키·AWS 키·토큰 커밋 금지(`.env.example`만). 키는 각자 PC의 환경·자격 증명 저장소에만.
+- 회사 내부 정보(사내 시스템명·URL·계정·실데이터)를 코드·문서·커밋에 넣지 않는다. 예시 데이터는 모두 가짜.
 - 사고가 나면 [`SECURITY.md`](SECURITY.md).
 
-## 9. CI
+## 7. CI
 
-`.github/workflows/ci.yml` — `develop`·`main` 대상 PR, 두 브랜치 push, 수동 실행. 공개 리포라 Actions 분 제한이 없어 모든 PR에서 돈다.
+`.github/workflows/ci.yml` — `develop`·`main` 대상 PR, `develop` push, 수동 실행. 공개 리포라 Actions 분 제한이 없다.
 
-| Job | 내용 | 필수 체크 |
-| --- | --- | --- |
-| `policy` | `scripts/check-policy.sh`(비밀·`.env`·Action SHA 고정·승인 우회 변수) + Markdown 검사(`scripts/lint-md.sh`) | O |
-| `pr-rules` | 브랜치 이름·PR 대상(`scripts/check-branch.sh`), PR 제목(`scripts/check-commit-msg.sh`) | O (PR만) |
-| 빌드·테스트 | **스택이 정해지면 추가**(`chore/ci-build-test`) | 추가 후 O |
+| Job | 내용 |
+| --- | --- |
+| `policy` | `scripts/check-policy.sh`(비밀·`.env`·Action SHA 고정·AI-DLC 승인 우회 변수) + Markdown 검사 |
+| `pr-rules` | 브랜치 이름·PR 대상, PR 제목 (PR만) |
+| 빌드·테스트 | **스택이 정해지면 추가**(`chore/ci-build-test`) |
 
 - Action은 전체 커밋 SHA로 고정(`uses: owner/action@<40자> # vN`), 권한은 `contents: read`만. Dependabot이 SHA를 올린다.
 - `develop` CI가 빨가면 다른 일보다 먼저 `fix/`로 고친다.

@@ -1,5 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: 보안 문제·비밀 노출
-    url: https://github.com/smart1642/aidlc_workshop/security/advisories/new
-    about: 공개 Issue로 올리지 말고 비공개 보안 제보로 (SECURITY.md)

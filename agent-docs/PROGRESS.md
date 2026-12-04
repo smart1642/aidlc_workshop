@@ -6,22 +6,25 @@
 
 | 항목 | 값 |
 | --- | --- |
+| 전제 | 1인 개인 프로젝트, AI-DLC v2(2.11.3) + VS Code Claude Code, Kiro 안 씀 (D-013) |
 | 단계 | 준비: 리포 방침·뼈대 완료(세션 브랜치 `claude/happy-heisenberg-q12eot`), `develop` 미생성 |
-| AI-DLC | 규칙 미적용(`.kiro/` 없음). 버전 확정 대기(DECISIONS-NEEDED N-1) |
-| 스택 | 미정(Inception에서). 빌드·테스트 CI 없음 |
+| AI-DLC | 미설치(`.claude/`·`aidlc/` 없음) → HANDOFF ⑦ |
+| 스택 | 미정(AI-DLC 워크플로에서). 빌드·테스트 CI 없음 |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` 1·2절 |
+| 사람 할 일 | `HANDOFF.md` 1·2절, `DECISIONS-NEEDED.md` N-2 |
 
 ## 자동 검사 결과 (최신)
 
 | 기준 | 명령 | 결과 |
 | --- | --- | --- |
-| 2026-12-04 세션 브랜치, 클라우드(Node 24.22.3 · npm 12.2.1) | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | OK(40 파일) · 22 파일 0 issue |
-| 같음, 임시 clone | 스크립트 자체 시험(아래) | 모두 예상대로 |
+| 2026-12-04 세션 브랜치, 클라우드(Node 24.22.3 · npm 12.2.1 · bun 1.4.4) | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | OK(33 파일) · 19 파일 0 issue |
+| 같음, 임시 clone | 스크립트 자체 시험 + AI-DLC 2.11.3 시험 설치 | 아래 |
 
-- 스크립트 자체 시험: 가짜 AWS 키·`.env`·`internal/`·승인 우회 대입·SHA 없는 Action·write 권한 → `check-policy` 6건 모두 FAIL(산문 속 변수 이름은 통과). PR 제목 10개(정상 6 / 위반 4), 브랜치 15쌍(정상 9 / 위반 6) 예상대로. 훅 켠 상태에서 잘못된 메시지·가짜 키 커밋이 막히고 정상 커밋은 됨. YAML 6개 파싱 OK.
-- CI는 GitHub에서 아직 한 번도 안 돎(`develop` 생성 뒤 첫 PR에서 확인 → HANDOFF ②).
+- 스크립트 자체 시험: 가짜 AWS 키·`.env`·`internal/`·승인 우회 대입·SHA 없는 Action·write 권한 → 모두 FAIL, 산문 속 변수 이름은 통과. 잘못된 PR 제목·브랜치(`inception/`·`feature/` 포함) FAIL.
+- AI-DLC 2.11.3 시험 설치(임시 clone, aidlc-poc vendor 타르볼, 가이드 3절 순서): 체크섬 OK → `config --harness claude --mcp none` "configured … 2.11.3" → `--doctor` 0 problems·경고 2(훅 미실행·aidlc/ 미커밋, 예상) → `.gitignore`에 `BEGIN AI-DLC:gitignore` 블록만 추가, AGENTS.md 그대로 → `check-policy` OK(388 파일, 처음엔 런타임 문장 `sk-proj-management-dashboard` 오탐 → 패턴 40자 이상으로 고침) → Markdown 19 파일 0 issue. `.claude/settings*.json`의 `env`에 승인 우회 변수를 JSON으로 넣은 경우도 FAIL로 잡힘. VS Code에서 훅 승인·`/aidlc` 실행은 미확인(HANDOFF ⑧).
+- GitHub CI는 아직 한 번도 안 돎(HANDOFF ②).
 
 ## 최근 변경
 
-- 리포 방침·뼈대 추가(D-001~D-012). 이전 초안 브랜치 `claude/gallant-allen-profey` 내용을 흡수.
+- 전제 변경(D-013): 4인·v1·Kiro → 1인·v2·Claude Code. 협업 장치 삭제, 4인 안은 `archive/team-plan-aidlc-v1-kiro.md`.
+- 리포 방침·뼈대 추가(D-002~D-012).

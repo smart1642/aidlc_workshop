@@ -8,7 +8,7 @@
 git clone https://github.com/smart1642/aidlc_workshop.git
 cd aidlc_workshop
 git config core.hooksPath .githooks     # 커밋 전 검사·커밋 메시지 형식 훅
-git config pull.rebase false            # pull은 merge (공용 AI-DLC 파일 자동 병합)
+git config pull.rebase false            # pull은 merge (기록을 다시 쓰지 않음)
 ```
 
 - Node(`.nvmrc` 버전, 지금 24.22.2)가 있으면 `bash scripts/lint-md.sh`로 문서 검사를 로컬에서 할 수 있다. 없으면 CI가 대신 본다.
@@ -19,14 +19,14 @@ git config pull.rebase false            # pull은 merge (공용 AI-DLC 파일 �
 
 ```bash
 git switch develop && git pull
-git switch -c feat/order-service        # 종류/이름 (CONTRIBUTING.md 1.2)
+git switch -c feat/order-dashboard      # 종류/이름 (CONTRIBUTING.md 1.2), AI-DLC intent 하나당 하나
 ```
 
 ## 2. 커밋·push
 
 ```bash
 git add <파일>
-git commit -m "aidlc(order-service): functional design 승인"
+git commit -m "aidlc(order-dashboard): requirements 승인"
 git push -u origin HEAD                 # 처음 한 번, 그다음은 git push
 ```
 
@@ -35,7 +35,7 @@ git push -u origin HEAD                 # 처음 한 번, 그다음은 git push
 ```bash
 git fetch origin
 git merge origin/develop                # 충돌 나면 해결 → git add → git commit
-git diff --stat origin/develop          # 내 범위 밖 파일이 없는지
+git diff --stat origin/develop          # 범위 밖 파일이 없는지
 bash scripts/check-policy.sh
 bash scripts/lint-md.sh
 ```
@@ -46,11 +46,21 @@ bash scripts/lint-md.sh
 
 ```bash
 git switch develop && git pull
-git branch -d feat/order-service        # 원격은 자동 삭제됨
+git branch -d feat/order-dashboard      # 원격은 자동 삭제됨
 git fetch --prune
 ```
 
-## 5. 릴리즈 (리드)
+## 5. develop에 직접 push (문서만·작은 수정)
+
+```bash
+git fetch origin develop && git merge origin/develop
+bash scripts/check-policy.sh && bash scripts/lint-md.sh
+git push origin HEAD:develop
+```
+
+- 기능·AI-DLC intent는 PR로([`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3).
+
+## 6. 릴리즈
 
 ```bash
 git switch develop && git pull
@@ -70,7 +80,7 @@ git push -u origin HEAD                 # → develop PR, Squash
 
 3. GitHub Releases → 태그 선택 → Generate release notes
 
-## 6. hotfix (리드)
+## 7. hotfix
 
 ```bash
 git switch main && git pull
@@ -80,7 +90,7 @@ git switch -c hotfix/api-500
 
 - 그다음 `main` → `develop` PR(Merge commit)로 반영.
 
-## 7. 실수했을 때
+## 8. 실수했을 때
 
 | 상황 | 명령 |
 | --- | --- |

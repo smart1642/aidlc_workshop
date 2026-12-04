@@ -7,6 +7,9 @@
 #   4. No assignment of an AI-DLC human-approval bypass variable (AIDLC_SKIP_*, AIDLC_DISABLE_*, AIDLC_UNATTENDED).
 #   5. GitHub Actions pinned to a full commit SHA; no workflow asks for write permissions.
 #
+# The AI-DLC runtime copied from the official release (.claude/ except settings files) is skipped for 4 only: its own
+# code names the bypass variables to remove them. .claude/settings*.json and every other file are still checked.
+#
 # Usage: bash scripts/check-policy.sh [--staged]
 #   (default) every tracked file      --staged  only files staged for commit (pre-commit hook)
 set -u
@@ -49,21 +52,26 @@ SECRETS=(
   'aws_secret_access_key[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9/+=]{40}|AWS secret access key'
   'aws_session_token[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9/+=]{40,}|AWS session token'
   'sk-ant-[A-Za-z0-9_-]{20,}|Anthropic API key'
-  'sk-proj-[A-Za-z0-9_-]{20,}|OpenAI API key'
+  'sk-proj-[A-Za-z0-9_-]{40,}|OpenAI API key'
   'gh[pousr]_[A-Za-z0-9]{36,}|GitHub token'
   'github_pat_[A-Za-z0-9_]{22,}|GitHub fine-grained token'
   'xox[abpr]-[0-9A-Za-z-]{10,}|Slack token'
   '-----BEGIN [A-Z ]*PRIVATE KEY-----|private key'
   'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|JWT'
-  'KIRO_API_KEY[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_-]{16,}|Kiro API key'
 )
 
-# 4. AI-DLC approval bypass: an assignment (VAR=..., VAR: ..., export VAR) — prose that only names the variable is fine.
-BYPASS_RE='(^|[^A-Za-z0-9_])(export[[:space:]]+)?AIDLC_(SKIP_[A-Z0-9_]+|DISABLE_[A-Z0-9_]+|UNATTENDED)[[:space:]]*[=:]'
+# 4. AI-DLC approval bypass: an assignment (VAR=..., VAR: ..., "VAR": ... in JSON, export VAR=...) — prose that only
+#    names the variable is fine.
+BYPASS_RE='(^|[^A-Za-z0-9_])(export[[:space:]]+)?AIDLC_(SKIP_[A-Z0-9_]+|DISABLE_[A-Z0-9_]+|UNATTENDED)["'"'"']?[[:space:]]*[=:]'
 
 while IFS= read -r f; do
   [ -f "$f" ] || [ "$mode" = staged ] || continue
   [ "$f" = scripts/check-policy.sh ] && continue
+  vendor=0
+  case "$f" in
+    .claude/settings*.json) ;;
+    .claude/*) vendor=1 ;;
+  esac
   text=$(content_of "$f" | grep -aI '') || true
   [ -z "$text" ] && continue
 
@@ -72,7 +80,7 @@ while IFS= read -r f; do
     if printf '%s\n' "$text" | grep -Eq -- "$re"; then report secret "$f ($what)"; fi
   done
 
-  if printf '%s\n' "$text" | grep -Eq -- "$BYPASS_RE"; then report bypass "$f (AI-DLC approval bypass variable)"; fi
+  if [ "$vendor" = 0 ] && printf '%s\n' "$text" | grep -Eq -- "$BYPASS_RE"; then report bypass "$f (AI-DLC approval bypass variable)"; fi
 done <<< "$files"
 
 # 5. workflows

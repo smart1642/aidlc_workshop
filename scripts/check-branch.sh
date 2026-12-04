@@ -10,7 +10,7 @@ base=${2:?usage: check-branch.sh <head> <base>}
 echo "PR: ${head} -> ${base}"
 err() { echo "::error::$1"; echo "check-branch: FAIL — $1"; exit 1; }
 
-KINDS='inception|feat|fix|design|refactor|test|cr|adopt|docs|chore'
+KINDS='feat|fix|design|refactor|test|cr|adopt|docs|chore'
 work_re="^(${KINDS})/[a-z0-9][a-z0-9.-]*$"
 hotfix_re='^hotfix/[a-z0-9][a-z0-9.-]*$'
 # Session or bot branches keep the names they are given (CONTRIBUTING.md 1.2).

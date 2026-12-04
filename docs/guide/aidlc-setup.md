@@ -1,135 +1,99 @@
-# AI-DLC v1 적용 가이드 (Kiro)
+# AI-DLC v2 설치·사용 (VS Code + Claude Code)
 
-> 기준 버전: **AI-DLC v1.0.1** (`awslabs/aidlc-workflows` 태그 `v1.0.1`)
-> 방식: Kiro **steering 파일** 기반 규칙 (CLI·엔진 없음)
-> 버전 확정은 [`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md) N-1(추천 v1.0.1 유지). 정해지기 전에는 적용하지 않는다.
+> 기준: AI-DLC **2.11.3**(`awslabs/aidlc-workflows` 릴리스 `v2.11.3`, aidlc-poc와 같은 버전), copy-runtime의 **Claude Code용 런타임**(`runtime/claude/`). Kiro는 쓰지 않는다.
+> 한 번만 설치한다. 끝나면 [`HANDOFF.md`](../../HANDOFF.md) 2절에 체크.
 
-## 1. 누가 하나
+## 1. 준비물
 
-- **리드가 1회 적용 → `develop` 에 커밋** → 팀원은 pull 만 하면 됨
-- 이유: 4명이 같은 규칙 버전을 쓰게 고정 (각자 설치하면 버전이 달라질 수 있음)
+| 무엇 | 확인 명령 | 정상 |
+| --- | --- | --- |
+| VS Code + Claude Code 확장 | 확장 패널에서 "Claude Code" | 설치·로그인됨 |
+| bun (AI-DLC 도구·훅이 bun으로 돎) | `bun --version` | 1.x |
+| git, sha256sum(macOS는 shasum) | `git --version` | — |
 
-## 2. 최종 폴더 구조
+- bun 설치: <https://bun.sh> 안내대로(Windows는 PowerShell 설치 명령). 설치 뒤 VS Code를 다시 연다.
 
-> AI-DLC 부분만. 리포 전체 지도는 [`docs/STRUCTURE.md`](../STRUCTURE.md).
+## 2. 설치 후 폴더
 
 ```text
 aidlc_workshop/
-├── .kiro/
-│   ├── steering/
-│   │   └── aws-aidlc-rules/        ← 핵심 규칙 (Kiro 가 자동 로드)  [커밋]
-│   │       └── core-workflow.md
-│   └── aws-aidlc-rule-details/     ← 단계별 상세 규칙 (필요 시 참조) [커밋]
-│       ├── common/
-│       ├── inception/
-│       ├── construction/
-│       └── operations/
-│       (extensions/ 는 넣지 않음 → 확장 전부 꺼짐)
-│
-├── aidlc-docs/                     ← AI-DLC 가 생성하는 산출물 (통합본) [커밋]
-│   ├── aidlc-state.md              ← 진행 상태 (공용 파일)
-│   ├── audit.md                    ← 대화·승인 기록 (공용 파일)
-│   ├── inception/
-│   └── construction/
-│       ├── plans/
-│       ├── <unit-name>/
-│       └── build-and-test/
-│
-├── proposals/                      ← 개인 Inception 결과 보관 [커밋]
-│   └── <개인이름>/                 ← 각자의 aidlc-docs/ 를 옮겨 둔 것
-│
-├── docs/inputs/                    ← AI-DLC 에 넣는 공통 입력 [커밋]
-└── (애플리케이션 소스)              ← 실제 코드는 aidlc-docs/ 밖, 리포 루트 쪽에 생성됨
+├── .claude/                 ← AI-DLC 런타임(agents·hooks·skills·tools·rules·settings.json)  [커밋, 고치지 않음]
+│   └── settings.local.json  ← 개인 설정(모델·환경 변수)                                    [git 제외]
+├── aidlc/
+│   └── spaces/default/
+│       ├── memory/          ← 프로젝트 규칙·메모(project.md 등). 여기만 사람이 고침            [커밋]
+│       └── intents/<YYMMDD>-<label>/   ← intent별 산출물: aidlc-state.md, audit/, <phase>/<stage>/  [커밋]
+├── .gitignore               ← AI-DLC가 `BEGIN AI-DLC:gitignore` 블록을 추가함. 블록 안은 고치지 않음
+└── CLAUDE.md                ← 이 리포 지침(AGENTS.md import). .claude/CLAUDE.md는 AI-DLC 것
 ```
 
-| 폴더 | 만드는 주체 | 커밋 | 수정 규칙 |
-| --- | --- | --- | --- |
-| `.kiro/steering/aws-aidlc-rules/` | 리드 (복사) | O | 수정 금지 (버전 업 시에만 리드가 교체) |
-| `.kiro/aws-aidlc-rule-details/` | 리드 (복사) | O | 수정 금지 |
-| `aidlc-docs/` | AI-DLC (Kiro) | O | 사람이 직접 편집 최소화, `[Answer]:` 답변만 |
-| `proposals/<이름>/` | 각자 | O | 본인 폴더만 |
-| `docs/inputs/` | 팀 | O | 합의 후 수정 |
+## 3. 설치 절차
 
-## 3. 적용 절차 (리드)
-
-### macOS / Linux / WSL
+작업 브랜치에서 한다(`chore/aidlc-2.11.3`).
 
 ```bash
-# 1) develop 에서 작업 브랜치 생성
-git checkout develop && git pull
-git checkout -b chore/setup-aidlc-v1
+git switch develop && git pull
+git switch -c chore/aidlc-2.11.3
 
-# 2) v1.0.1 규칙 받기 (리포 밖 임시 폴더)
-git clone --depth 1 --branch v1.0.1 https://github.com/awslabs/aidlc-workflows /tmp/aidlc-v1
-
-# 3) Kiro 폴더에 복사
-mkdir -p .kiro/steering
-cp -R /tmp/aidlc-v1/aidlc-rules/aws-aidlc-rules .kiro/steering/
-cp -R /tmp/aidlc-v1/aidlc-rules/aws-aidlc-rule-details .kiro/
-
-# 4) 확장 끄기: extensions 폴더 제거
-rm -rf .kiro/aws-aidlc-rule-details/extensions
-
-# 5) 커밋 → PR (develop)
-git add .kiro
-git commit -m "chore(aidlc): AI-DLC v1.0.1 규칙 적용 (확장 제외)"
-git push -u origin chore/setup-aidlc-v1
+V=2.11.3
+F=aidlc-copy-runtime-$V.tar.gz
+TMP=$(mktemp -d)
+curl -fsSL -o "$TMP/$F"        "https://github.com/awslabs/aidlc-workflows/releases/download/v$V/$F"
+curl -fsSL -o "$TMP/$F.sha256" "https://github.com/awslabs/aidlc-workflows/releases/download/v$V/$F.sha256"
+echo "948a54b0c699e3796a376965127a363dddfe8f3eb4fee32b00739453be9935d8  $TMP/$F" | sha256sum -c -
+tar -xzf "$TMP/$F" -C "$TMP" runtime/claude
+cp -R "$TMP/runtime/claude/." .
 ```
 
-### Windows (PowerShell)
+- 정상 신호: `sha256sum`이 `OK`. 아니면 멈춘다(받은 파일이 다름). macOS는 `sha256sum -c -` 대신 `shasum -a 256 -c -`.
+- 체크섬 출처: aidlc-poc `vendor/aidlc-template/README.md`(고정값). `.sha256` 파일은 `config`가 다시 대조하려고 옆에 둔다. 다른 버전은 그 릴리스의 `.sha256` 값.
 
-```powershell
-git checkout develop; git pull
-git checkout -b chore/setup-aidlc-v1
+이어서 설정(외부 MCP 서버는 끔 — 필요해지면 나중에 켠다):
 
-git clone --depth 1 --branch v1.0.1 https://github.com/awslabs/aidlc-workflows $env:TEMP\aidlc-v1
-
-New-Item -ItemType Directory -Force -Path ".kiro\steering"
-Copy-Item -Recurse "$env:TEMP\aidlc-v1\aidlc-rules\aws-aidlc-rules" ".kiro\steering\"
-Copy-Item -Recurse "$env:TEMP\aidlc-v1\aidlc-rules\aws-aidlc-rule-details" ".kiro\"
-
-Remove-Item -Recurse -Force ".kiro\aws-aidlc-rule-details\extensions"
-
-git add .kiro
-git commit -m "chore(aidlc): AI-DLC v1.0.1 규칙 적용 (확장 제외)"
-git push -u origin chore/setup-aidlc-v1
+```bash
+bun .claude/tools/aidlc.ts config --harness claude --mcp none --from "$TMP/$F"
 ```
 
-> 대안: [Releases](https://github.com/awslabs/aidlc-workflows/releases) 에서 v1 의 `ai-dlc-rules-v<버전>.zip` 을 받아 압축 해제 후 같은 위치에 복사해도 됨.
+- 질문이 나오면: 모델 공급자는 **Claude Code 기존 로그인 그대로**(구독), 상태 표시줄은 원하는 대로.
+- 정상 신호: `configured … for Claude Code 2.11.3`. `.gitignore` 끝에 `# BEGIN AI-DLC:gitignore` 블록이 붙는다(로컬 작업 파일 제외). 이 리포 내용은 그대로인지 `git diff .gitignore`로 확인.
 
-## 4. 확장(Extensions) 끄기
+검사·커밋:
 
-v1 에는 선택형 확장 3개가 있음. **우리 팀은 전부 사용 안 함.**
+```bash
+bun .claude/tools/aidlc.ts --doctor
+bash scripts/check-policy.sh
+git add -A && git commit -m "chore(aidlc): AI-DLC 2.11.3 설치"
+git push -u origin HEAD          # → develop PR, Squash
+```
 
-| 확장 | 내용 |
+- 정상 신호: `--doctor` `0 problems`. 처음엔 경고 2개("hooks have not run yet", "uncommitted change(s) under aidlc/")가 정상 — 4절 뒤·커밋 뒤 사라짐. `check-policy: OK`.
+
+## 4. VS Code에서 처음 켜기
+
+1. 리포 폴더를 VS Code로 열고 Claude Code 패널을 연다.
+2. 훅 승인 요청이 뜨면 승인(또는 `/hooks`에서 승인) → **Claude Code를 완전히 다시 시작**(`/clear`로는 안 됨).
+3. `/aidlc --doctor` → 오류 0.
+4. `aidlc/spaces/default/memory/project.md`에 프로젝트 이름·메모·규칙을 적는다(모든 단계가 읽음).
+
+## 5. 사용
+
+| 하고 싶은 것 | 입력 |
 | --- | --- |
-| Security Baseline | 보안 규칙을 차단 조건으로 강제 |
-| Property-Based Testing | 속성 기반 테스트 규칙 강제 |
-| Resiliency Baseline | 복원력(장애 대응) 규칙 강제 |
+| 새 일 시작 | `/aidlc <만들 것 설명>` — 설계 문서가 있으면 "docs/inputs/design/<파일>을 읽고" |
+| 스코프 지정 | `/aidlc --scope <express·classic 등> <설명>` |
+| 특정 단계로 | `/aidlc --stage <slug>`, `/aidlc --phase <name>` |
+| 깊이·리뷰 조절 | `/aidlc --depth <level>`, `/aidlc --review <adversarial·advisory·none>` |
+| 계획 제안받기 | `/aidlc compose "<task>"` |
+| 비용·기록 보기 | `/aidlc-session-cost`, `/aidlc-replay` |
+| 버전 | `/aidlc --version` |
 
-- 끄는 방법: 위 절차 4) 처럼 `extensions/` 폴더를 **복사하지 않음** → 질문 자체가 안 나옴
-- 혹시 Requirements 질문지에 확장 질문이 나오면: **`B) No`** 로 답변
-  - 주의: 답을 비워두면 규칙상 **기본값이 "적용"** 임
-- 나중에 켜고 싶으면: 해당 확장 폴더만 `.kiro/aws-aidlc-rule-details/extensions/` 에 복사 (팀 합의 후)
+- 질문·게이트에는 **내가 직접** 답·승인한다. 에이전트가 대신 답하거나 승인하지 않는다([`AGENTS.md`](../../AGENTS.md) 3절).
+- intent 하나를 시작할 때 브랜치를 딴다(`feat/<label>`), 게이트 승인마다 커밋 `aidlc(<label>): <단계> 승인`, intent가 끝나면 PR([`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.2).
+- 세션이 끊겨도 `/aidlc`를 다시 부르면 `aidlc-state.md`를 읽고 이어 간다.
 
-## 5. 적용 확인 (전원)
+## 6. 버전 올리기
 
-1. `develop` pull 후 Kiro IDE 로 리포 폴더 열기
-2. Kiro 패널의 **Steering** 목록 → `Workspace` 아래 **`core-workflow`** 보이면 성공
-   - Kiro CLI: `kiro-cli` 실행 → `/context show` → `.kiro/steering/aws-aidlc-rules` 확인
-3. 채팅 모드는 **Vibe** 사용
-   - Kiro 가 Spec 모드로 바꾸라고 제안하면 **No**
-
-## 6. 사용 방법 (기본)
-
-- 시작: Kiro 채팅에 `Using AI-DLC, <하고 싶은 것>` 형태로 요청
-  - 예: `Using AI-DLC, docs/inputs/vision.md 를 읽고 요구사항 분석부터 시작해줘`
-- 질문: AI-DLC 는 질문을 채팅이 아닌 **`.md` 파일**로 만듦 → 파일의 `[Answer]:` 뒤에 답 작성 후 채팅에 "답변 완료"
-- 승인: 각 단계 끝에 승인 요청 → 검토 후 승인 → **커밋** ([CONTRIBUTING 2.2절](../../CONTRIBUTING.md#22-커밋-단위))
-- 재개: 세션이 끊겨도 `aidlc-docs/aidlc-state.md` 를 읽고 이어서 진행
-
-## 7. 버전 변경 규칙
-
-- 규칙 버전 변경은 **리드만**, 별도 PR (`chore/upgrade-aidlc-<버전>`)
-- 진행 중(Inception·Construction 도중)에는 버전 변경 금지
-- v2(`aidlc` CLI 방식)로의 전환은 구조가 완전히 다르므로 별도 논의
+1. 새 릴리스의 CHANGELOG에서 "Breaking for scripts"·"Changed default"를 먼저 읽는다.
+2. `chore/aidlc-<새 버전>` 브랜치에서 3절을 새 버전·새 체크섬으로 다시(같은 파일을 덮어씀).
+3. `--doctor` 오류 0 → PR. 진행 중인 intent가 있으면 끝낸 뒤 올린다.
+4. 이 문서 맨 위 버전, `agent-docs/DECISIONS.md`에 한 줄.

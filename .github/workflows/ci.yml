@@ -1,14 +1,15 @@
 name: ci
 
-# CONTRIBUTING.md 9. The repository is public, so Actions minutes are not limited: every PR into develop/main runs,
-# and docs-only changes are not skipped (required status checks must always report).
+# CONTRIBUTING.md 7. The repository is public, so Actions minutes are not limited: every PR into develop/main runs,
+# and docs-only changes are not skipped (main's required status checks must always report).
+# A push to develop (merge or direct docs push) is checked too; a push to main is not (its PR already ran).
 on:
   pull_request:
     branches: [develop, main]
     # `edited`: a fixed PR title is checked again.
     types: [opened, edited, synchronize, reopened, ready_for_review]
   push:
-    branches: [develop, main]
+    branches: [develop]
   workflow_dispatch:
 
 permissions:
@@ -57,4 +58,4 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: bash scripts/check-commit-msg.sh --text "$PR_TITLE"
 
-  # Build and test: add when the stack is decided in AI-DLC Inception (CONTRIBUTING.md 9, branch chore/ci-build-test).
+  # Build and test: add when the stack is decided in the AI-DLC workflow (CONTRIBUTING.md 7, branch chore/ci-build-test).

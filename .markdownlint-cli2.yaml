@@ -1,4 +1,4 @@
-# Team documents only (scripts/lint-md.sh). AI-DLC outputs and copied rules are excluded.
+# Project documents only (scripts/lint-md.sh). The AI-DLC runtime (.claude/) and its outputs (aidlc/) are excluded.
 config:
   default: true
   MD013: false # no line length limit (Korean tables)
@@ -9,7 +9,6 @@ config:
   MD036: false # emphasis lines allowed
   MD060: false # table alignment style not enforced
 ignores:
-  - "aidlc-docs/**"
-  - "proposals/**"
-  - ".kiro/**"
+  - ".claude/**"
+  - "aidlc/**"
   - "node_modules/**"

@@ -18,10 +18,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Kiro: Spec mode output is not used (Vibe mode, docs/guide/aidlc-setup.md)
-.kiro/specs/
-
-# Agent local settings
+# Claude Code personal settings (AI-DLC also adds its own block to this file on install)
 .claude/settings.local.json
 
 # Dependencies / build output (refine when the stack is decided)
