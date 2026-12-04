@@ -14,7 +14,7 @@
 프로젝트: **rqa** — 외부 규제 문서 Q&A. 동률 1인 개인 프로젝트, 공개(public) 리포.
 
 - 리포 운영(브랜치·커밋·PR·폴더·CI·문서)은 `AGENTS.md`·`CONTRIBUTING.md`를 따른다. 받은 설계 문서(`docs/inputs/`)와 다르면 리포 정책이 우선이다(차이표: `docs/inputs/README.md` 2절).
-- 설계 근거 우선순위: `docs/inputs/design/13_personal_overrides.md` → `14_phase3_and_experiments.md` → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → `03`·`04`·`05` → 나머지. 문서가 이미 답한 것은 다시 묻지 않고, 문서에 없는 결정만 묻는다.
+- 설계 근거 우선순위: `agent-docs/design/`(설계 기준선 — 받은 묶음을 이 리포 전제로 정리한 것, 먼저 읽는다. 목록은 `agent-docs/design/README.md`) → `docs/inputs/design/13_personal_overrides.md` → `14_phase3_and_experiments.md` → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → `03`·`04`·`05` → 나머지. 문서가 이미 답한 것은 다시 묻지 않고, 문서에 없는 결정만 묻는다.
 - 받은 문서는 다른 곳에서 만든 참고 자료다. 설계 단계 산출물(`aidlc/`)이 이 프로젝트의 정본 설계가 된다.
 - 계약(ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸)은 덧붙이기만 한다. 바꿔야 하면 멈추고 묻는다.
 - intent 하나 = 작업 브랜치 하나(`<종류>/<이름>`, `develop`에서 땀) = PR 하나(`develop` 대상), 게이트 승인마다 커밋 1개. Construction 워크트리의 기준·머지 대상은 그 intent 브랜치이고, `main`에 직접 머지하지 않는다.

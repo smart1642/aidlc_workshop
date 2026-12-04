@@ -5,7 +5,7 @@
 - 무엇: 동률의 **1인 개인 프로젝트**. AI-DLC **v2(2.11.3)**를 **VS Code + Claude Code**로 돌려 개발한다. 협업자 없음, Kiro 안 씀.
 - 제품: **rqa — 외부 규제 문서 Q&A**(규제 사이트 수집 → 날짜·개정 이력 → 조항 파싱 → 검색·그래프 → 에이전트 → 웹 채팅 → 평가). 받은 설계 묶음은 `docs/inputs/`(참고 자료), 규칙은 7절 (D-015).
 - **작업 규칙(브랜치·커밋·PR·머지·릴리즈)의 원천은 [`CONTRIBUTING.md`](CONTRIBUTING.md)**. 여기에 다시 쓰지 않는다.
-- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계 일이면 [`docs/inputs/README.md`](docs/inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
+- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018), 받은 원문은 [`docs/inputs/README.md`](docs/inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
 - AI-DLC 설치가 `.gitignore`에 `BEGIN AI-DLC` 블록을 붙인다. 표시(marker) 블록 안은 AI-DLC 것이라 고치지 않는다.
 
 ## 1. AI-DLC와 이 지침의 관계
@@ -23,7 +23,7 @@
 
 ## 2. 원칙
 
-- 기술 스택은 **AI-DLC 워크플로(설계 단계)에서 확정한다**(받은 설계의 제안: Python·uv·AWS CDK(Python)·서울 리전 서버리스). 정해지기 전에는 스택 전용 파일(매니페스트·빌드 설정)을 만들지 않는다. 정해지면 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
+- 기술 스택은 **AI-DLC 워크플로(설계 단계)에서 확정한다**(받은 설계의 제안: Python·uv·AWS CDK(Python)·서울 리전 서버리스, 기준선 추천은 `agent-docs/design/03-architecture.md`). 정해지기 전에는 스택 전용 파일(매니페스트·빌드 설정)을 만들지 않는다. 정해지면 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
 - 사용자 식별·권한·비밀 처리처럼 안전에 걸리는 규칙은 코드 한 곳에만(모듈·어댑터 하나).
 - 파일 경로를 입력으로 받는 코드는 작업 폴더 안인지 검증한다.
 
@@ -81,7 +81,7 @@
 
 | 주제 | 규칙 |
 | --- | --- |
-| 설계 근거 | `docs/inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 설계 단계 산출물(`aidlc/`)이 정본 |
+| 설계 근거 | `agent-docs/design/`(설계 기준선, D-018) → `docs/inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본이고, 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
 | 범위 | 1차 + 2차 전부(P00~P08 → Q01~Q19), 그다음 3차(R01~R18). 1차·2차는 만드는 순서 |
 | 계약 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 말고 묻는다 |
 | 공개 리포 | 계정 ID·ARN·실제 버킷/테이블 이름·Cognito ID·도메인·이메일·비밀값·조직 이름·비공개 데이터 금지. `cdk.context.json`·`cdk-outputs.json`·`*.local.json` 커밋 금지. 수집 원문은 S3에만, 픽스처는 짧은 발췌 |

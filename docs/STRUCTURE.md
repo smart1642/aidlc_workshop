@@ -12,7 +12,8 @@
 | AI-DLC 설치·사용·버전 올리기 | [`guide/aidlc-setup.md`](guide/aidlc-setup.md) |
 | 따라 치는 git 명령 | [`guide/git-commands.md`](guide/git-commands.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
-| rqa 설계 묶음 보기·설계 시작 | [`inputs/`](inputs/README.md) (리포 정책과 다른 곳 2절, 시작 문구 4절) |
+| rqa 설계(이 리포 기준선) | [`../agent-docs/design/`](../agent-docs/design/README.md) (문서 목록·한눈에) |
+| 받은 rqa 설계 묶음(원문) | [`inputs/`](inputs/README.md) (리포 정책과 다른 곳 2절, 시작 문구 4절) |
 | 수집 대상 목록 | [`../config/`](../config/targets_notes.md) |
 | 비밀을 올렸다 | [`SECURITY.md`](../SECURITY.md) |
 | 릴리즈마다 바뀐 것 | [`CHANGELOG.md`](../CHANGELOG.md) |
@@ -32,6 +33,7 @@ aidlc_workshop/
 │   │   ├── reference/ · setup/ · golden/v0.1/ · aidlc-v1/ · kickoff/
 │   └── guide/                     ← 따라하기: AI-DLC 설치, GitHub 설정, git 명령
 ├── agent-docs/                    ← 에이전트용: 상태(PROGRESS), 결정(DECISIONS), 지도(INDEX)
+│   └── design/                    ← rqa 설계 기준선 (README + 번호 문서, D-018)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── .claude/                       ← AI-DLC 런타임 (공식 릴리스 그대로)                    [설치 뒤]
 ├── aidlc/spaces/default/          ← memory/(프로젝트 규칙) · intents/(산출물)             [설치 뒤]
