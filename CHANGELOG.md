@@ -6,6 +6,7 @@
 
 ### Added
 
+- 설계 기준선 2단계 — 아키텍처·기술 스택(추천)·리포 폴더·공통 패키지, 데이터 모델(S3·레지스트리·Aurora·KB 메타데이터·ID 규칙), 계약(JSON 계약·결과 CSV 18칸·SSE·도구·API·덧붙이기 장부) (D-018)
 - rqa **설계 기준선**(`agent-docs/design/`) 1단계 — 요구사항·범위(기능 요구 F-ID·비기능 요구·단계 S0~S9 수용 기준), 판정 통합(받은 설계에서 따르는 것·달라지는 것). 설계·구현의 첫 입력 (D-018)
 - rqa(외부 규제 문서 Q&A) 설계 묶음 v10·14번 문서·골든셋 v0.1을 `docs/inputs/`에, 수집 대상 CSV를 `config/`에. 기준 목록 코드는 `PUB-…`로 통일 (D-015, D-016)
 - rqa 규칙(`AGENTS.md` 7절)과 AI-DLC 프로젝트 메모 `aidlc/spaces/default/memory/project.md` (D-015)
