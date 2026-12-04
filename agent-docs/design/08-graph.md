@@ -122,7 +122,7 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 
 ## 4. 테이블과 채우는 칸
 
-받은 08 §2 · 받은 03 §3.5 · 받은 12 #3. DDL 전문은 받은 03 §3.5, DB 사용자는 `04-data-model.md` 4.2절(쓰기 `rqa_etl`, 읽기 `rqa_readonly`·`rqa_app`).
+받은 08 §2 · 받은 03 §3.5 · 받은 12 #3. DDL 전문은 받은 03 §3.5, DB 사용자는 `04-data-model.md` 5절(쓰기 `rqa_etl`, 읽기 `rqa_readonly`·`rqa_app`).
 
 | 테이블 | 컬럼 | [1차] P05에 채우는 값 |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | 돌려주는 칸 | 노드 `id` · `version_id` · `valid_from` · `valid_to` · `text_sha` · `window_state` · 그 노드에서 나가는 `SUPERSEDES`의 `same_text` · `depth` |
 | 노드 조건·정렬 | 사슬의 노드는 `doc_status = 'final'`만. `valid_from` 오름차순(옛 판 → 새 판) |
 | 공통 조건 | `doc_status = 'final'` · `in_source` · 구간을 항상 붙인다(검색-R6). 1차는 도구 함수 안 고정 문자열 |
-| 읽는 계정 | `rqa_readonly`(시크릿 `rqa/aurora-readonly`). 1차는 Runtime이 직접 읽고 2차에 도구 Lambda로 옮긴다 |
+| 읽는 계정 | `rqa_readonly`(시크릿 `rqa/aurora-readonly`). 1차는 Runtime이 직접 읽는 임시 예외(받은 12 #13, 받은 판단 목록 B6)이고 [2차] Q13에서 도구 Lambda로 옮기며 해소한다 |
 | 0건 | `steps = []` + `not_confirmed = true` |
 
 - `change_type`은 저장하지 않고 계산한다. [1차] P06: 사슬의 첫 판 `first` · `same_text = false` → `modified` · `true` → `unchanged`. [2차] Q08 뒤: `added`·`deleted`·`renumbered`와 `change_class`·`summary`를 `meta.clause_change`에서 읽는다.
@@ -286,7 +286,7 @@ enums: {window_state: [closed, open, open_no_start, draft, conflict, same_date_r
 | --- | --- |
 | 시점 질의 | `as_of` 지정 질의는 `window_state`가 `closed`·`open`이고 `version_basis ≠ collection`인 것만 |
 | 그날 판 없음 | 가장 가까운 앞 판 + "그날 판은 갖고 있지 않다"(`version_not_found` + 후보). `get_clause`의 `nearest_prior` |
-| 1차 불변식 | 같은 문서 판 구간 겹침 0 · 현행 판 1개(받은 P05) |
+| 1차 불변식 | 같은 문서 판 구간 겹침 0 · 현행 판 1개(받은 P05). 적재 뒤 스크립트 `eval/invariants.py`(제안)가 확인(받은 11 §8) |
 | 어긋남 검사 [2차] Q10 | 같은 규정에서 구간이 겹치는 두 판 0 · `valid_to < valid_from` 0 · `closed` 판은 모두 `SUPERSEDES` 끝점이거나 `REPLACES` 대상. 구간이 겹치면 날짜 근거를 확인하고, 그래도 안 풀리면 그 문서의 구간을 쓰지 않는다 |
 
 - `open_no_start` 판의 `valid_from`에 넣을 값은 받은 문서에 없다(`04-data-model.md` OQ-7).
