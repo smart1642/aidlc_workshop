@@ -43,9 +43,9 @@
 | 5 웹·평가·인프라 | [`11-web.md`](11-web.md) | 화면·API·SSE·인증, 2차 화면 | 있음 |
 | | [`12-eval.md`](12-eval.md) | 골든셋, 평가 스크립트, 지표, CI 게이트 | 있음 |
 | | [`13-infra-security-ops.md`](13-infra-security-ops.md) | CDK 스택·IAM, 배포·삭제, 보안, 관찰, CI/CD, 비용 | 있음 |
-| 6 구현 계획 | `14-delivery-plan.md` | 작업 단위 전체 표·카드, 의존·병렬, `/aidlc` 시작 문구, 사람이 할 일의 시점 | 예정 |
-| | `15-test-strategy.md` | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 | 예정 |
-| | `16-traceability.md` | 요구 → 설계 → 작업 → 증거 추적표, 위험, 확인 필요 통합 | 예정 |
+| 6 구현 계획 | [`14-delivery-plan.md`](14-delivery-plan.md) | 작업 단위 전체 표·카드, 의존·병렬, `/aidlc` 시작 문구, 사람이 할 일의 시점 | 있음 |
+| | [`15-test-strategy.md`](15-test-strategy.md) | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 | 있음 |
+| | [`16-traceability.md`](16-traceability.md) | 요구 → 설계 → 작업 → 증거 추적표, 위험, 확인 필요 통합 | 있음 |
 
 ## 4. 읽는 순서
 
