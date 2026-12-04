@@ -18,8 +18,8 @@ AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌�
 
 ## 지금 상태
 
-- 리포 규칙·CI·문서 뼈대만 있음. AI-DLC 런타임(`.claude/`, `aidlc/`)·소스는 아직 없음.
-- 다음: GitHub 설정 → AI-DLC 설치 → 설계 문서를 `docs/inputs/design/`에 → `/aidlc`로 시작.
+- 리포 규칙·CI·GitHub 설정·AI-DLC 2.11.3 런타임(`.claude/`, `aidlc/`)까지 준비됨. 소스는 아직 없음.
+- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → 설계 문서를 `docs/inputs/design/`에 → `/aidlc`로 시작.
 
 ## 자주 쓰는 명령
 

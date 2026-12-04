@@ -7,11 +7,11 @@
 | 항목 | 값 |
 | --- | --- |
 | 전제 | 1인 개인 프로젝트, AI-DLC v2(2.11.3) + VS Code Claude Code, Kiro 안 씀 (D-013) |
-| 단계 | 준비: 리포 방침·뼈대 완료(세션 브랜치 `claude/happy-heisenberg-q12eot`), `develop` 미생성 |
-| AI-DLC | 미설치(`.claude/`·`aidlc/` 없음) → HANDOFF ⑦ |
+| 단계 | 준비: 리포 방침·뼈대·AI-DLC 설치를 `develop`에 반영. 리포 설정(기본 브랜치·ruleset·보안)은 사람 몫 |
+| AI-DLC | 2.11.3 설치됨(클라우드, `--doctor` 0 problems). VS Code 훅 승인·첫 `/aidlc`는 미확인(HANDOFF ⑧) |
 | 스택 | 미정(AI-DLC 워크플로에서). 빌드·테스트 CI 없음 |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` 1·2절, `DECISIONS-NEEDED.md` N-2 |
+| 사람 할 일 | `HANDOFF.md` ①③④⑥⑧⑨ |
 
 ## 자동 검사 결과 (최신)
 
@@ -26,5 +26,6 @@
 
 ## 최근 변경
 
+- AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성, 옛 초안 브랜치 삭제.
 - 전제 변경(D-013): 4인·v1·Kiro → 1인·v2·Claude Code. 협업 장치 삭제, 4인 안은 `archive/team-plan-aidlc-v1-kiro.md`.
 - 리포 방침·뼈대 추가(D-002~D-012).

@@ -32,4 +32,13 @@
 
 ## 3. 코드
 
-아직 없음. AI-DLC 런타임(`.claude/`, `aidlc/`)은 설치 전(HANDOFF ⑦). 스택·소스 폴더는 AI-DLC 워크플로에서.
+아직 없음. 스택·소스 폴더는 AI-DLC 워크플로에서.
+
+## 4. AI-DLC (2.11.3, 공식 릴리스 그대로 — 고치지 않음)
+
+| 경로 | 역할 |
+| --- | --- |
+| `.claude/` | 런타임: agents·hooks(bun)·skills(`/aidlc` 등)·tools(`aidlc.ts`)·rules·knowledge·sensors·scopes·`settings.json`·`CLAUDE.md` |
+| `aidlc/spaces/default/memory/` | 프로젝트 규칙·메모(`project.md`는 사람이 채움) |
+| `aidlc/spaces/default/intents/` | intent별 산출물(첫 `/aidlc` 뒤 생김) |
+| `.gitignore` `BEGIN AI-DLC:gitignore` 블록 | 로컬 작업 파일 제외(`aidlc/active-memory/` 등) |
