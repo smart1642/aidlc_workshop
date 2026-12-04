@@ -59,7 +59,7 @@
 
 | 칸 | 뜻·규칙 |
 | --- | --- |
-| `site_code` | 행마다 다른 코드 `PUB-{출처}-{nnn}`(예 `PUB-OTH-AU-001`). 옛 `REF…` 꼴은 쓰지 않는다 |
+| `site_code` | 행마다 다른 코드 `PUB-{출처}-{nnn}`(예 `PUB-OTH-AU-001`). 옛 원본 코드 꼴은 쓰지 않는다 |
 | `source` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{AU,CA,PH,SA,MX,MY,CN,ASEAN}` (`OTH-ASEAN`은 나라가 아니지만 같은 규칙) |
 | `stratum` | 표본 층. 기타 8곳은 모두 `OTHER` |
 | `category` | `국내`·`해외` |
@@ -71,7 +71,7 @@
 
 - `kind`·`fetch`·`dup_of`는 초안이다. 수집 코드는 이 값을 시작값으로 쓰고, 실제 응답으로 판정한 값이 다르면 실제 값을 쓰고 `docs/worklog.md`에 남긴다(받은 13 §3).
 - 입력 CSV는 UTF-8(BOM 허용). 입력 행 1개 = 결과 CSV 행 1개.
-- 공개 리포 규칙: 입력 원본(`REF…` 코드·참조 값)은 저장소에 없다. 저장소에는 `targets_public.csv`만(D-016).
+- 공개 리포 규칙: 입력 원본(옛 코드·참조 값)은 저장소에 없다. 저장소에는 `targets_public.csv`만(D-016).
 
 ### 2.2 `fetch` 값 7종과 처리 경로
 
@@ -189,7 +189,7 @@
 | `match.link_pattern` · `match.attach_pattern` | regex | 링크·첨부 고르기(EMA "View" 대응) | `"\\.pdf$"` | 2차 |
 | `expected_clauses` | int | 기대 조항 수(파싱 검사) | `57` | 1차 |
 | `reviewed_hash` | str | 규칙을 검토한 판의 `content_hash` | — | 2차 |
-| `robots_override` · `reason` | bool · str | robots 예외(9.2절). 원문은 "12/03 결정"이나 이 리포는 Q02 이후 PR로만 | `true`, `"API 없음"` | 2차 |
+| `robots_override` · `reason` | bool · str | robots 예외(9.2절). 이 리포는 Q02 이후 사유와 함께 PR로만 | `true`, `"API 없음"` | 2차 |
 | `sets` | list[str] | 실행 묶음 | `[s1]` | 1차 |
 | `trust` | enum | 출처 행 덮어쓰기(업로드 등) | — | 2차 |
 
@@ -496,3 +496,424 @@ python eval/sample_s1.py \
 
 - 같은 호스트 연속 실패 시 남은 요청 생략 규칙은 [2차] Q02(14.2절). [1차]는 `BLOCKED`·`ERROR`로 문서 단위 기록만.
 - 자동 테스트(`tests/unit` 등)는 네트워크를 막고 저장된 HTML·JSON 픽스처만 쓴다. 규제 사이트는 부르지 않는다. 실사이트 호출은 `tests/live`에서 사람이 수동으로(기본 실행에서 제외, 표시만. 받은 P02).
+
+## 10. 날짜 식별 모듈 [1차]
+
+근거: 받은 06 §9(수집-R13·R14) · 받은 P03 · 받은 13 §7. 구현 작업: P03(C3). 날짜는 코드가 정하고 LLM은 쓰지 않는다.
+
+### 10.1 위치·인터페이스(제안)
+
+- 모듈 `common/rqa_common/dates.py` — 수집 Lambda(임시)와 파싱 Lambda(확정)가 같은 코드를 쓴다. `common/`은 3.9 문법(받은 02 §3).
+
+```python
+def identify_dates(
+    source_cfg: dict, doc_row: dict,
+    *, api_fields: dict | None, page_html: str | None,
+    text_head: str | None,        # 본문 앞 약 6,000자
+    file_name: str | None, fetched_at: datetime, suspect_block: bool,
+) -> DateResult
+```
+
+| `DateResult` 칸 | 뜻 |
+| --- | --- |
+| `enacted_date` · `effective_date` · `revised_date` · `published_at` · `version_label` | 날짜 칸(없으면 None) |
+| `date_basis` | `api_field`·`text_effective`·`page_field`·`text`·`file_name`·`collection` |
+| `date_snippet` | 읽은 글(원문 그대로, 최대 200자) |
+| `confidence` | float. 설정 파일 값(시작값) |
+| `check_needed` | 코드 목록(10.5절) |
+| `candidates` | `{field, value, basis, snippet}` 전부(디버그·평가) |
+
+### 10.2 근거 계층 (받은 06 기준 확인)
+
+| 순위 | `date_basis` | 읽는 곳 | `confidence` 시작값(추정) | 처리 |
+| --- | --- | --- | --- | --- |
+| 1 | `api_field` | 법령·행정규칙·eCFR API 날짜 필드 | 0.95 | 그대로 |
+| 2 | `text_effective` | 본문 앞 약 6,000자의 시행 문구 | 0.95 | 그대로 |
+| 3 | `page_field` | 웹 화면 날짜 칸 | 0.9 | 그대로 |
+| 4 | `text` | 그 밖 본문·표지 문서 날짜 | 0.8 | 발행일 칸으로 |
+| 5 | `file_name` | 파일 이름 날짜(연도가 앞인 꼴만) | 0.7 | 노란 표시 |
+| 6 | `collection` | 수집일 | 0.3 | 시행일 칸 비움 + `collection_only` |
+
+- 칸마다 가장 높은 순위 근거 하나를 쓴다. `date_basis`·`confidence`는 `effective_date`를 고른 근거 기준(없으면 그다음 채운 칸)(제안).
+- `confidence < 0.8`은 화면 노란 표시, 답에서는 "가능성"으로만.
+- 비교 기준선(받은 06 기준): 이전 검증에서 본문 시행 문구 144/144, 파일 이름 6/13 일치 → 본문이 파일 이름보다 앞.
+- `confidence` 값은 코드 상수가 아니라 설정 파일에 둔다(받은 P03 리뷰 포인트).
+
+### 10.3 기관별 규칙표 (받은 06 기준 확인, 실제 화면은 `date_rules` 초안 작업 때 확인)
+
+| 출처 | 제정일 | 시행일 | 개정일·판 | 비고 |
+| --- | --- | --- | --- | --- |
+| LAW | 연혁의 "제정" 판 | API 시행일자 | 공포일자·공포번호·제개정구분 | 폐지일자 → `doc_status=withdrawn`(→ `07-parse-ingest-kb.md`) |
+| MFDS | 행정규칙 연혁 "제정" | API 시행일자(부칙 시행일) | 발령일자·발령번호. 게시판은 고시번호·고시일, 없으면 등록번호·등록일 | 행정규칙 API 우선 |
+| FDA | First published(있으면) | — (가이던스는 시행일 개념 약함) | 화면 `Content current as of`, 표지 연월·Revision, 본문 `Document issued on` | Docket `Posted`는 새로 만듦 |
+| EMA | First published | PDF 본문 `Date for coming into effect`, 화면 `Legal effective date` | 표지 날짜, `Document history Revision N` | |
+| ICH | — | — | 목록 갱신 시각, PDF `Step 4 version dated`·`Adopted on` | R2·R3은 다른 규정이 아니라 판 |
+| WHO | `First issued` | — | TRS 호수·Annex·연도, `Updated` | |
+| EC | — | EudraLex 표지 `Deadline for coming into operation`(가장 늦은 것) | 관보 게재일 | |
+| 기타(`OTH-*`) | — | — | — | 규칙 없음 → `pattern_missing` |
+
+### 10.4 `date_rules` 형식과 승인 (수집-R14)
+
+```yaml
+date_rules:
+  approved: false            # 사람이 결과 CSV·화면을 보고 PR로 true
+  approved_by: null          # PR 번호(제안)
+  fields:
+    - {name: effective_date, where: page, selector: "<css>", label: "Legal effective date", basis: page_field}
+    - {name: effective_date, where: text, regex: "Date (for|of) coming into effect\\s*:?\\s*(.+)", pick: latest, basis: text_effective}
+    - {name: effective_date, where: api, field: "시행일자", format: "%Y%m%d", basis: api_field}
+  history: {where: page, selector: "<css>", row: "Revision (\\d+)"}        # 2차(판 이력 화면)
+  listing: {rows: {selector: "<css>", cols: {title: 1, date: 3, status: 6}, col_links: {pdf_url: 2}}}  # 2차
+```
+
+| 칸 | 값 |
+| --- | --- |
+| `name` | `enacted_date`·`effective_date`·`revised_date`·`published_at`·`version_label` |
+| `where` | `api`·`page`([1차] 정적 HTML의 CSS 선택자, [2차] Playwright)·`text`(본문 앞)·`file_name` |
+| `pick` | `first`(기본)·`latest`·`earliest` |
+| `basis` | 10.2절 값 중 하나 |
+| 승인 | `approved: false`인 출처는 날짜를 뽑지 않고 `pattern_missing`. 단 `api_field`는 API 필드라 승인 없이 사용(제안) |
+| 초안·승인 흐름 | Claude가 화면을 보고 `approved: false` 초안 → 사람(동률)이 결과 CSV를 보고 PR로 `approved: true`(받은 13 §7). 실제 패턴을 지어내 `true`로 넣지 않는다(받은 P03). 에이전트는 사이트를 호출하지 않으므로 초안 작성 화면 확인은 사람이 WSL에서(P09 작업, → `14-delivery-plan.md`) |
+| 승인 화면 | Q19(→ `11-web.md`). 결과는 여전히 PR로 `sources.yaml`에 반영 |
+
+### 10.5 안전장치와 `check_needed` 코드 (받은 06 기준 확인)
+
+| 장치 | 규칙 | 결과 |
+| --- | --- | --- |
+| 날짜를 만들지 않음 | 달력 검사, 1950-01-01 이후만. LLM이 낸 날짜는 쓰지 않음 | 버림 |
+| 미래 날짜 | 수집일보다 뒤는 시행 문구(`text_effective`·`api_field` 시행일)일 때만 받음 | 버림 |
+| 옛 판 이력 | 같은 글의 문서 날짜보다 앞선 시행 문구는 옛 판 이력 → 버림 | 버림 |
+| 순서 모호 | `02-02-2025`처럼 일·월 순서를 모르는 꼴은 읽지 않음 | 버림 |
+
+| `check_needed` 코드 | 조건 |
+| --- | --- |
+| `crawl_suspect` | `suspect_block=True`면 날짜를 쓰지 않음 |
+| `collection_only` | 수집일까지 내려감 |
+| `date_conflict` | 같은 칸에 순위 같은 근거가 다른 날짜(제안: 7일 넘게 차이) |
+| `same_date_review` | 같은 날짜 다른 해시(8.3절) |
+| `list_page` | `kind=list_page`면 날짜 하나로 답하지 않음 |
+| `pattern_missing` | 승인 전·규칙 없는 출처 |
+| `unsure` | 사유 요약 검증 UNSURE(2차 Q01) |
+
+- 7개 코드는 `05-contracts.md`의 `check_needed` enum과 같다(빈 값 포함 8값).
+
+### 10.6 저장
+
+- 판 항목(레지스트리)에 `enacted_date, effective_date, revised_date, published_at, version_label, date_basis, date_snippet, confidence, check_needed[]` 저장. `date_basis`(어디서 읽었나)와 `version_basis`(무슨 날짜인가)를 둘 다 저장한다.
+- `date_snippet`은 300자 상한(받은 03 §2.2 제안). 결과 행 `RES#…`에도 같은 칸(7.3절).
+
+### 10.7 만들 단위 테스트 (`tests/unit/test_dates.py`, 예문은 구현 때 작성)
+
+| 묶음 | 경우 |
+| --- | --- |
+| 근거 계층 | API 필드만 / 본문 시행 문구 + 파일 이름 날짜(본문이 이김) / 화면 칸만 / 아무것도 없음(`collection`). 6단계 각각 1개 이상 |
+| 한국 문구 | "이 고시는 2024년 8월 1일부터 시행한다" / "공포한 날부터 시행한다"(공포일로) / 부칙 "다만, 제n조의 개정규정은 …부터 시행"(조항별 — 07로 넘김) |
+| 영문 문구 | `Date for coming into effect: 25 August 2023` / `Deadline for coming into operation` 여러 개 → 가장 늦은 것 / `Document issued on` |
+| 안전장치 | 1949년 날짜 / 수집일 뒤 발행일 / 문서 날짜보다 앞선 시행 문구 / `02-02-2025` / 차단 페이지 |
+| 형식 | `2024.8.1.` · `2024. 8. 1.` · `20240801` · `1 Aug 2024` · `August 1, 2024` |
+| 승인 | `approved: false` → `pattern_missing`, API 필드는 사용 |
+| 코드 | `check_needed` 코드 7개 각각 1개 이상 |
+| 계속 처리 | 날짜를 못 찾아도 다음 행을 계속 처리 |
+
+## 11. 결과 CSV 만들기 [1차]
+
+근거: 받은 06 §10(수집-R15) · 받은 04 §5 · 받은 03 §2.1·§2.2 · 받은 13 §1. 구현 작업: P03(C9). 칸 정의 정본은 `05-contracts.md`(18칸 · 순서 고정).
+
+| 칸(순서) | [1차] 채우는 값 |
+| --- | --- |
+| 1 `site_code` · 2 `url` | 입력 행 그대로 |
+| 3 `kind` | `regulation`·`list_page`·`not_a_regulation`·`version_of` |
+| 4 `version_name` | 판 표기(`version_label`) |
+| 5 `enacted_date` · 6 `effective_date` · 7 `revised_date` | `YYYY-MM-DD` 또는 빈 값(`collection`이면 `effective_date` 비움) |
+| 8 `date_basis` · 9 `date_snippet` · 10 `confidence` | 10절. `confidence`는 소수 2자리 |
+| 11 `is_current` | `LATEST`가 가리키는 판 + `doc_status = final` + `valid_to = 99991231`이면 `true` |
+| 12 `status` | `NEW`·`CHANGED`·`UNCHANGED`·`QUARANTINED`·`BLOCKED`·`NOT_FOUND`·`ERROR` |
+| 13 `reason_summary` · 14 `reason_quote` | **1차는 빈 값**(2차 Q01) |
+| 15 `source_url` | 실제로 읽은 주소(`final_url`) |
+| 16 `check_needed` | 코드. 여러 개일 때 잇는 법은 17절 열린 질문 2 |
+| 17 `ref_enfc` · 18 `diff_vs_ref` | **항상 빈 값**. 비공개 참조 목록은 저장소에 없다(받은 13 §1) |
+
+| 항목 | 규칙 |
+| --- | --- |
+| 저장 | 값은 레지스트리 `RES#{run_id}#{site_code}`에 저장. CSV는 요청 때 만든다(새 Lambda 없음, `rqa-web-api`가 만듦 → `11-web.md`) |
+| 읽기 | 한 실행의 행은 GSI2(`res_run_id`, `site_code`) Query 1번(받은 03 §2.1) |
+| `is_current` | 저장하지 않고 CSV를 만들 때 계산(받은 03 §2.2) |
+| 공통 함수 | `common/rqa_common/collect_result.py`(제안): `rows_for_run(run_id) -> list[dict]` · `to_csv(rows) -> bytes`. 웹 API와 평가 스크립트가 같이 쓴다. 로컬 확인용 얇은 CLI는 P03이 이름을 정해 보고 |
+| `ref_enfc` · `diff_vs_ref` 인자 | 참조 파일이 주어질 때만 채우는 선택 인자(받은 P03). 이 리포는 참조 파일이 없으므로 쓰지 않는다 |
+| 행 단위 | 입력 행 1개 = CSV 행 1개. 기본은 가장 최근 실행(`RUN/LATEST`) |
+| 파일 | UTF-8 **BOM 포함**(엑셀 한글), 줄바꿈 CRLF, RFC 4180 따옴표. 결과 행이 없으면 머리 행만 |
+| API 경로 | `GET /api/collect/results.csv`(→ `05-contracts.md` · 구현은 P07). 이 문서 범위(P03)는 함수만 제공 |
+
+## 12. 손으로 받은 파일 절차 [1차]
+
+근거: 받은 06 §11 · 받은 13 §6(A10). 구현 작업: P02(C8) `ingest/collect/manual_put.py`.
+
+| 항목 | 규칙 |
+| --- | --- |
+| 대상 | `fetch=manual`(OTH-CN · OTH-ASEAN) + Q03 전까지의 `fetch=browser` 행(받은 13 §6 A10). 안 받으면 그 행은 `BLOCKED`로 남는다 |
+| 출처 표기 | `sources.yaml`의 `attribution`·`license` → `.meta.json`. 이용 조건을 확인 못 한 사이트의 원문은 S3에만 두고 저장소·화면 캡처로 내보내지 않는다 |
+| 받지 않는 것 | 로그인·CAPTCHA가 필요한 페이지(수집-R9) |
+
+| # | 할 일 | 명령·규칙 |
+| --- | --- | --- |
+| 1 | 사람이 브라우저로 파일을 받는다 | 로그인·CAPTCHA 필요 페이지는 받지 않는다 |
+| 2 | 넣기 | `python ingest/collect/manual_put.py --doc-id <id> --source <SRC> --url <원 주소> --file <경로> [--run-id collect-YYYY-MM-DD-n] [--note "…"] [--emit-manifest]` |
+| 3 | 스크립트가 하는 일 | 다운로드 Lambda와 **같은 함수**로 8.1절 검사 → 7절 해시·판정 → 10절 날짜 → 8.2절 원문·사이드카(`collector.stage = "manual"`, `trigger = "manual"`, `ai_assisted = false`, `http = null`) → 7.3절 트랜잭션 → 결과 행 |
+| 4 | 매니페스트 | `--emit-manifest`면 NEW·CHANGED만 `manifests/{run_id}.json`으로 쓰고 경로를 출력. 같은 `--run-id`로 여러 파일을 넣고 마지막에 한 번(제안) |
+| 5 | 적재 | `rqa-ingest`를 `{"manifest_key": "manifests/<run_id>.json"}`로 시작(사람이 로컬에서) |
+| 6 | 기록 | `docs/worklog.md`에 어느 주소에서 받았는지(사람 이름 없이 날짜·주소·`run_id`) |
+
+- 권한: 개발자 역할(`rqa-developer`)로 사람이 실행. `sts:GetCallerIdentity`가 `allowed_accounts`에 없으면 중단. 에이전트는 실행하지 않는다.
+- 같은 함수를 쓰므로 `manual_put.py`로 넣은 파일은 다운로드 Lambda로 받은 파일과 같은 사이드카·레지스트리 모양이어야 한다(수용 기준).
+
+## 13. 관찰 [1차]
+
+- CloudWatch 기본 로그만. 문서당 JSON 한 줄 `{run_id, source, doc_id, stage, status, reason, file_sha, ms}`. 지표·알람·대시보드는 2차(14.6절).
+- 확인 쿼리(Logs Insights, 제안): `fields source, status | stats count() by source, status`.
+- API URL의 인증값은 로그에서 마스킹(6.2절).
+
+## 14. 2차 [2차]
+
+### 14.1 구조 변경 (Q04)
+
+근거: 받은 06 §13 · 받은 13 §8.
+
+| 항목 | 1차 | 2차 |
+| --- | --- | --- |
+| ③ 다운로드 | inline Map | Distributed Map(`ItemReader` S3 JSON, `ItemBatcher`, `ToleratedFailurePercentage` 시작값 20(추정)) + `ResultWriter` → `staging/crawl/run_id=…/` |
+| 실행 시작 | 수동 | EventBridge Scheduler `rqa-collect-daily`, 새벽 1회(`Asia/Seoul`), 실행 이름 `collect-YYYY-MM-DD`(같은 이름 거부), 재시도 2회. **기본 꺼짐**, 비용을 잰 뒤 켠다 |
+| 범위 | 표본 50 | 247건 전체(날짜 식별·결과 CSV). 조항 적재는 `kind=regulation`만 |
+| 주기 | — | `cycle` + 레지스트리 `last_checked_at`로 탐색 단계에서 거름 |
+| 운영 알림 | — | SNS 운영 토픽(실패·부분 실패만). 개정 알림은 적재 SF(→ `07-parse-ingest-kb.md`) |
+| 이력 | — | 3차 R03(S3 Tables `crawl_history`) |
+
+- 247건 전체 수집과 Scheduler는 비용을 잰 뒤 켠다(받은 13 §8).
+
+### 14.2 가짜 개정·차단 대응 전부 (Q02, 문턱값 = 시작값)
+
+근거: 받은 06 §15(수집-R10) · 받은 P10 Q02 · 받은 13 §6 A11.
+
+| 상황 | 규칙 | 결과 |
+| --- | --- | --- |
+| 차단·점검 페이지 | `block_patterns`(1차) + 이전 본문 ≥ 2,000자인데 새 본문 < 20%면 새 판 없음. 형식을 바꾼 첫 실행만 `content_verified` 예외 | `BLOCKED`, 재시도·새 판 없음 |
+| 목록·허브가 하루 빠졌다 돌아옴 | 현재 판과 해시가 다르면 과거 판 중 같은 `content_hash`를 먼저 찾아 그 판으로 되돌림 | `UNCHANGED`, 알림 없음 |
+| 판 표기 같고 본문만 바뀜 | 새 판을 만들지 않고 새 본문을 `review/`에 보관 → 검토함 `same_label_changed`. 승인되면 `.r2` 판 | 검토 |
+| 매일 바뀌는 목록 | `kind: list_page`는 판·KB·그래프·알림 대상 아님 | 레지스트리만 |
+| 공식판 ≠ 현행본(eCFR 연간판) | 현행 시행일이 더 늦으면 검토함(S1에 CFR이 있을 때만) | 검토 |
+| 해시 흔들림 | `hash.mode: rows`(표 화면: `wait_for` 뒤 행 정렬 텍스트). PDF는 파일 해시가 달라도 텍스트 같으면 `UNCHANGED` | — |
+| 같은 호스트 연속 실패 | 연속 2회(안내 페이지·429·연결 실패, 403 제외)면 그 실행 남은 요청 생략 + 생략 기록(DynamoDB 호스트 상태 `PK=HOST#{host}`, `SK=STATE`). 본문 200자 미만이면 브라우저로 다시 | 생략 |
+| robots.txt | 기본 따름. 다른 길이 없을 때만 `robots_override: true` + `reason`을 PR로. 예외 건수를 결과·보고서에 | — |
+| 허브(목록) 페이지 | 실행당 1번 읽고 `raw/`에 저장 안 함. 매칭 0건이면 실패가 아니라 검토함 `hub_mapping_missing` | 검토 |
+| 첨부 | 키 `{doc_id}#{기관 파일 ID}`(레지스트리 SK `ATT#{기관 파일 ID}`), 받은 첨부는 다시 안 받음 | — |
+| 요청 간격 | 기본 0.4초, Crawl-delay가 크면 그 값(최대 60). FDA 60초·실행당 15건 | — |
+| 막힌 호스트 재시도 | 6 → 12 → 24 → 48 → 72시간 뒤 1건씩 | 3차 R04 |
+| 폐지 | 목록에서 3회 연속 사라지면 `WITHDRAWN` 후보 → 검토함 | 검토 |
+| 출처별 | 법령: 판 주소(`admRulSeq`) 아닌 현행 주소(`admRulId`), `[별표 N]`만 받고 `[별지 서식]` 제외 · 식약처 게시판: 법령 API 먼저, 첨부 중 "이전 이력" 제외 · FDA: 처음부터 Playwright, "내보내기" 버튼 화면 피함 · EMA: 판 날짜는 서버 Last-Modified · WHO: `/sorry` 패턴, IRIS는 REST 또는 브라우저 | — |
+
+- 문턱값을 바꾸면 값과 이유를 `docs/worklog.md`에 남긴다.
+- 증거: 규칙별 단위 테스트 · 표본 재실행 시 가짜 새 판 0(받은 P10 Q02).
+- 해시 되돌림 쓰기는 `Query begins_with(SK,'VER#')`(받은 03 §2.3).
+
+### 14.3 브라우저 수집 (Q03)
+
+근거: 받은 06 §14 · 받은 P10 Q03.
+
+| 항목 | 규칙 |
+| --- | --- |
+| Playwright Lambda | 컨테이너(ARM64, Chromium + 한글 폰트 — FDA headless 크래시 대응) `rqa-collect-browser`(제안). 목록·JS가 필요할 때만. 메모리 2GB → 실패 시 4GB |
+| `fetch.*`·`match.*` | `wait_for` 뜬 뒤 읽기, `main_link`로 본체 링크, `link_pattern`·`attach_pattern`으로 첨부 고르기(EMA "View") |
+| 새 URL | `sources.yaml` PR 후보로만(자동 반영 없음) |
+| 증거 | 브라우저 필요 기관 1건씩 자동 수집 |
+
+### 14.4 Harness 수집 에이전트 (Q05)
+
+근거: 받은 06 §14 · 받은 13 §4 · 받은 P10 Q05.
+
+| 항목 | 규칙 |
+| --- | --- |
+| 조건 | 원문의 날짜가 붙은 배포 성공 조건은 "CDK 배포를 한 번 해 보고 되면"으로 읽는다(받은 13 §4). 의존 Q03 |
+| AI 보완 순서 | ① HTTP 직접 → ② Playwright 셀렉터 → ③ Harness 수집 에이전트 + Browser가 URL·날짜·셀렉터 후보만 JSON으로 반환(쓰기 권한 0) → ④ 다운로드 Lambda가 허용 도메인·형식 검사 뒤 다시 받기 → ⑤ 실패·로그인·CAPTCHA면 `FAILED` + 알림 |
+| Harness 호출 | `arn:aws:states:::bedrockagentcore:invokeHarness`(Request Response만, Task 최대 15분, 반환은 마지막 답 텍스트). 지시문에 JSON 한 덩어리 답 고정, 제한 시간 15분 이하. SF 역할에 InvokeHarness + InvokeAgentRuntime(수집-R11, 받은 06 기준) |
+| 신뢰 | 수집 페이지는 신뢰 불가 입력. 지시문을 따르지 않고 허용 도메인만 연다. `ai_assisted=true`는 `manual`과 구분 표시 |
+
+### 14.5 사유 요약 (Q01)
+
+근거: 받은 06 §16(수집-R15) · 받은 P10 Q01. 의존 P03.
+
+| 단계 | 규칙 |
+| --- | --- |
+| 재료 | ① 기관이 쓴 개정 이유(법령 API 제·개정 이유, EMA Document history 설명, FDA 표지 개정 메모) ② 판이 2개 이상이면 `meta.clause_change` 요약을 판 단위로 모음(→ `07-parse-ingest-kb.md` Map B) ③ 둘 다 없으면 빈 값 |
+| 생성 | LLM(`/rqa/models/compose` 계열, 제안: 별도 키 `/rqa/models/reason`) 1~2줄 + `reason_quote` |
+| 인용 대조 | `reason_quote`가 원문에 글자 그대로 없으면 버리고 한 번만 다시. 8자 미만 인용 거부 |
+| 검증 | 다른 호출에 원문 구절 + 요약만 → `CORRECT`·`WRONG`·`UNSURE`. WRONG 버림, UNSURE → `check_needed=unsure` |
+| 신구조문 대비표 | 현행 본문이 아니라 변경 정보로만(적재-R18) |
+| 실행 위치 | 적재 SF의 abox-load 뒤 — 날짜는 코드, 요약만 LLM |
+| 프롬프트 | `prompts/`에 명세(역할·입력·규칙·출력 JSON `{summary, quote}`·금지: 날짜 생성) |
+| 증거 | 인용 대조 통과율 측정값 · WRONG은 버려지고 UNSURE는 `check_needed=unsure` |
+
+### 14.6 관찰·알람·패턴 승인 화면
+
+근거: 받은 06 §17(수집-R9) · 받은 P10 Q19.
+
+| 알람 | 조건 시작값(추정) |
+| --- | --- |
+| 신선도 | `freshness_hours > 48` |
+| 탐색 급감 | 지난 실행 대비 50% 넘게 감소 |
+| 기대 건수 | 탐색 < S1 고정 목록 |
+| 실패·격리 | > 0 |
+| AI 보완 반복 | 같은 출처 3회 연속 |
+| SF·Scheduler 실패 | 기본 지표 |
+
+- 지표(EMF, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 스택은 `RqaObservability`(→ `13-infra-security-ops.md`).
+- 패턴 승인 화면(Q19, 의존 Q15)은 → `11-web.md`. 화면에서 승인하면 PR 후보가 만들어지고, 승인 결과는 여전히 PR로 `sources.yaml`에 반영한다.
+
+## 15. 3차 (이름·증거만) [3차]
+
+근거: 받은 06 3차 절 · 받은 14 §1. 3차는 설계가 없으므로 2차가 끝난 뒤 새로 정한다(받은 13 §1).
+
+| ID | 이름 | 증거(받은 14) | 의존 |
+| --- | --- | --- | --- |
+| R01 | 후보 탐색(S3 단계): `sources.yaml` `discovery` 칸 · `meta.source_candidate` · `topics.yaml` 관련도. 웹 검색은 AgentCore Web Search(X05) 또는 출처별 목록 화면 | 후보 10건 이상이 검토함에 뜨고, 승인한 후보가 `sources.yaml` PR로 나감(자동 반영 없음) | Q05·Q15 |
+| R04 | 막힌 호스트 시간 간격 재시도: 6 → 12 → 24 → 48 → 72시간, 1건씩 | 호스트 상태 표에 재시도 시각, 시험 입력으로 단계별 동작 | Q02·Q04 |
+| R05 | 개정 중요도: `clause_change`를 규칙 + LLM으로 높음·보통·낮음 분류 → 알림·영향 화면 | 판정 근거(인용) 첨부 · 표본 20건 사람 대조 정밀도 기록 | Q08·Q09 |
+
+- R03(S3 Tables `crawl_history`)·R02(A2A)는 이 문서에서 이름만 가리킨다(→ `14-delivery-plan.md`).
+
+## 16. 구현 순서와 골든셋
+
+### 16.1 PR 단위 → 작업 ID
+
+근거: 받은 06 "1차·2차 구현 순서" · 받은 P02 · 받은 P03 · 받은 P10. 브랜치·PR 이름은 `CONTRIBUTING.md`를 따른다(예 `feat/p02-collect`, 대상 `develop`).
+
+| 받은 PR | 내용 | 작업 ID | 의존 |
+| --- | --- | --- | --- |
+| C1 | `config/sources.yaml` 골격 + 스키마 + 로더 `ingest/collect/config.py` + 테스트 | P02 | `05-contracts.md` |
+| C2 | `eval/sample_s1.py` + 테스트 → 표본 대조 | P02 | C1 |
+| C3 | `common/rqa_common/dates.py` + `tests/unit/test_dates.py` | P03 | C1 |
+| C4 | 파일 검사·해시·판정 순수 함수 `ingest/collect/core.py`(AWS 없이) | P02 | C1 |
+| C5 | 레지스트리·S3 기록 `ingest/collect/store.py`(트랜잭션) + moto 테스트 | P02 | C4 |
+| C6 | Lambda 4종 핸들러 `ingest/collect/handlers/*.py` | P02 | C3~C5 |
+| C7 | `rqa-collect` ASL `ingest/collect/statemachine.asl.json` + IngestStack 수집 부분 | P02 | C6 |
+| C8 | `ingest/collect/manual_put.py` | P02 | C4·C5 |
+| C9 | `common/rqa_common/collect_result.py` + CSV 테스트 | P03 | C5 |
+| C10 | 표본 50건 실행·결과 정리(`docs/worklog.md`) | 사람 실행(P09 배포 뒤) | 전부 |
+| C11 | 다운로드 Map → Distributed Map + ResultWriter, 247건 | Q04 | — |
+| C12 | 가짜 개정·차단 규칙 1개씩(차단 20% → 해시 되돌림 → `same_label` → 호스트 상태 → `robots_override` → 허브·첨부) + 단위 테스트 | Q02 | — |
+| C13 | Playwright Lambda 컨테이너 + `fetch`·`match` 칸 | Q03 | — |
+| C14 | Harness 수집 에이전트 + SF `invokeHarness` 분기 | Q05 | Q03 |
+| C15 | Scheduler + `cycle` 거름 + SNS 운영 알림 | Q04 | — |
+| C16 | EMF 지표·알람 | Q04 후속(2차 관찰, 14.6절) | — |
+| C17 | 사유 요약 + 인용 대조 + 검증 호출 | Q01 | P03 |
+| (받은 06 §17) | 패턴 승인 화면 | Q19 | Q15 |
+
+- C11~C17을 받은 P10의 Q 항목에 맞춘 것은 이 기준선의 정리다. C15·C16의 Q 번호는 받은 P10에 정확한 짝이 없다(17절 확인 필요).
+- P02 범위 밖: Playwright · Harness · Scheduler · 247건 전체 · 가짜 개정·차단 대응 전부 · SQS·Pipes·SNS 알림 · S3 Tables 이력 · 날짜 식별·결과 CSV(P03) · 파싱(P04) · 적재 SF(P05)(받은 P02).
+- P03 범위 밖: 사유 요약 · 패턴 승인 화면 · 개정 중요도 · 247건 전체 실행 설정 · `GET /api/collect/results.csv`(P07) · `date_rules` 실제 패턴을 지어내 `approved: true`로 넣는 것(받은 P03).
+- 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것)에 P02는 "P03이 읽을 레지스트리 필드 · P05가 읽을 매니페스트", P03은 "P07이 부를 함수 이름·인자 · P08 날짜 평가가 읽을 필드"를 적는다(받은 P02·P03).
+
+### 16.2 골든셋과의 관계
+
+근거: 받은 골든셋 v0.1 설명서 §2.2·§2.3·§4 · 받은 13 §7. 골든셋 채점은 → `12-eval.md`.
+
+| 골든셋 파일 | 건수 | 이 문서와의 관계 |
+| --- | --- | --- |
+| `dates_gold_v0.1.csv` | 19 | 날짜 식별 평가의 정답. 판·상태·날짜가 같고 `basis`가 같은 자리면 일치. 수집일로 내려가면 "확인 필요". 2건(`PUB-LAW-015`·`PUB-MFDS-012`)은 `verified=draft`(웹으로 본문을 못 읽어 브라우저로 채움) |
+| `changes_gold_v0.1.csv` | 6 | 변경 감지 정답(C01~C06). 기대 판정과 같으면 일치 |
+
+| 변경 감지 | 기대 판정 | 수집 쪽 의미 |
+| --- | --- | --- |
+| C01 ICH Q1A~Q1E·Q5C(6건) | NEW_VERSION(대체) | 통합 Q1 새 판을 찾아 옛 판을 `SUPERSEDED`로. 목록에 아직 없음 → 새 판 탐색이 필요(`version_of` 후보) |
+| C02 FDA BIMO | NEW_VERSION | 초안 → 최종본 |
+| C03 약사법 시행규칙 · C04 약사법 | NEW_VERSION | 법령 개정 |
+| C05 EMA 백신 임상 평가 | META_UPDATED | 부록만 추가, 본문 판 같음 |
+| C06 EMA 어쥬번트 | UNCHANGED | `Last updated`만 바뀜 → 새 판으로 잡으면 오답(해시 정규화·`strip_patterns` 점검 사례) |
+
+- 골든셋 정답은 사람이 원문으로 확인한 값이다. 수치(일치율)는 골든셋이 생긴 뒤에만 낸다(받은 13 §7). 없는 동안 P08은 형식·스크립트만.
+- 날짜 골든셋 건수: 받은 13 §7과 받은 12는 "20건", 받은 골든셋 v0.1은 19건. 수치는 실제 파일 기준(19건)으로 쓴다.
+- 날짜·변경 판정은 모두 2026-12-04 기준 정답이다(법령은 수시로 개정되므로 평가 전에 다시 확인, 받은 골든셋 §5).
+
+## 17. 열린 질문 (사람이 정한다)
+
+받은 문서끼리 어긋나거나 답이 없어, 우선순위 사슬로도 정해지지 않은 것. 이 문서는 정하지 않았다. 사람이 결정하면 `DECISIONS-NEEDED.md`에 올려 D-번호로 기록한다.
+
+| # | 질문 | 선택지 · 영향 |
+| --- | --- | --- |
+| 1 | `fetch=hub_match`(38행, 표본 10)와 `hub_search`(34행, 표본 6)를 [1차] P02에서 어떻게 처리하나. 받은 06 §4-2는 `fetch.browser`·`api.kind`만 정의하고 허브 처리(§15)는 2차 칸이며, 받은 P02는 2차 칸을 만들지 말라고 한다. 그런데 표본 50행 중 16행이 허브·검색 경로다 | (가) P02에 최소 허브 처리를 넣는다 · (나) 1차는 `BLOCKED`(사유 `manual_required` 유사)로 두고 사람이 `manual_put.py`로 넣는다 · (다) Q02로 미룬다. 표본 실행 결과(수용 기준)와 `date_rules` 초안 범위가 바뀐다 |
+| 2 | 결과 CSV `check_needed`는 받은 04 §5에서 enum 한 값(`""` 포함)인데, 받은 06 §10-1은 "코드 여러 개면 `;`로 잇기(제안)"라 한다. 계약을 바꾸지 않으려면 둘 중 하나여야 한다 | (가) 한 값만 쓰고 우선순위를 정한다 · (나) 계약에 덧붙이기(MINOR)로 구분자 허용 명시. 계약 변경이므로 코드 전에 사람이 정한다 |
+| 3 | `sample_s1.py` 입력 인자 이름이 받은 06 `--input`과 받은 P02 `--in`으로 다르다. `must`·`swap` 목록 파일 형식도 이 리포에서는 `s1_sample.csv`의 `pick` 칸으로 대신할지 별도 CSV로 둘지 미정 | P02 작업에서 하나로 정하고 보고. 호환을 위해 둘 다 받는 방법도 가능 |
+| 4 | `kind` 판정(`regulation`·`list_page`·`not_a_regulation`·`version_of`)의 "최소 규칙"이 받은 P03에는 언급만 있고 받은 06에는 입력 값 우선 말고 규칙이 없다. 응답이 입력 `kind`와 다를 때(받은 13 §3: 실제 값을 쓰고 `docs/worklog.md`에 남김) 무엇을 "실제 값"으로 볼지 기준이 없다 | 예: 해시가 매 실행 바뀌는 화면 → `list_page` 후보. 기준을 정하거나 `check_needed=list_page`로만 표시 |
+| 5 | `contracts/sources.schema.json`은 받은 06이 "04에 추가 요청(제안)"한 새 계약 파일이다. "계약은 덧붙이기만"(`AGENTS.md` 7절) 규칙상 새 JSON Schema 계약을 추가해도 되는지 | (가) 추가를 승인한다(MINOR 덧붙이기) · (나) 계약이 아닌 로더 내부 검증(pydantic)으로 둔다 |
+
+## 받은 설계와 다른 곳·보강
+
+| 항목 | 받은 문서 | 기준선 | 이유 |
+| --- | --- | --- | --- |
+| 입력 목록 | 원본 247행 CSV(옛 코드), 입력을 저장소에 커밋 금지(받은 06 §2-2) | `config/targets_public.csv` 247행, `site_code = PUB-{출처}-{nnn}`. 표본은 저장소의 `config/s1_sample.csv` | 받은 13 §3 · D-016 |
+| `site_code` 패턴 | `site_code_pattern` 예 `^FDA` | `^PUB-FDA-` 꼴 | `site_code`가 `PUB-…`로 바뀜(받은 13 §3) |
+| `kind`·`doc_id` 출력 칸 | `sample_s1.py`가 비워 둠(받은 06 §2-2) | 입력의 `kind`(초안)를 그대로 옮기고 `doc_id` 칸은 없음 | 입력 CSV에 `kind`가 이미 있음(받은 13 §3) |
+| 표본 파일 위치 | `1차 수집 대상.csv`를 `<path>`에서 읽음 | `config/targets_public.csv` → `config/s1_sample.csv` 대조 테스트 | 받은 13 §3 |
+| `date_rules` 승인 | 동률이 PR로(받은 06 §9-4) | 전부 동률인 1인이 PR로 승인. 에이전트는 초안만 | 받은 13 §1·§7 |
+| 일정 표기 | 날짜가 붙은 확인 표기 | "해당 작업 단계에서 확인"(확인 필요 표) | 받은 13 §1, 날짜 없음 |
+| 로그인·팀 표기 | `<팀 메일>`·"누가·언제" 기록 | placeholder 연락처, 사람 이름 없이 날짜·주소·`run_id` | 공개 리포(`AGENTS.md` 3절) |
+| 실행 시작 | `aws s3 cp`·`start-execution` 예를 문서가 직접 실행 | 사람이 로컬(WSL)에서만 실행. 에이전트는 코드·단위 테스트·`cdk synth`까지 | `AGENTS.md` 7절 |
+| `target_account` | "04에 칸 추가(제안)" | 받은 04 §1에 선택 필드로 이미 있음 | 받은 04 §1 |
+| 날짜 골든셋 건수 | 20건(받은 12 · 받은 13 §7) | 실제 파일 19건 기준 | 받은 골든셋 v0.1 |
+| Q05 조건 | 날짜가 붙은 배포 성공 조건 | "CDK 배포를 한 번 해 보고 되면" | 받은 13 §4 |
+| 보강 제안(결정 필요) | — | 입력 `fetch`(7값)와 `docs[]`의 `fetch.*` 칸이 이름이 겹쳐 혼동되므로, 구현 때 입력 쪽을 `fetch_hint`처럼 구분해 부르는 것을 검토 | 계약 이름 변경이라 이 문서는 바꾸지 않음. 사람이 정함 |
+| 보강 제안(결정 필요) | — | `hub_match`·`hub_search` 처리를 `sources.yaml`에 `discovery` 이전 단계 칸(예 `hub`)으로 두는 것 | 새 칸이므로 17절 열린 질문 1과 함께 결정 |
+| 보강 제안(결정 필요) | — | 해시 정규화 점검용 변경 감지 골든셋 C06을 P02 단위 테스트 픽스처 유형(짧은 직접 쓴 글)으로 재현 | 계약 변경 없음. 추가 테스트 |
+
+## 확인 필요
+
+| 무엇 | 언제(작업 ID) | 어떻게 |
+| --- | --- | --- |
+| `site_code` ↔ 출처 매핑 규칙(패턴 vs 목록)이 실제 247행과 맞는지 | P02(C1) | `sources.yaml` 로더 테스트 + `s1_sample.csv` 대조 |
+| 법령 API 응답 필드 이름(시행일자·공포일자·공포번호·제개정구분·폐지일자) | P02(C6) | 저장된 응답 픽스처(사람이 `tests/live`로 1건 수집) |
+| 기관별 규칙표(10.3절)의 실제 화면 날짜 칸 | P03 이후 `date_rules` 초안 작업(사람) | 화면을 보고 초안(`approved: false`) → 결과 CSV 대조 → PR |
+| 식약처 게시판 검색 화면 구조(서버 렌더링 여부), 기타 4곳(AU·PH·MX·SA) 실제 차단 여부 | P02 배포 뒤 `tests/live` | 사람이 수동 확인 → `docs/worklog.md` |
+| ICH Q1A~Q1E의 통합 Q1 여부(`version_of` 후보) | 표본 실행 뒤(사람) | 허브 화면 확인 |
+| 출처별 `license`(예 공공누리 유형) | P02 | 이용 조건 확인 전에는 "확인 필요"로 두고 원문은 S3에만 |
+| 문턱값 시작값 전부(`size.drop_ratio` 0.5 · `scan.min_chars_per_page` 50 · `unzip.max_bytes` 209715200 · `ToleratedFailurePercentage` 20 · 차단 20% · 7일 · 알람 값 · 메모리 1,024MB·120초) | 해당 작업(P02·Q02·Q04) | 표본 실행 결과를 보고 조정, 바꾸면 `docs/worklog.md`에 값과 이유 |
+| 같은 호스트 요청 간격의 컨테이너 간 공유(1차는 메모리, 2차는 호스트 상태 표) | P02 · Q02 | 표본 실행 로그에서 간격 위반 여부 |
+| `/rqa/models/reason` 키 이름과 사유 요약 모델 | Q01 | `13-infra-security-ops.md`·`09-retrieval-agent.md` 모델 설정과 맞춤. 이 세션에서 확인하지 않았다 |
+| Harness `invokeHarness` 통합·InvokeHarness 권한의 실제 동작(받은 06 기준) | Q05 | CDK 배포 한 번 해 본 뒤 사람이 확인. 이 세션에서 확인하지 않았다 |
+| Playwright Lambda 컨테이너·한글 폰트·메모리 2GB → 4GB(받은 06 기준) | Q03 | `cdk synth`와 사람의 배포 확인 |
+| C15·C16의 Q 번호 짝(받은 P10에 정확한 짝 없음) | Q04 시작 때 | `14-delivery-plan.md`와 맞춤 |
+| 받은 06이 말한 `RUN#…` `counts` 칸(`discovered,new,changed,unchanged,quarantined,blocked,not_found,error`)과 `partial` 표시 위치 | P02(C6) | `04-data-model.md`·계약과 맞춤 |
+
+## 수용 기준
+
+[1차] P02
+
+- [ ] `sample_s1.py`를 두 번 돌리면 같은 파일(바이트 동일)이 나오고, 층별 건수가 4.1절과 같다(50 · `--per-site 3`이면 29).
+- [ ] `targets_public.csv` 입력 결과가 `config/s1_sample.csv`와 같다(대조 테스트).
+- [ ] 판정·해시·키·매니페스트 단위 테스트가 통과하고 네트워크 호출이 0이다.
+- [ ] 표본 실행 뒤(사람) 기관 8개 층 모두 1건 이상 `raw/`에 있고 입력 행마다 `status`가 있다(S1).
+- [ ] 같은 입력으로 수집을 두 번 돌리면 두 번째는 전부 `UNCHANGED`이고 레지스트리 판 수가 그대로다.
+- [ ] 매니페스트가 `contracts/manifest.schema.json`을 통과하고 `NEW`·`CHANGED` + `kind=regulation`만 담는다.
+- [ ] 차단 패턴 페이지가 판으로 저장되지 않는다(`BLOCKED`, `crawl_suspect`).
+- [ ] `manual_put.py`로 넣은 파일이 다운로드 Lambda로 받은 파일과 같은 사이드카·레지스트리 모양이다.
+- [ ] `robots` Disallow 시험 입력이 `BLOCKED(robots_disallow)`가 된다.
+- [ ] `make synth` 합성이 성공한다(IngestStack 수집 부분). 에이전트는 AWS를 호출하지 않았다.
+
+[1차] P03
+
+- [ ] 근거 계층 6단계 각각, `check_needed` 코드 각각 1개 이상 테스트가 통과한다. `test_dates.py`가 10.7절 묶음을 모두 덮는다.
+- [ ] `approved: false` 출처는 `pattern_missing`으로 남고, API 필드는 승인 없이 쓰인다.
+- [ ] 결과 CSV 머리줄이 `05-contracts.md`의 18칸 순서와 같고, 첫 바이트가 UTF-8 BOM이다.
+- [ ] 표본 결과 CSV의 모든 행에 날짜 또는 `check_needed`가 있다(S2). `reason_summary`·`reason_quote`·`ref_enfc`·`diff_vs_ref`는 빈 값이다.
+- [ ] 수집일까지 내려간 행은 `effective_date`가 비고 `collection_only`가 붙는다.
+- [ ] 엑셀에서 한글이 깨지지 않는다(BOM).
+
+[2차] Q01~Q05·Q19
+
+- [ ] Q02: 규칙(14.2절)마다 단위 테스트가 있고, 차단 페이지·하루 빠진 목록·같은 표기 본문 변경 픽스처가 새 판을 만들지 않는다. 표본 재실행 시 가짜 새 판 0.
+- [ ] Q03: 브라우저 필요 기관 1건씩 자동 수집된다.
+- [ ] Q04: 247건 날짜 식별이 끝나고 사이트별 추출률·`check_needed` 분포·걸린 시간이 작업 로그에 있다. Scheduler 실행이 같은 날 두 번 시작되지 않는다(이름 거부). 신선도·탐색 급감·기대 건수 알람이 시험 입력으로 울린다.
+- [ ] Q01: 사유 요약이 실린 행은 모두 `reason_quote`가 원문에 글자 그대로 있고 검증이 `CORRECT`다. 인용 대조 통과율 측정값이 있다.
+- [ ] Q05: Harness가 반환한 URL은 허용 도메인 검사를 거쳐 다운로드 Lambda가 받았고, Harness 역할에 쓰기 권한이 없다. 보완 결과가 `manual`과 구분 표시된다.
+- [ ] Q19: 화면에서 승인하면 PR 후보가 만들어진다.
+
+[3차]
+
+- [ ] R01: 후보 10건 이상이 검토함에 뜨고 승인한 후보가 `sources.yaml` PR로 나간다. R04: 시험 입력으로 단계별 재시도 동작. R05: 판정 근거 인용 첨부 · 표본 20건 사람 대조 정밀도 기록.

@@ -123,6 +123,16 @@
 - 작업 하나 = intent 하나 = `<종류>/<이름>` 브랜치 하나 = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 돌린다(`AGENTS.md` 7절).
 - CDK `phase` context: P01~P08 동안 `1`, Q 항목을 시작하면 `2`(받은 13 §4).
 - 1차의 임시 예외(받은 12 #6·#12·#13·#14·#15, 판단 목록 B4~B7)는 해당 Q 항목에서 2차 형태로 바꾼다. 바꿀 때 계약은 덧붙이기만(받은 13 §4).
+
+| 1차 임시 예외 | 2차에서 해소하는 작업 |
+| --- | --- |
+| 건수 게이트 없음, 스모크만(받은 12 #6) | Q09 |
+| 역할 판정 = `cognito:groups` 직접 확인(받은 12 #12) | Q13(Pre-token Lambda `rqa_role` + Cedar) · Q15(웹 가드) |
+| Runtime이 Aurora 시크릿 2개(`logwriter`·`readonly`)를 읽음(받은 12 #13) | Q13(도구 Lambda로 옮김, 받은 09 §8) |
+| Trail 버킷 SSE-S3, 키는 production에서 Security 스택으로(받은 12 #14) | 받은 문서에 해소 작업이 적혀 있지 않음 → 9.1절 확인 필요 |
+| 기본 부트스트랩(받은 12 #15) | Q17(권한 경계) |
+| 번역 질의 = `search_clauses` 두 번 호출(받은 12 #11) | Q11 |
+
 - 2차 순서 제안(B17): 평가 → 검색 → 적재 → 그래프 → 에이전트 → 안전 → 수집 → 웹 → 운영. 의존이 우선.
 
 ### 3.2 2차 작업 Q01~Q19 (받은 P10)
@@ -163,7 +173,7 @@
 | 파싱 | 법령 API XML + kordoc/pdfplumber + `html` 어댑터, `clauses.json`, 조항 수·누락 검사 | 스캔 쪽 Textract · 표 규칙 전부 · 파싱 골든셋 CI · 일반 규칙 대체 경로 | 파서 비교 실습(R06) |
 | 적재 | 적재 SF: Map A → Glue 1개(`rqa-load`) → KB 수집 1회 → 스모크 | Map B(`clause_change`) · Glue 3종 분리 · 적재 게이트 전부(건수 게이트 포함) · 개정 알림(SNS) · 무효화 | S3 Tables 이력(R03) · 무효화 정리·되돌리기(R10) |
 | 벡터 DB | Bedrock KB + Aurora pgvector(HYBRID) + 메타데이터 필터(기관·시점) | 번역 질의 튜닝 · 도쿄 Cohere 리랭크 · 중복 접기 · `codes` 필터 | 비교 KB(R07) · 임베딩·KB 비교(R08) |
-| 그래프 | `kg.node`·`kg.edge` 규칙 간선 3종(HAS_VERSION · HAS_CLAUSE · SUPERSEDES) + 도구 `revision_chain` | YAML TBox + `tbox.py` 지도 · 간선 ISSUED_BY·REPLACES·REFERENCES·ABOUT · 그래프 도구 5종 · 판 유효 구간 전부 | EQUIVALENT_TO(R09) · 되돌리기(R10) |
+| 그래프 | `kg.node`·`kg.edge` 규칙 간선 3종(HAS_VERSION · HAS_CLAUSE · SUPERSEDES) + 도구 `revision_chain` | YAML TBox + `tbox.py` 지도 · 간선 9종 중 ISSUED_BY·REPLACES·REFERENCES·ABOUT · 그래프 도구 5종 · 판 유효 구간 전부 | EQUIVALENT_TO(R09) · 되돌리기(R10) |
 | 에이전트 | AgentCore Runtime 위 Strands 에이전트 1개: 질의 처리 → 도구 3개(프로세스 안 함수) → 조합 → 인용 검증(코드) | Strands Graph 6노드 · Gateway(MCP) + Policy(Cedar) · 도구 10종 Lambda 2개 · Guardrails · Memory · 호출 예산 | 모델 비교(R11) · 온라인 평가(R12) · A2A(R02) |
 | 웹 | CloudFront + S3 SPA + Lambda(FastAPI, SSE) + Cognito. 화면 2개: 채팅(인용 카드) · 결과 CSV 내려받기 | 조항 뷰어·개정 비교 · 검토함 · 평가 대시보드 · 수집 결과 화면 · 관리 | 업로드(R13) · 모델 관리 고도화(R14) · 날짜 선택(R15) |
 | 평가 | Q&A 골든셋 10~20문항(r@5·인용 정확도) + LLM 채점 스크립트 1개 + 날짜 골든셋 20건 | 지표 전부(언어별·유형별) · promptfoo 인젝션 · CI 게이트 · 그래프 사용률 | 온라인 평가(R12) |
@@ -341,7 +351,7 @@
 
 근거: 받은 aidlc-v1 02 §5 · 03 §6~§8 · 05 §1~§2 · 받은 09 §1-1·§5·§8 · 받은 10 §2·§7 · 받은 13 §2·§6~§8 · 받은 12 #3·#12·#19 · 받은 06 §1·§15 · 받은 골든셋 README §4 · `AGENTS.md` 2·3·5절.
 
-- NFR-ID는 **추적용 색인이지 계약이 아니다**. 이름을 바꿔도 계약 변경이 아니고, 다른 문서는 `NFR-범주-번호`로만 가리킨다.
+- NFR-ID는 **추적용 색인이지 계약이 아니다**. 이름을 바꿔도 계약 변경이 아니고, 다른 문서는 NFR-SEC-01 꼴의 ID로만 가리킨다.
 - 기준 수치는 모두 시작값(추정). 받은 문서에 없는 수치는 쓰지 않았고, 없으면 "측정해 기록"으로 둔다. 바꾸면 값과 이유를 `docs/worklog.md`에 남긴다.
 - 순서 칸은 그 요구를 처음 만족시키는 순서.
 
@@ -351,14 +361,14 @@
 | NFR-SEC-03 | 하드코딩 금지: 계정 ID·리전·ARN·시크릿·모델 ID·User Pool ID는 context·환경 변수·SSM·스택 출력으로. `allowed_accounts` 밖 계정이면 실행 중단 | 코드 검색 0건 · `cdk synth`가 `allowed_accounts` 밖 계정에서 실패 | [1차] | 받은 aidlc-v1 03 §7 · 받은 01 S0 |
 | NFR-SEC-04 | 웹 보안: 수집 원문·LLM 답은 신뢰하지 않는 입력. 답변 마크다운 HTML 끔, `dangerouslySetInnerHTML` 금지, 원문 링크 `rel="noopener noreferrer"`, 표 HTML은 DOMPurify 허용 목록, CSP·HSTS·nosniff | Function URL 직접 호출 403 · 코드 검사 · promptfoo 인젝션 세트 20~30개(HTML·스크립트를 심은 가짜 조항) | [1차] / 인젝션 세트 [2차] | 받은 10 §7 · 받은 01 S8 · 받은 P10 Q16 |
 | NFR-SEC-05 | 안전 규칙(사용자 식별·권한·비밀 처리)은 코드 한 곳(모듈·어댑터 하나). 파일 경로 입력은 작업 폴더 안인지 검증 | 해당 모듈 외 중복 구현 0 · 경로 이탈 입력 거부 테스트 | [1차] | `AGENTS.md` 2절 |
-| NFR-AUTH-01 | 인증은 1차부터 Cognito + Runtime JWT 인바운드. 사슬: SPA → FastAPI(`X-Auth-Token`) → Runtime(`Authorization: Bearer`) | 토큰 없는 호출 거부 · 401 뒤 갱신·1회 재시도 테스트 | [1차] | 받은 판단 목록 A2 · 받은 10 §4 |
+| NFR-AUTH-01 | 인증은 1차부터 Cognito + Runtime JWT 인바운드. 사슬: SPA → FastAPI(`X-Auth-Token`) → Runtime(`Authorization: Bearer`). CloudFront OAC + Function URL `AWS_IAM`, JWT 검증, WAF 없음 | 토큰 없는 호출 거부 · 401 뒤 갱신·1회 재시도 테스트 | [1차] | 받은 판단 목록 A2 · 받은 10 §4 · 받은 aidlc-v1 02 §5 NFR-3·03 §4 |
 | NFR-AUTH-02 | 역할 판정: 1차는 FastAPI가 `cognito:groups`를 직접 확인(그룹 없으면 `user`), 2차는 Pre-token Lambda `rqa_role` + Cedar | reviewer가 아닌 사용자의 검토함 API 403 · Cedar 허용/거부 시험 기대대로 | [1차] / [2차] Q13·Q15 | 받은 12 #12 · 받은 10 §1-1 |
 | NFR-GND-01 | 인용 검증(코드): 인용문이 반환 집합 안의 조항 원문에 정규화 후 그대로 있고 그 판이 유효해야 한다. 탈락 인용은 버리고 근거가 없으면 `cannot_answer` + 사유. 도구가 돌려주지 않은 `clause_ver_id`는 `final`에 없음 | 인용 검증 테스트(통과·탈락·전부 탈락) 통과 | [1차] | 받은 09 §1·§4 · 받은 aidlc-v1 02 QA-4 |
 | NFR-GND-02 | 지어내지 않기: 답 없음 문항에 "찾을 수 없음". 날짜는 코드가 정하고 LLM은 사유 요약만 쓴다 | 답 없음 문항에서 지어낸 답 0건 · 답 있는 문항의 `cannot_answer` 20% 이하(시작값) | [1차] | 받은 골든셋 README §4 · 받은 aidlc-v1 05 §2 S7 |
 | NFR-GND-03 | 사유 요약의 인용은 원문에 글자 그대로 8자 이상, 다른 호출이 CORRECT·WRONG·UNSURE로 검증. WRONG은 버리고 UNSURE는 `check_needed=unsure` | 인용 대조 통과율 ≥ 70%(받은 01 S2 2차 증거) | [2차] Q01 | 받은 P10 Q01 · 받은 01 §2 |
 | NFR-GND-04 | 확신도 표시: 높음 ≥ 0.8 · 보통 ≥ 0.5 · 낮음, `low_evidence`면 "근거 약함". 모든 노드 temperature 0 | UI 칩에 글자 포함 · 로그 `model_cfg` | [1차] | 받은 10 §1-2 · 받은 09 §1-1 |
 | NFR-TIME-01 | 시점 정확성: `valid_from ≤ as_of < valid_to AND doc_status = final`을 도구 코드가 강제(YYYYMMDD 정수, 현행 99991231). 과거 판도 `final`로 두고 유효 구간으로만 가른다 | 과거 시점 질의가 과거 판 인용 · 쓰기 전 필터 누락 테스트 0 | [1차] | 받은 12 #3 · 받은 브리프 §4 |
-| NFR-TIME-02 | 판 유효 구간: 시작일 = 시행일 → 발행일 → 발행 기준 판 날짜(수집일은 쓰지 않음), 반열림. 수집일 기준 판(`version_basis=collection`)은 시점 질의에서 제외. 시작일을 모르는 판은 과거 시점 시행 중이라 답하지 않음 | 구간 겹침 0 · 현행 판 1개 · "현행" 칩은 `valid_to=99991231`이고 `final`일 때만 | [1차] | 받은 12 #19 · 받은 aidlc-v1 02 FR-L2·03 C4 · 받은 10 §8 |
+| NFR-TIME-02 | 판 유효 구간: 시작일 = 시행일 → 발행일 → 발행 기준 판 날짜(수집일은 쓰지 않음), 반열림. 수집일 기준 판(`version_basis = collection`)은 시점 질의에서 제외. 시작일을 모르는 판은 과거 시점 시행 중이라 답하지 않음 | 구간 겹침 0 · 현행 판 1개 · "현행" 칩은 `valid_to=99991231`이고 `final`일 때만 | [1차] | 받은 12 #19 · 받은 aidlc-v1 02 FR-L2·03 C4 · 받은 10 §8 |
 | NFR-TIME-03 | 날짜 안전: 달력 유효·1950년 이후·수집일 뒤 날짜 제한·일월 모호 꼴 거부. 모든 날짜에 `date_basis`와 `date_snippet`. 수집일까지 내려가면 시행일 칸을 비우고 `collection_only` | 모든 행에 날짜 또는 `check_needed` · 기관별 추출률 80% 이상 · `collection_only` 20% 이하(시작값) | [1차] | 받은 01 F2-03 · 받은 aidlc-v1 05 §2 S2 |
 | NFR-PERF-01 | 요청 상한: 도구 호출 5 · LLM 호출 10 · 전체 60초(Runtime 타이머). 넘으면 `abort{time_limit}` 또는 `budget_exceeded`. 도구 응답은 `max_items`·`max_chars` 넘으면 `truncated` + `next_offset` | 느린 도구 시험에서 60초에 `abort` · 호출 카운터 로그. 호출 한도 초과 실행은 실패(남은 문서를 건너뛰고 넘어가지 않음) | [1차] | 받은 09 §1-1 · 받은 aidlc-v1 03 C18 |
 | NFR-PERF-02 | 응답 지연: `: ping` 첫 바이트 1초 안, `meta`·첫 `stage` 5초 안, p95 60초 안. FastAPI Lambda 제한 120초 | `curl` 시험 · 로그 p95 | [1차] | 받은 10 §1 증거 · 받은 aidlc-v1 02 NFR-6 · 받은 09 §8 |
@@ -383,8 +393,8 @@
 | 리전 | 서울 `ap-northeast-2`. 리랭크만 도쿄(2차 Q11). 모델: Claude 5.5 Haiku·Sonnet·Opus(글로벌 추론 프로파일, 서울 단가 확인 필요), 임베딩 Titan Text Embeddings V2 |
 | 서버리스·고정비 | Step Functions·Lambda·Glue Python Shell(1개)·Aurora Serverless v2(0 ACU, **Data API만**)·DynamoDB·Bedrock KB·AgentCore Runtime·CloudFront·Cognito. 쓰지 않음: Neptune · OpenSearch · Aurora DSQL · Aurora 퍼블릭 접근 · NAT·IGW·퍼블릭 서브넷·인터페이스 엔드포인트 · WAF · BDA · Athena Federated Query · Glue Connection · EBS·EFS |
 | IaC | AWS CDK(Python). 스택 6개(Security·Network·Data·Agent·Ingest·Web) + 2차 Observability. 계정·리전은 context로만, 계정 값은 `cdk.json`에 두지 않음 |
-| 언어·스택 | 받은 제안: Python(백엔드·Lambda·Glue·CDK) · `uv` · SPA는 Vite + React · kordoc용 Node. **스택은 P00 설계 단계에서 확정**하고 그 전에는 스택 전용 파일을 만들지 않는다(`AGENTS.md` 2절). `common/`·`glue/`·`kg/`는 Python 3.9 문법(Glue 버전 확인 필요, B13) |
-| 모델 설정 | 모델 ID는 SSM `/rqa/models/*` 또는 `config/models.yaml`에서 읽고 코드에 모델 ID 문자열 금지. 2차 사유 요약 모델은 `/rqa/models/reason`(B15) |
+| 언어·스택 | 받은 제안: Python(백엔드·Lambda·Glue·CDK) · `uv` · SPA는 Vite + React · kordoc용 Node(받은 제안은 Node 20, 이 리포는 쓰게 되면 `AGENTS.md` 2.1절의 Node 24.22.2 고정·npm 12.2.1 이상을 따른다). **스택은 P00 설계 단계에서 확정**하고 그 전에는 스택 전용 파일을 만들지 않는다(`AGENTS.md` 2절). `common/`·`glue/`·`kg/`는 Python 3.9 문법(Glue 버전 확인 필요, B13) |
+| 모델 설정 | 모델 ID는 SSM `/rqa/models/*` 또는 `config/models.yaml`에서 읽고 코드에 모델 ID 문자열 금지. SSM 값을 바꾸면 30초 안에 다음 요청이 새 모델을 쓴다(로그 `model_cfg`, 받은 09 1차 수용 기준). 2차 사유 요약 모델은 `/rqa/models/reason`(B15) |
 | 개발 방식 | AI-DLC v2(2.11.3) + Claude Code(VS Code). Kiro·AI-DLC v1·협업 장치 없음. 작업 하나 = intent 하나 = 브랜치 하나 = PR 하나. 산출물은 `aidlc/`(받은 `aidlc-docs/` 안 씀) |
 | 에이전트가 하지 않는 일 | AWS 호출·배포(코드·단위 테스트·`cdk synth`까지), 규제 사이트 자동 호출(`tests/live`는 수동), `/aidlc` 질문·게이트 대리 진행, 승인 우회 변수 설정 |
 | 계약 | ID·S3 경로·레지스트리 키·스키마·도구 이름·API 경로·오류 코드 8종·`cannot_answer_reason` 5종·SSE 이벤트 5종(+ping)·결과 CSV 18칸은 덧붙이기만 |
@@ -403,16 +413,16 @@
 | --- | --- | --- | --- |
 | S0 계정·기반 | F0-01·02 | Haiku 5.5·Sonnet 5.5·Titan V2 각 1회 호출 성공 · 스택 6개 배포 시간 기록(한 스택 20분 안) · CloudFront 경유 POST·SSE 왕복 1회 · `cdk synth`가 `allowed_accounts` 밖 계정에서 실패 | 도쿄 Rerank 1회 · RqaObservability 배포 · OIDC 역할로 `cdk diff` 1회 |
 | S1 수집 | F1-01~09 | 기관 8개 층 모두 1건 이상 `raw/`에 있음 · 입력 행마다 레지스트리 결과 행 `RES#{run_id}#{site_code}`(CSV `status` 포함) · 같은 매니페스트로 적재 2회 → 건수 동일 · 표본 50건 30분 안 | 247건 탐색 · Playwright 사이트 자동 수집 · Scheduler 1회 실행 · 신선도 지표 |
-| S2 날짜·CSV | F2-01~05 | 표본 행 CSV가 내려받아지고 모든 행에 날짜 또는 `check_needed` · 18칸 순서 일치(스키마 검사) · 엑셀에서 한글 정상 | `reason_summary` 인용 대조 통과율 ≥ 70% · 247행 CSV |
-| S3 파싱 | F3-01~06 | regulation 문서마다 `clauses.json`·`report.json`이 있고 스키마 통과 · `report.coverage.missing` 기록 · 미달 문서는 `review.item`에 있음 | Textract 스캔 쪽 1건 · parse-ci가 PR에서 돎 · 파싱 골든셋 경계 F1 ≥ 0.95(목표) |
+| S2 날짜·CSV | F2-01~05 | 표본 행 CSV가 내려받아지고 모든 행에 날짜 또는 `check_needed` · 18칸 순서 일치(스키마 검사) · `kind` 빈 행 0 · 날짜도 `check_needed`도 없는 행 0(실패 행이 있어도 SF 완료) · 엑셀에서 한글 정상 | `reason_summary` 인용 대조 통과율 ≥ 70% · 247행 CSV |
+| S3 파싱 | F3-01~06 | regulation 문서마다 `clauses.json`·`report.json`이 있고 스키마 통과 · `report.coverage.missing` 기록 · 미달 문서는 `review.item`에 있음 · 기대 조항 수 ±10% · missing 0(시작값, 받은 aidlc-v1 05 §2) | Textract 스캔 쪽 1건 · parse-ci가 PR에서 돎 · 파싱 골든셋 경계 F1 ≥ 0.95(목표) |
 | S4 적재·KB | F4-01~03·05·07, F6-01 | KB 적재 후 스모크 통과(실패 문서 0 · 표본 조각 10개 자기 1위(1위율 0.95 이상) · 기관별 표본 질의 6개 결과 있음) · 숫자 필터 + HYBRID Retrieve 1회 | 건수 게이트(F4-04) · 무효화 1건이 검색에서 빠짐(F4-06 ※, OQ-1) · `meta.clause_change` 행 · Glue 3종 순서 실행 · 개정 알림 메일 1통(실질 변경만) |
-| S5 그래프 | F5-01~03 | TBox 게이트 0건 · `kg/presence.json` 생성 · 개정 전후 쌍 문서 1개의 `revision_chain`이 판 2개 이상 · 구간 겹침 0 | 필수 간선 5종 · REFERENCES·ABOUT 표본 20건 정밀도(0.9·0.8) · 도구 5종 |
+| S5 그래프 | F5-01~03 | TBox 게이트 0건 · `kg/presence.json` 생성 · 개정 전후 쌍 문서 1개의 `revision_chain`이 판 2개 이상 · 구간 겹침 0 · 현행 판 1개 | 필수 간선 5종 · REFERENCES·ABOUT 표본 20건 정밀도(0.9·0.8) · 도구 5종 |
 | S6 검색·도구 | F7-03, F6-02·03 | 도구 3개마다 정상 1회·0건 1회(`not_confirmed=true`) 응답 · r@5·r@30 첫 측정 기록(r@5 0.6 이상, 시작값) | 도구 10종 단독 호출 · 번역 질의·리랭크 전후 r@5 · `rerank_fallback` 비율 |
 | S7 에이전트 | F7-01~05 | 유형 3종(조항 검색·개정 이력·기관 비교)에 각 1개씩 인용이 붙은 답(OQ-2) · 답 없음 문항에 `cannot_answer=true` · `app.query_log` 행 생김 · p95 60초 안 | 유형 4종(영향도 포함) · 라우터 도구 재현율 ≥ 0.85, 평균 호출 ≤ 3 · Cedar 허용/거부 시험 |
 | S8 웹 | F8-01~04 | 브라우저에서 로그인 → 질문 1개 → 단계 표시 → 답·인용 카드 · CSV 파일이 열림 · Function URL 직접 호출은 403 · 첫 stage 5초 안 | 화면 8개 · 검토함 결정 기록 · 평가 대시보드 |
-| S9 평가 | F9-01~03 | 골든셋 실행 1회가 `app.eval_run`·`eval_item`에 기록 · r@5·인용 정확도·LLM 채점 점수 · 날짜 골든셋 20건 대조 결과 · 수치 기록 틀의 그날 칸(`docs/worklog.md`) | CI 게이트(`main` 머지) · promptfoo 결과 · 신뢰구간 |
+| S9 평가 | F9-01~03 | 골든셋 실행 1회가 `app.eval_run`·`eval_item`에 기록 · r@5·인용 정확도·LLM 채점 점수 · 날짜 골든셋 20건 대조 결과 · 점수는 인용문 존재 검사(`check_gold.py`)를 통과한 문항만(받은 aidlc-v1 05 A2) · 수치 기록 틀의 그날 칸(`docs/worklog.md`) | CI 게이트(`main` 머지) · promptfoo 결과 · 신뢰구간 |
 
-- 막힐 때(받은 01 §2.1): 정해진 시간 넘게 막히면 그 단계의 "그래도 안 되면"으로 가고 내려놓은 것은 `docs/worklog.md`에 남긴다. 1차에서 먼저 내려놓는 것은 표본 줄이기(기관당 3건 = 29건). 시간 한도는 받은 문서의 행사 기준이라 쓰지 않는다.
+- 막힐 때(받은 01 §2.1): 정해진 시간 넘게 막히면 그 단계의 "그래도 안 되면"으로 가고 내려놓은 것은 `docs/worklog.md`에 남긴다. 1차에서 먼저 내려놓는 것은 표본 줄이기(기관당 3건 = 29건)이고, 받은 01이 같이 적은 무효화·건수 게이트는 이 기준선에서 이미 2차다. 시간 한도는 받은 문서의 행사 기준이라 쓰지 않는다.
 - 측정값은 `docs/worklog.md`에 적는다(받은 aidlc-v1 05의 "값" 칸 대신).
 
 ## 8. 사람이 할 일 (코드로 못 만드는 것)
@@ -427,6 +437,7 @@
 | Q&A 골든셋 10~20문항(+ 답 없음 2~3) · 날짜 골든셋 20건 · 파싱 골든셋 기대값 | P08 실행 전(파싱은 P04·Q07 전) | P08은 형식·검사·스크립트만, 수치는 골든셋이 생긴 뒤 |
 | 손으로 받는 파일(`fetch=manual`: OTH-CN·OTH-ASEAN, Q03 전까지 `fetch=browser`) | P02 배포 뒤 | 그 행은 `BLOCKED`로 남음 |
 | 출처별 이용 조건·robots 예외·손으로 받는 파일의 범위 판단 | 출처마다 해당 작업에서 | 이용 조건 미확인 사이트 원문은 S3에만 |
+| 골든셋 v0.1의 날짜 정답은 19건이라 요구(20건)까지 1건 더, `verified = draft` 2건(`PUB-LAW-015`·`PUB-MFDS-012`)은 브라우저로 확인해 채움(받은 골든셋 README §2.2) | P08 실행 전 | 날짜 대조는 확인된 행만 |
 | `/aidlc` 질문·게이트·승인, PR 리뷰·머지 | 작업마다 | 에이전트는 대신하지 않음 |
 | 배포·`cdk destroy`·Budgets 확인 | 쓰는 날마다(P09) | — |
 | 3차 공식 페이지 확인(프리뷰 서울 제공·요금·라이선스) | 해당 R·X 작업 전 | 서울에 없으면 도쿄에서 실험만 |
@@ -478,6 +489,7 @@
 | 예산 | 20·50·100달러(받은 aidlc-v1 02 NFR-2) | 월 20·50·100 USD 알람 3개(실제 + 예측), 쓰는 날만 배포 | 받은 `setup/aws_setup.md` §1 · 받은 13 §8 |
 | Harness(Q05) | 배포 성공 시에만(날짜 조건) | "CDK 배포를 한 번 해 보고 되면" | 받은 13 §4 |
 | 영향도 시점 질의 | 받은 01은 영향도를 1차 S7에서 뺌 | 같음. 시점 질의는 유형이 아니라 `as_of`(1차 가능) | 받은 01 §2 · 받은 04 |
+| Node 버전 | 파싱 컨테이너·SPA Node 20(받은 02 §3) | Node를 쓰면 `AGENTS.md` 2.1절 기준(24.22.2 고정) | 리포 정책이 우선 |
 | 보강 제안(결정 필요) | — | 1차 S7 유형 수와 `GET /api/clauses` 쿼리를 이 문서에서 한 값으로 못 박지 않았다(OQ-2·OQ-3). 정하면 `DECISIONS.md`에 D-번호로 기록 | 계약 변경 금지(`AGENTS.md` 7절) |
 
 ## 확인 필요
@@ -489,6 +501,7 @@
 | 받은 문서의 AWS·라이브러리 사실(KB 필터·Glue 버전·AgentCore 기능·서울 제공) | P05·P06·Q13·Q17 | 공식 문서·실제 응답으로 확인(이 세션은 확인하지 않음) |
 | NFR 시작값(0.8·0.5·70%·0.95·20% 등) | 해당 측정 작업(P06·P08·Q01·Q16) | 골든셋 실측 후 바꾸면 값과 이유를 `docs/worklog.md`에 기록 |
 | 3차 R·실험 X의 프리뷰 기능(서울 제공·요금·한국어 품질·라이선스) | 해당 R·X 작업 전 | 공식 페이지로 다시 확인(받은 14 §5) |
+| 1차 예외 "Trail 버킷 SSE-S3·키는 production에서 Security 스택"(받은 12 #14)의 해소 작업 | 해당 인프라 작업 설계 단계 전 | 받은 05 §3.1에서 해소 시점을 찾아 3.1절 표에 채움 |
 | 출처별 이용 조건·robots 예외 | 출처마다 P02·Q02 | 사람이 판단하고 `sources.yaml`의 `attribution`·`license`에 기록 |
 
 ## 수용 기준
@@ -497,6 +510,6 @@
 - [ ] 4.11절에 R01~R18이 있고 3.1절에 P00~P08·Q01~Q19·R01~R18·X01~X40이 순서대로 있다.
 - [ ] 5절 NFR 행마다 측정 가능한 기준과 근거 절이 있고, 받은 문서에 없는 수치가 없다.
 - [ ] 7절 S0~S9의 1차·2차 증거가 받은 01 §2와 같고(F4-06 이동 제외) 날짜 표현이 없다.
-- [ ] 9.2절의 열린 질문이 `open_questions`로 사람에게 전달되었고 이 문서는 한 값으로 못 박지 않았다.
+- [ ] 9.2절의 열린 질문 OQ-1~OQ-4가 `DECISIONS-NEEDED.md`에 올라가 있고 이 문서는 한 값으로 못 박지 않았다.
 - [ ] 계약(ID·S3 경로·스키마·도구 이름·API 경로·CSV 18칸)을 새로 만들거나 바꾸지 않았다.
-- [ ] `npx --yes markdownlint-cli2@0.24.2 "agent-docs/design/01-requirements.md"` 오류 0.
+- [ ] `bash scripts/lint-md.sh` 오류 0.

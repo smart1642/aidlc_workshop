@@ -191,17 +191,10 @@ clause_ver_id = clause_key "@" version_id               ; version_id = YYYY-MM-D
 
 | 칸 | 뜻 |
 | --- | --- |
-| 필수 | `schema_version` · `doc_id` · `version_id` · `parser_version` · `clause_count` · `coverage` · `schema_ok` · `verdict` |
-| `method` · `expected_clauses` | 분할 방법 · 기대 조항 수(없으면 null) |
-| `numbering` | `{skipped, duplicated}` |
-| `empty_clauses` | 본문 0자 조항 수 |
-| `coverage` | `{pages_low[], missing, moved, known}` — `missing`은 필수 |
-| `length` | `{median_tokens, p95_tokens, pieces}` |
-| `tables` | `{count, merged, row_col_mismatch}` |
-| `scan_pages` | (2차) Textract 대상 쪽 |
-| `schema_ok` | `{blocks, clauses}` 불리언 |
-| `verdict` | `ok` 또는 `review`. `review`면 `staging/review/`에 항목 |
-| `review_kinds` | `review.item.kind` 값 목록(`04-data-model.md` §4.3) |
+| 필수 | `schema_version` · `doc_id` · `version_id` · `parser_version` · `clause_count` · `coverage`(`missing` 필수) · `schema_ok` · `verdict` |
+| 개수 | `method` · `expected_clauses`(없으면 null) · `numbering`(`{skipped, duplicated}`) · `empty_clauses` · `length`(`{median_tokens, p95_tokens, pieces}`) · `tables`(`{count, merged, row_col_mismatch}`) |
+| 쪽·스캔 | `coverage`(`{pages_low[], missing, moved, known}`) · `scan_pages`(2차) · `schema_ok`(`{blocks, clauses}`) |
+| 판정 | `verdict` = `ok` 또는 `review`(`review`면 `staging/review/`에 항목) · `review_kinds`(`04-data-model.md` §4.3 값 목록) |
 
 ## 7. 품질 검사와 파서 버전 [1차 P04] (받은 07 §6·§7)
 
@@ -407,10 +400,187 @@ clause_ver_id = clause_key "@" version_id               ; version_id = YYYY-MM-D
 
 ## 13. 무효화 — 범위 구분 (받은 07 §18·§0, 받은 P05, 받은 03 §2.3)
 
-| 구분 | 1차 범위(받은 07·P05 기준) | 2차 범위(Q09) |
-| --- | --- | --- |
-| 만드는 것 | 없음. 받은 P05 "하지 않을 것"에 무효화가 있다. 1차에 이미 있는 것은 `doc_status = final` KB 필터와 `LATEST` 재계산 코드뿐 | 매니페스트 `action: invalidate` 경로 전부(§17.2) |
-| 3차 | — | R10: 간선 invalid + 구간 닫기 + SUPERSEDES 다시 잇기, Map B 재비교, 정정 메일(§18) |
-
+- 1차 범위(받은 07·P05 기준): 만드는 것 없음. 받은 P05 "하지 않을 것"에 무효화가 있다. 1차에 이미 있는 것은 `doc_status = final` KB 필터와 `LATEST` 재계산 코드뿐이다.
+- 2차 범위(Q09): 매니페스트 `action: invalidate` 경로 전부(§17.2). 3차 R10: 간선 invalid + 구간 닫기 + SUPERSEDES 다시 잇기, Map B 재비교, 정정 메일(§18).
 - 받은 03 §2.3·받은 01 F4-06은 무효화를 [1차]로 적는다. 받은 07 §0·§18·P05·P10 Q09는 2차다. 이 문서는 받은 07 원문대로 2차에 두고 어긋남을 열린 질문 2에 적는다(`04-data-model.md` OQ-2와 같은 질문).
 - 무효화한 판의 파일은 curated에서 삭제하고(KB 수집 때 벡터도 빠짐), `raw/`·`parsed/`는 지우지 않는다.
+
+## 14. 2차 파싱 추가 [2차 Q06] (받은 07 §14)
+
+| 항목 | 규칙 |
+| --- | --- |
+| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). `amazon-textract-textractor`로 블록 변환. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(받은 P10 Q06) |
+| 표 → 행 | 다단 머리행은 왼쪽 값 이어받기 · 쪽 넘김으로 첫 칸 빈 행은 앞 행에 붙이기 · 반복 머리행 버리기 · 기호 행렬(○·×)은 뜻을 열 이름으로. 행 키 `r.{표}.{행}`, method `table_rows` |
+| 줄바꿈 하이픈 | 줄 끝 하이픈으로 이은 낱말이 같은 문서에 따로 나오면 붙임 |
+| 신구조문 대비표 | 이름 표시 + 줄 머리 「제N조(」 5개 이상 + `-`·`+` 줄 5개 이상 → KB에서 빼고 `clause_change` 근거·개정 골든셋 정답으로만. 문서 키 `~compared` |
+| 개요식 번호 | 제목 줄 로마자·대문자 표지가 2개 이상이고 점 번호보다 많으면 `outline` 방식. 발췌 문서는 `parts_only` |
+| 검토한 판 | 문서 행 `reviewed_hash`와 다르면 조항 메타 `rules_reviewed: false` |
+| 작은 규칙 | 자리표시 `○○`·`△△` → `[값]` · 체크 상자·기입란 정리 · 짧은 서식 통째 1조각 · 칸만 있는 웹페이지는 `칸 이름: 값`(`webpage`) · 영·한 아닌 번역 블록 KB 제외 |
+
+- `blocks.src.adapter = textract`와 `ocr_conf`, `report.scan_pages`가 이때 채워진다. `parser_version`에 `+textractor-{v}`가 붙는다(§7.1).
+- 증거: 스캔 쪽이 섞인 PDF 골든셋 통과, 두 번째 파싱 때 Textract를 다시 부르지 않음(§17 수용 기준).
+
+## 15. 일반 규칙 대체 경로와 parse-ci [2차 Q07] (받은 07 §15, 받은 11 §11)
+
+- 조항 수가 `expected_clauses`의 절반 미만(또는 0)이면 `whole`·번호 사슬 일반 규칙으로 다시 파싱 → 결과 `method: baseline` → 검토 `rules_mismatch`. 두 배를 넘는 건 그대로 둔다(글은 다 있고 구조만 잃음).
+- 1차 범위 어긋남(받은 P04는 기본 재분할을 1차에 둠) → 열린 질문 4.
+
+| parse-ci 항목 | 규칙(받은 11 §11, `12-eval.md`가 정본) |
+| --- | --- |
+| 골든셋 | 문서 6~8개: 식약처 고시 HWPX · 예전 고시 HWP5 · 게시판 PDF · 행정규칙 API XML · eCFR 21 CFR 211 일부 · EMA·WHO PDF 각 1 · 스캔 쪽 섞인 PDF |
+| 정답(제안) | `tests/golden/parse/{case}/source.*` + `expected.yaml`(`clauses: [{clause_key, start_text 앞 30자, text_sha?, n_tables, merged_cells}]`, `scan_pages: []`) |
+| 분리 · 만드는 법 | 수정용과 검증용 분리. Claude 초안 → 사람 검수. 검수 전 정답은 `status: draft` |
+| CI | `.github/workflows/parse-ci.yml`: 파서·`clause_rules.yaml`·`contracts/`·`tests/golden/`을 바꾸는 PR에서 AWS 없이(스캔 쪽은 `_ocr` 픽스처) 기준 미달이면 실패 + 스키마 검사 |
+
+## 16. 적재 SF 2차 — Map B · Glue 3종 [2차 Q08] (받은 07 §16, 적재-R10)
+
+```text
+검사·잠금 → Map A(Distributed, 동시 5) → Map B(문서마다, 판 순서) → kg-propose → abox-load → curated-build
+→ [건수 게이트] → KB 수집 → 마무리(개정 알림 SNS · 잠금 해제 · 완료 이벤트)
+```
+
+| 상태 | 실행 주체 | 입력 → 출력 | 실패 |
+| --- | --- | --- | --- |
+| Map B | Map(문서마다 병렬, 문서 안은 판 순서) + Lambda `rqa-compare-lambda`(제안, 역할 `rqa-parse-lambda`) | 이전 판과 조항 비교: 같은 `clause_key` → 번호, 아니면 유사도 → 애매한 것만 LLM. 바뀐 조항만 LLM 분류(substantive·editorial)·요약·근거 → `staging/change/run_id=…/` | 2회 · 낮은 신뢰도 검토 `change_low_conf` |
+| kg-propose | Glue `rqa-glue-kg-propose` | `08-graph.md` §9 | 1회 |
+| abox-load | Glue `rqa-glue-abox-load` | 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정 → 레지스트리 + TBox 게이트(`08-graph.md`) | 1회 · TBox 위반 검토 |
+| curated-build | Glue `rqa-glue-curated-build` | 1차 `glue/curated_build.py` + 무효화 판 파일 삭제 | 1회 |
+| 마무리 | SDK 통합 | 개정 알림 SNS · 잠금 해제 · EventBridge 완료 이벤트 | — |
+
+- `meta.clause_change` 칸(적재-R13, DDL `04-data-model.md` §4.2): `clause_key` · `from_ver` · `to_ver` · `change_type`(`modified`·`added`·`deleted`·`renumbered`) · `match_method`(`number`·`similarity`·`llm`) · `match_score` · `change_class`(`substantive`·`editorial`) · `summary` · `evidence_from` · `evidence_to` · `model` · `prompt_version` · `confidence` · `run_id`(+ 제안 칸 `doc_id`·`created_at`). 키 `(clause_key, from_ver, to_ver)` upsert. 안 바뀐 조항은 저장 안 함. 번호만 바뀐 건 `renumbered` + `editorial`.
+- 판 판정: 실질 변경 1개 이상 → `REVISED`(`SUPERSEDES`·알림), 편집만 → `EDITORIAL`(알림 없음), 0개 → `UNCHANGED`.
+- Map B·kg-propose LLM 입력: 조항 본문은 구분 태그 안 데이터로만, 정해진 JSON만 받음, 도구 권한 없음. 프롬프트는 `prompts/`에 명세로.
+- Glue 3종 분리 때 코드는 그대로이고 작업만 나눈다. 증거: 판 2개 문서의 `change_type` 산출, `rqa-load`와 같은 결과(지문 대조)(받은 P10 Q08).
+- 사유 요약(`06-collect-dates.md`)은 abox-load 뒤 같은 SF에서(제안: curated-build와 병렬 Lambda).
+
+## 17. 적재 게이트·개정 알림·무효화·G3 [2차 Q09] (받은 07 §17·§18)
+
+### 17.1 적재 게이트 전부 (적재-R19)
+
+| 장치 | 규칙 |
+| --- | --- |
+| 건수 게이트 | curated-build 끝에 출처별 조항 수가 직전 실행보다 10% 넘게 줄면 `StartIngestionJob`을 안 부르고 운영 알림, result_code `LOAD_HELD`. `parsed_prefix`는 그대로 |
+| 변경분만 쓰기 | 조항 파일 내용 해시가 같으면 다시 쓰지 않음(1차부터). 사이드카만 바뀐 판이 재임베딩되는지는 해당 작업 단계 통계로 확인 |
+| 적재 지문 | 3차 `parse_snapshot`의 `fingerprint`(R03). 2차는 `summary.json`에 문서별 `{file_sha, n_clauses, content_hash}` |
+| 호출 규율 | 스로틀은 SF Retry(BackoffRate 2, MaxAttempts 4). 일일 한도 초과는 재시도 없이 실행 실패 |
+| 쓰기 대상 보호 | CDK context `allowed_accounts` + 1번 상태의 계정 비교(1차부터) |
+| 스모크 | §12.2를 SF 마지막 상태(Lambda)로 옮김 + "현행 KB에 신구조문 대비표 0" 추가 |
+
+### 17.2 무효화 (적재-R17)
+
+| 단계 | 하는 일 |
+| --- | --- |
+| 입력 | 매니페스트 항목 `action: invalidate` + `reason`(수집 `reprocess` 또는 검토함이 만든 JSON을 사람이 CLI로). `force_reprocess: true`면 내용 해시가 같아도 다시 파싱·적재(upsert) |
+| 레지스트리 | `doc_status = invalid` + `reason`, `LATEST` 다시 계산 |
+| curated-build | 그 판 조항 파일 삭제 → KB 수집 때 벡터도 빠짐 |
+| KB 필터 | `doc_status = final` 필터가 한 번 더 막음 |
+| abox-load | 그 판 `kg.node`·`meta.clause`에 `doc_status = invalid` 표시만 |
+| 보관 | `raw/`·`parsed/`는 지우지 않음 |
+
+### 17.3 개정 알림 SNS와 G3
+
+- 개정 알림: 새 버전 + 실질 변경만, `clause_change` 요약을 담는다. backfill·재처리 때는 끈다. `notified_at` 조건부로 재시도 때 두 번 안 간다. 토픽 `rqa-revision`, 게시 주체는 `rqa-sfn-ingest`뿐. 알림 형식은 `12-eval.md`(받은 11).
+- Guardrails G3: `rqa-ingest-guard`(Standard tier, 프롬프트 공격 필터만). `trust`별로 `api_official`은 건너뜀, `web_official`은 문서 묶음, `untrusted`는 조항마다. 탐지된 묶음의 조항만 검토 `guardrails` + KB 보류. 작업 ID는 받은 01 F4-23 기준 Q09이나 다른 문서는 Q09 또는 Q14로 적는다 → `14-delivery-plan.md`에서 정함.
+- 증거: 게이트별 테스트 · 의도적으로 10% 넘게 줄인 실행이 `LOAD_HELD` · 무효화한 판이 KB 검색·`meta.clause` 조회에서 안 나옴 · 실질 변경이 있을 때만 메일 1통 · G3 탐지 조항만 검토로 가고 나머지는 적재.
+
+## 18. 3차 [R03 · R06 · R07 · R10] (받은 07 3차, 받은 14 §1)
+
+| ID | 이름 | 이 문서와 닿는 곳 | 끝났다는 증거 | 의존 |
+| --- | --- | --- | --- | --- |
+| R03 | 실행 이력 레이크: S3 Tables `crawl_history`·`parse_snapshot`(Iceberg, `run_id` 키, `MERGE INTO`) + Athena 워크그룹 + 적재 지문 `fingerprint` | §17.1 지문 | 과거 시점 조회 1회 · 지문 대조로 적재 게이트 동작 | Q09 |
+| R06 | 파서 비교 실습: KB 기본 파서 · FM 파서 · Docling · (로컬) PaddleOCR-VL·MinerU를 파싱 골든셋으로 비교 | §15 골든셋 | 파서별 경계 F1·누락·표 불일치 표 1장 | Q07 |
+| R07 | 비교 KB: S3 Vectors 기반 `rqa-kb-compare`(다른 임베딩, 예 Cohere Embed v4) + API `kb=compare` + 웹 토글 | §12.1 | 같은 골든셋을 main·compare로 돌린 r@5·비용 비교 | Q11 |
+| R10 | 그래프 되돌리기 + 무효화 정리: 실행별 차이로 되돌리기 · 간선 invalid · 구간 닫기 · SUPERSEDES 다시 잇기 · Map B 재비교 · 정정 알림 | §17.2 | 일부러 넣은 잘못된 판을 무효화 → 사슬이 원래대로, 정정 메일 1통 | Q09·Q10 |
+
+- 받은 07 3차 이름 중 contextual retrieval 실험은 실험 항목(X)이다. 3차 R 번호는 받은 14 §1 기준이다.
+
+## 19. 구현 순서와 테스트 포인트
+
+### 19.1 받은 PR 단위 → 작업 매핑 (받은 07 구현 순서 · P04 · P05 · P10)
+
+| 받은 PR | 내용 | 작업 |
+| --- | --- | --- |
+| P1~P3 | 계약 확인 + `ingest/parse/adapters/*.py` + 분할 `ingest/parse/split/{law_kr,law_cfr,numbered,whole}.py` + `config/clause_rules.yaml` + 품질 검사 `ingest/parse/quality.py`(각각 테스트) | P04 |
+| P4 | 파싱 Lambda 핸들러 + Dockerfile(RIE 스모크 HWPX·PDF 1건씩, 사람이 WSL) | P04 |
+| P5 | `rqa-manifest-lambda` | P05 |
+| P6~P7 | `glue/abox_load.py`(레지스트리·유효 구간·`meta.clause`·그래프) → `glue/curated_build.py`(헤더·조각·표·사이드카) | P05 |
+| P8~P9 | `glue/load.py` + `rqa-ingest` ASL → `eval/kb_smoke.py` + `eval/smoke_queries.yaml` | P05 |
+| P10 · P17 | Map A Distributed Map + Textract 분기 + `_ocr` 재사용 · §14 보강 규칙 + §15 대체 경로 | Q06 · Q07 |
+| P12~P13 | Map B `rqa-compare-lambda` + `meta.clause_change` → `rqa-load`를 Glue 3종으로 분리(코드 그대로) | Q08 |
+| P11 · P14~P16 | Guardrails G3 Lambda 단계 · 건수 게이트·스모크 상태·`LOAD_HELD` · 개정 알림 SNS · 무효화 경로 | Q09 |
+
+- 받은 PR 번호 P1~P17은 받은 07 안의 PR 단위이며 작업 ID P04·P05와 다르다. 브랜치는 리포 정책대로 `feat/p04-parse` · `feat/p05-ingest-kb-graph`(받은 P04·P05의 `p04-parse` 꼴을 바꿈), PR 대상은 `develop`.
+
+### 19.2 테스트 포인트
+
+| 대상 | 확인 | 작업 |
+| --- | --- | --- |
+| 어댑터 3종+`html` | `kordoc` 출력 픽스처·합성 XML·텍스트·PDF로 blocks 스키마 통과 | P04 |
+| 분할·`clause_key` | method별 키 예(§5 표) 전부 + 정규화 규칙(`12조`·`제 12 조`·`§ 211.68`) + `doc_id` 꼴(예 `GMP고시` 아님) | P04 |
+| 품질 검사 | 조항 수 ±10%·급감·번호 건너뜀·빈 조항·누락·표 불일치 각각이 올바른 `kind`를 냄 | P04 |
+| 재현성 | 같은 입력 두 번 → `parser_version`·`text_sha` 같음. 로컬 파싱 CLI 이름은 세션이 정하고 보고 | P04 |
+| 핸들러 | `moto` S3. 이미 있는 `report.json`이면 재파싱 안 함 | P04 |
+| 변환 순수 함수 | 조항 → 행, 간선, 사이드카. Data API 가짜 어댑터 | P05 |
+| 유효 구간 | 구간 겹침 0 · 현행 판 1개 · 수집일이 시작일로 안 쓰임 · `window_state` 4종 · 같은 날짜 `.rN` 순 | P05 |
+| 사이드카 | 필드 전부 · 날짜 정수 · `piece_no` | P05 |
+| 멱등 | 같은 매니페스트 두 번 → `meta.clause`·`kg.node`·`kg.edge`·curated 파일 수 그대로 | P05 |
+| CDK | `DataStack`에 KB·데이터 소스, `IngestStack`에 SF·Glue 작업 존재(`cdk synth`까지) | P05 |
+| 게이트 | 10% 감소 → `LOAD_HELD`·KB 수집 안 불림 · 알림 1회 · 무효화 판이 검색에서 빠짐 | Q09 |
+
+- 픽스처는 직접 쓴 짧은 글이나 짧은 발췌만 둔다. 수집 원문(`raw/`·`parsed/`·`curated/`)은 리포에 넣지 않는다(받은 13 §2).
+- 골든셋 원문 6~8개는 사람이 구해 `tests/golden/parse/`에 둔다. 없으면 합성 픽스처로 단위 테스트만 하고 정답은 사람이 검수한다(받은 P04).
+- 자동 테스트에서 외부 규제 사이트·AWS를 부르지 않는다. 컨테이너 빌드·RIE 스모크·표본 적재·KB 수집·HYBRID Retrieve 1회는 사람이 WSL에서 한다.
+
+## 20. 열린 질문
+
+받은 문서끼리 어긋나는데 우선순위 사슬로도 정해지지 않는 것. 이 문서는 정하지 않았다. 정해지면 D-번호로 기록하고 본문을 고친다.
+
+| # | 질문 | 어긋난 곳 | 필요한 때 |
+| --- | --- | --- | --- |
+| 1 | `parser_version` 꼴 | 받은 03 §6: `parse-{코드}+kordoc-{버전}+rules-{h8}` / 받은 07 §7: `+pdfplumber-{v}` 포함. S3 불변 경로에 들어간다 | P04 전(`04-data-model.md` OQ-1) |
+| 2 | 무효화를 어느 작업에서 만드나 | 받은 03 §2.3·받은 01 F4-06: 1차 / 받은 07 §18·받은 P05·받은 P10 Q09: 2차 | P05 전(`04-data-model.md` OQ-2) |
+| 3 | `open_no_start` 판의 `valid_from` 값 | 받은 03 §3.3은 `NOT NULL` / 받은 07 §10은 수집일을 안 씀 / 받은 08은 오늘 기준 질의에서 유효 | P05 전(`04-data-model.md` OQ-7) |
+| 4 | 조항 수 급감 때 baseline 재분할이 1차인가 2차인가 | 받은 P04: 1차에서 재분할 + 검토 / 받은 07 §6·§15: 1차는 재분할 없이 안 싣고, 대체 경로는 2차(받은 P04도 "고도화"는 2차) | P04 전 |
+| 5 | KB 사이드카 2차 추가 필드에 `rules_reviewed`를 넣나 | 받은 03 §5: `codes`·`dup_group`만 / 받은 07 §11-4: `rules_reviewed`도 | Q06·Q11(`04-data-model.md` OQ-6) |
+
+## 받은 설계와 다른 곳·보강
+
+| 항목 | 받은 문서 | 기준선 | 이유 |
+| --- | --- | --- | --- |
+| 날짜 표기 | 받은 07 §7 "12/7 RIE 스모크", §11-3 "12/8에 800과 비교", §17 "12/7 통계" | "P04 머지 뒤 WSL" · "해당 작업 단계" | 받은 13 §1, `AGENTS.md` 4절 |
+| 브랜치 이름 | 받은 P04 `p04-parse`, 받은 P05 `p05-ingest-kb-graph` | `feat/p04-parse` · `feat/p05-ingest-kb-graph` | `docs/inputs/README.md` 2절 |
+| `clause_key` 둘째 마디 | 받은 P04 메모의 예 `MFDS/GMP고시/제12조의2` | 레지스트리 `doc_id` | 받은 03 §6, 받은 07 §4 |
+| 사이드카 `trust` | 받은 07 §11-4 예에 없음 | 받은 03 §5 표를 따라 1차에 포함(`04-data-model.md` §6) | 받은 12 우선순위(03 → 07) |
+| 적재 마무리 | 받은 05 §3.5의 `rqa-ingest-finalize` Lambda | 없음(SF SDK 통합) | 받은 12 #7 |
+| 건수 게이트 | 받은 05 §3.5·받은 01 F4-04가 1차 | 2차(§17) | 받은 12 #6 |
+| 산출물·기록 위치 | `aidlc-docs/`, `docs/design/` | `aidlc/`, `docs/inputs/design/` | `docs/inputs/README.md` 2절 |
+| 보강 제안(결정 필요) | `rqa-ingest` 1번 상태가 항목을 건너뛰는 기준은 `ingested_at` + `parsed_prefix` 같음뿐 | 바꾸지 않음. 파서 버전만 바뀐 재파싱 요청을 구분할 `force_reprocess` 사용 규칙을 두자는 의견 | 같은 `parsed_prefix`라도 `rules_reviewed` 갱신이 필요할 수 있다 |
+| 보강 제안(결정 필요) | 받은 07 §11-3 토큰 추정(한국어 글자 × 1.0, 영어 ÷ 4) | 바꾸지 않음. 실제 임베딩 토크나이저 기준으로 상한을 재는 테스트를 두자는 의견 | 1,500토큰 상한이 추정이라 조각 수가 흔들린다 |
+
+## 확인 필요
+
+| 무엇 | 언제(작업 ID) | 어떻게 |
+| --- | --- | --- |
+| `kordoc` 버전·HWPX·PDF 파싱 품질, 컨테이너 ARM64 빌드 | P04 머지 뒤 | 사람이 WSL에서 `docker buildx` + RIE 스모크 1건씩 |
+| 파싱 Lambda 메모리 3,008MB · 900초 · `/tmp` 4GB | P04 뒤 | 표본 실행에서 실측(시작값(추정)) |
+| `.txt.metadata.json` 파일 이름 규칙이 KB 데이터 소스와 맞는지 | P05 뒤 | 표본 적재 후 KB 문서와 대조 |
+| KB 숫자 필터 + HYBRID 동시 동작 | P05 뒤 | 사람이 `Retrieve` 1회. 안 되면 도구 후처리 |
+| 조각 상한 1,500토큰 vs 800 | P05 뒤 | 같은 골든셋으로 비교 |
+| 사이드카만 바뀐 판이 재임베딩되는지 | P05 뒤·Q09 | 수집 작업 통계 |
+| Glue Python Shell 1 DPU·Data API 묶음 크기 200 | P05 | 표본 적재 시간 실측(시작값(추정)) |
+| 의존성 라이선스(`docs/licenses.md`) | P04 | 표 작성 |
+| 열린 질문 1~5 | 각 "필요한 때" | 사람이 정하고 D-번호로 기록 |
+
+## 수용 기준
+
+- [ ] [1차 P04] 표본의 `kind = regulation` 문서마다 `report.json`이 있고 조항 수·누락·표 불일치·스키마 결과가 있다. 모든 `clauses.json`이 스키마를 통과하고 `clause_key`가 §5 테스트를 통과한다.
+- [ ] [1차 P04] 같은 입력을 두 번 파싱하면 `parser_version`·`text_sha`가 같다.
+- [ ] [1차 P05] 같은 매니페스트로 `rqa-ingest`를 두 번 돌려도 `meta.clause`·`kg.node`·`kg.edge`·curated 파일 수가 그대로다. 중간 실패 뒤 재실행하면 남은 항목만 처리된다.
+- [ ] [1차 P05] 같은 문서 판 구간이 겹치지 않고 현행 판이 문서마다 1개다. 잠금 상태의 두 번째 실행은 `LOCKED`로 끝난다.
+- [ ] [1차 P05] 사이드카 예가 `04-data-model.md` §6의 칸을 모두 가진다. `cdk synth`가 KB·SF·Glue 작업을 포함한다.
+- [ ] [1차 P05] 사람이 돌린 `eval/kb_smoke.py`의 네 검사가 통과한다.
+- [ ] [2차 Q06] 스캔 쪽 PDF에서 Textract가 그 쪽만 부르고 두 번째 파싱 때 다시 부르지 않는다.
+- [ ] [2차 Q07] 기준 미달 PR이 parse-ci에서 실패한다.
+- [ ] [2차 Q08] 개정 전후 판 문서에서 `meta.clause_change` 행과 판 판정이 나오고, Glue 3종 결과가 `rqa-load`와 같다.
+- [ ] [2차 Q09] 10% 넘게 줄인 실행이 `LOAD_HELD`로 끝나고 KB 수집이 안 불린다. 무효화한 판이 검색·`meta.clause`에서 안 나온다. G3 탐지 조항만 검토로 간다. 개정 알림은 실질 변경이 있을 때 한 번만 간다.
+- [ ] [3차] R03·R06·R07·R10의 증거(§18)가 각 작업에서 나온다.

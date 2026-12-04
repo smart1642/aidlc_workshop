@@ -254,14 +254,14 @@
 | `date_rules` 승인 | 추천대로 — Claude 초안(`approved: false`) → 결과 CSV를 보고 동률이 PR로 승인. API 필드는 승인 없이 | 해당 작업에서 확인(P03 PR 리뷰) |
 | 12/4 AWS 미팅 질문 목록 | 해당 없음 | 해당 없음 |
 
-### 4.5 E 이번 검토에서 드러난 것 (받은 5개를 4행으로 묶음, 번호는 이 문서가 붙임)
+### 4.5 E 이번 검토에서 드러난 것 (받은 5개를 4행으로 묶음, 번호 E1~E5는 이 문서가 붙임)
 
 | # | 받은 내용 | 0절 답 | 상태 |
 | --- | --- | --- | --- |
 | E1 | AI-DLC 저장소 `main`은 v2, v1은 `v1` 브랜치·v1.0.1 태그 | AI-DLC는 v2(main·최신 릴리스). v1 내용은 참고만 | 확정 |
-| E2·E3 | MCP Python SDK 2.0에서 `FastMCP` → `MCPServer` · 표본을 줄이면 26건이 아니라 29건 | 그대로 | 확정 |
-| E3 | 트렌드 조사(09·10 "실험 메뉴")의 버전·날짜는 조사일 기준, 출처 URL 일부 누락, re:Invent 2026 발표분 미반영 | 설치 전에 다시 확인 — 그대로 | 해당 작업에서 확인(실험 X 시작 전) |
-| E4 | 개발 문서의 `(제안)`은 원문에 없어 새로 채운 것. Aurora DDL 추가 컬럼·레지스트리 결과 행·GSI2·CDK context 키·Step Functions 상태 정의는 고쳐질 수 있음 | 0절에 별도 답 없음. 표기 규칙(8절)대로 읽고 배포에서 고쳐지면 해당 PR에서 기준선을 고친다 | 해당 작업에서 확인 |
+| E2·E3 | E2 MCP Python SDK 2.0에서 `FastMCP` → `MCPServer` · E3 표본을 줄이면 26건이 아니라 29건 | 그대로 | 확정(MCP 버전 고정은 P06에서 확인, C6) |
+| E4 | 트렌드 조사(09·10 "실험 메뉴")의 버전·날짜는 조사일 기준, 출처 URL 일부 누락, re:Invent 2026 발표분 미반영 | 설치 전에 다시 확인 — 그대로 | 해당 작업에서 확인(실험 X 시작 전) |
+| E5 | 개발 문서의 `(제안)`은 원문에 없어 새로 채운 것. Aurora DDL 추가 컬럼·레지스트리 결과 행·GSI2·CDK context 키·Step Functions 상태 정의는 고쳐질 수 있음 | 0절에 별도 답 없음. 표기 규칙(8절)대로 읽고 배포에서 고쳐지면 해당 PR에서 기준선을 고친다 | 해당 작업에서 확인 |
 
 ## 5. 1차 임시 예외 → 2차 해소
 
@@ -273,10 +273,10 @@
 | 받은 12 #12 · 판단 B5 역할 판정 | FastAPI가 액세스 토큰의 `cognito:groups`를 직접 확인(없으면 `user`) | Pre-token Lambda가 `rqa_role` 문자열 claim을 넣고 Cedar가 비교. Cedar가 `cognito:groups`를 바로 비교할 수 있으면 Lambda 생략 | Q13. 웹의 `rqa_role` 전환·라우트 가드(받은 10 W9)는 Q15(추정) | 받은 05 §2.2 `pretoken_lambda`·§3.4, 받은 09 §12, 받은 10 §1·§4·§9 |
 | 받은 12 #13 · 판단 B6 Runtime 시크릿 | `rqa-qa-runtime`이 Aurora 시크릿 2개(`logwriter` + `readonly`)와 `bedrock:Retrieve`를 가짐(도구 3개가 Runtime 안 함수) | 도구가 Lambda 2개로 옮겨가 Runtime에서 `Retrieve`·`readonly` 시크릿을 뺀다(역할당 시크릿 1개 복귀) | Q13(받은 09 2차 PR `A11`: Runtime이 MCP 클라이언트로 전환) | 받은 05 §5.1·§5.3, 받은 09 §2·§11 |
 | 받은 12 #14 · 판단 B7 일부 KMS·CloudTrail | Trail 버킷 SSE-S3, 키는 Data 스택 | production(`profile=prodlike`)에서 키를 Security 스택으로. P10에 이 전환을 맡은 Q가 없다 | **정해진 작업 없음** → OQ-2 | 받은 05 §3.1 메모·§7 |
-| 받은 12 #15 · 판단 B7 일부 부트스트랩 | 기본 부트스트랩. `rqa-boundary` 정책 생성은 `03-architecture.md` OQ-3 참조 | 경계 부트스트랩(`rqa-deploy-policy`로 `--custom-permissions-boundary`), `oidc_ci`·`boundary_bootstrap` 켬 | Q17 | 받은 05 §2.2·§3.1·§6.1, P10 Q17 |
+| 받은 12 #15 · 판단 B7 일부 부트스트랩 | 기본 부트스트랩. `rqa-boundary` 정책 생성 시점은 `03-architecture.md` 10절 OQ-3 참조 | 경계 부트스트랩(`rqa-deploy-policy`로 `--custom-permissions-boundary`), `oidc_ci`·`boundary_bootstrap` 켬 | Q17 | 받은 05 §2.2·§3.1·§6.1, P10 Q17 |
 | 판단 B10 같은 날짜·다른 해시 | `.r2`를 자동으로 붙이고 결과 행 `check_needed=same_date_review`(1차엔 검토함이 없음) | 새 판을 만들지 않고 새 본문을 `review/`에 보관 → 검토함 `same_label_changed` → 승인되면 `.r2` | 규칙은 Q02, 승인 화면은 Q15(받은 10 W12). 순서 틈은 OQ-3 | 받은 06 §8·§15, 받은 10 §8 |
 | 받은 12 #21 · 판단 B12 평가 | `--target local`(개발자 자격 증명으로 `agent/` 코드를 프로세스 안에서), LLM 채점 정확성·근거성 각 0~2 | `--target runtime`(Cognito M2M 토큰 `rqa/ci-cognito`), main 머지 때 `eval.yml`. 채점 척도 변경은 받은 11 §10에 없으므로 0~2 유지(2차 지표는 Q16에서 확인) | `--target runtime`·`eval.yml`은 Q17(받은 11 2차 PR `E11`), 지표 전부는 Q16 | 받은 11 §3·§10·§12, 받은 05 §3.4 `rqa-ci-m2m` |
-| 판단 B18 관리 화면 모델 | 1차 화면은 채팅·결과 CSV 2개뿐이라 관리 화면 없음 | Q15는 보기만(노드별 모델·수집 대상·역할·패턴 승인 보기). 바꾸기(`PUT /api/admin/models/{node}`, allowlist 검증, 변경 이력)는 R14. 받은 10 §9의 `GET·PUT` 행과 "30초 안에 `model_cfg`" 수용 기준은 R14로 읽는다 | Q15 → R14 | 받은 10 §8·§9, 받은 14 R14 |
+| 판단 B18 관리 화면 모델 | 1차 화면은 채팅·결과 CSV 2개뿐이라 관리 화면 없음 | Q15는 보기만(노드별 모델·수집 대상·사용자 역할 보기. 패턴 승인 화면은 Q19). 바꾸기(`PUT /api/admin/models/{node}`, allowlist 검증, 변경 이력)는 R14. 받은 10 §9의 `GET·PUT` 행과 "30초 안에 `model_cfg`" 수용 기준은 R14로 읽는다 | Q15 → R14 | 받은 10 §8·§9, 받은 14 R14 |
 
 같은 성격의 "1차 단순형"(요청된 12개 밖, 참고).
 
@@ -290,7 +290,7 @@
 
 ## 6. 리포 정책과 다른 곳
 
-### 6.1 받은 문서와 리포 정책의 차이 (`docs/inputs/README.md` 2절 9행)
+### 6.1 받은 문서와 리포 정책의 차이 (`docs/inputs/README.md` 2절 10행)
 
 | 받은 문서 | 이 리포 | 근거 | 영향 받는 기준선 문서 |
 | --- | --- | --- | --- |
@@ -383,17 +383,17 @@
 | KB 숫자 필터 + HYBRID·사이드카 이름(C2) · Glue Python 버전(C3, B13) · arm64 빌드 시간(C4) · 법령 API 제·개정 이유 필드·EMA 날짜 칸·FDA Docket(C5) | P05·P04·P02·P03 배포 | 사람이 WSL에서 확인(받은 P09 S3·S4). 20분 넘으면 Actions arm64 runner. Glue 3.9 문법 규칙은 그때까지 유지 |
 | AgentCore Gateway·Policy·Memory·Harness의 CDK 지원 | Q13·Q14·Q05(C8) | `cdk synth`까지 에이전트, 배포는 사람이 한 번 해 보고 안 되면 제외 |
 | 배포 뒤 상시 비용(Aurora·KB·KMS·Secrets·CloudTrail 버킷) | 첫 배포 뒤 | Cost Explorer(데이터는 하루 뒤부터) |
-| 트렌드 조사(실험 X)의 버전·날짜·서울 리전 여부 | 각 실험 시작 전(E3) | 설치 전에 다시 확인. 서울에 없으면 도쿄에서 실험만 |
+| 트렌드 조사(실험 X)의 버전·날짜·서울 리전 여부 | 각 실험 시작 전(E4) | 설치 전에 다시 확인. 서울에 없으면 도쿄에서 실험만 |
 | 받은 문서의 `(제안)` 값(Aurora 추가 컬럼, GSI2, CDK context 키, SF 상태 정의) | 해당 영역 작업 | 배포에서 고쳐지면 같은 PR에서 기준선을 고친다 |
 
 ## 수용 기준
 
 - [ ] 사슬 7순위와 읽는 법(1절)이 받은 `docs/inputs/README.md`·받은 13 머리의 우선순위와 같은 순서다.
-- [ ] 받은 13 §1~§8의 모든 항목(§1 8행, §2 6개, §3 입력·fetch 값, §4 순서·예외·Q05·Q17, §5, §6 A10·A11, §7 4행, §8 5항목)이 2절에 최종 값과 반영 문서로 있다.
+- [ ] 받은 13 §1~§8의 모든 항목(§1 8행, §2 6개, §3 입력·fetch 값, §4 순서·예외·Q05·Q17, §5, §6 A10·A11, §7 4행, §8 4항목)이 2절에 최종 값과 반영 문서로 있다.
 - [ ] 받은 12 #1~#21이 3절에 한 줄씩 있고, #17은 "대체됨", #20·#21은 "확정(0절 B11·B12)"으로 표시되어 있다.
 - [ ] 받은 판단 A1~A12·B1~B18·C1~C10·D·E가 4절에 0절 답과 상태 값(확정·해당 없음·해당 작업에서 확인)으로 있다.
 - [ ] 1차 임시 예외 12개(받은 12 #6·#12·#13·#14·#15, B4·B5·B6·B7·B10·B12·B18)가 5절에 "먼저 만드는 형태 → 2차 형태 → 작업"으로 있고, 근거가 불명확한 Q 번호에 (추정)이 붙어 있다.
-- [ ] `docs/inputs/README.md` 2절 9행과 3절 4행이 6절에 모두 있다.
+- [ ] `docs/inputs/README.md` 2절 10행과 3절 4행이 6절에 모두 있다.
 - [ ] 7절이 일정·팀·해커톤·Kiro·v1·계정 3단계·비공개 저장소·`REF…`·`aidlc-docs/`·"머지는 사람만"·P09 날짜를 어떻게 바꿔 읽는지 적는다.
 - [ ] 본문의 계약 이름(`clause_key` 꼴, `RES#{run_id}#{site_code}`, `PUB-{출처}-{nnn}`, `ref_enfc`·`diff_vs_ref`, `rqa_common.schemas`, `/api/admin/models`)이 받은 문서와 글자까지 같다.
 - [ ] 일정·날짜 약속, 실제 계정 ID·ARN·버킷 이름, `REF…` 코드가 문서에 없고(문서 기준일 2026-12-04 제외), 이 세션에서 직접 확인하지 않은 AWS·라이브러리 사실을 "확인함"으로 쓰지 않았다.
