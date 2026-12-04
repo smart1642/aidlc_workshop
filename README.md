@@ -20,8 +20,8 @@ AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌�
 ## 지금 상태
 
 - 초기 세팅 끝: 리포 규칙·CI(gitleaks 포함)·AI-DLC 2.11.3 런타임, rqa 설계 묶음·골든셋(`docs/inputs/`)·수집 대상(`config/`).
-- **설계 기준선 끝**: [`agent-docs/design/`](agent-docs/design/README.md) — 요구사항·아키텍처·데이터·계약·수집·파싱·그래프·에이전트·웹·평가·인프라·구현 계획(문서 16개). 소스는 아직 없음.
-- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) 결정 → [`14-delivery-plan.md`](agent-docs/design/14-delivery-plan.md) 9절 문구로 `/aidlc` 첫 작업(P00) 시작.
+- **설계 기준선 끝·결정 확정**: [`agent-docs/design/`](agent-docs/design/README.md) — 규칙·요구사항·아키텍처·데이터·계약·수집·파싱·그래프·에이전트·웹·평가·인프라·구현 계획·실험(문서 18개). 설계 결정 D-022~D-098 확정, 남은 결정 3건. 소스는 아직 없음.
+- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → [`HANDOFF.md`](HANDOFF.md) 0절 순서대로 → [`14-delivery-plan.md`](agent-docs/design/14-delivery-plan.md) 9절 문구로 `/aidlc --scope classic` 첫 작업(P00) 시작. 만드는 순서는 1차 P00~P09 → 2차 Q01~Q19 → 3차 R01~R19 → 실험 X.
 
 ## 자주 쓰는 명령
 
@@ -36,12 +36,13 @@ bun .claude/tools/aidlc.ts --doctor   # AI-DLC 설치 상태 (설치 뒤)
 
 | 문서 | 내용 |
 | --- | --- |
-| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | 확인할 것 · 정할 것 |
+| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | 확인할 것(H-번호) · 정할 것(DN-번호, 3건) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·push·PR·머지·릴리즈·CI 규칙 |
 | [`docs/guide/aidlc-setup.md`](docs/guide/aidlc-setup.md) | AI-DLC v2 설치·사용·버전 올리기 |
 | [`docs/guide/github-settings.md`](docs/guide/github-settings.md) | GitHub 리포 설정 |
 | [`docs/guide/git-commands.md`](docs/guide/git-commands.md) | 따라 치는 git 명령 |
-| [`agent-docs/design/`](agent-docs/design/README.md) | **rqa 설계 기준선** — 요구사항부터 구현 계획까지(받은 묶음을 이 리포 전제로 정리 + 전문가 검토) |
+| [`agent-docs/design/`](agent-docs/design/README.md) | **rqa 설계 기준선** — 요구사항부터 구현 계획·실험까지(받은 묶음을 이 리포 전제로 정리 + 전문가 검토 + 재검토). 번호 규칙은 [`00-conventions.md`](agent-docs/design/00-conventions.md) |
+| [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) | 정해진 것(D-번호) — 주제별·작업별 색인 |
 | [`docs/inputs/`](docs/inputs/README.md) | 받은 rqa 설계 묶음·골든셋(참고 자료), 리포 정책과 다른 곳, 설계 시작 문구 |
 | [`config/`](config/targets_notes.md) | 수집 대상 247행 · 첫 실행 표본 50행 · 근거 |
 | [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 릴리즈별 변경 |

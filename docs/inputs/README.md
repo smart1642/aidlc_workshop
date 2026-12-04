@@ -45,7 +45,7 @@
 
 ## 4. 설계 세션 시작 (내 PC, VS Code)
 
-전체 설계는 **설계 기준선**([`agent-docs/design/`](../../agent-docs/design/README.md), D-018)으로 정리돼 있다. `/aidlc`는 작업 단위(P00 → P08 → Q01 → Q19 → R01 → R18)마다 하나씩 연다.
+전체 설계는 **설계 기준선**([`agent-docs/design/`](../../agent-docs/design/README.md), D-018 · D-019)으로 정리돼 있고 설계 결정은 확정됐다([`agent-docs/DECISIONS.md`](../../agent-docs/DECISIONS.md)). `/aidlc`는 작업 단위(P00 → P09 → Q01 → Q19 → R01 → R19, 실험 X는 그 뒤)마다 하나씩 연다.
 
 | 할 일 | 볼 곳 |
 | --- | --- |

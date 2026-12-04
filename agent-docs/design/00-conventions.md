@@ -38,11 +38,11 @@
 | --- | --- | --- | --- |
 | 기능 요구 | `F{영역}-{nn}` (영역 1~10) | `01-requirements.md` 4절 | 받은 01의 번호 그대로. 추적용 색인(계약 아님) |
 | 비기능 요구 | `NFR-{분류}-{nn}` | `01-requirements.md` 5절 | 분류: `SEC` · `PERF` · `GND` · `TIME` · `COST` · `OPS` · `AUTH` · `REPRO` · `EXT` · `POL` · `TEST` · `ANY` |
-| 작업 단위 | `P00`~`P09` [1차] · `Q01`~ [2차] · `R01`~ [3차] · `X01`~ [실험] | `14-delivery-plan.md` 2절 · 실험은 `17-experiments.md` | 번호는 이름이고 순서가 아니다. 순서는 `14` 3절. 새 작업은 그 차수의 다음 번호(`Q20`·`R19`·`X41`…) |
+| 작업 단위 | `P00`~`P09` [1차] · `Q01`~`Q19` [2차] · `R01`~`R19` [3차] · `X01`~`X44` [실험] | `14-delivery-plan.md` 2절 · 실험은 `17-experiments.md` | 번호는 이름이고 순서가 아니다. 순서는 `14-delivery-plan.md` 3절. 새 작업은 그 차수의 다음 번호(`Q20` · `R20` · `X45`). 실험을 나눌 때만 소문자 접미(`X08a`) |
 | 구현 조각 | `{영역}-{nn}`: `CL` 수집·날짜 · `PI` 파싱·적재 · `KG` 그래프 · `AG` 도구·에이전트 · `WB` 웹 · `EV` 평가 | 각 영역 문서의 "구현 순서" 절 | 작업 단위 안의 PR보다 작은 묶음. 번호는 받은 문서의 PR 번호를 그대로 잇는다(`CL-04` = 받은 06의 C4) |
 | 보강안 | `GR-nn` | `10-graphrag-review.md` 3절 | **상태**: `채택(D-nnn)` · `실험(Xnn)` · `미룸(조건)` · `유지` |
 | 확인 단계 | `S0`~`S9` | `01-requirements.md` 7절 | 사람이 배포해 확인하는 단계. 저장소 Amazon S3와 섞이면 "단계 S3"라고 쓴다 |
-| 골든 문항 | `G01`~ (2자리) | `tests/golden/qa/`(받은 골든셋 v0.1의 `id`) | 데이터 값이다 |
+| 골든 문항 | `G01`~ (2자리) · 변경 골든 `C01`~ | `tests/golden/qa/`(받은 골든셋 v0.1의 `id`) | 데이터 값이다. 글에서는 `골든 G05` · `변경 골든 C06`으로 쓴다 |
 
 ## 3. 받은 문서의 번호
 
@@ -66,18 +66,21 @@
 | --- | --- | --- |
 | `OQ-n` | 기준선 문서마다 "열린 질문" 절(문서마다 1번부터라 겹침) | `D-nnn`(정해짐) 또는 `DN-nn`(남음). 문서 끝 "결정 반영" 표에 대응 |
 | `#n` | `06`·`07`의 열린 질문, `10` 5절 사람 결정 19행 | 같음 |
-| `DN-01`~`DN-70` 중 정해진 것 | `DECISIONS-NEEDED.md` | `D-022`~`D-091`. 대응은 `agent-docs/DECISIONS.md` "옛 DN" 칸 |
+| `DN-01`~`DN-70` | `DECISIONS-NEEDED.md` | `D-022`~`D-091`. 대응은 `agent-docs/DECISIONS.md` 3절 "옛 ID" 칸. `DN-14`만 한쪽(계약 값 규칙을 바꾸는 안)이 남아 있다. 그 뒤에 생긴 것은 `DN-71`부터 |
 | `C1`~`C17` · `P1`~`P17` · `G1`~`G12` · `A1`~`A17` · `W1`~`W15` · `E1`~`E14` | 영역 문서의 받은 PR 단위 | 구현 조각 `CL-01`~ · `PI-01`~ · `KG-01`~ · `AG-01`~ · `WB-01`~ · `EV-01`~ (번호 같음) |
-| ①~⑮ | `HANDOFF.md` | `H-01`~`H-15` (번호 같음) |
+| ①~⑮ | `HANDOFF.md` | `H-01`~`H-15` (번호 같음). 번호 없던 구현 단계 항목은 `H-16`~`H-51` |
+| `AgentStack` 같은 줄인 스택 이름 | `14-delivery-plan.md` | `RqaSecurity` · `RqaNetwork` · `RqaData` · `RqaAgent` · `RqaIngest` · `RqaWeb` · `RqaObservability` |
 
 ## 5. 이름
 
 | 대상 | 규칙 | 예 |
 | --- | --- | --- |
-| 작업 브랜치 | `<종류>/<작업 ID 소문자>-<kebab 이름>` (`CONTRIBUTING.md` 1.2). 종류는 코드가 들면 `feat`, 실험은 `test` 또는 `feat` | `feat/p02-collect` · `feat/q10-graph-tbox` · `test/x07-contextual-retrieval` |
+| 작업 브랜치 | `<종류>/<작업 ID 소문자>-<kebab 이름>` (`CONTRIBUTING.md` 1.2). 종류는 코드가 들면 `feat`(실험도), 결과 기록만이면 `docs`, P09에서 나온 결함은 `fix` | `feat/p02-collect` · `feat/q10-graph-tbox` · `feat/x07-contextual-retrieval` |
 | AI-DLC intent 라벨 | 브랜치의 `/` 뒤와 같게 | `p02-collect` → `aidlc/spaces/default/intents/<YYMMDD>-p02-collect/` |
 | 커밋·PR 제목 scope | intent 라벨 | `feat(p02-collect): 수집 경로 추가` · `aidlc(p02-collect): requirements 승인` |
-| 기준선 문서 | `NN-kebab.md`(2자리). 번호는 읽는 순서 | `06-collect-dates.md` |
+| 기준선 문서 | `NN-kebab.md`(2자리). 번호는 읽는 순서. 가리킬 때는 파일 이름으로(맨 숫자 `09`는 받은 문서 번호와 섞인다) | `06-collect-dates.md` · 받은 문서는 `받은 09 §2` |
+| CDK 스택 | `Rqa` + 역할 | `RqaData` |
+| 숫자 기준 | `config/thresholds.yaml`의 `{영역}.{이름}` | `kg.pair_sim_min` |
 | 결정에서 온 값 | 본문에 값을 쓰고 문장 끝에 `(D-nnn)` | "1차는 `?ver=`만 받는다(D-063)" |
 
 ## 6. 순서
@@ -87,7 +90,7 @@
 | 개발 | [1차] `P00` → `P01` → (`P02` → `P03`) ∥ `P04` → `P05` → `P06` → `P07` · `P08` → `P09` → [2차] `Q` (의존 우선, 그다음 번호) → [3차] `R` → [실험] `X`. 정본은 `14-delivery-plan.md` 3절 |
 | 표의 행 | 작업 순(P → Q → R → X) → 같은 작업 안에서는 ID 번호순 |
 | 영역 문서의 절 | 0 한눈에 → [1차] 본문 → [2차] → [3차]·실험 → 구현 순서 → 결정 반영 → 받은 설계와 다른 곳 → 확인 필요 → 수용 기준 |
-| 한 작업이 읽는 순서 | `README.md` → 이 문서 → `14`의 카드 → 영역 문서 → `04`·`05` → `15` |
+| 한 작업이 읽는 순서 | `README.md` → 이 문서 → `14-delivery-plan.md`의 카드 → 카드가 가리키는 영역 문서 → `04-data-model.md` · `05-contracts.md` → `15-test-strategy.md` |
 
 ## 7. 문서 틀 (기준선 01~17)
 
@@ -96,6 +99,7 @@
 | 머리 | 목적 한 줄 · 위상 · "정하는 것 / 정하지 않는 것" 표 · 근거 | — |
 | 0. 한눈에 | 표 하나 | — |
 | 본문 | 확정된 설계. 값·이름·규칙. 결정에서 온 값은 `(D-nnn)` | "사람이 정한다" · "임시 읽기" · 선택지 나열 |
+| 구현 순서 | 구현 조각 표(조각 ID · 만드는 것 · 의존 · 작업) | 받은 PR 번호(`C4`) |
 | 결정 반영 | 이 문서에 반영된 `D-nnn` 표(무엇 · 값 · 반영한 절)와 남은 `DN-nn` | 로컬 번호(`OQ`·`#`) |
 | 받은 설계와 다른 곳 | 받은 문서 대 기준선 대 이유 | 미정 제안 |
 | 확인 필요 | 배포·설치해 봐야 아는 사실(무엇 · 언제 · 어떻게). 사람이 확인하는 것은 `H-nn`을 적는다 | 결정할 것 |
@@ -128,4 +132,5 @@
 - [ ] 기준선 문서에 `OQ-` · 로컬 `#n` 질문 번호 · 접두 없는 받은 번호(`C8` · `B17` · `A10`)가 없다.
 - [ ] `DECISIONS-NEEDED.md`의 `DN`마다 추천이 있고, `agent-docs/DECISIONS.md`의 `D` 번호가 겹치지 않는다.
 - [ ] 영역 문서의 구현 조각 ID가 2절의 접두(`CL` · `PI` · `KG` · `AG` · `WB` · `EV`)만 쓴다.
-- [ ] `npx --yes markdownlint-cli2@0.24.2 "agent-docs/design/00-conventions.md"` 오류 0.
+- [ ] `HANDOFF.md`의 항목마다 `H-nn`이 있고 원문자(①)가 없다.
+- [ ] `bash scripts/lint-md.sh` 통과(오류 0).

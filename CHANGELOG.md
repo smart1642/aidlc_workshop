@@ -6,6 +6,7 @@
 
 ### Added
 
+- 설계 기준선 재검토 — 영역 10개를 처음부터 다시 읽어 오류·빈칸을 고치고 개발을 시작할 수 있게 채움. 새 문서: 번호·이름·순서 규칙(`00-conventions.md`), 실험 로드맵(`17-experiments.md`, X01~X44 판단). 새 작업 R19, 배포 수명 명령(`make deploy`·`down`·`down-all`·`pause`), AI-DLC scope 추천·시작 문구 (D-019, D-020, D-093, D-097, D-098)
 - 설계 기준선 6단계 — 구현 계획(작업 단위 P00~P08·Q01~Q19·R01~R18 표와 카드, `/aidlc` 시작 문구), 테스트 전략, 추적표·위험. 사람이 정할 것은 `DECISIONS-NEEDED.md`, 확인할 것은 `HANDOFF.md`에 정리 (D-018)
 - 설계 기준선 5단계 — 웹(화면·API·SSE·인증), 평가(골든셋·스크립트·지표·CI 게이트), 인프라·보안·운영(CDK 스택·IAM·배포/삭제·관찰·CI/CD·비용) (D-018)
 - 설계 기준선 4단계 — 그래프(노드 6·간선 9, 적재·게이트·TBox), 검색·도구·에이전트(흐름·인용 검증·Gateway·Guardrails·Memory), GraphRAG·에이전트 전문가 검토(지킬 강점·보강안·사람이 정할 것) (D-018)
@@ -18,3 +19,9 @@
 - 리포 방침과 뼈대(1인 개인 프로젝트, AI-DLC v2 + VS Code Claude Code): 작업 규칙(`CONTRIBUTING.md`), 에이전트 지침(`AGENTS.md`), 커밋·비밀 검사 훅, CI(`policy`·`pr-rules`), Dependabot, PR 양식, AI-DLC 2.11.3 설치 가이드, GitHub 설정 가이드, 문서 지도 (D-002~D-013)
 - AI-DLC 2.11.3 런타임(Claude Code용, `.claude/`·`aidlc/`), MCP 끔 (D-013, D-014)
 - 지난 4인 협업·AI-DLC v1·Kiro 운영안을 `archive/team-plan-aidlc-v1-kiro.md` 한 장으로 보관 (D-013)
+
+### Changed
+
+- 사람이 정할 것 70건을 "꼭 정할 것만 빼고 추천대로" 지시로 확정: 설계 결정 D-022~D-098(`agent-docs/DECISIONS.md`에 주제별·작업별 색인). `DECISIONS-NEEDED.md`는 3건만 남음(DN-14 · DN-71 · DN-72) (D-019)
+- 기술 스택 확정(Python · uv · AWS CDK(Python) · 서울 리전 서버리스). P00은 다시 묻지 않고 뼈대를 만든다 (D-021)
+- 번호 통일: 문서별 `OQ-n`·`#n`을 없애고 `D`·`DN`·`H`·`RISK` 장부로, 구현 조각은 `CL`·`PI`·`KG`·`AG`·`WB`·`EV` 접두로, `HANDOFF.md` ①~⑮는 H-01~H-51로. 브랜치 이름에 작업 ID(`feat/p02-collect`) (D-020)

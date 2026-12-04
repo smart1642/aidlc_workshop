@@ -35,7 +35,7 @@ Settings → Rules → Rulesets → **New branch ruleset**. 두 개를 만든다
 | Restrict deletions | 켬 | 켬 |
 | Block force pushes | 켬 | 켬 |
 | Require a pull request before merging | 켬 — Required approvals **0**, Allowed merge methods **Merge** | 끔 (문서·작은 수정 직접 push, [`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3) |
-| Require status checks to pass | 켬: `policy`, `pr-rules` (CI가 한 번 돈 뒤 목록에 나타남) | 끔 |
+| Require status checks to pass | 켬: `policy`, `pr-rules` (CI가 한 번 돈 뒤 목록에 나타남). 잡이 늘면 더한다: `build-test`·`py39`(P00 뒤) · `pg`(P01 뒤) · `web`(P07 뒤) — `HANDOFF.md` H-18 | 끔 |
 
 ## 4. 보안·Actions
 
