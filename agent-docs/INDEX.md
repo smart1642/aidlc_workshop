@@ -17,6 +17,7 @@
 | `docs/inputs/{reference,setup,golden/v0.1,aidlc-v1,kickoff}/` | 아키텍처 HTML·비용 · AWS 설정 · 골든셋(`build_golden.py`로 재생성 가능) · v1 입력(참고) · 첫 세션 초안(대체됨) |
 | `config/` | `targets_public.csv` 247행 · `s1_sample.csv` 50행 · `targets_notes.md` (설계 13 §3) |
 | `agent-docs/PROGRESS.md` · `DECISIONS.md` | 상태 · 결정 기록 |
+| `agent-docs/design/README.md` · `NN-*.md` | **rqa 설계 기준선**(D-018): 받은 묶음을 이 리포 전제로 정리 + GraphRAG·에이전트 전문가 검토. 설계·구현 일의 첫 입력. 문서 목록·위상·읽는 순서는 README(설계 단계별 PR로 추가) |
 | `archive/README.md` · `archive/team-plan-aidlc-v1-kiro.md` | 보관 목록 · 4인·v1·Kiro 안 요약 |
 
 ## 2. 검사·자동화
@@ -35,7 +36,7 @@
 
 ## 3. 코드
 
-아직 없음. 스택·소스 폴더는 설계 단계에서(받은 설계의 폴더 정본: `docs/inputs/design/02_repo_and_conventions.md`).
+아직 없음. 스택·소스 폴더는 P00 intent에서 만든다(기준선: `agent-docs/design/03-architecture.md`, 받은 설계의 폴더 정본: `docs/inputs/design/02_repo_and_conventions.md`).
 
 ## 4. AI-DLC (2.11.3, 공식 릴리스 그대로 — 고치지 않음)
 

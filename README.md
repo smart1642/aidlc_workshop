@@ -40,6 +40,7 @@ bun .claude/tools/aidlc.ts --doctor   # AI-DLC 설치 상태 (설치 뒤)
 | [`docs/guide/aidlc-setup.md`](docs/guide/aidlc-setup.md) | AI-DLC v2 설치·사용·버전 올리기 |
 | [`docs/guide/github-settings.md`](docs/guide/github-settings.md) | GitHub 리포 설정 |
 | [`docs/guide/git-commands.md`](docs/guide/git-commands.md) | 따라 치는 git 명령 |
+| [`agent-docs/design/`](agent-docs/design/README.md) | **rqa 설계 기준선** — 요구사항부터 구현 계획까지(받은 묶음을 이 리포 전제로 정리 + 전문가 검토) |
 | [`docs/inputs/`](docs/inputs/README.md) | 받은 rqa 설계 묶음·골든셋(참고 자료), 리포 정책과 다른 곳, 설계 시작 문구 |
 | [`config/`](config/targets_notes.md) | 수집 대상 247행 · 첫 실행 표본 50행 · 근거 |
 | [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 릴리즈별 변경 |
