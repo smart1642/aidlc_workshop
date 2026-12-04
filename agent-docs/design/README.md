@@ -40,9 +40,9 @@
 | 4 GraphRAG·에이전트 | [`08-graph.md`](08-graph.md) | 그래프 모델(노드 6·간선 9), 적재·게이트, TBox, 간선 만드는 절차 | 있음 |
 | | [`09-retrieval-agent.md`](09-retrieval-agent.md) | 검색 파이프라인, 도구 3 → 10종, 에이전트 흐름, 인용 검증, Gateway·Guardrails·Memory | 있음 |
 | | [`10-graphrag-review.md`](10-graphrag-review.md) | 전문가 검토: 지킬 강점, 위험과 보강안, 사람이 정할 것 | 있음 |
-| 5 웹·평가·인프라 | `11-web.md` | 화면·API·SSE·인증, 2차 화면 | 예정 |
-| | `12-eval.md` | 골든셋, 평가 스크립트, 지표, CI 게이트 | 예정 |
-| | `13-infra-security-ops.md` | CDK 스택·IAM, 배포·삭제, 보안, 관찰, CI/CD, 비용 | 예정 |
+| 5 웹·평가·인프라 | [`11-web.md`](11-web.md) | 화면·API·SSE·인증, 2차 화면 | 있음 |
+| | [`12-eval.md`](12-eval.md) | 골든셋, 평가 스크립트, 지표, CI 게이트 | 있음 |
+| | [`13-infra-security-ops.md`](13-infra-security-ops.md) | CDK 스택·IAM, 배포·삭제, 보안, 관찰, CI/CD, 비용 | 있음 |
 | 6 구현 계획 | `14-delivery-plan.md` | 작업 단위 전체 표·카드, 의존·병렬, `/aidlc` 시작 문구, 사람이 할 일의 시점 | 예정 |
 | | `15-test-strategy.md` | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 | 예정 |
 | | `16-traceability.md` | 요구 → 설계 → 작업 → 증거 추적표, 위험, 확인 필요 통합 | 예정 |
