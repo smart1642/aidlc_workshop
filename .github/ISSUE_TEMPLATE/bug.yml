@@ -1,0 +1,35 @@
+name: 버그
+description: 기대와 다르게 동작하는 것
+title: "[버그] "
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 공개 리포입니다. 비밀·회사 내부 정보·실데이터는 적지 마세요. 로그는 가린 뒤 붙입니다.
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 순서
+      value: |
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 / 실제
+      value: |
+        - 기대:
+        - 실제:
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: 환경·버전
+      description: 브랜치·커밋 또는 태그, 로컬/AWS
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그·화면 (원문 그대로)
+      render: text

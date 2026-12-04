@@ -1,0 +1,46 @@
+# Secrets: only .env.example is committed (SECURITY.md)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+
+# Internal-only folders must never be committed (AGENTS.md 3, check-policy)
+internal/
+private/
+사내/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Kiro: Spec mode output is not used (Vibe mode, docs/guide/aidlc-setup.md)
+.kiro/specs/
+
+# Agent local settings
+.claude/settings.local.json
+
+# Dependencies / build output (refine when the stack is decided)
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+*.pyc
+target/
+cdk.out/
+.aws-sam/
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Logs / test output
+*.log
+logs/
+test-results/
+playwright-report/

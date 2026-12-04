@@ -1,0 +1,15 @@
+# Team documents only (scripts/lint-md.sh). AI-DLC outputs and copied rules are excluded.
+config:
+  default: true
+  MD013: false # no line length limit (Korean tables)
+  MD033: false # inline HTML allowed
+  MD041: false # first line need not be a heading (templates)
+  MD024:
+    siblings_only: true
+  MD036: false # emphasis lines allowed
+  MD060: false # table alignment style not enforced
+ignores:
+  - "aidlc-docs/**"
+  - "proposals/**"
+  - ".kiro/**"
+  - "node_modules/**"

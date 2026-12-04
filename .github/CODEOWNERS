@@ -1,0 +1,3 @@
+# Every PR needs the integration lead's approval (CONTRIBUTING.md 4.2, ruleset "Require review from Code Owners").
+# If the lead's GitHub account changes, change it here and in docs/guide/github-settings.md.
+* @smart1642

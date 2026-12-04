@@ -1,0 +1,60 @@
+name: ci
+
+# CONTRIBUTING.md 9. The repository is public, so Actions minutes are not limited: every PR into develop/main runs,
+# and docs-only changes are not skipped (required status checks must always report).
+on:
+  pull_request:
+    branches: [develop, main]
+    # `edited`: a fixed PR title is checked again.
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR or branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Secrets, .env, internal folders, AI-DLC approval bypass, pinned Actions (scripts/check-policy.sh) + Markdown lint.
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No job pushes; the token is not left in .git/config for later steps.
+          persist-credentials: false
+      - name: Policy
+        run: bash scripts/check-policy.sh
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Markdown
+        run: bash scripts/lint-md.sh
+
+  # Branch name, PR target and PR title (the squash commit subject).
+  pr-rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Untrusted values go through env, never straight into the script text.
+      - name: Branch and target
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/check-branch.sh "$HEAD_REF" "$BASE_REF"
+      - name: PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/check-commit-msg.sh --text "$PR_TITLE"
+
+  # Build and test: add when the stack is decided in AI-DLC Inception (CONTRIBUTING.md 9, branch chore/ci-build-test).

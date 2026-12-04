@@ -1,0 +1,10 @@
+# Same line endings on Windows / macOS / Linux.
+* text=auto eol=lf
+*.sh text eol=lf
+.githooks/* text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# AI-DLC audit log: every branch only appends, so a local merge keeps both sides (docs/team/aidlc-team-workflow.md 5).
+aidlc-docs/audit.md merge=union

@@ -1,0 +1,22 @@
+# Dependabot: weekly update PRs against `develop` (never `main`). Quiet on purpose: minor and patch updates arrive as
+# ONE grouped PR per ecosystem; a major update is its own PR. CI runs on every Dependabot PR.
+# - github-actions: active now. Actions are pinned to full commit SHAs (check-policy); Dependabot moves the SHA and
+#   the `# vN` comment together.
+# - Add the app ecosystems (npm, pip, docker, terraform, ...) when the stack is decided in AI-DLC Inception.
+# Security alerts, security updates and secret scanning are repository settings (docs/guide/github-settings.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        update-types: [minor, patch]
