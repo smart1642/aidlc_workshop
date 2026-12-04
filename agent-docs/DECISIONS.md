@@ -9,10 +9,11 @@
 | 주제 | D-번호 |
 | --- | --- |
 | 프로젝트 전제(1인·AI-DLC v2·Claude Code) | **013**, 001, 004 |
+| 제품(rqa)·받은 설계 묶음 | **015**, 016 |
 | 브랜치·머지·보호 | 002, 005, 006 |
 | 커밋·PR | 003 |
 | CI·검사·Dependabot | 007, 008, 009, 011 |
-| 보안·공개 리포 | 010, 014 |
+| 보안·공개 리포 | 010, 014, **016**, **017** |
 | 문서 구조 | 012 |
 
 ## 결정
@@ -33,3 +34,6 @@
 | D-012 | 문서: 사람용(루트·`docs/`) / 에이전트용(`AGENTS.md`·`agent-docs/`) / 기록(`archive/`). 규칙 원천 `CONTRIBUTING.md`. 매번 보는 문서 `HANDOFF`·`DECISIONS-NEEDED` | 형제 문서 체계 | 형제 | 보정(D-013: Issue 양식·Unit 표 삭제) |
 | **D-013** | **1인 개인 프로젝트, AI-DLC v2(2.11.3, copy-runtime `runtime/claude`), VS Code + Claude Code, Kiro 안 씀.** 따라서: ① 협업 장치 삭제(CODEOWNERS·Issue 양식·Unit 표·`proposals/`·팀 절차·`merge=union`) ② `develop` 직접 push 허용(문서만·작은 수정, 형제 D-084 방식), 기능·intent는 PR ③ ruleset: `main` PR 필수(승인 0, Merge만, 필수 체크), `develop` 삭제·force push만 막음 ④ AI-DLC intent 하나 = 브랜치 하나 = PR 하나 ⑤ 런타임 `.claude/`는 공식 그대로 커밋, 산출물 `aidlc/spaces/default/intents/` 커밋, MCP 끔(`--mcp none`) ⑥ 4인 안은 `archive/team-plan-aidlc-v1-kiro.md` 한 장으로 | 사람 지시. 버전은 aidlc-poc와 같은 2.11.3(체크섬 고정). `--mcp none`은 외부 호출 금지 규칙과 맞춤 | 사람·형제·에이전트 | |
 | D-014 | 리포는 **Public 유지**(N-2). 사람 지시로 에이전트가 첫 설정을 대신 함: AI-DLC 2.11.3 설치(aidlc-poc vendor 타르볼, 체크섬 고정값 대조), `develop` 생성(git push), 첫 PR Squash 머지. 옛 초안 브랜치 삭제는 프록시가 막아 사람이(HANDOFF ⑤). 리포 설정(기본 브랜치·머지 옵션·ruleset·보안)은 클라우드 프록시가 막아 사람이 직접(HANDOFF ①③④) | 무료로 ruleset·Secret scanning·Actions 무제한. 회사 정보 금지 규칙으로 위험 관리 | 사람·에이전트 | |
+| **D-015** | 이 리포에서 **rqa(외부 규제 문서 Q&A)**를 개발한다. 받은 설계 묶음 v10·골든셋 v0.1·14번 문서는 **참고 자료**로 `docs/inputs/`(design·prompts·reference·setup·golden·aidlc-v1·kickoff)에, 수집 대상 CSV는 설계 위치 그대로 루트 `config/`에. 받은 문서와 리포 정책이 다르면 리포 정책(차이표 `docs/inputs/README.md` 2절: 브랜치 `<종류>/<이름>`, `memory/project.md`, 설치 생략, `/aidlc`는 VS Code에서). rqa 규칙은 `AGENTS.md` 7절 + `memory/project.md`. 설계는 다른 세션(사람이 VS Code `/aidlc`) | 사람 지시 | 사람 | |
+| **D-016** | 받은 자료는 모두 공개 가능(사람 확인). 공개용 판으로 넣음: 기준 목록 코드는 `PUB-{출처}-{nnn}`로 통일(`config/targets_public.csv` 247행과 URL 1:1, 골든셋 생성 스크립트 재실행 결과 일치), 결과 CSV 17·18칸은 `ref_enfc`·`diff_vs_ref`, 옵션 `--ref-list`, 조직 내부를 가리키는 표현은 일반 용어로, 문서 속 경로는 `docs/inputs/…`로. 넣은 뒤로는 고치지 않음 | 사람 지시(공개용). 17·18칸 이름은 계약이지만 코드 전이라 지금 정함 | 사람·에이전트 | |
+| **D-017** | 비밀 검사 강화: CI `policy`에 **gitleaks v8.30.1**(Go 모듈 프록시 `go install`, Go 체크섬 DB로 검증, 전체 git 기록 검사), `check-policy.sh`에 AWS 계정 ID 검사(ARN·account 키, 예시 `111111111111`·`123456789012`만 허용). `.gitignore`에 `cdk.context.json`·`cdk-outputs.json`·`aidlc.settings.local.json` | 받은 설계 13 §2(gitleaks 처음부터, 계정 ID 금지). 서드파티 Action·라이선스 키 없이. 버전은 Dependabot이 못 올려 손으로 | 에이전트 | |

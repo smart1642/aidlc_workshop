@@ -3,8 +3,9 @@
 이 리포에서 일하는 AI 에이전트(Claude Code)와 사람이 따르는 지침. **에이전트 지침은 이 파일 한 곳**(`CLAUDE.md`가 import).
 
 - 무엇: 동률의 **1인 개인 프로젝트**. AI-DLC **v2(2.11.3)**를 **VS Code + Claude Code**로 돌려 개발한다. 협업자 없음, Kiro 안 씀.
+- 제품: **rqa — 외부 규제 문서 Q&A**(규제 사이트 수집 → 날짜·개정 이력 → 조항 파싱 → 검색·그래프 → 에이전트 → 웹 채팅 → 평가). 받은 설계 묶음은 `docs/inputs/`(참고 자료), 규칙은 7절 (D-015).
 - **작업 규칙(브랜치·커밋·PR·머지·릴리즈)의 원천은 [`CONTRIBUTING.md`](CONTRIBUTING.md)**. 여기에 다시 쓰지 않는다.
-- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
+- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계 일이면 [`docs/inputs/README.md`](docs/inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
 - AI-DLC 설치가 `.gitignore`에 `BEGIN AI-DLC` 블록을 붙인다. 표시(marker) 블록 안은 AI-DLC 것이라 고치지 않는다.
 
 ## 1. AI-DLC와 이 지침의 관계
@@ -18,11 +19,11 @@
 - AI-DLC 런타임(`.claude/`의 agents·hooks·skills·tools·rules·knowledge·sensors·scopes, `.claude/CLAUDE.md`, `.claude/settings.json`)은 **공식 릴리스 그대로** 두고 고치지 않는다. 버전 교체는 `chore/aidlc-<버전>` PR로만.
 - 프로젝트 규칙·메모는 `aidlc/spaces/default/memory/project.md`(AI-DLC가 매 단계 읽음). 리포 운영 규칙은 거기 말고 여기.
 - 산출물은 `aidlc/spaces/default/intents/<YYMMDD>-<label>/`(`aidlc-state.md`, `audit/`, `<phase>/<stage>/`). 사람 답·승인 기록이라 손으로 고치지 않는다.
-- 받은 설계 문서는 `docs/inputs/design/`(원본 그대로).
+- 받은 설계 문서는 `docs/inputs/`(공개용 판, D-016). 넣은 뒤로는 고치지 않는다. 받은 문서와 이 리포 정책이 다르면 이 리포 정책(차이표 `docs/inputs/README.md` 2절).
 
 ## 2. 원칙
 
-- 기술 스택은 **AI-DLC 워크플로에서 정한다**. 정해지기 전에는 스택 전용 파일(매니페스트·빌드 설정)을 만들지 않는다. 정해지면 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
+- 기술 스택은 **AI-DLC 워크플로(설계 단계)에서 확정한다**(받은 설계의 제안: Python·uv·AWS CDK(Python)·서울 리전 서버리스). 정해지기 전에는 스택 전용 파일(매니페스트·빌드 설정)을 만들지 않는다. 정해지면 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
 - 사용자 식별·권한·비밀 처리처럼 안전에 걸리는 규칙은 코드 한 곳에만(모듈·어댑터 하나).
 - 파일 경로를 입력으로 받는 코드는 작업 폴더 안인지 검증한다.
 
@@ -33,7 +34,7 @@
 ## 3. 금지 사항
 
 - **이 리포는 Public**: 회사 정보, 사내 시스템명·URL·계정, 실데이터를 코드·문서·커밋에 넣지 않는다. 데이터·예시는 전부 가짜.
-- `.env`·API 키·AWS 키·토큰 커밋 금지(`.env.example`만). `bash scripts/check-policy.sh`가 검사.
+- `.env`·API 키·AWS 키·토큰 커밋 금지(`.env.example`만). AWS 계정 ID는 예시 `111111111111`·`123456789012`만. `bash scripts/check-policy.sh`와 CI gitleaks가 검사.
 - **사람 승인 장치를 우회하지 않는다**: AI-DLC 질문·게이트에 사람 대신 답하거나 승인하지 않고, 승인 메시지를 만들어 넣지 않는다. 승인 우회 변수(`AIDLC_SKIP_*`, `AIDLC_DISABLE_*`, `AIDLC_UNATTENDED`)를 설정하지 않는다(`.claude/settings*.json`의 `env` 포함). AI-DLC 훅을 끄지 않는다. 개발 에이전트를 전체 자동 승인 모드(`--dangerously-skip-permissions` 등)로 돌리지 않는다.
 - `main` 직접 push 금지, 모든 공유 브랜치 force push 금지.
 - 생성·테스트 코드에서 허가 없는 외부 호스트를 부르지 않는다(공식 예제는 근거를 문서에 적고 예외). AI-DLC MCP 서버는 꺼 둔 상태(`--mcp none`)가 기본.
@@ -73,3 +74,18 @@
 - 문서만·작은 수정은 `CONTRIBUTING.md` 2.3 절차로 `develop`에 직접 push할 수 있다. 사람이 "push는 확인 후"라고 하면 따른다. 기능은 PR(사람이 요청할 때 만든다).
 - 거절되면 멈추고 사람에게 알린다. 코드가 든 브랜치는 사람이 정하기 전에 지우지 않는다.
 - 클라우드 세션은 `/aidlc` 워크플로를 사람 대신 진행하지 않는다(질문·게이트는 VS Code에서 사람이).
+
+## 7. rqa 프로젝트 규칙
+
+받은 `kickoff/CLAUDE_draft.md`와 `design/13_personal_overrides.md` 2절을 이 리포 정책에 맞춰 옮긴 것. AI-DLC용 같은 내용은 `aidlc/spaces/default/memory/project.md`.
+
+| 주제 | 규칙 |
+| --- | --- |
+| 설계 근거 | `docs/inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 설계 단계 산출물(`aidlc/`)이 정본 |
+| 범위 | 1차 + 2차 전부(P00~P08 → Q01~Q19), 그다음 3차(R01~R18). 1차·2차는 만드는 순서 |
+| 계약 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 말고 묻는다 |
+| 공개 리포 | 계정 ID·ARN·실제 버킷/테이블 이름·Cognito ID·도메인·이메일·비밀값·조직 이름·비공개 데이터 금지. `cdk.context.json`·`cdk-outputs.json`·`*.local.json` 커밋 금지. 수집 원문은 S3에만, 픽스처는 짧은 발췌 |
+| AWS | 에이전트는 호출·배포하지 않음(코드·단위 테스트·`cdk synth`까지). 배포는 사람이 로컬(WSL). Actions에는 OIDC만 |
+| 외부 사이트 | 규제 사이트는 자동 테스트에서 부르지 않음(`tests/live`는 수동). robots Disallow는 막음(예외는 Q02 이후 사유를 적어 PR로만) |
+| 진행 | intent 하나 = `<종류>/<이름>` 브랜치 하나 = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 |
+| 보고 | 답·PR 본문은 한국어, 결론 먼저, 확인한 사실과 추정을 나눠 적는다. 보고 4칸: 한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것 |

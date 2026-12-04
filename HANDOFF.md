@@ -16,4 +16,11 @@
 - [ ] **⑥ 훅 켜기(clone마다)** — [git 명령 0절](docs/guide/git-commands.md#0-처음-한-번) → ✔ `git config core.hooksPath` = `.githooks`, `git commit -m "test"`가 형식 오류로 막힘
 - [x] **⑦ AI-DLC 2.11.3 설치** — 에이전트가 클라우드에서 설치·커밋(체크섬 OK, `--doctor` 0 problems). 내 PC에는 bun만 있으면 됨(`bun --version`)
 - [ ] **⑧ VS Code에서 처음 켜기** — [AI-DLC 설치 4절](docs/guide/aidlc-setup.md#4-vs-code에서-처음-켜기) → ✔ 훅 승인·재시작 뒤 `/aidlc --doctor` 오류 0
-- [ ] **⑨ 설계 문서 넣기** — 받은 문서를 `docs/inputs/design/`에 넣고 [`docs/inputs/README.md`](docs/inputs/README.md) 표에 한 줄 → ✔ 회사 내부 정보 없음, `check-policy: OK`
+- [x] **⑨ 설계 문서 넣기** — 에이전트가 rqa 설계 묶음·골든셋을 공개용으로 `docs/inputs/`·`config/`에 넣음(D-015, D-016). `check-policy: OK`·gitleaks 기록 검사 이상 없음
+
+## 3. rqa 설계 시작 전
+
+- [ ] **⑩ 넣은 자료 훑어보기** — [`docs/inputs/README.md` 3절](docs/inputs/README.md#3-공개용-정리-d-016)의 코드·칸 이름 → ✔ 어색하거나 더 고칠 말이 없음(있으면 알려 주기)
+- [ ] **⑪ CI gitleaks 첫 실행** — 이 변경 PR 또는 `develop` push의 `policy` 잡 → ✔ "Secret scan (gitleaks)" 단계 초록(`go install`이 러너에서 됨 — 클라우드 세션에서는 같은 명령으로 설치·검사 확인함)
+- [ ] **⑫ 설계 세션 시작(내 PC)** — `git pull` → VS Code → [`docs/inputs/README.md` 4절](docs/inputs/README.md#4-설계-세션-시작-내-pc-vs-code) 문구로 `/aidlc` → ✔ AI-DLC가 문서가 답한 것은 다시 묻지 않고 계획을 냄
+- [ ] **⑬ 골든셋 날짜 다시 확인** — 받은 골든셋 기준일 2026-12-04, `verified=draft` 2건은 브라우저로 채울 것([골든셋 README 6절](docs/inputs/golden/v0.1/README_golden_v0.1.md)) → ✔ 평가(P08) 전에 날짜·draft 2건 확인

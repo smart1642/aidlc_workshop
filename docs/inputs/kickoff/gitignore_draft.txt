@@ -1,0 +1,17 @@
+# AWS·CDK 계정 값
+cdk.out/
+cdk.context.json
+cdk-outputs.json
+.env
+.env.*
+*.pem
+# 비공개 데이터 (커밋 금지)
+*수집 대상*.csv
+*ref*list*.csv
+# Python·Node
+__pycache__/
+.venv/
+node_modules/
+# AI-DLC·Claude 개인 설정
+aidlc.settings.local.json
+.claude/settings.local.json

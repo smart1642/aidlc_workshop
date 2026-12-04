@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로컬 PC 구성 v10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 팀이 같이 보는 기술 설계 문서
+   IDEA 노선도·설계 도면. 층과 구역을 색 띠로, 흐름을 색 화살표로
+   PICTURE 탭마다 큰 구성도 + 표
+   COLOUR 딥그린 #00463c 머리, 흰 바탕, 데이터 흐름 그린, 예외 코랄, 비용 경고 앰버 대신 코랄
+   TYPE Inter Tight 700 + Inter + Noto Sans KR
+   LAYOUT 상단 탭, 탭마다 결론 한 줄 → 그림 → 표. 그림은 좁은 화면에서 가로 스크롤 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1412);
+--ink:light-dark(#0f1a17,#e6eeeb);
+--muted:light-dark(#53635e,#9fb2ac);
+--card:light-dark(#ffffff,#142019);
+--line:light-dark(#b4c4be,#3b4c46);
+--zone:light-dark(#f1f6f4,#111b18);
+--zone2:light-dark(#e6efeb,#16221e);
+--zone3:light-dark(#eef1f7,#141a24);
+--green:light-dark(#00875f,#3fd19a);
+--coral:light-dark(#d9472f,#ff7a63);
+--blue:light-dark(#2f5fd0,#7fa3ff);
+--deep:#00463c;--lime:#e6f5c8;
+--rule:light-dark(#d7e1dd,#2a3833)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:64px}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans KR",sans-serif;letter-spacing:-.02em;line-height:1.12;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{background:var(--deep);color:#fff;padding-bottom:20px}
+.head h1{font-size:clamp(30px,4.6vw,46px);text-wrap:balance}
+.head .sub{color:var(--lime);margin:8px 0 0;font-size:15px}
+.head .lead{max-width:76ch;margin:14px 0 0;font-size:16.5px;color:#f2faf6}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));margin-top:22px;border-top:1px solid #ffffff40}
+.figs div{padding:12px 16px 2px 0}
+.figs b{display:block;font:700 clamp(20px,2.6vw,28px)/1.1 "Inter Tight","Noto Sans KR",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:#cfe7dc}
+.tabs{position:sticky;top:0;z-index:5;background:var(--deep);border-bottom:1px solid #ffffff30}
+.tabs .row{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 0;scrollbar-width:thin}
+.tabs button{flex:none;font:600 14px Inter,"Noto Sans KR",sans-serif;color:#cfe7dc;background:transparent;border:0;border-radius:10px 10px 0 0;padding:10px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:#fff;background:#ffffff14}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.tab{display:none}
+.tab.on{display:block}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:8px}
+h3{font-size:19px;margin:0 0 8px}
+.point{color:var(--muted);margin:0 0 18px;max-width:78ch}
+.lead2{font-size:17px;max-width:78ch;margin:0 0 18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 44px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px}
+.panel{border:1px solid var(--rule);border-radius:12px;padding:16px 18px;background:var(--card)}
+.alt{background:var(--zone)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);margin:0 0 12px}
+.legend i{display:inline-block;width:30px;height:0;border-top:2px solid;vertical-align:middle;margin-right:8px}
+.scroll{overflow-x:auto}
+figure{margin:0 0 8px}
+.dia{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:92ch}
+.zone{fill:var(--zone)}.zone2{fill:var(--zone2)}.zone3{fill:var(--zone3)}
+.zonel{fill:none;stroke:var(--line);stroke-dasharray:6 5}
+.zl{font:700 14px "Inter Tight","Noto Sans KR",sans-serif;fill:var(--ink)}
+.zs{font:500 12px Inter,"Noto Sans KR",sans-serif;fill:var(--muted)}
+.bx{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.bx.warn{stroke:var(--coral);stroke-dasharray:6 4;stroke-width:1.6}
+.bx.cmp{stroke-dasharray:4 4}
+.bx.note{fill:none;stroke:var(--line);stroke-dasharray:3 3}
+.bx.src{fill:var(--zone);stroke:var(--ink)}
+.bx.sf{stroke:var(--green);stroke-width:2.2}
+.bx.key{stroke:var(--ink);stroke-width:1.8}
+.bx.sec{stroke:var(--blue);stroke-width:1.6}
+.grp{fill:none;stroke:var(--muted);stroke-dasharray:5 5}
+.t1{font:700 14px "Inter Tight","Noto Sans KR",sans-serif;fill:var(--ink)}
+.t2{font:400 12px Inter,"Noto Sans KR",sans-serif;fill:var(--ink)}
+.t3{font:400 11.5px Inter,"Noto Sans KR",sans-serif;fill:var(--muted)}
+.el{font:500 12px Inter,"Noto Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.e{fill:none;stroke-width:1.7}
+.e.k{stroke:var(--ink)}
+.e.g{stroke:var(--green);stroke-width:2.2}
+.e.c{stroke:var(--coral);stroke-dasharray:6 4}
+.e.m{stroke:var(--muted);stroke-dasharray:4 4}
+.e.b{stroke:var(--blue);stroke-width:1.8}
+.mk{fill:var(--ink)}.mg{fill:var(--green)}.mc{fill:var(--coral)}.mm{fill:var(--muted)}.mb{fill:var(--blue)}
+.chip{fill:var(--card);stroke:var(--line)}
+ol.flow{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.flow li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--rule)}
+ol.flow li::before{content:counter(s);font:700 15px "Inter Tight",sans-serif;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:#fff}
+ol.flow.g li::before{background:var(--green)}
+ol.flow b{font-weight:600}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted);font-size:13px;border-top:2px solid var(--ink)}
+td:first-child{font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.g{border-color:var(--green);color:var(--green)}
+.tag.c{border-color:var(--coral);color:var(--coral)}
+.tag.b{border-color:var(--blue);color:var(--blue)}
+.callout{border-left:3px solid var(--coral);padding:10px 14px;background:var(--zone);margin:14px 0;max-width:90ch}
+.callout.g{border-color:var(--green)}
+pre{background:var(--zone);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;overflow-wrap:anywhere}
+.foot{font-size:13px;color:var(--muted);border-top:1px solid var(--rule)}
+/* 화면 예시(웹 목업) */
+.mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.mock .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--zone2);font-size:13px;color:var(--muted)}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
+.mock .body{padding:14px;font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--rule)}.stack td{display:flex;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);flex:none;width:6.5em;color:var(--muted);font-weight:400;font-size:13px}}
+p,li,figcaption,.callout,h2,h3,td,th{overflow-wrap:break-word}
+#hist td span{overflow-wrap:anywhere}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<!-- 모든 SVG가 공유하는 화살표 마커. 각 SVG에서는 marker-end="url(#mk)" 처럼 참조만 한다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mk"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mg"/></marker>
+<marker id="mc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mc"/></marker>
+<marker id="mm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mm"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mb"/></marker>
+</defs></svg>
+<header class="band head"><div class="wrap">
+<h1>완전 로컬 PC(WSL) 구성</h1>
+<p class="sub">업무 7 해커톤 이후 · 개인 프로젝트 · 10번 파일 · <b>v10 (2026-12-03)</b> · 실험 메뉴 탭 추가(로컬 쪽), MCP SDK 2.x 주의 · 결정 번호는 01-08 문서의 영역-R번호 · 바뀐 내역은 변경 이력 탭</p>
+<p class="lead">해커톤 아키텍처를 PC A(16GB, GPU 없음) 한 대의 WSL2 + Docker로 옮긴 구성이에요. LLM은 Claude 구독을 <code>llm-proxy</code> 하나로 부르고(도구를 부르는 라우터 노드만 Max API 크레딧, 이후-R1), 임베딩·리랭커는 CPU로 돌려서 AWS 비용은 0원이에요. 이 구성이 9번 파일(비용 최소화)의 <b>"옵션 A"</b>예요. 2027년 1월 이후에는 PC B(RTX 2060)로 임베딩·리랭커를 옮겨요. 개발은 Claude Code + AI-DLC로 이어가고, 코드는 해커톤 저장소를 그대로 써서 9번의 레이어(L1~L8)를 켜면 AWS로 바로 바꿔 탈 수 있어요.</p>
+<div class="figs">
+<div><b>AWS 0원</b><span>LLM은 구독 (라우터만 크레딧)</span></div>
+<div><b>WSL 12GB</b><span>윈도우에 4GB 남김</span></div>
+<div><b>약 7.6GB</b><span>상시 core 6개 (추정)</span></div>
+<div><b>컨테이너 12개</b><span>core 6 · app 2 · batch 4</span></div>
+<div><b>1월~ GPU</b><span>PC B로 임베딩 이전</span></div>
+<div><b>코드 1벌</b><span>AWS·로컬 어댑터만 교체</span></div>
+</div>
+</div></header>
+<nav class="tabs" aria-label="탭"><div class="row" role="tablist">
+<button role="tab" data-t="all" aria-selected="false">전체 구성도</button>
+<button role="tab" data-t="cc" aria-selected="false">Claude Code 활용</button>
+<button role="tab" data-t="code" aria-selected="false">공용 코드 구조</button>
+<button role="tab" data-t="plan" aria-selected="false">이후 일정</button>
+<button role="tab" data-t="svc" aria-selected="false">컨테이너 세부</button>
+<button role="tab" data-t="flow" aria-selected="false">데이터·질문 흐름</button>
+<button role="tab" data-t="res" aria-selected="false">자원·성능</button>
+<button role="tab" data-t="map" aria-selected="false">AWS↔로컬 대응</button>
+<button role="tab" data-t="setup" aria-selected="false">설치·실행</button>
+<button role="tab" data-t="pcb" aria-selected="false">PC B 이전</button>
+<button role="tab" data-t="lab" aria-selected="false">실험 메뉴</button>
+<button role="tab" data-t="hist" aria-selected="false">변경 이력</button>
+</div></nav>
+<section class="tab" id="all">
+<div class="band"><div class="wrap">
+<h2>전체 구성도</h2>
+<p class="lead2">모든 서비스가 PC A의 WSL2 안 Docker 네트워크 하나에서 돌아요. 밖으로 나가는 연결은 LLM용 <code>llm-proxy</code>와 수집용 <code>collector</code> 둘뿐이고, 상시 켜는 것은 core 6개예요.</p>
+<div class="callout g"><b>이 문서의 자리 (운영-R18)</b> <span class="tag b">v8</span> 리허설은 개인 AWS 계정, 현장은 해커톤 계정에서 AWS에 배포해요. 이 문서는 해커톤이 끝난 뒤의 로컬 구현이에요. 코드는 한 벌이고 어댑터만 바꿔요.</div>
+<div class="callout"><b>수집 결과 CSV도 같은 계약</b> <span class="tag b">v8</span> collector가 AWS판과 같은 규칙(<code>sources.yaml</code> <code>date_rules</code>, 날짜 근거 계층)으로 날짜를 뽑아 레지스트리(Postgres)에 넣고, web-api의 <code>/api/collect/results.csv</code>가 같은 칸(<code>contracts/collect_result.schema.json</code>)으로 내줘요(수집-R13~R15 · 웹-R7). 날짜 골든셋 평가도 그대로 돌아요.</div>
+<div class="legend"><span><i style="border-color:var(--ink)"></i>요청·호출</span><span><i style="border-color:var(--coral);border-top-style:dashed"></i>예외·선택</span><span><i style="border-color:var(--blue)"></i>개발 도구 연결(MCP)</span></div>
+<figure><div class="scroll"><svg class="dia" viewBox="0 0 1200 900" style="min-width:1000px" role="img" aria-label="윈도우 호스트 안 WSL2 안 Docker 네트워크에 core·app·batch 프로필 컨테이너가 있고, 밖으로는 llm-proxy(LLM)와 collector(규제 사이트)만 나가며 Claude Code는 tools-mcp에 MCP로 붙는 구성">
+<rect x="16" y="16" width="880" height="868" rx="10" class="zone"/>
+<text x="32" y="38" class="zl">윈도우 호스트 — PC A</text>
+<text x="32" y="56" class="zs">6코어 12스레드 · RAM 16GB · 윈도우 몫 약 4GB</text>
+<rect x="443" y="24" width="190" height="58" rx="8" class="bx"/>
+<text x="538" y="49.5" class="t1" text-anchor="middle">브라우저</text>
+<text x="538" y="65.5" class="t2" text-anchor="middle">localhost:5173 · :6006</text>
+<rect x="32" y="96" width="848" height="772" rx="10" class="zone2"/>
+<text x="48" y="118" class="zl">WSL2 Ubuntu + Docker Engine</text>
+<text x="48" y="136" class="zs">.wslconfig: memory=12GB · processors=10 · swap=8GB</text>
+<rect x="48" y="214" width="140" height="84" rx="8" class="bx sec"/>
+<text x="118" y="236.5" class="t1" text-anchor="middle">Claude Code</text>
+<text x="118" y="252.5" class="t2" text-anchor="middle">WSL에서 실행</text>
+<text x="118" y="268.5" class="t3" text-anchor="middle">MCP 클라이언트</text>
+<text x="118" y="284.5" class="t3" text-anchor="middle">앱 LLM 경로 아님</text>
+<rect x="204" y="150" width="660" height="704" rx="10" class="zonel"/>
+<text x="220" y="172" class="zl">Docker 네트워크 rqa-net</text>
+<text x="220" y="190" class="zs">docker compose · 프로필로 필요할 때만 켜기</text>
+<rect x="218" y="202" width="632" height="110" rx="10" class="zone"/>
+<text x="234" y="224" class="zl">app 프로필</text>
+<text x="234" y="242" class="zs">화면·관찰이 필요할 때</text>
+<rect x="443" y="214" width="190" height="84" rx="8" class="bx"/>
+<text x="538" y="236.5" class="t1" text-anchor="middle">web :5173 · :8000</text>
+<text x="538" y="252.5" class="t2" text-anchor="middle">Vite + FastAPI 백엔드</text>
+<text x="538" y="268.5" class="t3" text-anchor="middle">AWS판과 같은 코드</text>
+<text x="538" y="284.5" class="t3" text-anchor="middle">저장소 어댑터만 교체</text>
+<rect x="654" y="214" width="190" height="84" rx="8" class="bx"/>
+<text x="749" y="236.5" class="t1" text-anchor="middle">observe :6006</text>
+<text x="749" y="252.5" class="t2" text-anchor="middle">Arize Phoenix</text>
+<text x="749" y="268.5" class="t3" text-anchor="middle">OTEL 수신 · trace·평가</text>
+<text x="749" y="284.5" class="t3" text-anchor="middle">단일 컨테이너</text>
+<rect x="218" y="326" width="632" height="250" rx="10" class="zone"/>
+<text x="234" y="348" class="zl">core 프로필 — 상시</text>
+<text x="234" y="366" class="zs">--profile core</text>
+<rect x="232" y="378" width="190" height="84" rx="8" class="bx key"/>
+<text x="327" y="400.5" class="t1" text-anchor="middle">tools-mcp :8200</text>
+<text x="327" y="416.5" class="t2" text-anchor="middle">FastMCP · http</text>
+<text x="327" y="432.5" class="t3" text-anchor="middle">도구 10종 (검색 5·그래프 5)</text>
+<text x="327" y="448.5" class="t3" text-anchor="middle">허용 목록 = Policy 대체</text>
+<rect x="443" y="378" width="190" height="84" rx="8" class="bx key"/>
+<text x="538" y="400.5" class="t1" text-anchor="middle">agent :8300</text>
+<text x="538" y="416.5" class="t2" text-anchor="middle">Strands Graph + FastAPI</text>
+<text x="538" y="432.5" class="t3" text-anchor="middle">로컬 Runtime 역할</text>
+<text x="538" y="448.5" class="t3" text-anchor="middle">대화 기억 = Postgres</text>
+<rect x="654" y="378" width="190" height="84" rx="8" class="bx key"/>
+<text x="749" y="400.5" class="t1" text-anchor="middle">llm-proxy :8100</text>
+<text x="749" y="416.5" class="t2" text-anchor="middle">FastAPI · /v1/messages</text>
+<text x="749" y="432.5" class="t3" text-anchor="middle">구독 · API(라우터) · Bedrock</text>
+<text x="749" y="448.5" class="t3" text-anchor="middle">SQLite 응답 캐시</text>
+<rect x="232" y="478" width="190" height="84" rx="8" class="bx"/>
+<text x="327" y="500.5" class="t1" text-anchor="middle">db :5432</text>
+<text x="327" y="516.5" class="t2" text-anchor="middle">Postgres 16 + pgvector</text>
+<text x="327" y="532.5" class="t3" text-anchor="middle">vector(1024) + sparsevec</text>
+<text x="327" y="548.5" class="t3" text-anchor="middle">메타·ABOX·검토함·평가</text>
+<rect x="443" y="478" width="190" height="84" rx="8" class="bx"/>
+<text x="538" y="500.5" class="t1" text-anchor="middle">embed-rerank :7997</text>
+<text x="538" y="516.5" class="t2" text-anchor="middle">Infinity (CPU, int8)</text>
+<text x="538" y="532.5" class="t3" text-anchor="middle">bge-m3 밀집+희소</text>
+<text x="538" y="548.5" class="t3" text-anchor="middle">bge-reranker-v2-m3</text>
+<rect x="654" y="478" width="190" height="84" rx="8" class="bx"/>
+<text x="749" y="500.5" class="t1" text-anchor="middle">minio :9000 · :9001</text>
+<text x="749" y="516.5" class="t2" text-anchor="middle">S3 호환 저장소</text>
+<text x="749" y="532.5" class="t3" text-anchor="middle">raw·parsed·curated</text>
+<text x="749" y="548.5" class="t3" text-anchor="middle">boto3 endpoint만 변경</text>
+<rect x="218" y="590" width="632" height="250" rx="10" class="zone"/>
+<text x="234" y="612" class="zl">batch 프로필 — 실행할 때만</text>
+<text x="234" y="630" class="zs">--profile batch run --rm</text>
+<rect x="232" y="642" width="190" height="84" rx="8" class="bx"/>
+<text x="327" y="664.5" class="t1" text-anchor="middle">pipeline</text>
+<text x="327" y="680.5" class="t2" text-anchor="middle">수집→파싱→…→적재</text>
+<text x="327" y="696.5" class="t3" text-anchor="middle">Step Functions 대체</text>
+<text x="327" y="712.5" class="t3" text-anchor="middle">cron(systemd 타이머)</text>
+<rect x="443" y="642" width="190" height="84" rx="8" class="bx"/>
+<text x="538" y="664.5" class="t1" text-anchor="middle">parser</text>
+<text x="538" y="680.5" class="t2" text-anchor="middle">kordoc · pdfplumber</text>
+<text x="538" y="696.5" class="t3" text-anchor="middle">API XML 어댑터</text>
+<text x="538" y="712.5" class="t3" text-anchor="middle">공통 블록 → 조항</text>
+<rect x="654" y="642" width="190" height="84" rx="8" class="bx"/>
+<text x="749" y="664.5" class="t1" text-anchor="middle">collector</text>
+<text x="749" y="680.5" class="t2" text-anchor="middle">Playwright + Chromium</text>
+<text x="749" y="696.5" class="t3" text-anchor="middle">규칙 수집 + AI 보완</text>
+<text x="749" y="712.5" class="t3" text-anchor="middle">AI 보완도 llm-proxy 경유</text>
+<rect x="232" y="742" width="190" height="84" rx="8" class="bx"/>
+<text x="327" y="764.5" class="t1" text-anchor="middle">eval</text>
+<text x="327" y="780.5" class="t2" text-anchor="middle">RAGAS + 직접 지표</text>
+<text x="327" y="796.5" class="t3" text-anchor="middle">결과 → Postgres</text>
+<text x="327" y="812.5" class="t3" text-anchor="middle">일괄은 Max API 크레딧</text>
+<rect x="443" y="742" width="401" height="84" rx="8" class="bx warn"/>
+<text x="643.5" y="772.5" class="t1" text-anchor="middle">동시 실행 규칙</text>
+<text x="643.5" y="788.5" class="t2" text-anchor="middle">수집·파싱 batch와 평가 일괄 실행을 동시에 하지 않기</text>
+<text x="643.5" y="804.5" class="t3" text-anchor="middle">batch까지 켜면 최대 약 11.5GB (추정)</text>
+<rect x="960" y="16" width="224" height="868" rx="10" class="zone3"/>
+<text x="976" y="38" class="zl">인터넷 (바깥)</text>
+<text x="976" y="56" class="zs">나가는 연결만 있음</text>
+<rect x="976" y="330" width="200" height="68" rx="8" class="bx src"/>
+<text x="1076" y="352.5" class="t1" text-anchor="middle">Claude 구독 (Max)</text>
+<text x="1076" y="368.5" class="t2" text-anchor="middle">CLI·Agent SDK 경유</text>
+<text x="1076" y="384.5" class="t3" text-anchor="middle">setup-token 토큰</text>
+<rect x="976" y="414" width="200" height="60" rx="8" class="bx src"/>
+<text x="1076" y="440.5" class="t1" text-anchor="middle">Anthropic API</text>
+<text x="1076" y="456.5" class="t2" text-anchor="middle">라우터·일괄 · Max 크레딧</text>
+<rect x="976" y="490" width="200" height="56" rx="8" class="bx cmp"/>
+<text x="1076" y="514.5" class="t1" text-anchor="middle">Bedrock (선택)</text>
+<text x="1076" y="530.5" class="t2" text-anchor="middle">AWS 실습할 때만</text>
+<rect x="976" y="642" width="200" height="84" rx="8" class="bx src"/>
+<text x="1076" y="664.5" class="t1" text-anchor="middle">외부 규제 사이트</text>
+<text x="1076" y="680.5" class="t2" text-anchor="middle">WHO·EMA·FDA·eCFR</text>
+<text x="1076" y="696.5" class="t3" text-anchor="middle">국가법령 Open API</text>
+<text x="1076" y="712.5" class="t3" text-anchor="middle">식약처 PDF·HWP·HWPX</text>
+<path d="M538,82 V214" class="e k" marker-end="url(#mk)"/>
+<text x="546" y="124" class="el">localhost:5173</text>
+<path d="M538,298 V378" class="e k" marker-end="url(#mk)"/>
+<text x="546" y="322" class="el">/api/chat (SSE)</text>
+<path d="M118,298 V420 H232" class="e b" marker-end="url(#mb)"/>
+<text x="124" y="360" class="el">MCP(http)</text>
+<path d="M844,392 H905 V364 H976" class="e k" marker-end="url(#mk)"/>
+<text x="911" y="358" class="el">구독</text>
+<path d="M844,420 H915 V444 H976" class="e k" marker-end="url(#mk)"/>
+<text x="921" y="438" class="el">API</text>
+<path d="M844,448 H925 V518 H976" class="e c" marker-end="url(#mc)"/>
+<text x="931" y="512" class="el">선택</text>
+<path d="M844,684 H976" class="e k" marker-end="url(#mk)"/>
+<text x="902" y="678" class="el">HTTPS</text>
+</svg></div><figcaption>윈도우 호스트 → WSL2(12GB 한도) → Docker 네트워크 안에 프로필별 컨테이너가 있고, LLM 호출로 밖에 나가는 것은 llm-proxy 하나예요. 포트는 예시값이고, 내부 호출 흐름은 "데이터·질문 흐름" 탭에 있어요.</figcaption></figure>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>밖으로 나가는 연결</h3><div class="scroll"><table class="stack"><thead><tr><th>출발</th><th>목적지</th><th>무엇</th><th>조건</th></tr></thead><tbody>
+<tr><td>llm-proxy</td><td>Claude 구독(인터넷)</td><td>라우터 외 LLM 호출(질의 처리·평가·조합·검사·KG 제안·채점)</td><td>기본 백엔드. 도구 끄고 텍스트 생성기로. <code>CLAUDE_CODE_OAUTH_TOKEN</code></td></tr>
+<tr><td>llm-proxy</td><td>Anthropic API</td><td>라우터 노드(도구 호출, 이후-R1), 평가 일괄(Batch API)</td><td>라우터는 항상, 일괄은 선택. Max 월 크레딧 범위. <code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>llm-proxy</td><td>Bedrock</td><td>AWS판과 비교할 때</td><td>선택. 평소엔 안 씀</td></tr>
+<tr><td>collector</td><td>외부 규제 사이트</td><td>WHO·EMA·FDA·eCFR·국가법령 API·식약처</td><td>batch 실행 때만</td></tr>
+<tr><td>Claude Code</td><td>Anthropic(자체 구독)</td><td>Claude Code 자신의 대화</td><td>앱의 LLM 경로가 아니라 개발 도구</td></tr>
+</tbody></table></div><h3 style="margin-top:28px">프로필 요약</h3><div class="scroll"><table class="stack"><thead><tr><th>프로필</th><th>서비스</th><th>언제 켜나</th><th>명령 예</th></tr></thead><tbody>
+<tr><td>core</td><td>llm-proxy, embed-rerank, db, minio, tools-mcp, agent</td><td>항상(개발 중)</td><td><code>docker compose --profile core up -d</code></td></tr>
+<tr><td>app</td><td>web, observe(Phoenix)</td><td>웹 화면·trace를 볼 때</td><td><code>docker compose --profile core --profile app up -d</code></td></tr>
+<tr><td>batch</td><td>collector, parser, pipeline, eval</td><td>수집·적재·평가를 돌릴 때만</td><td><code>docker compose --profile batch run --rm pipeline</code></td></tr>
+</tbody></table></div><p class="point" style="margin-top:14px">Claude Code는 컨테이너가 아니라 WSL에서 직접 실행해요. <code>tools-mcp</code>에 MCP로 붙어서 우리 도구를 직접 불러 보는 디버깅·수동 실습용이에요.</p>
+</div></div>
+</section>
+<section class="tab" id="svc">
+<div class="band"><div class="wrap">
+<h2>컨테이너 세부</h2>
+<p class="lead2">서비스 12개를 core·app·batch 프로필로 나눠, 16GB PC에서 필요한 것만 켜요. AWS판과 도구 이름·스키마·저장 접두사를 똑같이 맞춰서 코드는 어댑터만 바꿔요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>서비스</th><th>이미지·기술</th><th>역할</th><th>프로필</th><th class="n">메모리 GB(추정)</th><th>포트(예시)</th><th>AWS 대응</th></tr></thead><tbody>
+<tr><td>llm-proxy</td><td>직접 빌드(Python FastAPI + Node + Claude Code CLI)</td><td>Anthropic 호환 <code>/v1/messages</code>. 백엔드 선택: 구독(CLI·Agent SDK, 도구 끔) / Anthropic API / Bedrock. 노드별 provider는 <code>config/models.yaml</code> — 라우터는 도구 호출이 필요해 <code>anthropic_api</code>(Max 크레딧), 나머지는 구독(이후-R1). SQLite 응답 캐시</td><td>core</td><td class="n">0.5~1</td><td>8100</td><td>Bedrock 모델 호출(LiteLLM 계층)</td></tr>
+<tr><td>embed-rerank</td><td>Infinity 서버(CPU, ONNX int8)</td><td>bge-m3 밀집+희소 임베딩, bge-reranker-v2-m3 리랭크를 한 서버에서</td><td>core</td><td class="n">3~4</td><td>7997</td><td>Bedrock Titan V2 임베딩(서울) · Cohere Rerank 3.5(도쿄)</td></tr>
+<tr><td>db</td><td>PostgreSQL 16 + pgvector</td><td><code>vector(1024)</code> + <code>sparsevec</code> 하이브리드. 메타·ABOX·검토함·대화 기록·평가 결과</td><td>core</td><td class="n">1~1.5</td><td>5432</td><td>Aurora · KB · DynamoDB · S3 Tables</td></tr>
+<tr><td>minio</td><td>MinIO(S3 호환)</td><td>manifests/raw/parsed/staging/curated 접두사 그대로(<code>converted/</code> 없음). boto3 endpoint만 변경</td><td>core</td><td class="n">0.3</td><td>9000 · 9001</td><td>S3</td></tr>
+<tr><td>tools-mcp</td><td>직접 빌드(FastMCP, http)</td><td>도구 10종 — 검색 5: search_clauses, get_clause, get_revision_history, compare_versions, list_sources / 그래프 5: describe_graph, find_anchor, graph_neighbors, revision_chain, traverse. 허용 목록 검사</td><td>core</td><td class="n">0.3</td><td>8200</td><td>AgentCore Gateway + Policy</td></tr>
+<tr><td>agent</td><td>직접 빌드(Strands Graph + FastAPI)</td><td>Q&amp;A 에이전트(질의 처리 → 라우터 → 평가 → 조합). 모델은 llm-proxy, 도구는 tools-mcp, 대화 기억은 Postgres. SSE는 단계 이벤트 + 검증 후 <code>final</code>(웹-R5)</td><td>core</td><td class="n">0.5~1</td><td>8300</td><td>AgentCore Runtime · Memory</td></tr>
+<tr><td>web</td><td>Vite dev 서버(또는 nginx 정적) + FastAPI</td><td>AWS판과 같은 화면·API 코드(<code>/api/...</code>, 웹-R6). 저장소 어댑터만 교체, 인증 어댑터는 <code>local</code> 모드(고정 사용자 <code>rqa_role=admin</code>)</td><td>app</td><td class="n">0.5</td><td>5173 · 8000</td><td>CloudFront+S3 · Lambda FastAPI</td></tr>
+<tr><td>observe</td><td>Arize Phoenix(단일 컨테이너)</td><td>OTEL 수신, trace·평가 보기</td><td>app</td><td class="n">0.5~1</td><td>6006</td><td>AgentCore Observability · Evaluations</td></tr>
+<tr><td>collector</td><td>Playwright + Chromium</td><td>출처별 탐색 → 문서별 다운로드(검사·파일/내용 해시·버전 키·메타 사이드카), 매니페스트는 AWS판과 같은 스키마. AI 보완은 Playwright MCP 또는 browser-use(Strands, llm-proxy)</td><td>batch</td><td class="n">1~1.5</td><td>—</td><td>Playwright Lambda · AgentCore Browser</td></tr>
+<tr><td>parser</td><td>kordoc(Node 엔진, Python SDK) + pdfplumber + API XML 어댑터</td><td>형식 우선순위 → 어댑터 → 공통 블록 → 조항 분할 5종 + 공통 규칙 → 스키마·품질 검사 → <code>parsed/…/{parser_version}/</code>. 스캔 페이지는 검토함(AWS 실습 때 Textract)</td><td>batch</td><td class="n">0.5~1</td><td>—</td><td>파싱 Lambda 컨테이너</td></tr>
+<tr><td>pipeline</td><td>직접 빌드(Python)</td><td>수집→파싱→검사→KG 제안→ABOX→curated→임베딩 적재. cron(systemd 타이머) 또는 Prefect(선택)</td><td>batch</td><td class="n">0.3 (추정)</td><td>—</td><td>Step Functions · EventBridge · SQS</td></tr>
+<tr><td>eval</td><td>직접 빌드(RAGAS + 직접 지표)</td><td>골든셋 실행기. 결과는 Postgres, 대시보드는 web. 일괄은 Max API 크레딧(Batch API) 권장</td><td>batch</td><td class="n">0.5~1 (추정)</td><td>—</td><td>평가 실행기 · GitHub Actions 게이트</td></tr>
+</tbody></table></div>
+<p class="point" style="margin-top:12px">메모리는 추정이에요. pipeline·eval 값은 사양에 없어 따로 추정했어요. 포트는 모두 <code>127.0.0.1</code>에만 열어요.</p>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>한국어 키워드 검색은 bge-m3 희소 벡터로</h3>
+<div class="two">
+<div>
+<p>PostgreSQL 기본 전문검색(<code>tsvector</code>)은 한국어 형태소를 못 나눠요. "의약품제조"와 "의약품 제조"를 다른 말로 봐서 조항 번호·용어 검색이 약해져요.</p>
+<ul class="plain">
+<li>bge-m3는 한 번에 <b>밀집 벡터</b>(의미)와 <b>희소 벡터</b>(단어 가중치)를 같이 내요. 희소 벡터가 키워드 검색 역할을 해요.</li>
+<li>밀집은 <code>vector(1024)</code> 코사인(<code>&lt;=&gt;</code>), 희소는 <code>sparsevec</code> 내적(<code>&lt;#&gt;</code>)으로 각각 뽑고 RRF로 합쳐요.</li>
+<li>한·영 문서를 같은 모델로 처리하니 형태소 분석기 설치가 필요 없어요. pg_bigm·PGroonga 같은 확장도 있지만 관리할 것이 늘어서 안 써요.</li>
+<li>시간 축은 AWS판 KB 메타데이터와 같게 <code>valid_from &lt;= :as_of AND :as_of &lt; valid_to AND doc_status = 'final'</code>(현행 <code>valid_to</code> = 99991231)으로 걸러요. 조항마다 어떤 날짜든 한 판만 걸려요.</li>
+<li>AWS판은 Bedrock KB 검색 방식 HYBRID(Aurora text 컬럼 GIN 인덱스)예요. 로컬은 키워드 쪽을 희소 벡터로 바꿨을 뿐, 상위 20~30 → 리랭크 → 상위 5 흐름은 같아요.</li>
+</ul>
+</div>
+<div><pre><code>-- 예시: 밀집·희소 각각 상위 30 → RRF로 합치기 (as_of 시점판만)
+WITH d AS (
+  SELECT clause_ver_id, row_number() OVER (ORDER BY emb &lt;=&gt; :q_dense) AS r
+  FROM meta.clause_vec WHERE valid_from &lt;= :as_of AND :as_of &lt; valid_to AND doc_status = 'final'
+  ORDER BY emb &lt;=&gt; :q_dense LIMIT 30),
+s AS (
+  SELECT clause_ver_id, row_number() OVER (ORDER BY sp &lt;#&gt; :q_sparse) AS r
+  FROM meta.clause_vec WHERE valid_from &lt;= :as_of AND :as_of &lt; valid_to AND doc_status = 'final'
+  ORDER BY sp &lt;#&gt; :q_sparse LIMIT 30)
+SELECT clause_ver_id, sum(1.0 / (60 + r)) AS score
+FROM (SELECT * FROM d UNION ALL SELECT * FROM s) x
+GROUP BY clause_ver_id ORDER BY score DESC LIMIT 20;  -- 조각(#p)은 조항 단위로 묶음
+-- → embed-rerank 리랭크 → 상위 5</code></pre></div>
+</div>
+<div class="callout">Infinity가 bge-m3 희소 출력을 바로 내주는지는 설치 버전에서 확인이 필요해요. 안 되면 같은 컨테이너에 FlagEmbedding(BGEM3FlagModel)으로 희소 벡터만 내는 작은 엔드포인트를 더해요.</div>
+<div class="two" style="margin-top:28px">
+<div class="panel"><h3>Phoenix를 고른 이유 (Langfuse 대신)</h3>
+<ul class="plain">
+<li>컨테이너 1개로 OTEL trace 수신·보기·평가까지 돼요. 0.5~1GB.</li>
+<li>Langfuse는 Postgres 외에 ClickHouse·Redis·S3 저장소가 같이 필요해서 16GB PC에선 무거워요.</li>
+<li>Strands·OpenTelemetry trace를 그대로 보내면 돼서 AWS판(AgentCore Observability, OTEL)과 계측 코드가 같아요.</li>
+<li>프롬프트 관리는 Git 파일 + 버전 태그로 해서 Langfuse 기능이 꼭 필요하지 않아요.</li>
+</ul></div>
+<div class="panel"><h3>Infinity 대신 TEI를 쓴다면</h3>
+<ul class="plain">
+<li>Hugging Face TEI(text-embeddings-inference)는 모델당 컨테이너 1개라 bge-m3용, 리랭커용 2개를 띄워요.</li>
+<li>장점: 안정적이고 CPU 이미지가 따로 있어요. 단점: 컨테이너가 늘고 메모리가 더 들어요(추정).</li>
+<li>bge-m3 희소 출력 지원 여부는 확인이 필요해요.</li>
+<li>코드에서는 <code>EMBED_PROVIDER</code> 설정만 바꾸도록 어댑터를 둬요.</li>
+</ul></div>
+</div>
+</div></div>
+</section>
+<section class="tab" id="flow">
+<div class="band"><div class="wrap">
+<h2>데이터·질문 흐름</h2>
+<p class="lead2">질문은 웹 → agent(질의 처리 → 라우터 → 평가 → 조합) 순으로 가고, 라우터가 tools-mcp 도구(하이브리드 검색 + 리랭크 등)를 불러요. LLM은 llm-proxy(구독, 라우터만 Max API 크레딧)를 거쳐요. 적재는 pipeline이 7단계를 차례로 돌려요. AWS판과 단계·이름이 같아서 결과를 서로 비교할 수 있어요.</p>
+<h3>질문 1건</h3>
+<div class="legend"><span><i style="border-color:var(--ink)"></i>요청·호출</span><span><i style="border-color:var(--green);border-top-width:3px"></i>데이터 흐름·응답</span><span><i style="border-color:var(--coral);border-top-style:dashed"></i>예외·선택</span><span><i style="border-color:var(--muted);border-top-style:dashed"></i>관찰(trace)</span></div>
+<figure><div class="scroll"><svg class="dia" viewBox="0 0 1200 400" style="min-width:1000px" role="img" aria-label="웹에서 질문이 agent로 가고, 질의 처리 다음 라우터가 tools-mcp 도구를 골라 불러 embed-rerank와 db 하이브리드 검색, 리랭크 결과를 받고, 평가가 부족하면 search_clauses를 직접 다시 부르고, 조합이 답을 만들며, LLM 노드는 llm-proxy를 통해 Claude를 부르고 trace는 Phoenix로 가는 흐름">
+<rect x="20" y="110" width="150" height="96" rx="8" class="bx"/>
+<text x="95" y="146.5" class="t1" text-anchor="middle">web :5173·8000</text>
+<text x="95" y="162.5" class="t2" text-anchor="middle">채팅 화면</text>
+<text x="95" y="178.5" class="t3" text-anchor="middle">FastAPI /api/chat</text>
+<rect x="240" y="40" width="570" height="200" rx="10" class="zone"/>
+<text x="256" y="62" class="zl">agent :8300 — Strands Graph</text>
+<text x="256" y="80" class="zs">노드별 모델은 config/models.yaml</text>
+<rect x="256" y="110" width="114" height="64" rx="8" class="bx"/>
+<text x="313" y="138.5" class="t1" text-anchor="middle">질의 처리</text>
+<text x="313" y="154.5" class="t2" text-anchor="middle">한·영 검색어</text>
+<path d="M370,142 H398" class="e k" marker-end="url(#mk)"/>
+<rect x="398" y="110" width="114" height="64" rx="8" class="bx key"/>
+<text x="455" y="138.5" class="t1" text-anchor="middle">라우터</text>
+<text x="455" y="154.5" class="t2" text-anchor="middle">도구 선택·호출</text>
+<path d="M512,142 H540" class="e k" marker-end="url(#mk)"/>
+<rect x="540" y="110" width="114" height="64" rx="8" class="bx"/>
+<text x="597" y="138.5" class="t1" text-anchor="middle">평가</text>
+<text x="597" y="154.5" class="t2" text-anchor="middle">근거 충분성</text>
+<path d="M654,142 H682" class="e k" marker-end="url(#mk)"/>
+<rect x="682" y="110" width="114" height="64" rx="8" class="bx"/>
+<text x="739" y="138.5" class="t1" text-anchor="middle">조합</text>
+<text x="739" y="154.5" class="t2" text-anchor="middle">인용 검증·final</text>
+<path d="M170,140 H240" class="e k" marker-end="url(#mk)"/>
+<text x="186" y="134" class="el">질문</text>
+<path d="M240,180 H170" class="e g" marker-end="url(#mg)"/>
+<text x="178" y="198" class="el">SSE 답변</text>
+<rect x="880" y="100" width="150" height="84" rx="8" class="bx key"/>
+<text x="955" y="122.5" class="t1" text-anchor="middle">llm-proxy :8100</text>
+<text x="955" y="138.5" class="t2" text-anchor="middle">/v1/messages</text>
+<text x="955" y="154.5" class="t3" text-anchor="middle">SQLite 캐시</text>
+<text x="955" y="170.5" class="t3" text-anchor="middle">CLI 기동 수 초</text>
+<rect x="1066" y="100" width="118" height="84" rx="8" class="bx src"/>
+<text x="1125" y="130.5" class="t1" text-anchor="middle">Claude</text>
+<text x="1125" y="146.5" class="t2" text-anchor="middle">구독 · API 크레딧</text>
+<text x="1125" y="162.5" class="t3" text-anchor="middle">라우터만 크레딧</text>
+<path d="M810,142 H880" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="818" y="136" class="el">모델 호출</text>
+<path d="M1030,142 H1066" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="1036" y="136" class="el">LLM</text>
+<rect x="430" y="300" width="180" height="84" rx="8" class="bx key"/>
+<text x="520" y="322.5" class="t1" text-anchor="middle">tools-mcp :8200</text>
+<text x="520" y="338.5" class="t2" text-anchor="middle">도구 10종 (검색 5·그래프 5)</text>
+<text x="520" y="354.5" class="t3" text-anchor="middle">허용 목록 검사</text>
+<text x="520" y="370.5" class="t3" text-anchor="middle">현행판·as_of 필터</text>
+<path d="M440,174 V300" class="e k" marker-end="url(#mk)"/>
+<text x="434" y="270" class="el" text-anchor="end">MCP 도구 호출</text>
+<path d="M490,300 V174" class="e g" marker-end="url(#mg)"/>
+<text x="496" y="270" class="el">도구 결과</text>
+<path d="M590,174 V300" class="e c" marker-start="url(#mc)" marker-end="url(#mc)"/>
+<text x="598" y="214" class="el">재검색 ≤2</text>
+<text x="598" y="230" class="el">search_clauses 직접</text>
+<rect x="170" y="300" width="190" height="84" rx="8" class="bx"/>
+<text x="265" y="322.5" class="t1" text-anchor="middle">db :5432</text>
+<text x="265" y="338.5" class="t2" text-anchor="middle">② 하이브리드 검색</text>
+<text x="265" y="354.5" class="t3" text-anchor="middle">vector 코사인 + sparsevec</text>
+<text x="265" y="370.5" class="t3" text-anchor="middle">RRF로 합쳐 상위 20~30</text>
+<path d="M430,342 H360" class="e g" marker-start="url(#mg)" marker-end="url(#mg)"/>
+<text x="373" y="336" class="el">② 후보</text>
+<rect x="700" y="300" width="190" height="84" rx="8" class="bx"/>
+<text x="795" y="322.5" class="t1" text-anchor="middle">embed-rerank :7997</text>
+<text x="795" y="338.5" class="t2" text-anchor="middle">① 질문 임베딩</text>
+<text x="795" y="354.5" class="t3" text-anchor="middle">밀집+희소 벡터</text>
+<text x="795" y="370.5" class="t3" text-anchor="middle">③ 리랭크 → 상위 5</text>
+<path d="M610,325 H700" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="628" y="319" class="el">① 벡터</text>
+<path d="M610,362 H700" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="628" y="356" class="el">③ 점수</text>
+<rect x="960" y="300" width="200" height="70" rx="8" class="bx"/>
+<text x="1060" y="331.5" class="t1" text-anchor="middle">Phoenix :6006</text>
+<text x="1060" y="347.5" class="t2" text-anchor="middle">observe · trace·지연·토큰</text>
+<path d="M780,240 V270 H1060 V300" class="e m" marker-end="url(#mm)"/>
+<text x="900" y="264" class="el">trace (OTEL)</text>
+</svg></div><figcaption>라우터가 도구를 골라 tools-mcp를 불러요. <code>search_clauses</code>는 ① 질문 임베딩 → ② db 하이브리드 검색 → ③ 리랭크로 상위 5 조항을 돌려줘요. 근거가 부족하면 평가 노드 코드가 <code>search_clauses</code>를 직접 다시 불러요(라우터 안 거침, 에이전트-R15). LLM은 llm-proxy를 거치고, 라우터만 Max API 크레딧, 나머지는 구독이에요(이후-R1). 웹에는 단계 이벤트를 바로, 검증 끝난 답은 <code>final</code> 한 번에 보내요(웹-R5).</figcaption></figure>
+<h3 style="margin-top:28px">적재(pipeline)</h3>
+<div class="legend"><span><i style="border-color:var(--ink)"></i>요청·호출</span><span><i style="border-color:var(--green);border-top-width:3px"></i>데이터 흐름·응답</span><span><i style="border-color:var(--coral);border-top-style:dashed"></i>예외·선택</span></div>
+<figure><div class="scroll"><svg class="dia" viewBox="0 0 1200 420" style="min-width:1000px" role="img" aria-label="pipeline이 수집, 파싱, 검사, KG 제안, ABOX 적재, curated 생성, 임베딩 적재를 순서대로 실행하고, 원문과 중간 산출물은 minio, 그래프와 벡터는 db, LLM 검사는 llm-proxy를 쓰는 적재 흐름">
+<rect x="36" y="24" width="128" height="70" rx="8" class="bx src"/>
+<text x="100" y="47.5" class="t1" text-anchor="middle">규제 사이트</text>
+<text x="100" y="63.5" class="t2" text-anchor="middle">WHO·EMA·FDA</text>
+<text x="100" y="79.5" class="t3" text-anchor="middle">법령 API·식약처</text>
+<rect x="380" y="24" width="260" height="70" rx="8" class="bx key"/>
+<text x="510" y="55.5" class="t1" text-anchor="middle">llm-proxy :8100</text>
+<text x="510" y="71.5" class="t2" text-anchor="middle">검사·KG 제안용 LLM 호출</text>
+<rect x="650" y="24" width="522" height="70" rx="8" class="bx"/>
+<text x="911" y="55.5" class="t1" text-anchor="middle">db :5432 (Postgres + pgvector)</text>
+<text x="911" y="71.5" class="t2" text-anchor="middle">kg.node·kg.edge · review 검토함 · 조항 벡터 vector(1024) + sparsevec</text>
+<rect x="20" y="124" width="1168" height="170" rx="10" class="zone"/>
+<text x="36" y="146" class="zl">pipeline</text>
+<text x="36" y="164" class="zs">batch</text>
+<rect x="36" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="100" y="218.5" class="t1" text-anchor="middle">① 수집</text>
+<text x="100" y="234.5" class="t2" text-anchor="middle">collector</text>
+<text x="100" y="250.5" class="t3" text-anchor="middle">Playwright·API</text>
+<path d="M164,230 H204" class="e g" marker-end="url(#mg)"/>
+<text x="184" y="222" class="el" text-anchor="middle">원문</text>
+<rect x="204" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="268" y="218.5" class="t1" text-anchor="middle">② 파싱</text>
+<text x="268" y="234.5" class="t2" text-anchor="middle">parser</text>
+<text x="268" y="250.5" class="t3" text-anchor="middle">출처별 조항 분할</text>
+<path d="M332,230 H372" class="e g" marker-end="url(#mg)"/>
+<text x="352" y="222" class="el" text-anchor="middle">조항</text>
+<rect x="372" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="436" y="218.5" class="t1" text-anchor="middle">③ 검사</text>
+<text x="436" y="234.5" class="t2" text-anchor="middle">규칙 + LLM</text>
+<text x="436" y="250.5" class="t3" text-anchor="middle">Guardrails 대체</text>
+<path d="M500,230 H540" class="e g" marker-end="url(#mg)"/>
+<text x="520" y="222" class="el" text-anchor="middle">통과분</text>
+<rect x="540" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="604" y="218.5" class="t1" text-anchor="middle">④ KG 제안</text>
+<text x="604" y="234.5" class="t2" text-anchor="middle">LLM 후보 추출</text>
+<text x="604" y="250.5" class="t3" text-anchor="middle">YAML diff</text>
+<path d="M668,230 H708" class="e g" marker-end="url(#mg)"/>
+<text x="688" y="222" class="el" text-anchor="middle">자동분</text>
+<rect x="708" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="772" y="218.5" class="t1" text-anchor="middle">⑤ ABOX 적재</text>
+<text x="772" y="234.5" class="t2" text-anchor="middle">TBox 검증</text>
+<text x="772" y="250.5" class="t3" text-anchor="middle">유효기간 포함</text>
+<path d="M836,230 H876" class="e g" marker-end="url(#mg)"/>
+<text x="856" y="222" class="el" text-anchor="middle">조항</text>
+<rect x="876" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="940" y="218.5" class="t1" text-anchor="middle">⑥ curated</text>
+<text x="940" y="234.5" class="t2" text-anchor="middle">맥락 헤더</text>
+<text x="940" y="250.5" class="t3" text-anchor="middle">.metadata.json</text>
+<path d="M1004,230 H1044" class="e g" marker-end="url(#mg)"/>
+<text x="1024" y="222" class="el" text-anchor="middle">파일</text>
+<rect x="1044" y="190" width="128" height="80" rx="8" class="bx sf"/>
+<text x="1108" y="218.5" class="t1" text-anchor="middle">⑦ 임베딩 적재</text>
+<text x="1108" y="234.5" class="t2" text-anchor="middle">밀집+희소</text>
+<text x="1108" y="250.5" class="t3" text-anchor="middle">조항 테이블</text>
+<path d="M140,94 V190" class="e k" marker-end="url(#mk)"/>
+<text x="146" y="114" class="el">HTTPS 수집</text>
+<path d="M436,190 V94" class="e k" marker-end="url(#mk)"/>
+<text x="442" y="160" class="el">LLM 검사</text>
+<path d="M590,190 V94" class="e k" marker-end="url(#mk)"/>
+<text x="596" y="160" class="el">후보 추출</text>
+<path d="M660,190 V94" class="e c" marker-end="url(#mc)"/>
+<text x="666" y="114" class="el">승인 필요분</text>
+<path d="M772,190 V94" class="e g" marker-end="url(#mg)"/>
+<text x="778" y="160" class="el">ABOX</text>
+<path d="M1080,190 V94" class="e g" marker-end="url(#mg)"/>
+<text x="1086" y="160" class="el">벡터 적재</text>
+<rect x="36" y="334" width="968" height="70" rx="8" class="bx"/>
+<text x="520" y="365.5" class="t1" text-anchor="middle">minio :9000 (S3 호환, 버킷 rqa-data)</text>
+<text x="520" y="381.5" class="t2" text-anchor="middle">raw/{source}/{doc_id}/{file_sha} · parsed/…/{file_sha}/{parser_version}/ · staging/ · curated/kb/ — AWS판과 같은 접두사</text>
+<rect x="1044" y="334" width="128" height="70" rx="8" class="bx"/>
+<text x="1108" y="357.5" class="t1" text-anchor="middle">embed-rerank</text>
+<text x="1108" y="373.5" class="t2" text-anchor="middle">bge-m3 밀집+희소</text>
+<text x="1108" y="389.5" class="t3" text-anchor="middle">CPU int8</text>
+<path d="M100,270 V334" class="e g" marker-end="url(#mg)"/>
+<text x="106" y="318" class="el">raw/ 원문</text>
+<path d="M268,270 V334" class="e g" marker-start="url(#mg)" marker-end="url(#mg)"/>
+<text x="274" y="318" class="el">raw → parsed/</text>
+<path d="M940,270 V334" class="e g" marker-end="url(#mg)"/>
+<text x="946" y="318" class="el">curated/</text>
+<path d="M1108,270 V334" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="1114" y="318" class="el">임베딩</text>
+</svg></div><figcaption>pipeline이 ①~⑦을 순서대로 돌리고, 원문·중간 파일은 minio, 그래프·벡터는 db에 쌓여요. 사람 승인이 필요한 KG 변경과 검사·파싱 미달은 검토함(review)으로 가요.</figcaption></figure>
+</div></div>
+<div class="band alt"><div class="wrap">
+<div class="two">
+<div><h3>질문 단계</h3>
+<ol class="flow">
+<li><span><b>웹</b> → agent <code>/api/chat</code> (SSE: 단계 <code>stage</code> 이벤트는 바로, 검증 끝난 답은 <code>final</code> 한 번, 웹-R5). 인증 어댑터 <code>local</code> 모드가 고정 사용자(<code>rqa_role=admin</code>)를 넣어 검토함·평가·관리 화면 코드를 그대로 써요. 포트가 127.0.0.1에만 열려 있어 위험은 작아요.</span></li>
+<li><span><b>질의 처리</b>: 한·영 검색어 생성(원문 질의 유지 + 번역 질의 추가), 복합 질문 분해. 대화 맥락은 Postgres에서 읽음.</span></li>
+<li><span><b>라우터</b>: 도구 10종(검색 5·그래프 5) 중에서 골라 tools-mcp를 불러요(LLM 도구 호출 → llm-proxy가 Anthropic API로, 이후-R1). <code>search_clauses</code>는 질문 임베딩 → 하이브리드 상위 20~30 → 리랭크 상위 5.</span></li>
+<li><span><b>평가</b>: 근거가 부족하면 코드가 tools-mcp <code>search_clauses</code>를 직접 다시 불러요(최대 2회, 라우터 안 거침, 같은 검색어면 종료, 에이전트-R15).</span></li>
+<li><span><b>조합</b>: {answer, citations, confidence, cannot_answer}. 인용 검증 후 <code>final</code>. 인용이 도구 결과에 없으면 "찾을 수 없음".</span></li>
+<li><span><b>기록</b>: trace → Phoenix, 질의 로그·평가 → Postgres.</span></li>
+</ol></div>
+<div><h3>적재 단계</h3>
+<ol class="flow g">
+<li><span><b>수집</b>: API 출처는 HTTP, 웹 출처는 Playwright 규칙. 실패하면 AI 보완(llm-proxy).</span></li>
+<li><span><b>개정 판단·저장</b>: SHA-256 해시로 바뀐 것만 raw/에 버전 저장, 레지스트리는 Postgres 테이블.</span></li>
+<li><span><b>파싱</b>: API XML · kordoc(HWP·HWPX·PDF) → 공통 블록 → 출처별 조항 분할 → 스키마·품질 검사 → parsed 불변 경로.</span></li>
+<li><span><b>조항 비교</b>: 같은 <code>clause_key</code>의 이전 판과 비교(번호 → 유사도 → LLM) → 바뀐 조항만 LLM 분류 → <code>meta.clause_change</code>(AWS판 Map B와 같은 코드).</span></li>
+<li><span><b>검사</b>: 규칙(정규식·금칙어) + LLM 검사가 Guardrails 대체.</span></li>
+<li><span><b>KG 제안·ABOX</b>: 자동 반영분은 TBox 검증 후 적재, 승인 필요분은 검토함.</span></li>
+<li><span><b>curated·임베딩</b>: 맥락 헤더 붙인 조항 → bge-m3 밀집+희소 → db.</span></li>
+</ol></div>
+</div>
+<div class="callout g">구독 경로는 호출마다 CLI 기동에 수 초가 걸려요. 같은 질문을 반복하는 평가·디버깅은 llm-proxy의 SQLite 응답 캐시(키 = 모델 + 시스템 + 메시지 해시)가 시간과 사용량을 줄여 줘요.</div>
+</div></div>
+</section>
+<section class="tab" id="res">
+<div class="band"><div class="wrap">
+<h2>자원·성능</h2>
+<p class="lead2">WSL 12GB 안에서 상시 core는 약 7.6GB, 화면까지 켜면 약 9GB예요. 적재 batch까지 켜면 약 11.5GB로 한도에 닿으니, 수집·파싱과 평가 일괄은 따로 돌려요.</p>
+<h3>메모리 예산 (WSL 12GB 기준, 추정)</h3>
+<div class="legend"><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--green);vertical-align:-2px;margin-right:6px"></b>core(상시)</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--blue);vertical-align:-2px;margin-right:6px"></b>app</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--coral);vertical-align:-2px;margin-right:6px"></b>batch 적재</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--muted);vertical-align:-2px;margin-right:6px"></b>batch 평가</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--zone2);vertical-align:-2px;margin-right:6px"></b>여유</span></div>
+<div style="margin:0 0 18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px"><b style="font-weight:600">A. 평소 개발 — core + app</b><span style="color:var(--muted)">약 9.1GB / 12GB</span></div><div style="display:flex;height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><div title="db 1.5GB" style="width:12.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="minio 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="embed-rerank 3.5GB" style="width:29.17%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="llm-proxy 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="tools-mcp 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="agent 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="web 0.5GB" style="width:4.17%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="observe 1GB" style="width:8.33%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="여유 2.9GB" style="width:24.17%;background:var(--zone2)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-10px 0 18px"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span></div><div style="margin:0 0 18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px"><b style="font-weight:600">B. 적재 실행 — core + app + collector + parser</b><span style="color:var(--muted)">약 11.5GB / 12GB · 한도 근접</span></div><div style="display:flex;height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><div title="db 1.5GB" style="width:12.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="minio 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="embed-rerank 3.5GB" style="width:29.17%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="llm-proxy 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="tools-mcp 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="agent 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="web 0.5GB" style="width:4.17%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="observe 1GB" style="width:8.33%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="collector 1.5GB" style="width:12.50%;background:var(--coral);border-right:2px solid var(--bg)"></div><div title="parser 1GB" style="width:8.33%;background:var(--coral);border-right:2px solid var(--bg)"></div><div title="여유 0.4GB" style="width:3.33%;background:var(--zone2)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-10px 0 18px"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span></div><div style="margin:0 0 18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px"><b style="font-weight:600">C. 평가 일괄 — core + app + eval</b><span style="color:var(--muted)">약 10.1GB / 12GB (eval 추정)</span></div><div style="display:flex;height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><div title="db 1.5GB" style="width:12.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="minio 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="embed-rerank 3.5GB" style="width:29.17%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="llm-proxy 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="tools-mcp 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="agent 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="web 0.5GB" style="width:4.17%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="observe 1GB" style="width:8.33%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="eval 1GB" style="width:8.33%;background:var(--muted);border-right:2px solid var(--bg)"></div><div title="여유 1.9GB" style="width:15.83%;background:var(--zone2)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-10px 0 18px"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span></div><div style="margin:0 0 18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px"><b style="font-weight:600">D. 적재만 — core + batch (app 끔)</b><span style="color:var(--muted)">약 10.1GB / 12GB</span></div><div style="display:flex;height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><div title="db 1.5GB" style="width:12.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="minio 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="embed-rerank 3.5GB" style="width:29.17%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="llm-proxy 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="tools-mcp 0.3GB" style="width:2.50%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="agent 1GB" style="width:8.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="collector 1.5GB" style="width:12.50%;background:var(--coral);border-right:2px solid var(--bg)"></div><div title="parser 1GB" style="width:8.33%;background:var(--coral);border-right:2px solid var(--bg)"></div><div title="여유 1.9GB" style="width:15.83%;background:var(--zone2)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-10px 0 18px"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span></div>
+<p class="point">막대 눈금 단위는 GB예요. 칸에 마우스를 올리면 서비스 이름이 보여요. 모두 추정치이고, 실제 값은 <code>docker stats --no-stream</code>으로 확인해요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>묶음</th><th>구성(GB)</th><th class="n">합계 GB</th><th>켜는 때</th></tr></thead><tbody>
+<tr><td>core</td><td>db 1.5 · minio 0.3 · embed-rerank 3.5 · llm-proxy 1 · tools-mcp 0.3 · agent 1</td><td class="n">7.6</td><td>항상</td></tr>
+<tr><td>app</td><td>web 0.5 · observe 1</td><td class="n">1.5</td><td>화면 볼 때</td></tr>
+<tr><td>batch(적재)</td><td>collector 1.5 · parser 1 (pipeline은 가벼움)</td><td class="n">2.5</td><td>적재 때만</td></tr>
+<tr><td>batch(평가)</td><td>eval 약 1 (추정, 사양에 없음)</td><td class="n">1</td><td>평가 때만</td></tr>
+<tr><td>합계 최대</td><td>core + app + 적재</td><td class="n">약 11.5</td><td>B와 C를 동시에 하지 않기</td></tr>
+</tbody></table></div>
+<div class="callout"><b>동시 실행 규칙</b>: 수집·파싱(batch 적재)과 평가 일괄 실행을 같이 돌리지 않아요. 적재 중엔 app을 꺼도 돼요(<code>docker compose stop web observe</code>). 12GB를 넘으면 swap(8GB)으로 넘어가 느려져요. batch 컨테이너에는 CPU·메모리 제한을 걸고, 긴 작업은 완료 기록 파일을 남겨 끊겨도 이어서 해요.</div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>CPU 성능 추정 (PC A, 6코어 12스레드) <span class="tag c">실측 아님</span></h3>
+<div class="scroll"><table class="stack"><thead><tr><th>작업</th><th>예상 시간(추정)</th><th>메모</th></tr></thead><tbody>
+<tr><td>질문 임베딩(bge-m3, 1건)</td><td>0.2~0.5초</td><td>질문마다 1회. 체감 영향 작음</td></tr>
+<tr><td>리랭크 20건</td><td>2~4초</td><td>후보 수에 비례. 30건이면 더 늘어남</td></tr>
+<tr><td>조항 3천 개 초기 적재(임베딩)</td><td>15~40분</td><td>처음 한 번. 이후엔 바뀐 조항만</td></tr>
+<tr><td>HWP·HWPX·PDF 파싱(kordoc)</td><td>문서당 1초 안팎</td><td>테스트 문서 0.4~0.7초(Node 시작 포함). 큰 별표 문서는 더 걸림</td></tr>
+<tr><td>스캔 페이지</td><td>—</td><td>로컬은 OCR 없음. 검토함으로 보내거나 AWS 실습 때 Textract(결과 <code>_ocr/</code>는 재사용)</td></tr>
+<tr><td>응답 1건 전체</td><td>20~60초</td><td>대부분 LLM 시간(구독 CLI 기동 포함). 임베딩·리랭크는 일부</td></tr>
+</tbody></table></div>
+<div class="two" style="margin-top:24px">
+<div><h3>CPU에서 빠르게 하는 방법</h3>
+<ul class="plain">
+<li>ONNX int8 양자화 모델 사용(정확도 차이는 골든셋으로 확인).</li>
+<li>리랭크 후보를 30 → 20으로 줄이기. Recall@5 변화를 평가로 확인.</li>
+<li>초기 적재는 밤에 batch로, 이후엔 해시가 바뀐 조항만 다시 임베딩.</li>
+<li>embed-rerank 스레드 수를 코어 수(6) 근처로 두고, 적재 땐 다른 batch를 멈추기.</li>
+</ul></div>
+<div><h3>병목은 LLM</h3>
+<ul class="plain">
+<li>응답 20~60초 중 대부분은 구독 CLI 기동과 생성 시간이에요.</li>
+<li>노드별 모델을 <code>config/models.yaml</code>에서 가볍게(Haiku 5.5) 두고, 조합만 Sonnet 5.5, 비교·채점만 Opus 5.5.</li>
+<li>평가·반복 질문은 응답 캐시로 다시 부르지 않기.</li>
+<li>대량 평가는 Max API 크레딧(Batch API) 백엔드로 돌리기.</li>
+</ul></div>
+</div>
+</div></div>
+</section>
+<section class="tab" id="map">
+<div class="band"><div class="wrap">
+<h2>AWS ↔ 로컬 대응표</h2>
+<p class="lead2">해커톤 AWS 서비스마다 로컬 대체품을 하나씩 정했어요. 이름·스키마·접두사를 맞춰 두어서, AWS로 다시 올릴 때(9번 옵션 B) 어댑터 설정만 바꾸면 돼요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>AWS(해커톤)</th><th>로컬(PC A)</th><th>컨테이너</th><th>차이·주의</th></tr></thead><tbody>
+<tr><td>CloudFront + S3(SPA)</td><td>Vite dev 서버 또는 nginx 정적</td><td>web</td><td>같은 SPA 코드</td></tr>
+<tr><td>Lambda FastAPI(Web Adapter)</td><td>로컬 FastAPI</td><td>web</td><td>같은 라우터(<code>/api/...</code>, 웹-R6), 저장소·인증 어댑터만 교체</td></tr>
+<tr><td>Cognito User Pool</td><td>인증 어댑터 <code>local</code> 모드(고정 사용자, <code>rqa_role=admin</code>)</td><td>web</td><td>역할 검사 코드는 AWS판과 같음. 127.0.0.1에만 열려 위험 작음. Keycloak도 되지만 비추천(무거움)</td></tr>
+<tr><td>AgentCore Runtime</td><td>agent 컨테이너(Strands Graph + FastAPI)</td><td>agent</td><td>같은 Graph 코드. AWS판 JWT 인바운드(에이전트-R13)는 로컬에선 생략</td></tr>
+<tr><td>AgentCore Gateway(MCP)</td><td>FastMCP 서버</td><td>tools-mcp</td><td>도구 10종 이름·스키마 동일</td></tr>
+<tr><td>AgentCore Policy(Cedar)</td><td>도구 서버 안 허용 목록</td><td>tools-mcp</td><td>Cedar 대신 코드 규칙</td></tr>
+<tr><td>AgentCore Memory</td><td>Postgres 테이블</td><td>db</td><td>단기 대화 + 사용자 선호(AWS판 USER_PREFERENCE·SUMMARIZATION과 같은 범위, 에이전트-R16). 규제 사실은 장기 기억에 두지 않음</td></tr>
+<tr><td>Bedrock Guardrails</td><td>규칙(정규식·금칙어) + LLM 검사</td><td>pipeline · agent</td><td>입력·출력 검사</td></tr>
+<tr><td>Bedrock Prompt Management</td><td>Git 프롬프트 파일 + 버전 태그</td><td>—</td><td>버전 ID를 trace에 기록</td></tr>
+<tr><td>SSM Parameter Store(모델 설정)</td><td><code>config/models.yaml</code></td><td>—</td><td>provider·model_id 노드별</td></tr>
+<tr><td>Bedrock LLM(Haiku·Sonnet·Opus 5.5, 글로벌 추론 프로파일)</td><td>llm-proxy(구독, 라우터만 Anthropic API)</td><td>llm-proxy</td><td>LiteLLM 모델 문자열만 변경. 구독은 도구 호출 불가라 라우터는 API(이후-R1)</td></tr>
+<tr><td>Bedrock Titan V2 임베딩(서울) · Cohere Rerank 3.5(도쿄 호출)</td><td>Infinity(bge-m3 + bge-reranker-v2-m3)</td><td>embed-rerank</td><td>둘 다 1024차원이지만 모델이 달라 벡터 호환 안 됨</td></tr>
+<tr><td>Bedrock KB(Aurora pgvector, HYBRID)</td><td>pgvector 직접 구현(vector + sparsevec 하이브리드)</td><td>db · tools-mcp</td><td>KB는 Bedrock 임베딩만 받아 직접 구현</td></tr>
+<tr><td>S3 Vectors 비교 KB</td><td>(선택) LanceDB 비교</td><td>—</td><td>의미 검색만 비교용</td></tr>
+<tr><td>Aurora PostgreSQL</td><td>PostgreSQL 16</td><td>db</td><td>스키마 meta·kg·review·app 그대로</td></tr>
+<tr><td>DynamoDB(문서 레지스트리)</td><td>Postgres 테이블</td><td>db</td><td>출처·문서·버전·해시·상태</td></tr>
+<tr><td>S3(rqa-data)</td><td>MinIO</td><td>minio</td><td>접두사 그대로, endpoint만 변경</td></tr>
+<tr><td>Step Functions · EventBridge · SQS</td><td>pipeline + cron(선택 Prefect)</td><td>pipeline</td><td>재시도는 코드로</td></tr>
+<tr><td>AgentCore Browser</td><td>로컬 Playwright Chromium</td><td>collector</td><td>AI 보완은 Playwright MCP 또는 browser-use</td></tr>
+<tr><td>Observability · Evaluations</td><td>Phoenix + RAGAS</td><td>observe · eval</td><td>OTEL 계측 코드 동일</td></tr>
+<tr><td>질의 로그·평가 결과 (Aurora <code>app</code>) · CloudWatch 지표</td><td>Postgres <code>app</code> 스키마(같은 테이블) · Phoenix</td><td>db · observe</td><td>웹 평가 대시보드도 같은 API·테이블</td></tr>
+<tr><td>S3 Tables 실행 이력 (<code>crawl_history</code>·<code>parse_snapshot</code>)</td><td>Postgres 테이블 또는 DuckDB(Iceberg 확장, 선택)</td><td>db</td><td>시점 조회 실습은 AWS에서</td></tr>
+<tr><td>SNS(개정 알림)</td><td>이메일 SMTP 또는 생략</td><td>pipeline</td><td>개인용이면 생략 가능</td></tr>
+<tr><td>AgentCore Harness(수집 에이전트, 설정형)</td><td>없음 → Strands 코드로만</td><td>collector</td><td>Harness는 AWS 전용. 해커톤에서 export한 Strands 코드를 로컬에서 그대로 실행</td></tr>
+<tr><td>promptfoo 인젝션 테스트(골든셋 평가에 추가)</td><td>promptfoo 로컬 실행</td><td>eval</td><td>공격 세트 20~30개 그대로, 대상만 로컬 agent</td></tr>
+<tr><td>A2A(수집 ↔ Q&amp;A, 이후 실습)</td><td>로컬 HTTP(A2A 프로토콜 그대로)</td><td>collector · agent</td><td>프로토콜 연습 가능</td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<div class="two">
+<div><h3>로컬에서 못 하는 것</h3>
+<ul class="plain">
+<li>AgentCore 실습(Runtime·Gateway·Policy·Memory·Browser 자체) → 필요할 때만 9번 옵션 B로 띄우고 지워요.</li>
+<li>Bedrock KB 동작 그대로의 비교 → 로컬은 직접 구현이라 결과가 조금 달라요.</li>
+<li>IAM·KMS·네트워크 보안 그룹 실습.</li>
+</ul></div>
+<div><h3>전환 방법</h3>
+<ul class="plain">
+<li>LLM: <code>config/models.yaml</code>의 provider 값과 LiteLLM 모델 문자열만 변경.</li>
+<li>임베딩·리랭커: <code>EMBED_PROVIDER</code> = infinity / bedrock. 벡터가 달라 다시 임베딩 필요.</li>
+<li>저장소: <code>S3_ENDPOINT_URL</code> 비우면 AWS S3, 채우면 MinIO.</li>
+</ul></div>
+</div>
+</div></div>
+<div class="band"><div class="wrap">
+<h3>AWS 설계와 똑같이 맞추는 것 (검색·파싱·평가)</h3>
+<p class="lead2">골든셋 점수를 AWS판과 나란히 비교하려고 조항 단위·메타데이터 필드·하이브리드 흐름을 똑같이 둬요. 다른 건 임베딩·리랭크 모델과 키워드 검색 방식뿐이에요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>AWS(서울)</th><th>로컬(PC A)</th><th>맞추는 방법</th></tr></thead><tbody>
+<tr><td>청킹</td><td>조항 단위로 미리 잘라 넣고 KB 청킹 = NONE</td><td>조항 1개 = 테이블 1행</td><td>parser 코드 같음(출처별 조항 분할)</td></tr>
+<tr><td>메타데이터</td><td>curated-build가 <code>.metadata.json</code> 사이드카 생성, Retrieve filter로 사용</td><td>같은 사이드카를 MinIO에 쓰고 <code>meta.clause_vec</code> 컬럼으로 적재</td><td>필드 동일: agency(WHO/EMA/FDA/MFDS/LAW) · doc_type · doc_id · version · valid_from · valid_to · doc_status · published_at · version_basis · window_state · language · clause_key · clause_ver_id · piece_no · file_sha</td></tr>
+<tr><td>조항 ID·변경 기록</td><td><code>clause_key</code> + <code>clause_ver_id</code>, Aurora <code>meta.clause_change</code></td><td>같은 ID·같은 테이블(Postgres)</td><td>DDL 공용</td></tr>
+<tr><td>파싱 골든셋</td><td colspan="2">레포 <code>tests/golden/</code> 6~8개, 파서·clause_rules PR마다 CI 회귀</td><td>parser 이미지·코드 같음</td></tr>
+<tr><td>필터 추출</td><td>질의 처리 노드(Haiku 5.5)가 직접</td><td>같은 노드 코드(모델만 llm-proxy)</td><td>필터 → SQL WHERE 절로 변환</td></tr>
+<tr><td>임베딩</td><td>Titan Text Embeddings V2 (1024)</td><td>bge-m3 밀집 (1024) + 희소</td><td>벡터 호환 안 됨 → 전환 시 다시 임베딩</td></tr>
+<tr><td>하이브리드</td><td>Bedrock KB HYBRID (Aurora pgvector + text GIN)</td><td>pgvector <code>vector</code> + <code>sparsevec</code> → RRF</td><td>후보 20~30개 → 리랭크 → 상위 5 동일</td></tr>
+<tr><td>리랭크</td><td>Cohere Rerank 3.5 (도쿄 호출)</td><td>bge-reranker-v2-m3</td><td>점수 기준이 달라 컷오프는 각각 정함</td></tr>
+<tr><td>파싱</td><td>API XML + kordoc + pdfplumber + Textract(스캔 페이지)</td><td>API XML + kordoc + pdfplumber</td><td>parser 코드·이미지 같음. Textract는 AWS 전용 → 로컬은 스캔 페이지를 검토함으로 보내거나 AWS 실습 때 처리</td></tr>
+<tr><td>에이전트 코드</td><td>Q&amp;A = Strands Graph, 수집 = AgentCore Harness(설정형)</td><td>둘 다 Strands 코드</td><td>Harness는 AWS 전용. 로컬은 export한 Strands 코드만 써요</td></tr>
+<tr><td>Strands 버전</td><td colspan="2">최신 안정 릴리즈(1.x)를 12/7 리허설 때 정확히 고정 (<code>strands-agents==1.x.y</code>)</td><td>로컬 <code>requirements.txt</code>에 같은 버전</td></tr>
+<tr><td>인젝션 테스트</td><td>promptfoo 공격 세트 20~30개 (main 머지·수동 실행)</td><td>promptfoo 그대로 로컬 실행</td><td>대상 주소만 로컬 agent(:8300)로</td></tr>
+</tbody></table></div>
+</div></div>
+</section>
+<section class="tab" id="setup">
+<div class="band"><div class="wrap">
+<h2>설치·실행 순서</h2>
+<p class="lead2">윈도우에서 WSL 메모리를 12GB로 묶고, WSL 안 Docker Engine에 compose 프로필로 띄워요. 비밀값은 <code>.env</code> 한 곳에만 두고 깃에는 이름만 올려요.</p>
+<ol class="flow">
+<li><span><b>윈도우</b>: <code>.wslconfig</code> 작성 → PowerShell에서 <code>wsl --shutdown</code> 후 다시 열기.</span></li>
+<li><span><b>WSL</b>: <code>/etc/wsl.conf</code>에 systemd 켜기, Docker Engine 설치(Docker 공식 Ubuntu 절차), 내 계정을 docker 그룹에.</span></li>
+<li><span><b>저장소</b>: 깃 클론 → <code>.env.example</code>을 <code>.env</code>로 복사 → 값 채우기(구독 토큰 포함).</span></li>
+<li><span><b>core 실행</b>: 첫 기동 때 모델 다운로드(수 GB, 추정)로 시간이 걸려요. db에 <code>CREATE EXTENSION vector</code>, minio에 <code>rqa-data</code> 버킷.</span></li>
+<li><span><b>적재 1회</b>: 출처별 문서 1개씩(01-08 문서의 쌓는 순서 B1) → 검색이 되는지 확인.</span></li>
+<li><span><b>app 실행</b>: 웹에서 질문, Phoenix(:6006)에서 trace 확인.</span></li>
+<li><span><b>Claude Code 연결</b>: tools-mcp를 MCP로 등록해 도구를 직접 불러 보기.</span></li>
+<li><span><b>평가·스케줄·백업</b>: 골든셋 평가, systemd 타이머, 주 1회 백업.</span></li>
+</ol>
+<div class="two" style="margin-top:24px">
+<div><h3>.wslconfig (PC A)</h3><pre><code># C:\Users\&lt;사용자&gt;\.wslconfig   (PC A)
+[wsl2]
+memory=12GB        # 윈도우에 4GB 남김
+processors=10      # 12스레드 중 10
+swap=8GB</code></pre><h3>/etc/wsl.conf</h3><pre><code># WSL 안 /etc/wsl.conf  (systemd 타이머용)
+[boot]
+systemd=true</code></pre></div>
+<div><h3>.env.example</h3><pre><code># .env.example — 이름만 깃에 올림. 실제 값은 .env (깃 제외)
+CLAUDE_CODE_OAUTH_TOKEN=
+ANTHROPIC_API_KEY=
+POSTGRES_PASSWORD=
+MINIO_ROOT_USER=
+MINIO_ROOT_PASSWORD=
+S3_ENDPOINT_URL=http://minio:9000
+EMBED_PROVIDER=infinity</code></pre></div>
+</div>
+<h3 style="margin-top:20px">실행 명령 예</h3>
+<pre><code># 상시 core
+docker compose --profile core up -d
+# 화면·trace까지
+docker compose --profile core --profile app up -d
+# 적재 1회 (예: WHO 출처만)
+docker compose --profile batch run --rm pipeline --source who
+# 골든셋 평가 (Max API 크레딧 백엔드)
+docker compose --profile batch run --rm eval --set golden-v1 --backend anthropic_api
+# 프롬프트 인젝션 공격 세트 (promptfoo, 대상 = 로컬 agent)
+npx promptfoo@latest eval -c eval/promptfoo-injection.yaml
+# app만 끄기 / 상태 / 메모리
+docker compose stop web observe
+docker compose ps
+docker stats --no-stream
+# 전부 내리기 (볼륨은 남음)
+docker compose --profile core --profile app --profile batch down</code></pre>
+<h3 style="margin-top:20px">docker compose 골격 (예시)</h3>
+<pre><code># compose.yaml — 골격 예시. 비밀값은 .env에만, 여기엔 변수 이름만
+name: rqa-local
+x-common: &amp;common
+  env_file: .env
+  networks: [rqa-net]
+
+services:
+  llm-proxy:            # core
+    &lt;&lt;: *common
+    build: ./local/llm-proxy        # Python + Node + Claude Code CLI
+    profiles: ["core"]
+    environment:
+      LLM_BACKEND: subscription        # 기본값. subscription | anthropic_api | bedrock
+      # 노드별 provider는 config/models.yaml (이후-R1, 예시)
+      #   router:  {provider: anthropic_api}   # 도구 호출 → Max 크레딧
+      #   query: {provider: subscription}  evaluate: …  compose: …  # 텍스트만
+      CACHE_PATH: /data/cache.sqlite
+      # CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY 는 .env 에서
+    volumes: [llm-cache:/data]
+    ports: ["127.0.0.1:8100:8100"]
+
+  embed-rerank:         # core
+    &lt;&lt;: *common
+    image: michaelf34/infinity          # CPU 태그·플래그는 설치 때 확인
+    profiles: ["core"]
+    command: &gt;
+      v2 --model-id BAAI/bge-m3 --model-id BAAI/bge-reranker-v2-m3
+      --engine optimum --port 7997
+    volumes: [hf-cache:/app/.cache]
+    ports: ["127.0.0.1:7997:7997"]
+
+  db:                   # core
+    &lt;&lt;: *common
+    image: pgvector/pgvector:pg16
+    profiles: ["core"]
+    volumes: [pg-data:/var/lib/postgresql/data, ./db/init:/docker-entrypoint-initdb.d]
+    ports: ["127.0.0.1:5432:5432"]     # POSTGRES_PASSWORD 는 .env
+
+  minio:                # core
+    &lt;&lt;: *common
+    image: minio/minio
+    profiles: ["core"]
+    command: server /data --console-address ":9001"
+    volumes: [minio-data:/data]        # MINIO_ROOT_USER / _PASSWORD 는 .env
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+
+  tools-mcp:            # core
+    &lt;&lt;: *common
+    build: ./tools
+    profiles: ["core"]
+    environment:
+      DATABASE_URL: postgresql://rqa:${POSTGRES_PASSWORD}@db:5432/rqa
+      EMBED_URL: http://embed-rerank:7997
+    ports: ["127.0.0.1:8200:8200"]
+
+  agent:                # core
+    &lt;&lt;: *common
+    build: ./agent
+    profiles: ["core"]
+    environment:
+      LLM_BASE_URL: http://llm-proxy:8100
+      MCP_URL: http://tools-mcp:8200/mcp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observe:6006
+    volumes: [./config:/app/config:ro]   # models.yaml, runtime.*.yaml
+    ports: ["127.0.0.1:8300:8300"]
+
+  web:      { &lt;&lt;: *common, build: ./web,  profiles: ["app"], ports: ["127.0.0.1:5173:5173", "127.0.0.1:8000:8000"] }
+  observe:  { &lt;&lt;: *common, image: arizephoenix/phoenix, profiles: ["app"], volumes: [phoenix-data:/data], ports: ["127.0.0.1:6006:6006"] }
+  collector: { &lt;&lt;: *common, build: ./ingest/collect, profiles: ["batch"] }
+  parser:   { &lt;&lt;: *common, build: ./ingest/parse,   profiles: ["batch"] }
+  pipeline: { &lt;&lt;: *common, build: ./local/pipeline, profiles: ["batch"] }
+  eval:     { &lt;&lt;: *common, build: ./eval,     profiles: ["batch"] }
+
+networks: { rqa-net: {} }
+volumes: { pg-data: {}, minio-data: {}, hf-cache: {}, llm-cache: {}, phoenix-data: {} }</code></pre>
+<p class="point">이미지 태그·Infinity 플래그는 설치 시점 문서로 확인해요. 포트는 모두 <code>127.0.0.1</code>에 묶어 같은 공유기의 다른 기기에서 못 들어오게 해요.</p>
+</div></div>
+<div class="band alt"><div class="wrap">
+<div class="two">
+<div><h3>구독 토큰 발급·보관</h3><pre><code># 구독 토큰 발급 (WSL, 브라우저 로그인 1회)
+claude setup-token
+# 나온 토큰을 .env 의 CLAUDE_CODE_OAUTH_TOKEN= 뒤에 붙여 넣기
+chmod 600 .env
+grep -qxF '.env' .gitignore || echo '.env' &gt;&gt; .gitignore</code></pre>
+<div class="callout"><b>토큰 주의</b>: <code>claude setup-token</code> 토큰은 내 구독 계정 열쇠예요. <code>.env</code>는 깃에 절대 올리지 않고(<code>.gitignore</code>), 로그·trace·화면 캡처에 찍히지 않게 llm-proxy에서 가려요. 새면 바로 다시 발급해요. 구독 사용 범위(개인 사용) 판단은 사용자 몫이에요.</div></div>
+<div><h3>Claude Code에 MCP 등록</h3><pre><code># Claude Code에 우리 도구 서버 등록 (예시)
+claude mcp add --transport http rqa-tools http://localhost:8200/mcp
+claude mcp list</code></pre>
+<p class="point">이름·주소는 예시예요. Claude Code는 WSL에서 돌기 때문에 <code>localhost:8200</code>으로 붙어요. 워크플로 규칙은 CLAUDE.md·스킬에 적어요.</p></div>
+</div>
+<h3 style="margin-top:20px">스케줄 (systemd 타이머)</h3><pre><code># ~/.config/systemd/user/rqa-pipeline.timer  (매일 새벽 1회 예시)
+[Timer]
+OnCalendar=*-*-* 04:30
+Persistent=true
+[Install]
+WantedBy=timers.target
+# 짝이 되는 rqa-pipeline.service 의 [Service] ExecStart 예:
+#   /usr/bin/docker compose -f &lt;경로&gt;/compose.yaml --profile batch run --rm pipeline
+# 켜기: systemctl --user enable --now rqa-pipeline.timer</code></pre>
+<h3 style="margin-top:20px">백업 (주 1회)</h3><pre><code># 주 1회 백업 (예시)
+mkdir -p ~/backup
+docker compose exec -T db pg_dump -U rqa -Fc rqa &gt; ~/backup/rqa_$(date +%F).dump
+mc alias set local http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+mc mirror --overwrite local/rqa-data /mnt/e/backup/minio/rqa-data   # 외장 디스크 예
+# (선택) aws s3 sync ~/backup s3://&lt;개인 백업 버킷&gt;/rqa --storage-class GLACIER
+# 복원: pg_restore -U rqa -d rqa --clean &lt;덤프 파일&gt;</code></pre>
+<p class="point">Postgres 덤프 + MinIO 버킷을 주 1회 외장 디스크로, 원하면 S3 Glacier로도(선택) 보내요. 모델 캐시(hf-cache)는 다시 받으면 되니 백업 안 해요.</p>
+</div></div>
+</section>
+<section class="tab" id="pcb">
+<div class="band"><div class="wrap">
+<h2>PC B(GPU) 이전 계획 — 2027년 1월 이후</h2>
+<p class="lead2">1월에 PC B(RTX 2060 6GB)에서 Claude Code를 쓸 수 있게 되면, 가장 무거운 embed-rerank를 GPU(fp16)로 옮겨요. 임베딩·리랭크가 10배 이상 빨라지고(추정), PC A는 LLM 프록시·개발에 집중해요.</p>
+<div class="legend"><span><i style="border-color:var(--ink)"></i>요청·호출</span></div>
+<figure><div class="scroll"><svg class="dia" viewBox="0 0 1200 444" style="min-width:1000px" role="img" aria-label="PC A는 개발과 LLM 경로, 데이터 저장을 맡고 PC B는 GPU에서 embed-rerank만 돌리며, PC A의 tools-mcp와 pipeline이 같은 LAN으로 PC B의 임베딩·리랭크를 부르는 1단계 분담 구성">
+<rect x="16" y="16" width="600" height="412" rx="10" class="zone"/>
+<text x="32" y="38" class="zl">PC A — 개발·LLM 경로</text>
+<text x="32" y="56" class="zs">16GB · GPU 없음 · WSL 12GB</text>
+<rect x="32" y="80" width="176" height="80" rx="8" class="bx sec"/>
+<text x="120" y="116.5" class="t1" text-anchor="middle">Claude Code</text>
+<text x="120" y="132.5" class="t2" text-anchor="middle">개발·MCP 실습</text>
+<rect x="228" y="80" width="176" height="80" rx="8" class="bx"/>
+<text x="316" y="116.5" class="t1" text-anchor="middle">web</text>
+<text x="316" y="132.5" class="t2" text-anchor="middle">채팅·검토함·평가</text>
+<rect x="424" y="80" width="176" height="80" rx="8" class="bx"/>
+<text x="512" y="116.5" class="t1" text-anchor="middle">observe (Phoenix)</text>
+<text x="512" y="132.5" class="t2" text-anchor="middle">trace 확인</text>
+<rect x="32" y="190" width="176" height="80" rx="8" class="bx"/>
+<text x="120" y="226.5" class="t1" text-anchor="middle">agent</text>
+<text x="120" y="242.5" class="t2" text-anchor="middle">Strands Graph</text>
+<rect x="228" y="190" width="176" height="80" rx="8" class="bx"/>
+<text x="316" y="226.5" class="t1" text-anchor="middle">llm-proxy</text>
+<text x="316" y="242.5" class="t2" text-anchor="middle">구독 → Claude</text>
+<rect x="424" y="190" width="176" height="80" rx="8" class="bx"/>
+<text x="512" y="226.5" class="t1" text-anchor="middle">tools-mcp</text>
+<text x="512" y="242.5" class="t2" text-anchor="middle">EMBED_URL만 PC B로</text>
+<rect x="32" y="300" width="176" height="80" rx="8" class="bx"/>
+<text x="120" y="336.5" class="t1" text-anchor="middle">db (Postgres)</text>
+<text x="120" y="352.5" class="t2" text-anchor="middle">벡터·메타·ABOX</text>
+<rect x="228" y="300" width="176" height="80" rx="8" class="bx"/>
+<text x="316" y="336.5" class="t1" text-anchor="middle">minio</text>
+<text x="316" y="352.5" class="t2" text-anchor="middle">원문·curated</text>
+<rect x="424" y="300" width="176" height="80" rx="8" class="bx"/>
+<text x="512" y="336.5" class="t1" text-anchor="middle">pipeline·batch</text>
+<text x="512" y="352.5" class="t2" text-anchor="middle">수집·파싱·적재</text>
+<rect x="716" y="16" width="468" height="412" rx="10" class="zone3"/>
+<text x="732" y="38" class="zl">PC B — GPU 임베딩 (2027-01~)</text>
+<text x="732" y="56" class="zs">32GB · RTX 2060 6GB · NVIDIA Container Toolkit</text>
+<rect x="744" y="80" width="220" height="80" rx="8" class="bx cmp"/>
+<text x="854" y="116.5" class="t1" text-anchor="middle">Claude Code (2027-01~)</text>
+<text x="854" y="132.5" class="t2" text-anchor="middle">2단계 단독 이전 때 사용</text>
+<rect x="744" y="190" width="210" height="190" rx="8" class="bx key"/>
+<text x="849" y="265.5" class="t1" text-anchor="middle">embed-rerank :7997</text>
+<text x="849" y="281.5" class="t2" text-anchor="middle">Infinity · GPU fp16</text>
+<text x="849" y="297.5" class="t3" text-anchor="middle">bge-m3 + reranker-v2-m3</text>
+<text x="849" y="313.5" class="t3" text-anchor="middle">10배 이상 빠름 (추정)</text>
+<rect x="1004" y="190" width="164" height="84" rx="8" class="bx"/>
+<text x="1086" y="220.5" class="t1" text-anchor="middle">RTX 2060 6GB</text>
+<text x="1086" y="236.5" class="t2" text-anchor="middle">fp16 · 텐서 코어</text>
+<text x="1086" y="252.5" class="t3" text-anchor="middle">약 4GB 사용 (추정)</text>
+<rect x="1004" y="300" width="164" height="80" rx="8" class="bx cmp"/>
+<text x="1086" y="328.5" class="t1" text-anchor="middle">로컬 소형 LLM</text>
+<text x="1086" y="344.5" class="t2" text-anchor="middle">7~8B 4bit · 비교용</text>
+<text x="1086" y="360.5" class="t3" text-anchor="middle">GPU 번갈아 사용</text>
+<path d="M954,232 H1004" class="e k" marker-end="url(#mk)"/>
+<text x="979" y="224" class="el" text-anchor="middle">CUDA</text>
+<path d="M600,230 H744" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="628" y="224" class="el">검색 임베딩</text>
+<path d="M600,340 H744" class="e k" marker-start="url(#mk)" marker-end="url(#mk)"/>
+<text x="628" y="334" class="el">적재 임베딩</text>
+<text x="666" y="414" class="zs" text-anchor="middle">같은 LAN</text>
+</svg></div><figcaption>1단계: PC A의 tools-mcp와 pipeline이 같은 LAN의 PC B embed-rerank(GPU)를 불러요. PC A의 embed-rerank(CPU)는 꺼서 메모리 3.5GB를 돌려받아요.</figcaption></figure>
+<div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>무엇을</th><th>좋은 점</th><th>할 일</th></tr></thead><tbody>
+<tr><td>1단계 · 분담 (1월~)</td><td>embed-rerank만 PC B GPU로. 나머지는 PC A 그대로</td><td>PC A 메모리 3.5GB 회수, 바로 효과 확인</td><td>LAN 연결·방화벽 설정 필요</td></tr>
+<tr><td>2단계 · PC B 단독 (선택)</td><td>Claude Code가 PC B에서 되면 전체 이전, WSL 메모리 약 24GB(예시)</td><td>네트워크 설정 없음, 32GB 여유</td><td>PC A는 개발 보조·백업</td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>GPU 6GB 메모리 배분 (추정)</h3>
+<div class="legend"><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--muted);vertical-align:-2px;margin-right:6px"></b>CUDA·런타임</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--green);vertical-align:-2px;margin-right:6px"></b>모델 가중치(fp16)</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--blue);vertical-align:-2px;margin-right:6px"></b>배치 버퍼</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--coral);vertical-align:-2px;margin-right:6px"></b>로컬 LLM</span><span><b style="display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--zone2);vertical-align:-2px;margin-right:6px"></b>여유</span></div>
+<div style="margin:0 0 18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px"><b style="font-weight:600">평소: embed-rerank(fp16) 둘 다 올림</b><span style="color:var(--muted)">약 4GB / 6GB (추정)</span></div><div style="display:flex;height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><div title="CUDA·런타임 0.6GB" style="width:10.00%;background:var(--muted);border-right:2px solid var(--bg)"></div><div title="bge-m3 fp16 1.1GB" style="width:18.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="bge-reranker-v2-m3 fp16 1.1GB" style="width:18.33%;background:var(--green);border-right:2px solid var(--bg)"></div><div title="배치 처리 버퍼 1.2GB" style="width:20.00%;background:var(--blue);border-right:2px solid var(--bg)"></div><div title="여유 2.0GB" style="width:33.33%;background:var(--zone2)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-10px 0 18px"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><div style="margin:0 0 18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px"><b style="font-weight:600">비교 실험 때만: 로컬 소형 LLM 7~8B 4bit</b><span style="color:var(--muted)">약 5~5.5GB / 6GB (추정) → embed-rerank 끄고 번갈아</span></div><div style="display:flex;height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><div title="CUDA·런타임 0.6GB" style="width:10.00%;background:var(--muted);border-right:2px solid var(--bg)"></div><div title="LLM 가중치 4bit 4.5GB" style="width:75.00%;background:var(--coral);border-right:2px solid var(--bg)"></div><div title="여유 0.9GB" style="width:15.00%;background:var(--zone2)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-10px 0 18px"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+<p class="point">bge-m3와 리랭커는 각각 약 5.7억 파라미터라 fp16 가중치가 1GB 남짓이에요. 둘을 같이 올려도 6GB 안에 들어가요(추정). 7~8B 4bit LLM은 혼자서 거의 다 차니 비교 실험 때만 embed-rerank를 내리고 번갈아 써요.</p>
+<div class="two" style="margin-top:20px">
+<div><h3>성능 비교 <span class="tag c">추정</span></h3>
+<div class="scroll"><table class="stack"><thead><tr><th>작업</th><th>PC A CPU</th><th>PC B GPU</th><th>효과</th></tr></thead><tbody>
+<tr><td>질문 임베딩 1건</td><td>0.2~0.5초</td><td>0.05초 안팎</td><td>체감 차이 작음</td></tr>
+<tr><td>리랭크 20건</td><td>2~4초</td><td>0.2~0.4초</td><td>응답 대기 체감 개선</td></tr>
+<tr><td>조항 3천 개 초기 적재</td><td>15~40분</td><td>2~4분</td><td>재적재·모델 비교 실험이 쉬워짐</td></tr>
+<tr><td>리랭크 후보 수</td><td>20건 권장</td><td>50건도 가능</td><td>Recall 개선 실험 여지</td></tr>
+</tbody></table></div></div>
+<div><h3>준비할 것</h3>
+<ul class="plain">
+<li>윈도우 NVIDIA 드라이버(WSL 지원) → WSL 안에서 <code>nvidia-smi</code> 확인.</li>
+<li>WSL에 NVIDIA Container Toolkit 설치, Docker 런타임 설정.</li>
+<li>두 PC 연결: WSL2 미러 네트워킹(<code>networkingMode=mirrored</code>, 윈도우 11) 또는 <code>netsh portproxy</code> + 윈도우 방화벽에서 PC A IP만 허용.</li>
+<li>PC A의 <code>EMBED_URL</code>을 PC B 주소로 바꾸고 embed-rerank(CPU)는 끄기.</li>
+<li>fp16 결과가 int8과 달라지면 다시 임베딩 후 골든셋으로 비교.</li>
+<li>로컬 소형 LLM은 비교 실험용으로만. 기본 LLM은 계속 구독.</li>
+</ul></div>
+</div>
+<h3 style="margin-top:20px">GPU용 compose 덮어쓰기 (예시)</h3>
+<pre><code># compose.gpu.yaml — PC B에서 덮어쓰기 (예시)
+services:
+  embed-rerank:
+    image: michaelf34/infinity          # CUDA 태그는 설치 때 확인
+    command: &gt;
+      v2 --model-id BAAI/bge-m3 --model-id BAAI/bge-reranker-v2-m3
+      --engine torch --dtype float16 --port 7997
+    ports: ["7997:7997"]                # LAN 공개는 방화벽으로 PC A IP만
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+# 실행: docker compose -f compose.yaml -f compose.gpu.yaml --profile core up -d embed-rerank
+# 확인: nvidia-smi  (WSL 안에서 GPU가 보이는지)</code></pre>
+</div></div>
+</section>
+<section class="tab" id="cc">
+<div class="band"><div class="wrap">
+<h2>Claude Code: 개발 도구로 쓰고, 앱 LLM 경로와는 나눠요</h2>
+<p class="lead2">Claude Code는 <b>만드는 쪽</b>(AI-DLC 진행, 코드 작성, 디버깅, 평가 분석, CDK 배포 보조)이고, <code>llm-proxy</code>는 <b>앱이 쓰는 LLM</b>이에요. 둘 다 같은 Max 구독 사용량을 써서, 대량 평가는 Max API 크레딧(Batch)으로 돌려 개발용 사용량을 남겨요. 앱의 라우터 노드도 도구 호출 때문에 크레딧을 써요(이후-R1).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>구분</th><th>Claude Code (개발)</th><th>llm-proxy (앱)</th></tr></thead><tbody>
+<tr><td><span>실행 위치</span></td><td><span>WSL에서 <code>claude</code> (PC A, 1월 이후 PC B도)</span></td><td><span>core 컨테이너</span></td></tr>
+<tr><td><span>인증</span></td><td><span>구독 로그인</span></td><td><span><code>claude setup-token</code> 토큰(.env)</span></td></tr>
+<tr><td><span>하는 일</span></td><td><span>AI-DLC, 코드·테스트, 도구 직접 호출(MCP), 평가 실패 분석, 배포 계획 검토</span></td><td><span>에이전트 노드·검사·KG 제안·채점</span></td></tr>
+<tr><td><span>사용량 관리</span></td><td><span>긴 작업은 계획 모드로 먼저 범위 확인</span></td><td><span>SQLite 캐시, 대량은 Batch API</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>AI-DLC를 Claude Code에서 이어가기</h3>
+<p>해커톤 때 Kiro로 만든 <code>aidlc-docs/</code>(요구사항·단위 분해·설계)를 그대로 가져와 Claude Code에서 다음 단계를 진행해요. aidlc-workflows는 Claude Code를 하네스로 지원해요(이건 v2 계열 2.11.x 이야기예요. 현장에서 쓰는 건 v1이고 <code>v1</code> 브랜치에 있어요. 해커톤 뒤 v2로 옮길지는 그때 정해요 — 설치 뒤 <code>aidlc doctor</code>로 확인).</p>
+<pre><code># 1회 설치 (WSL) — 최신 릴리즈의 install.sh
+#   https://github.com/awslabs/aidlc-workflows/releases
+cd ~/rqa
+aidlc config --harness claude
+aidlc doctor
+claude
+# Claude Code 안에서
+/aidlc U3 에이전트에 그래프 탐색 노드 추가 — 기존 aidlc-docs 이어서</code></pre>
+<ul class="plain">
+<li>새 기능은 단위(U1~U4)별로 AI-DLC 흐름을 다시 돌려 산출물을 <code>aidlc-docs/</code>에 쌓아요.</li>
+<li>Kiro와 같은 산출물 폴더를 써서 팀원이 Kiro로 이어 받아도 돼요.</li>
+</ul></div>
+<div><h3>저장소 안 Claude Code 설정</h3>
+<pre><code>rqa/
+├─ CLAUDE.md            # 규칙: 서울 리전, 모델 ID는 설정, 금지 서비스,
+│                       #       자주 쓰는 명령, 테스트·평가 방법
+├─ .mcp.json            # rqa-tools(로컬), AWS 문서 MCP 등
+└─ .claude/
+   ├─ settings.json     # 권한: deploy·destroy는 확인, .env 읽기 금지
+   ├─ agents/
+   │  ├─ aws-reviewer.md   # Well-Architected·비용 관점 검토
+   │  ├─ eval-analyst.md   # 골든셋 실패 원인 분류
+   │  └─ parser-checker.md # 출처별 조항 분할 결과 점검
+   └─ skills/
+      ├─ ingest-source/    # 출처 1개 적재 → 검색 확인
+      ├─ run-golden-eval/  # 평가 실행 → 리포트 요약
+      └─ layer-deploy/     # L1~L8 레이어 배포·삭제 절차</code></pre></div>
+</div></div>
+<div class="band"><div class="wrap two">
+<div><h3>settings.json 권한 예시</h3>
+<pre><code>{
+  "permissions": {
+    "allow": ["Bash(docker compose *)", "Bash(pytest *)",
+              "Bash(cdk synth *)", "Bash(cdk diff *)"],
+    "ask":   ["Bash(cdk deploy *)", "Bash(cdk destroy *)",
+              "Bash(aws * delete*)", "Bash(git push *)"],
+    "deny":  ["Read(./.env)", "Read(./.env.*)", "Bash(rm -rf *)"]
+  }
+}</code></pre>
+<p class="point">배포·삭제는 매번 확인을 거쳐요. 비밀값 파일은 읽지 못하게 막아요. 문법은 설치 시점 문서로 확인해요.</p></div>
+<div><h3>MCP 연결</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>MCP</th><th>쓰는 곳</th><th>메모</th></tr></thead><tbody>
+<tr><td><span>rqa-tools (로컬 FastMCP)</span></td><td><span>검색·조항·개정 이력 도구를 직접 호출해 디버깅</span></td><td><span>AWS Gateway와 같은 도구 이름</span></td></tr>
+<tr><td><span>AWS 문서 MCP (awslabs)</span></td><td><span>AgentCore·KB 최신 문서 확인</span></td><td><span>읽기 전용</span></td></tr>
+<tr><td><span>AWS API MCP (선택)</span></td><td><span>리소스 상태 조회</span></td><td><span>읽기 전용 권한 프로파일로만</span></td></tr>
+<tr><td><span>Phoenix MCP (선택)</span></td><td><span>trace 조회로 느린 노드 찾기</span></td><td><span>지원 여부 설치 때 확인</span></td></tr>
+</tbody></table></div></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>하루 작업 흐름 예</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>시점</th><th>할 일</th><th>Claude Code 사용</th></tr></thead><tbody>
+<tr><td><span>시작</span></td><td><span><code>docker compose --profile core up -d</code></span></td><td><span>—</span></td></tr>
+<tr><td><span>LLM 초안 (12/3~4, 주말은 비움)</span></td><td><span>그래프 파일 6종(topics.yaml 포함, 상위 모델로), AI-DLC 입력 문서, 라우터 프롬프트·도구 명세, DDL, CDK 골격 → <code>status: draft</code> → 샘플로 검증 → 사람 확정</span></td><td><span>계획 모드로 범위 확인, 서브에이전트로 검토, Git 커밋</span></td></tr>
+<tr><td><span>기능 개발</span></td><td><span>AI-DLC 단위 진행 → 코드 → 단위 테스트</span></td><td><span><code>/aidlc</code>, 계획 모드, 서브에이전트 검토</span></td></tr>
+<tr><td><span>검색 품질</span></td><td><span>도구 직접 호출로 상위 5 조항 확인</span></td><td><span>rqa-tools MCP</span></td></tr>
+<tr><td><span>평가</span></td><td><span>골든셋 실행(캐시 사용) → 실패 분석</span></td><td><span><code>run-golden-eval</code> 스킬, <code>eval-analyst</code></span></td></tr>
+<tr><td><span>AWS 실습 날</span></td><td><span>레이어 배포 → 실습 → 삭제 → 비용 확인</span></td><td><span><code>layer-deploy</code> 스킬, <code>aws-reviewer</code>로 <code>cdk diff</code> 검토</span></td></tr>
+<tr><td><span>끝</span></td><td><span>학습 노트·WBS 한 줄 정리, 커밋</span></td><td><span>요약만</span></td></tr>
+</tbody></table></div>
+<div class="callout">PC B는 2027년 1월까지 Claude Code를 쓸 수 없어요. 그 전에는 PC A에서만 개발하고, PC B는 1월 이후 GPU 임베딩부터 붙여요.</div>
+</div></div>
+</section>
+<section class="tab" id="code">
+<div class="band"><div class="wrap">
+<h2>AWS·로컬 공용 코드 구조</h2>
+<p class="lead2">해커톤 저장소를 그대로 쓰고, 바깥과 닿는 곳을 포트·어댑터로 감싸요. 폴더 그림은 01-08 문서 8번 탭의 정본과 같아요(v7에서 하나로 맞춤). 도구 함수 하나를 Lambda 핸들러(Gateway 대상)와 FastMCP 도구로 동시에 내보내서, AWS와 로컬이 <b>같은 도구 코드</b>를 실행해요.</p>
+<div class="two">
+<div><pre><code>rqa/
+├─ common/            # rqa_common: envelope · errors · aurora · models · logging · codes
+│                     #   + ports.py · adapters/ (bedrock · anthropic_api · subscription · bedrock_kb · pgvector · s3 · minio …)
+├─ kg/                # 정본: kg_schema.yaml · reg_vocab.yaml · topics.yaml · cite_patterns.yaml
+│                     #   + tbox.py · graph_sql.py · presence.json(적재가 만듦) · tests/
+├─ tools/             # search/ · graph/ — 각 폴더에 impl.py + handler.py(Lambda) + mcp.py(FastMCP)
+│  └─ gateway_tools.json   # 도구 스키마·설명문 정본
+├─ agent/             # Strands Graph: graph.py · nodes/ · prompts/
+├─ ingest/            # collect/ · manifest/ · parse/(컨테이너) · compare/(Map B)
+├─ glue/              # kg_propose.py · abox_load.py · curated_build.py
+├─ web/               # api/(FastAPI, prefix /api) · spa/(Vite + React)
+├─ contracts/         # manifest · blocks · clauses · collect_result · sse_events · compose_output · tool_outputs/*.schema.json
+├─ config/            # sources.yaml · clause_rules.yaml · models.yaml · runtime.{local,hybrid-kb,aws}.yaml
+├─ infra/cdk/         # 스택 7개 + 선택 RqaAccess
+├─ db/migrations/     # {날짜}_{이름}.sql + _rollback.sql
+├─ tests/             # unit/(AWS 없이) · golden/(parse·qa·dates) · live/(실사이트, 수동)
+├─ eval/              # 골든셋 실행기 · promptfoo-injection.yaml
+├─ local/             # 로컬 전용(10번 문서): llm-proxy · pipeline(Step Functions 대체)
+├─ docs/worklog.md    # 작업 로그(배경·작업·결과·후속)
+├─ aidlc-docs/        # AI-DLC 산출물
+└─ compose.yaml · compose.gpu.yaml · CLAUDE.md · .claude/ · .mcp.json</code></pre></div>
+<div><h3>도구 하나, 진입점 둘</h3>
+<pre><code># tools/search/impl.py
+def search_clauses(query: str, agency: str | None = None,
+                   as_of: str | None = None, k: int = 5) -&gt; list[dict]:
+    rt = runtime()                  # config/runtime.*.yaml
+    cands = rt.vector.search(query, filters=..., k=30)
+    return rt.rerank.top(query, cands, k)
+
+# tools/search/handler.py → AgentCore Gateway 대상
+def handler(event, ctx): return dispatch(event)
+
+# tools/search/mcp.py     → 로컬 FastMCP (:8200)
+mcp = FastMCP("rqa-tools")
+mcp.tool()(search_clauses)</code></pre>
+<ul class="plain">
+<li>에이전트 코드는 도구 이름만 알아요. Gateway든 FastMCP든 MCP라서 같아요.</li>
+<li>골든셋 결과에 runtime 프로필 이름을 저장해 구성별로 비교해요.</li>
+</ul></div>
+</div>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>직접 구현 GraphRAG: 파일이 정본, ABOX만 DB</h3>
+<p>기존 시스템과 같은 정본(SoT) 방식이에요. <code>kg/</code>의 YAML(TBox·어휘·인용 규칙)과 <code>tbox.py</code>가 정본이고, ABOX만 <code>kg.node</code>·<code>kg.edge</code>에서 읽어요. AWS는 Aurora, 로컬은 Postgres로 같은 테이블·같은 SQL을 써요. 관리형 GraphRAG·그래프 DB(Neptune)와 형식 온톨로지(OWL)는 쓰지 않아요. 현장은 규칙 간선(HAS_VERSION·HAS_CLAUSE·SUPERSEDES·REPLACES·ISSUED_BY, REFERENCES는 리허설 결과로) + ABOUT(조항 → 주제, LLM 제안 → 다른 모델 검증 → 통과분만)이에요.</p>
+<ul class="plain">
+<li><b>규칙으로 만드는 간선</b>(LLM 없이): 문서→버전→조항, <code>SUPERSEDES</code>(개정), <code>REFERENCES</code>(조항 번호 인용). 기관 간 대응은 <code>ABOUT</code>으로 같은 주제(<code>topics.yaml</code>)를 거쳐 연결해요.</li>
+<li><code>graph_neighbors</code> 도구가 검색 결과 조항에서 1~2단계 이웃을 붙여 개정 이력·영향도 질문에 써요.</li>
+<li>LLM 후보 추출은 그다음 단계. 사람 승인분만 반영해요.</li>
+<li>L6(Aurora)에 같은 kg 스키마로 올려 AWS판과 같은 골든셋으로 비교해요. 그래프 DB(Neptune)는 쓰지 않아요.</li>
+</ul></div>
+<div><pre><code>-- 조항의 개정 이력 (현행 → 과거)
+WITH RECURSIVE chain AS (
+  SELECT id, props, 0 AS depth FROM kg.node WHERE id = :clause_ver_id   -- clause_key@판
+  UNION ALL
+  SELECT n.id, n.props, c.depth + 1
+  FROM chain c
+  JOIN kg.edge e ON e.src = c.id AND e.type = 'SUPERSEDES'
+  JOIN kg.node n ON n.id = e.dst
+  WHERE c.depth &lt; 10)
+SELECT * FROM chain ORDER BY depth;</code></pre>
+<p class="point">Apache AGE(Cypher)도 쓸 수 있지만 확장 설치가 늘어서 기본안에선 빼요.</p></div>
+</div></div>
+</section>
+<section class="tab" id="plan">
+<div class="band"><div class="wrap">
+<h2>해커톤 이후 일정 (제안)</h2>
+<p class="lead2">첫 2주는 로컬에서 해커톤 결과를 그대로 재현하고, 그다음부터 레이어를 하나씩 켜요. 날짜는 제안이고 실제 일정에 맞춰 조정해요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>시기</th><th>목표</th><th>할 일</th><th>완료 기준</th></tr></thead><tbody>
+<tr><td><span>12/11(금)</span></td><td><span>반출</span></td><td><span>코드·문서는 리허설부터 Git에 있어 데이터(curated·골든셋 결과)만 9번 "반출" 탭대로</span></td><td><span>코드·curated·골든셋이 개인 쪽에 있음</span></td></tr>
+<tr><td><span>12/14 주</span></td><td><span>L0 재현</span></td><td><span>core 기동, curated 적재(bge-m3), Claude Code·aidlc 설정, CLAUDE.md</span></td><td><span>질문 4종이 로컬에서 답함</span></td></tr>
+<tr><td><span>12/21 주</span></td><td><span>동등성 + 하이브리드</span></td><td><span>골든셋 로컬 vs 해커톤 점수, L1·L2(S3 Vectors) 켜고 hybrid-kb 프로필</span></td><td><span>구성별 점수표</span></td></tr>
+<tr><td><span>12/28 주</span></td><td><span>그래프(⑤)</span></td><td><span>규칙 간선, graph_neighbors, 개정 이력·영향도 질문 개선</span></td><td><span>개정·영향도 문항 점수 상승</span></td></tr>
+<tr><td><span>1월 1~2주</span></td><td><span>PC B·L3</span></td><td><span>PC B GPU 임베딩, L3 AgentCore 실습(Memory·Policy·도구 검색)</span></td><td><span>실습 후 destroy, 비용 기록</span></td></tr>
+<tr><td><span>1월 3주~</span></td><td><span>L4~L8</span></td><td><span>웹 → 파이프라인 → Aurora HYBRID → Harness → 관찰·평가, 하나씩</span></td><td><span>레이어별 학습 노트 1장</span></td></tr>
+</tbody></table></div>
+</div></div>
+</section>
+<section class="tab" id="lab">
+<div class="band"><div class="wrap">
+<h2>실험 메뉴</h2>
+<p class="lead2">이 탭은 해커톤 이후 로컬(PC A·PC B)에서 공부·테스트·재미로 하나씩 해 보는 실험 목록이에요. 본 구성은 그대로 두고, 어댑터 한 개를 갈아 끼워서 골든셋 점수로 비교해요. 표의 "상태"는 2026-12-03 조사일 기준이고, 확인하지 못한 것은 "추정" 또는 "확인 필요"로 적었어요. AWS·구독 쪽 실험은 9번 문서의 같은 이름 탭에 있어요.</p>
+<div class="callout"><b>MCP SDK 버전 주의</b> <span class="tag b">v10</span> MCP Python SDK가 2.0(2026-07-28)에서 <code>FastMCP</code>를 <code>MCPServer</code>로 바꿨어요(옛 import 경로는 없어짐, 공식 이전 안내 확인). 이 문서의 "FastMCP"는 그 서버 클래스를 가리켜요. 리허설(12/7)에 Strands와 함께 <code>mcp</code> 버전을 고정하고, 2.x로 가면 <code>from mcp.server.mcpserver import MCPServer</code>로 써요.</div>
+<h3>먼저 해 볼 5가지</h3>
+<p class="point">효과가 크고 쉬운 순서예요. 모두 PC A에서 0원으로 시작할 수 있어요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>무엇을 바꾸나</th><th>어디서 돌리나</th><th>비용</th><th>배우는 것</th></tr></thead><tbody>
+<tr><td><span>1. 한국어 임베딩 갈아 끼우기 (KURE-v1 또는 Qwen3-Embedding-0.6B)</span></td><td><span><code>embed-rerank</code>의 모델 한 개. 바꾸면 벡터가 달라서 조항을 다시 임베딩해요</span></td><td><span>PC A (CPU)</span></td><td><span>0원 · 재임베딩 시간만(기존 추정 15~40분 안팎)</span></td><td><span>모델에 따라 r@5가 얼마나 움직이는지, 재임베딩 절차</span></td></tr>
+<tr><td><span>2. 소형 로컬 LLM을 <code>llm-proxy</code> 네 번째 백엔드로</span></td><td><span>질의 처리 노드(한·영 검색어 만들기)만 <code>config/models.yaml</code>에서 로컬 모델로</span></td><td><span>PC A는 2~4B급 4bit, PC B는 4B급 이상</span></td><td><span>0원 (전기료)</span></td><td><span>소형 모델이 번역·필터 추출을 어디까지 하는지, 속도는 측정 필요</span></td></tr>
+<tr><td><span>3. 키워드 검색을 BM25로 (<code>pg_textsearch</code>)</span></td><td><span><code>sparsevec</code> 대신(또는 옆에) Postgres BM25 인덱스. RRF로 합치는 부분은 그대로</span></td><td><span>PC A (확장 포함 컨테이너 빌드)</span></td><td><span>0원</span></td><td><span>BM25와 bge-m3 희소 벡터의 차이, 조항 번호·용어 검색 품질</span></td></tr>
+<tr><td><span>4. Docling으로 PDF 표·레이아웃 비교</span></td><td><span>HWP 말고 PDF 쪽만 파서 대체 경로로 붙여서 <code>tests/golden/</code> 점수 비교</span></td><td><span>PC A (CPU)</span></td><td><span>0원</span></td><td><span>레이아웃·표 복원 품질 차이, 파서 골든셋 읽는 법</span></td></tr>
+<tr><td><span>5. <code>tools-mcp</code>를 MCP 2026-07-28(FastMCP 4)로 올리기</span></td><td><span>도구 서버 라이브러리와 접속 방식. 버전을 먼저 고정한 뒤 새 스펙으로</span></td><td><span>PC A</span></td><td><span>0원</span></td><td><span>세션이 사라진 MCP가 어떻게 다른지, Claude Code·agent 접속 확인</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>로컬 LLM 실행</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>Ollama · llama.cpp</span></td><td><span>로컬 실행기. <code>llm-proxy</code>가 부르는 백엔드로 추가. Ollama는 0.40.x 대 변경 기록(2026-10-27)이 확인돼요</span></td><td><span><code>llm-proxy</code> 백엔드 · 임베딩·리랭커 서버 후보</span></td><td><span>PC A는 모델 크기만큼 RAM. 평소 core 7.6GB 뒤에 남는 몫이 작아요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (변경 기록, llama.cpp b11901 반영)</span></td></tr>
+<tr><td><span>Gemma 4 (E2B · E4B · 12B · 26B-A4B · 31B)</span></td><td><span>Google, 2026-04-02 공개, Apache 2.0, 140개 이상 언어, 함수 호출·JSON 출력 지원. 작은 쪽(E4B)부터 한국어 질의 처리에 써 봐요</span></td><td><span>질의 처리 · LLM 심판 비교</span></td><td><span>E4B는 PC A·PC B 후보(메모리 값은 확인 필요). 12B는 16GB급, 26B-A4B는 24GB급이라는 2차 정리가 있어서 PC B에서 CPU/GPU 나눠 돌려야 해요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공식 글·모델 카드) / 자원은 추정</span></td></tr>
+<tr><td><span>Qwen3.5 Small (0.8B · 2B · 4B · 9B)</span></td><td><span>Alibaba, 2026-03-02, Apache 2.0, 262K 컨텍스트, 이미지 입력 가능. Qwen3.6은 27B 이상만 있어서 작은 모델은 3.5예요</span></td><td><span>질의 처리 · 검색어 번역 · 요약</span></td><td><span>4B 4bit 약 3GB(2차 표값). 9B 4bit는 PC B 6GB에 빠듯할 것 같아요(추정)</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (출시·라이선스) / 메모리는 일부 추정</span></td></tr>
+<tr><td><span>Kanana-2 (1.3B · 3B, 한국어 중심)</span></td><td><span>Kakao, 2026-07-28 공개. 한국어 토크나이저로 처리 효율을 높였다고 소개돼요. 한국어 질의 정리에 어울릴지 시험해 봐요</span></td><td><span>질의 처리 · 한국어 요약</span></td><td><span>PC A에서도 가능한 크기(추정)</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (보도·소개 기준). 모델 카드 직접 확인은 못 함</span></td></tr>
+</tbody></table></div>
+<h3>임베딩·리랭크·검색</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>KURE-v1</span></td><td><span>bge-m3를 한국어로 더 학습한 모델. 1024차원·8192 토큰, MIT. 한국어 검색 9개 과제 평균 nDCG@10이 0.7616으로 bge-m3 0.7509보다 조금 높아요</span></td><td><span><code>embed-rerank</code> 임베딩</span></td><td><span>PC A 가능(bge-m3와 같은 크기). 희소 출력 지원 여부는 확인 필요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (모델 카드 표). 차이가 작아서 우리 조항에서는 골든셋으로 봐야 해요</span></td></tr>
+<tr><td><span>Qwen3-Embedding · Qwen3-Reranker (0.6B · 4B · 8B)</span></td><td><span>Apache 2.0, 100개 이상 언어, 32K, 차원 줄이기(MRL) 지원. 리랭커 0.6B는 공개 표에서 bge-reranker-v2-m3보다 다국어 항목이 높아요(MMTEB-R 66.36 대 58.36). 한국어만의 수치는 못 찾았어요</span></td><td><span>임베딩 · 리랭크 교체</span></td><td><span>0.6B는 PC A, 4B·8B는 PC B. <code>llama-server --embeddings</code>로 GGUF 서빙 가능. 일부 GGUF 리랭커는 점수가 0으로 나오는 문제가 있어 최신 llama.cpp 필요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공식 글·모델 카드) / 한국어 성능은 추정</span></td></tr>
+<tr><td><span>KURE-v2 + PyLate (후기 상호작용)</span></td><td><span>토큰마다 벡터를 두고 MaxSim으로 점수를 내는 한·영 모델. 154M 파라미터, Apache 2.0, 평균 nDCG@10 0.8160(A100에서 측정). 처음엔 색인 없이 후보 20~30건 재순위용으로 써 봐요</span></td><td><span>리랭크 자리 · 별도 후기 상호작용 색인</span></td><td><span>CPU 속도는 확인 못 함 → 측정 필요. pgvector 한 행에는 안 맞아요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (모델 카드) / CPU 속도는 미확인</span></td></tr>
+<tr><td><span>bge-m3 희소 출력 서버 (<code>m3serve</code>)</span></td><td><span>Infinity README에 "bge-m3, no sparse"라고 적혀 있어요. 즉 현재 구성의 희소 출력 확인 항목은 Infinity만으로는 안 된다는 뜻이에요. dense·sparse·ColBERT를 한 번에 주는 작은 서버를 대안으로 써 봐요</span></td><td><span><code>embed-rerank</code> 옆 보조 엔드포인트</span></td><td><span>단일 모델·단일 GPU 서버(CPU도 동작 문구 확인 필요)</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (README) / <code>m3serve</code> 버전·CPU는 확인 필요</span></td></tr>
+<tr><td><span><code>pg_textsearch</code> 1.0 (BM25)</span></td><td><span>Tiger Data, 2026-04-03 GA, PostgreSQL 라이선스. 진짜 BM25 점수를 Postgres 안에서. 한국어 형태소는 안 나뉠 것으로 보여서(추정) 조항 번호·용어 검색을 따로 점검해야 해요</span></td><td><span><code>db</code> 키워드 쪽</span></td><td><span>컨테이너에 확장 설치. Aurora 지원은 확인 못 함</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공지) / 한국어 토큰화·Aurora 지원은 확인 필요</span></td></tr>
+<tr><td><span>pgvector 최신판 + pgvectorscale (DiskANN)</span></td><td><span>pgvector는 0.8.7(2026-10-01)로 보고, 0.8.2에서 병렬 HNSW 색인 취약점(CVE-2026-3172)을 고쳤다는 소개가 있어요. pgvectorscale 0.9.1은 1천만 건 이상에서 쓰는 쪽이라 우리 3천 조항에는 배우기용이에요</span></td><td><span><code>db</code> 벡터 색인</span></td><td><span>PC A 가능</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>일부 확인 (2차 정리 글) — 버전·날짜는 설치 때 재확인</span></td></tr>
+<tr><td><span>Qdrant (dense · sparse · multivector)</span></td><td><span>Apache 2.0 벡터 DB. 밀집·희소·다중 벡터를 한 곳에서. Postgres 방식과 나란히 비교하는 용도예요(LanceDB는 이미 문서에 있어서 뺐어요)</span></td><td><span><code>db</code> 대안 · 후기 상호작용 저장</span></td><td><span>컨테이너 1개 (메모리는 추정 0.5~1GB)</span></td><td><span><span class="tag b">보통</span></span></td><td><span>일부 확인 (저장소·2차 글) / 최신 버전은 확인 필요</span></td></tr>
+<tr><td><span>Qwen3-VL-Embedding (2B · 8B) + 리랭커</span></td><td><span>페이지 이미지를 바로 임베딩해서 검색(시각 문서 검색). 2026-01, Apache 2.0, 30개 이상 언어. 표·별표가 많은 PDF 페이지에 써 봐요. 비슷한 후기 상호작용 계열(ColPali 등)은 Infinity가 서빙 대상에 올려 두었어요</span></td><td><span><code>parsed/</code> 옆 별도 이미지 색인</span></td><td><span>2B도 PC B 6GB에 빠듯(추정). 8B는 어려워요</span></td><td><span><span class="tag c">어려움</span></span></td><td><span>확인 (논문·모델 카드) / 자원은 추정</span></td></tr>
+</tbody></table></div>
+<h3>문서 파싱</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>Docling</span></td><td><span>IBM 출신, MIT, 레이아웃·읽기 순서·표 구조 복원. PyPI 2.152.0(2026-11-23). 사실상 일주일에도 몇 번씩 새 버전이 나와서 고정이 필수예요</span></td><td><span><code>parser</code> PDF 대체 경로</span></td><td><span>PC A CPU 가능, 속도는 측정 필요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (버전·라이선스). HWP 직접 지원은 확인 못 함</span></td></tr>
+<tr><td><span>PaddleOCR-VL-1.6 (0.9B)</span></td><td><span>문서 파싱 전용 소형 VLM. 공개 논문의 OmniDocBench v1.6 종합 점수 96.33. 지금 로컬에는 OCR이 없어서(스캔 페이지는 검토함) 이 빈자리를 채우는 후보예요</span></td><td><span>스캔 페이지 OCR</span></td><td><span>PC B GPU 권장. 한국어 성능은 확인 필요</span></td><td><span><span class="tag c">어려움</span></span></td><td><span>확인 (논문) / 한국어·자원은 미확인</span></td></tr>
+<tr><td><span>MinerU 2.5 (1.2B)</span></td><td><span>OmniDocBench 93.04, 2.5-Pro는 95.75. 모델·가중치에 매출·사용자 기준 조건이 붙는다는 2차 글이 있어서 약관은 직접 읽어야 해요</span></td><td><span><code>parser</code> 비교</span></td><td><span>CPU 기본 티어 RAM 2GB라는 2차 글. GPU는 PC B</span></td><td><span><span class="tag b">보통</span></span></td><td><span>일부 확인 (논문) / 라이선스는 확인 필요</span></td></tr>
+<tr><td><span>HWP·HWPX 대체 파서 (<code>hwp-hwpx-parser</code>, <code>openhanji</code>)</span></td><td><span>순수 Python HWP/HWPX 파서. <code>kordoc</code> 결과와 같은 파일의 조항 수·표를 비교해 보는 용도. 행안부가 2026-05부터 온나라에서 HWPX 사용을 의무화했다는 한컴 글도 있어서 식약처 쪽 파일 형식이 달라질 수 있어요</span></td><td><span><code>parser</code> HWP 어댑터 비교</span></td><td><span>PC A, 가벼움</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (PyPI 소개) / 라이선스·품질은 확인 필요</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band"><div class="wrap">
+<h3>GraphRAG 계열</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>LightRAG</span></td><td><span>MIT. 기본 저장소가 NetworkX·NanoVectorDB·JSON 파일이라 별도 DB 없이 돌아가요(테스트용). Postgres 등 다른 저장소도 붙어요. 추출에 쓸 로컬 LLM은 Qwen3-30B-A3B 이상을 권한다고 적혀 있어서, 추출은 <code>llm-proxy</code>(구독)로 보내는 게 현실적이에요</span></td><td><span><code>kg</code> 옆 별도 그래프 인덱스 (표본 50건부터)</span></td><td><span>PC A 가능. 추출 LLM 호출량이 커요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (저장소 문서)</span></td></tr>
+<tr><td><span>질의 때 그래프 퍼뜨리기 (HippoRAG 식 PageRank)</span></td><td><span><code>kg.edge</code>를 NetworkX로 읽어 검색된 조항에서 REFERENCES·SUPERSEDES 간선을 따라 후보를 넓혀요. LLM 호출이 거의 없어요. HippoRAG 2 논문 방식을 우리 그래프에 맞춰 직접 구현하는 실험이에요</span></td><td><span><code>tools-mcp</code>의 <code>traverse</code> 보강</span></td><td><span>PC A. 코드 수십 줄(추정)</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>일부 확인 (개념·논문) / 저장소 라이선스는 확인 필요</span></td></tr>
+<tr><td><span>Microsoft GraphRAG 3.x · nano-graphrag</span></td><td><span>GraphRAG는 색인 때 비용을 크게 쓰고 질의를 싸게 하는 방식이에요. nano-graphrag는 같은 아이디어의 가벼운 구현. 문서에 이미 "직접 구현 GraphRAG"가 있어서, 읽고 일부만 돌려 비교해요</span></td><td><span>비교 대상 (읽기 위주)</span></td><td><span>색인 호출량이 커서 표본 몇 건만(블로그의 "500쪽에 50~200달러"는 낮은 신뢰의 추정치)</span></td><td><span><span class="tag c">어려움</span></span></td><td><span>일부 확인 (샘플이 3.0.5 사용) / 비용은 추정</span></td></tr>
+<tr><td><span>Apache AGE (Postgres Cypher)</span></td><td><span>Postgres 안에서 Cypher로 그래프 질의. Microsoft가 GraphRAG+AGE 도커 샘플(MCP 도구 5개 포함)을 냈어요. 우리 <code>kg</code> SQL(재귀 쿼리)과 같은 질문을 비교해 봐요</span></td><td><span><code>kg</code> 질의 방식 비교</span></td><td><span>컨테이너에 확장 설치. Aurora 지원은 확인 못 함</span></td><td><span><span class="tag b">보통</span></span></td><td><span>일부 확인 (Microsoft 샘플 글)</span></td></tr>
+</tbody></table></div>
+<h3>에이전트 프로토콜·Claude Code</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>MCP 2026-07-28 · MCP Python SDK 2.0 · FastMCP 4</span></td><td><span>세션·초기화 핸드셰이크가 사라진 stateless 스펙(이전 2025-11-25). Python SDK 2.0에서 <code>FastMCP</code> 클래스 이름이 <code>MCPServer</code>로 바뀌었고 <code>pip install mcp</code>가 2.x를 깔아요. FastMCP 4는 2026-08-31 GA예요</span></td><td><span><code>tools-mcp</code> · <code>agent</code>의 MCP 클라이언트</span></td><td><span>PC A. 먼저 버전 고정, 그다음 업그레이드</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공식 블로그·변경 기록·릴리스)</span></td></tr>
+<tr><td><span>A2A v1.0</span></td><td><span>2026-03 첫 안정판. Linux Foundation, Python·JS·Java·.NET·Go SDK. Strands는 A2A 에이전트를 Graph 노드로 쓰는 기능이 있어요. 문서의 "수집 ↔ Q&amp;A A2A 실습"을 로컬 HTTP로 먼저 해 봐요</span></td><td><span><code>collector</code> ↔ <code>agent</code></span></td><td><span>PC A. 컨테이너 2개</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공지·변경 기록)</span></td></tr>
+<tr><td><span>Agent Skills + <code>claude plugin eval</code></span></td><td><span>스킬(SKILL.md)은 2025-12에 오픈 표준으로 공개됐고 2026-10-22에 AAIF로 넘겼다는 글이 있어요. <code>claude plugin eval</code>(2026-09)은 플러그인을 테스트 케이스로 채점하고 "플러그인 없음"과 비교해 줘요. 우리 <code>ingest-source</code>·<code>run-golden-eval</code> 스킬에 써 봐요</span></td><td><span><code>.claude/skills/</code> · 플러그인 묶음</span></td><td><span>PC A. 사용량은 구독에서 나가요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (공식 주간 소식·2차 글)</span></td></tr>
+<tr><td><span>Claude Code 서브에이전트·훅·동적 워크플로</span></td><td><span>서브에이전트가 서브에이전트를 부르기(2026-06), 서브에이전트 기본 백그라운드(2026-07), <code>if</code> 조건 훅, <code>FileChanged</code> 훅 이벤트, 스크립트로 서브에이전트 수십~수백 개 돌리는 동적 워크플로(2026-05). 예: <code>parsed/</code>가 바뀌면 훅이 파싱 골든셋을 돌리기, 출처별 점검을 병렬로</span></td><td><span><code>.claude/agents/</code> · <code>settings.json</code> 훅</span></td><td><span>PC A. 사용량이 빨리 닳을 수 있어요(추정, <code>/usage</code>로 확인)</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (주간 소식·변경 기록)</span></td></tr>
+</tbody></table></div>
+<h3>평가·관찰</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>DeepEval 4.3.5</span></td><td><span>pytest 스타일 평가. Apache 2.0, PyPI 2026-11-24. 에이전트·RAG·멀티턴 지표와 GEPA 같은 프롬프트 최적화기도 들어 있어요. RAGAS와 같은 골든셋으로 점수를 나란히 놓아 봐요</span></td><td><span><code>eval</code> 실행기 옆</span></td><td><span>PC A (심판 LLM은 <code>llm-proxy</code>)</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (PyPI·비교 글)</span></td></tr>
+<tr><td><span>Langfuse 자체 호스팅 vs Phoenix</span></td><td><span>Langfuse는 MIT이고 2026-01 ClickHouse가 인수했어요. 자체 호스팅은 ClickHouse·Postgres·Redis·저장소가 필요해서 PC A 12GB에는 무거워요. Phoenix는 Elastic License 2.0(소스 공개)이고 한 프로세스예요. 같은 trace를 두 곳에 보내 비교해요</span></td><td><span><code>observe</code> 대안</span></td><td><span>PC B(32GB)에서 Langfuse. v4 자체 호스팅 이전 일정은 미정이라고 해서 확인 필요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공식 비교 글·Langfuse 블로그)</span></td></tr>
+<tr><td><span>OpenTelemetry GenAI 규약 (<code>gen_ai.*</code>)</span></td><td><span>semantic-conventions v1.40.0(2026-02)에서도 <code>gen_ai.*</code>는 아직 실험 단계예요. 지금의 OpenInference 계측을 <code>gen_ai.*</code>로 바꿔도 Phoenix·Langfuse가 받는지 확인해 봐요</span></td><td><span>Strands·agent 계측</span></td><td><span>PC A</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (정리 글) — 규약이 바뀔 수 있어요</span></td></tr>
+<tr><td><span>promptfoo는 계속 써도 되나</span></td><td><span>2026-03-09 OpenAI가 인수를 발표했고, 오픈소스로 유지하겠다고 밝혔어요. 지금 인젝션 테스트 도구라서 버전을 고정해 두고, 대안(Strands Evals의 레드팀, Inspect AI 등)은 따로 확인해요</span></td><td><span><code>eval/promptfoo-injection.yaml</code></span></td><td><span>PC A</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (인수 발표) / 대안 평가는 미확인</span></td></tr>
+</tbody></table></div>
+<h3>워크플로·데이터 도구</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>DuckLake v1.0 + DuckDB 1.5.x</span></td><td><span>DuckDB 위의 SQL 기반 레이크하우스 형식. 2026-04-13 v1.0(하위 호환 약속), DuckDB 1.5.2부터 확장 포함. <code>crawl_history</code>·<code>parse_snapshot</code>의 시점 조회를 Postgres 카탈로그 + MinIO Parquet로 해 봐요. DuckDB 2.0은 가을 예정이라고 했는데 출시 여부는 못 확인했어요</span></td><td><span><code>db</code>의 이력 테이블 대체 (S3 Tables 대응)</span></td><td><span>PC A. 메모리 제한은 <code>SET max_memory</code></span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공식 글) / DuckDB 2.0·DuckLake 1.1은 미확인</span></td></tr>
+<tr><td><span>Dagster (자산 중심 오케스트레이터)</span></td><td><span>1.13.21(2026-09-03). <code>raw → parsed → curated</code>를 자산으로 보고 의존·재실행을 그려 줘요(잘 맞을 것 같다는 추정). 문서에 선택지로 있는 Prefect(3.8.5, 같은 날)와 비교해요</span></td><td><span><code>pipeline</code> 대체</span></td><td><span>컨테이너 1~2개 추가, 무게는 확인 필요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (버전) / 메모리·적합성은 추정</span></td></tr>
+<tr><td><span>Kestra (YAML 워크플로)</span></td><td><span>Apache 2.0 오픈소스판, 코드 없이 YAML로 흐름 정의. 수집·적재를 YAML로 옮겨 보는 실험</span></td><td><span><code>pipeline</code> 대체</span></td><td><span>서버 컨테이너 필요, 무게는 확인 필요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>일부 확인 (비교 글)</span></td></tr>
+<tr><td><span>AWS Emulator</span></td><td><span>2026-11-11 GA. AWS 계정·서비스 요금 없이 로컬 HTTP 엔드포인트로 AWS API를 흉내 내요. <code>AWS_ENDPOINT_URL</code>만 바꾸면 돼요. 주된 코드는 CC0, Rust. IAM·보안 테스트는 안 되고 실제 서비스 동작 그대로는 아니에요. MinIO가 하는 S3 말고도 Step Functions 정의·boto3 호출을 구문 검증하는 용도예요</span></td><td><span><code>infra/cdk</code> 테스트 · boto3 어댑터</span></td><td><span>Docker 또는 Linux 패키지, PC A 가능. Bedrock·AgentCore 지원 범위는 확인 필요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (공지·2차 글) / 지원 범위 미확인</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>실험을 넣는 방법</h3>
+<ul class="plain">
+<li>어댑터 한 개만 바꿔요: LLM은 <code>config/models.yaml</code>의 provider·모델 문자열, 임베딩·리랭크는 <code>EMBED_PROVIDER</code>와 모델 ID, 파서는 형식 우선순위의 어댑터 한 칸이에요. 코드 갈아엎기는 이 탭의 목적이 아니에요.</li>
+<li>기준선을 먼저 저장해요: 지금 구성의 골든셋 점수(r@5·인용 정확도·LLM 채점)와 응답 시간·메모리(<code>docker stats</code>)를 실험 전에 한 번 남겨요.</li>
+<li>한 번에 하나만 바꿔요: 임베딩을 바꾸면 벡터 테이블을 새로 만들어요(예: <code>meta.clause_vec_exp1</code>). 원본 테이블은 그대로 두고 <code>EMBED_PROVIDER</code>만 돌려요.</li>
+<li>응답 캐시를 활용해요: <code>llm-proxy</code> SQLite 캐시 키에 모델이 들어가서, 모델을 바꾸면 자동으로 새로 호출하고 같은 평가를 다시 돌릴 땐 호출이 0이에요.</li>
+<li>기록은 한 줄씩: 날짜 · 바꾼 것 · 버전/이미지 태그 · 점수 · 시간 · 메모를 <code>eval/</code> 아래 표 하나에 쌓아요.</li>
+<li>하루에 실험 하나, 안 오르면 설정값을 되돌려요. 골든셋이 10~20문항이면 1~2문항 차이는 우연일 수 있어요(추정) → 비슷하면 문항을 늘리거나 두 번 돌려 봐요.</li>
+<li>메모리 규칙은 그대로: 수집·파싱과 평가 일괄을 같이 돌리지 않고, 새 모델 컨테이너를 올릴 때는 <code>app</code> 프로필을 먼저 내려요.</li>
+</ul>
+<h3>주의</h3>
+<div class="callout">라이선스·약관은 본인 판단이에요. 확인된 것만 적으면, Gemma 4·Qwen3.5·Qwen3-Embedding·KURE-v2·Docling은 Apache 2.0 또는 MIT로 소개돼요. EXAONE 4.5는 비상업(NC)이라는 정리가 있고, Kanana는 자체 라이선스(상업 이용 허용으로 소개), VectorChord는 AGPLv3 계열이며, Phoenix는 Elastic License 2.0이에요. MinerU·Marker는 조건이 붙는다는 2차 글이 있어서 원문을 직접 읽어야 해요.</div>
+<div class="callout">자원 한계가 먼저예요. PC A는 WSL 12GB에서 core 7.6GB가 상시라 새 모델은 <code>app</code>을 내려야 겨우 들어가요. PC B는 VRAM 6GB라서 임베딩·리랭크와 소형 LLM을 번갈아 써야 하고, 큰 모델은 RAM 32GB로 나눠 올려야 느려요. 모델 내려받기도 수 GB예요.</div>
+<div class="callout">버전이 빨리 바뀌어요. 예: Infinity는 v3.0.0(Rust 서버)이 나왔고 v3 이미지는 <code>v2</code> 하위 명령 없이 시작한다고 해서, 지금 compose의 <code>v2 --model-id ...</code> 명령과 달라질 수 있어요. MCP Python SDK는 2.0에서 이름이 바뀌었고, Strands 새 설치는 mcp 2.x로 풀려요(<code>mcp&lt;2</code>로 고정 가능). 이미지 태그와 패키지 버전은 실험 전에 고정해요.</div>
+<div class="callout g">이 표는 2026-12-03 조사 결과예요. 일부는 블로그·2차 정리라서 "확인"이라도 설치 때 공식 문서로 다시 봐요. 자원·속도·한국어 품질 칸의 숫자는 대부분 추정이에요.</div>
+</div></div>
+
+</section>
+<section class="tab" id="hist">
+<div class="band"><div class="wrap">
+<h2>변경 이력</h2>
+<p class="lead2">본문 탭은 지금 구성만 적고, 버전마다 바뀐 내용은 여기에 모았어요.</p>
+<h3>버전 이력</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>버전</th><th>날짜</th><th>바뀐 것</th></tr></thead><tbody>
+<tr><td><span><b>v10</b></span></td><td><span>12/03</span></td><td><span>"실험 메뉴" 탭 추가: 로컬에서 갈아 끼워 볼 실험 32개(로컬 LLM·임베딩·파싱·GraphRAG·에이전트·평가·워크플로, 조사일 12/03). MCP Python SDK 2.0의 <code>FastMCP</code> → <code>MCPServer</code> 이름 변경 주의 추가. 01-08 문서와 버전 번호를 맞춤(v9는 건너뜀)</span></td></tr>
+<tr><td><span><b>v8</b></span></td><td><span>12/03</span></td><td><span>계정·환경 3단계에서 이 문서의 자리 명시(운영-R18), 수집 결과 CSV를 AWS판과 같은 계약으로(수집-R13~R15 · 웹-R7), 폴더 그림 <code>contracts/</code>에 <code>collect_result</code> 추가</span></td></tr>
+<tr><td><span><b>v7</b></span></td><td><span>12/03</span></td><td><span>개발 전 최종 리뷰: 폴더 그림을 01-08 문서 정본과 하나로 맞춤(compose 빌드 경로 포함), 번역 질의·<code>window_state</code>·ISSUED_BY 등 01-08 v7 반영, 일정 문구(주말 비움) 수정, batch 자원 제한·이어 하기 규칙, 결정 번호를 영역-R번호로, 변경 이력 탭 분리</span></td></tr>
+<tr><td><span><b>v6</b></span></td><td><span>12/03</span></td><td><span>5~8탭 검토 반영: 라우터 노드만 Max API 크레딧(llm-proxy·models.yaml 예시), tools-mcp 도구 10종(검색 5·그래프 5), 질문 흐름을 질의 처리 → 라우터(도구 호출) → 평가 → 조합으로·재검색은 평가가 search_clauses 직접, 로컬 인증 어댑터 <code>local</code> 모드(<code>rqa_role=admin</code>), SSE 단계 이벤트 + 검증 후 final, 웹 API <code>/api/...</code>, Strands 12/7 리허설 때 고정</span></td></tr>
+<tr><td><span><b>v5</b></span></td><td><span>12/03</span></td><td><span>parser를 AWS판 파싱·적재 재설계에 맞춤(kordoc·pdfplumber·API XML, LibreOffice·PyMuPDF·converted 삭제, 시간 필터 valid_from·valid_to·doc_status, clause_key·clause_ver_id, meta.clause_change, 파싱 골든셋)</span></td></tr>
+<tr><td><span><b>v4</b></span></td><td><span>12/02</span></td><td><span>collector를 AWS판 수집 구조(탐색·다운로드 분리, 같은 매니페스트·레지스트리 규칙)에 맞춤</span></td></tr>
+<tr><td><span><b>v3</b></span></td><td><span>12/02</span></td><td><span>질의 로그·평가 결과를 Postgres <code>app</code> 스키마로(AWS판 Aurora와 같은 테이블), 관찰은 Phoenix(AWS판은 CloudWatch EMF + Observability), 이벤트 기반 적재는 AWS 실습 전용</span></td></tr>
+<tr><td><span><b>v2</b></span></td><td><span>12/02</span></td><td><span>Claude Code 활용·공용 코드 구조·이후 일정·라우터 에이전트와 도구 분리·직접 구현 GraphRAG(주제 분류 포함)·LLM 초안 흐름 반영</span></td></tr>
+<tr><td><span><b>v1</b></span></td><td><span>12/01</span></td><td><span>완전 로컬 구성(WSL2 + Docker, 구독 프록시, CPU 임베딩·리랭크)</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>v7 최종 리뷰 — 고친 것</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>발견한 것</th><th>고친 내용</th></tr></thead><tbody>
+<tr><td><span>폴더 그림(<code>rqa_core/</code>·<code>services/</code>)이 01-08 문서(<code>backend/</code>)·16번 문서(<code>common/</code>)와 달랐어요</span></td><td><span>01-08 문서 8번 탭의 정본 그림으로 교체하고 compose 빌드 경로·예시 코드 경로도 맞춤</span></td></tr>
+<tr><td><span>설치 순서의 "(L1)"이 9번 문서의 L1(비용 레이어)과 헷갈렸어요</span></td><td><span>"01-08 문서의 쌓는 순서 B1"로 수정</span></td></tr>
+<tr><td><span>"LLM 초안 (12/3~6)"이 주말 비움 결정과 어긋났어요</span></td><td><span>12/3~4로 수정</span></td></tr>
+<tr><td><span>질의 처리·사이드카 필드·그래프 간선이 01-08 v7 보강(번역 질의, <code>window_state</code>, REPLACES·ISSUED_BY)과 달랐어요</span></td><td><span>같게 맞춤</span></td></tr>
+<tr><td><span>aidlc-workflows 버전을 2.11.1로 고정해 적었어요</span></td><td><span>README 기준 2.11.x로 적고 설치 뒤 확인하도록 수정</span></td></tr>
+</tbody></table></div>
+<h3 style="margin-top:28px">이 문서가 참조하는 결정 (01-08 문서 "결정 기록" 탭)</h3>
+<p class="point">결정 번호는 01-08 문서에서 영역-R번호로 다시 매겼어요. 전체 대응표는 01-08 문서 "변경 이력" 탭에 있어요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>새 번호</th><th>이전 번호</th><th>내용</th></tr></thead><tbody>
+<tr><td><span>에이전트-R13</span></td><td><span>R72</span></td><td><span>Q&amp;A Runtime JWT 인바운드(로컬에선 생략)</span></td></tr>
+<tr><td><span>에이전트-R15</span></td><td><span>R77</span></td><td><span>재검색은 코드가 search_clauses 직접, 도구 예산</span></td></tr>
+<tr><td><span>에이전트-R16</span></td><td><span>R78</span></td><td><span>Memory 전략 USER_PREFERENCE + SUMMARIZATION</span></td></tr>
+<tr><td><span>웹-R5</span></td><td><span>R75</span></td><td><span>SSE는 단계 이벤트 + 검증 뒤 final</span></td></tr>
+<tr><td><span>웹-R6</span></td><td><span>R79</span></td><td><span>웹 API 경로 /api/... 통일</span></td></tr>
+<tr><td><span>이후-R1</span></td><td><span>R83</span></td><td><span>라우터 노드만 Max API 크레딧, 나머지는 구독</span></td></tr>
+<tr><td><span>검색-R8</span></td><td><span>—</span></td><td><span>원문 + 번역 질의(v7)</span></td></tr>
+<tr><td><span>운영-R17</span></td><td><span>—</span></td><td><span>코드 저장소 구성 정본(v7)</span></td></tr>
+</tbody></table></div>
+</div></div>
+</section>
+<footer class="band foot"><div class="wrap">
+<p><b>v10 (2026-12-03)</b> · 업무 7 해커톤 이후 개인 프로젝트 · 10번 파일 = 9번 파일의 옵션 A(완전 로컬). 버전별 변경은 "변경 이력" 탭에 있어요. 메모리·성능 수치는 모두 추정(실측 아님)이고 포트·이미지·명령은 예시예요. AWS 단가·리전 지원은 SA 확인이 필요해요.</p>
+</div></footer>
+<script>
+{
+const tabs=[...document.querySelectorAll('.tabs button')];
+const show=id=>{let hit=false;for(const b of tabs){const on=b.dataset.t===id;b.setAttribute('aria-selected',on);if(on)hit=true}
+for(const s of document.querySelectorAll('.tab'))s.classList.toggle('on',s.id===id);return hit};
+const go=()=>{const h=location.hash.slice(1);if(!h||!show(h))show(tabs[0]?.dataset.t)};
+for(const b of tabs)b.addEventListener('click',()=>{if(location.hash!=='#'+b.dataset.t){location.hash=b.dataset.t}else{show(b.dataset.t)}window.scrollTo({top:0})});
+window.addEventListener('hashchange',go);
+document.addEventListener('keydown',e=>{if(!e.target.closest||!e.target.closest('.tabs'))return;const i=tabs.findIndex(b=>b.getAttribute('aria-selected')==='true');if(e.key==='ArrowRight'&&i<tabs.length-1){tabs[i+1].click();tabs[i+1].focus()}if(e.key==='ArrowLeft'&&i>0){tabs[i-1].click();tabs[i-1].focus()}});
+go();
+}
+</script>
+</body>
+</html>

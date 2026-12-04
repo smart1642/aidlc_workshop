@@ -12,7 +12,8 @@
 | AI-DLC 설치·사용·버전 올리기 | [`guide/aidlc-setup.md`](guide/aidlc-setup.md) |
 | 따라 치는 git 명령 | [`guide/git-commands.md`](guide/git-commands.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
-| 설계 문서 넣기 | [`inputs/`](inputs/README.md) |
+| rqa 설계 묶음 보기·설계 시작 | [`inputs/`](inputs/README.md) (리포 정책과 다른 곳 2절, 시작 문구 4절) |
+| 수집 대상 목록 | [`../config/`](../config/targets_notes.md) |
 | 비밀을 올렸다 | [`SECURITY.md`](../SECURITY.md) |
 | 릴리즈마다 바뀐 것 | [`CHANGELOG.md`](../CHANGELOG.md) |
 | 지난 안(4인 협업·AI-DLC v1·Kiro) | [`archive/team-plan-aidlc-v1-kiro.md`](../archive/team-plan-aidlc-v1-kiro.md) |
@@ -26,13 +27,16 @@ aidlc_workshop/
 ├── AGENTS.md · CLAUDE.md          ← AI 에이전트 지침 (CLAUDE.md는 AGENTS.md를 import)
 ├── docs/
 │   ├── STRUCTURE.md               ← 이 지도
-│   ├── inputs/design/             ← 받은 설계 문서 (원본)
+│   ├── inputs/                    ← 받은 rqa 설계 묶음 (참고 자료, 공개용 판)
+│   │   ├── design/  (00~14, 판단 목록, prompts/ P00~P10)
+│   │   ├── reference/ · setup/ · golden/v0.1/ · aidlc-v1/ · kickoff/
 │   └── guide/                     ← 따라하기: AI-DLC 설치, GitHub 설정, git 명령
 ├── agent-docs/                    ← 에이전트용: 상태(PROGRESS), 결정(DECISIONS), 지도(INDEX)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── .claude/                       ← AI-DLC 런타임 (공식 릴리스 그대로)                    [설치 뒤]
 ├── aidlc/spaces/default/          ← memory/(프로젝트 규칙) · intents/(산출물)             [설치 뒤]
-├── <소스 폴더>                    ← AI-DLC 워크플로에서 정함                              [Construction 뒤]
+├── config/                        ← 수집 대상 247행 · 표본 50행 · 근거
+├── <소스 폴더>                    ← 설계 단계에서 정함                                   [Construction 뒤]
 ├── scripts/                       ← 검사 스크립트 (정책·커밋 메시지·브랜치·Markdown)
 ├── .githooks/                     ← pre-commit, commit-msg (clone마다 켜기)
 ├── .vscode/extensions.json        ← 추천 확장 (Claude Code, EditorConfig, markdownlint)

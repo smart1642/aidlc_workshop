@@ -7,11 +7,12 @@
 | 항목 | 값 |
 | --- | --- |
 | 전제 | 1인 개인 프로젝트, AI-DLC v2(2.11.3) + VS Code Claude Code, Kiro 안 씀 (D-013) |
-| 단계 | 준비: 리포 방침·뼈대·AI-DLC 설치를 `develop`에 반영. 리포 설정(기본 브랜치·ruleset·보안)은 사람 몫 |
+| 제품 | rqa — 외부 규제 문서 Q&A (D-015). 받은 설계 묶음 v10·골든셋 v0.1은 `docs/inputs/`(참고), 대상 CSV는 `config/` |
+| 단계 | 초기 세팅 끝. 다음은 설계(사람이 VS Code `/aidlc`, HANDOFF ⑫). 리포 설정(기본 브랜치·ruleset·보안)은 사람 몫 |
 | AI-DLC | 2.11.3 설치됨(클라우드, `--doctor` 0 problems). VS Code 훅 승인·첫 `/aidlc`는 미확인(HANDOFF ⑧) |
-| 스택 | 미정(AI-DLC 워크플로에서). 빌드·테스트 CI 없음 |
+| 스택 | 설계 단계에서 확정(받은 제안: Python·uv·CDK·서울 서버리스). 빌드·테스트 CI 없음 |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` ①③④⑤⑥⑧⑨ |
+| 사람 할 일 | `HANDOFF.md` ①③④⑤⑥⑧⑩⑪⑫⑬ |
 
 ## 자동 검사 결과 (최신)
 
@@ -19,13 +20,17 @@
 | --- | --- | --- |
 | 2026-12-04 세션 브랜치, 클라우드(Node 24.22.3 · npm 12.2.1 · bun 1.4.4) | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | OK(33 파일) · 19 파일 0 issue |
 | 같음, 임시 clone | 스크립트 자체 시험 + AI-DLC 2.11.3 시험 설치 | 아래 |
+| 2026-12-04 rqa 초기 세팅, 클라우드 | `check-policy` · `lint-md` · gitleaks v8.30.1 `dir`·`git` · `aidlc --doctor` | OK(447 파일) · 20 파일 0 issue · no leaks(작업 트리, 기록 9커밋) · 0 problems(경고 2: 훅 미실행·aidlc/ 미커밋, 예상) |
 
 - 스크립트 자체 시험: 가짜 AWS 키·`.env`·`internal/`·승인 우회 대입·SHA 없는 Action·write 권한 → 모두 FAIL, 산문 속 변수 이름은 통과. 잘못된 PR 제목·브랜치(`inception/`·`feature/` 포함) FAIL.
 - AI-DLC 2.11.3 시험 설치(임시 clone, aidlc-poc vendor 타르볼, 가이드 3절 순서): 체크섬 OK → `config --harness claude --mcp none` "configured … 2.11.3" → `--doctor` 0 problems·경고 2(훅 미실행·aidlc/ 미커밋, 예상) → `.gitignore`에 `BEGIN AI-DLC:gitignore` 블록만 추가, AGENTS.md 그대로 → `check-policy` OK(388 파일, 처음엔 런타임 문장 `sk-proj-management-dashboard` 오탐 → 패턴 40자 이상으로 고침) → Markdown 19 파일 0 issue. `.claude/settings*.json`의 `env`에 승인 우회 변수를 JSON으로 넣은 경우도 FAIL로 잡힘. VS Code에서 훅 승인·`/aidlc` 실행은 미확인(HANDOFF ⑧).
-- GitHub CI는 아직 한 번도 안 돎(HANDOFF ②).
+- 계정 ID 검사 자체 시험(임시 clone): ARN 안 실제 번호·JSON `accountId`·`AWS_ACCOUNT_ID=` → FAIL, 예시 2개·일반 12자리 숫자 → 통과.
+- 골든셋 변환 검증: 바꾼 `build_golden.py`를 다시 돌리면 Q&A·날짜·변경 파일이 바이트까지 같고, 표본은 같은 행(코드 정렬 순서만 달라 재생성 순서로 저장). 내부 표현 점검 0건.
+- CI gitleaks 단계는 러너에서 아직 안 돎(HANDOFF ⑪).
 
 ## 최근 변경
 
+- rqa 초기 세팅(D-015~D-017): 받은 묶음을 공개용으로 `docs/inputs/`·`config/`에, `AGENTS.md` 7절·`memory/project.md`, gitleaks CI·계정 ID 검사.
 - AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성. 옛 초안 브랜치 삭제는 사람(HANDOFF ⑤).
 - 전제 변경(D-013): 4인·v1·Kiro → 1인·v2·Claude Code. 협업 장치 삭제, 4인 안은 `archive/team-plan-aidlc-v1-kiro.md`.
 - 리포 방침·뼈대 추가(D-002~D-012).

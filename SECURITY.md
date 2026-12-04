@@ -22,8 +22,8 @@
 | --- | --- |
 | `.gitignore`에 `.env`·`*.pem`·`*.key`·`.aws/` | 리포 |
 | 커밋 전 검사 `scripts/check-policy.sh --staged` | `pre-commit` 훅(clone마다 켜기) |
-| 같은 검사 + Action SHA 고정 | CI `policy` |
+| 같은 검사 + Action SHA 고정 + gitleaks(전체 git 기록) | CI `policy` |
 | Secret scanning · Push protection · Dependabot alerts | GitHub 설정([가이드 4절](docs/guide/github-settings.md#4-보안actions)) |
 
 - 클라우드·모델 인증은 PC의 CLI 프로파일·SSO·Claude Code 로그인으로만. 키를 파일·코드·문서에 두지 않는다.
-- 예시 데이터는 모두 가짜. 회사 내부 정보·실데이터 금지.
+- 예시 데이터는 모두 가짜. 회사 내부 정보·실데이터 금지. AWS 계정 ID는 예시 `111111111111`·`123456789012`만(`check-policy.sh`가 검사).

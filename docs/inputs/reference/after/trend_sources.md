@@ -1,0 +1,43 @@
+# 실험 메뉴 조사 근거 (조사일 2026-12-03)
+
+URL은 조사 중 검색 결과로 본 출처의 종류만 적었어요. 설치·사용 전 공식 문서로 다시 확인해요.
+표기: (확인)=공식 공지·문서·모델 카드·PyPI 등에서 직접 본 것, (추정)=2차 글이거나 제 판단, (미확인)=못 찾음.
+
+## 확인된 사실
+- Gemma 4: 2026-04-02, Apache-2.0, E2B/E4B/12B/26B-A4B/31B, 256K(엣지 128K), 140+ 언어 (확인: 공식 글·모델 카드)
+- Qwen3.5 small 0.8/2/4/9B: 2026-03-02, Apache-2.0 (확인). Qwen3.6은 27B 미만 없음 (확인)
+- Kanana-2 1.3B/3B: 2026-07-28, Kanana 자체 라이선스 (보도 기준, 모델 카드 직접 확인 못 함)
+- EXAONE 4.5: 비상업(NC) (2차 정리)
+- Qwen3-Embedding/Reranker 0.6/4/8B: Apache-2.0, 100+ 언어. 리랭커 0.6B MTEB-R 65.80 vs bge-reranker-v2-m3 57.03 (확인: 공식 표)
+- KURE-v1: MIT, nDCG@10 0.7616 vs bge-m3 0.7509 (확인: 모델 카드)
+- KURE-v2: Apache-2.0, 154M, 후기 상호작용, nDCG@10 0.8160 (A100 측정). CPU 속도 (미확인)
+- Sentence Transformers v6.0 MultiVectorEncoder (2026-08-18) (확인)
+- Qwen3-VL-Embedding/Reranker 2B/8B, Apache-2.0, 2026-01 (확인)
+- Contextual Retrieval: 실패율 -35% / -67%, 프롬프트 캐싱으로 비용 절감 (확인: Anthropic 글)
+- pg_textsearch 1.0 GA 2026-04-03, PostgreSQL License (확인). 한국어 토큰화·Aurora 지원 (미확인)
+- pgvectorscale 0.9.1 (2026-09-04), VectorChord 1.1.1 (AGPL/ELv2), pgvector 0.8.2/0.8.7 (2차 글, 설치 때 재확인)
+- Infinity: bge-m3 "no sparse" 표기 (README). Infinity v3.0.0 (Rust) 변경 (확인 필요: 현재 compose 명령과 차이 가능)
+- Docling 2.152.0 (2026-11-23), MIT (확인: PyPI)
+- PaddleOCR-VL-1.6 OmniDocBench v1.6 96.33, GLM-OCR 95.22, MinerU2.5-Pro 95.75 (논문 표). 한국어 성능 (미확인)
+- MinerU/Marker 가중치 조건 (2차 글, 원문 직접 확인 필요)
+- HWPX 온나라 의무화 2026-05 (한컴 글)
+- LightRAG: MIT, 파일 기본 저장소, 로컬 추출은 Qwen3-30B-A3B급 권장 (저장소 문서)
+- Microsoft GraphRAG 3.0.5 샘플, Apache AGE 샘플 (Microsoft 글). 비용 "500쪽 50~200달러"는 낮은 신뢰 (추정)
+- MCP 2026-07-28 stateless, MCP Python SDK 2.0(FastMCP→MCPServer), FastMCP 4 GA 2026-08-31 (확인)
+- Strands 1.66.0 (2026-11-23), strands-agents-evals 1.12.1 (2026-11-24) (확인: PyPI). Strands 신규 설치가 mcp 2.x로 풀림 (확인)
+- A2A v1.0 2026-03 (확인). Agent Skills AAIF 이관 2026-10-22, Agent Plugins 1.0 2026-08-06 (확인/2차)
+- DeepEval 4.3.5 (2026-11-24, Apache-2.0) (확인). Ragas 최신 버전 (미확인; 0.4.3은 2026-01)
+- promptfoo OpenAI 인수 발표 2026-03-09, 오픈소스 유지 약속 (확인)
+- Phoenix = Elastic License 2.0. Langfuse = MIT, 2026-01 ClickHouse 인수 (확인)
+- DuckDB 1.5.0 (2026-03-09), DuckLake v1.0 (2026-04-13) (확인). DuckDB 2.0·DuckLake 1.1 (미확인)
+- Prefect 3.8.5, Dagster 1.13.21 (2026-09-03) (확인). Kestra Apache-2.0 (비교 글)
+- AWS Emulator GA 2026-11-11, CC0, IAM 테스트 불가 (확인). Bedrock/AgentCore 지원 범위 (미확인)
+- S3 Vectors 하이브리드 검색 2026-11-16 (확인). 한국어 (미확인)
+- Bedrock Managed KB GA 2026-06-17, 서울 없음/도쿄 있음 (확인)
+- AgentCore: Evaluations GA 2026-03-31, Policy GA 2026-03-03, Web Search 월 5,000쿼리 무료(2026-11), Runtime V2(2026-11), Memory 소비 과금(2026-10) (공지·릴리스 노트)
+- Step Functions 에이전트 도구 (2026-11-02) (확인). 프리뷰/GA 표기 (미확인)
+- Bedrock: 배치 일부 50%, Flex 50%(Anthropic 섹션 표기 못 찾음), Priority +75%, Cohere Rerank 3.5 $2.00/1,000쿼리 (요금 페이지)
+- Aurora serverless 최대 30% 향상, 0 스케일 유지, 2026-04-21 (확인)
+
+## 추정으로 남긴 항목 (확인 못 함)
+Claude Haiku/Sonnet/Opus 5.5의 Bedrock 토큰 단가, 서울 단가·제공 여부, S3 Vectors 하이브리드 별도 요금·한국어, Bedrock KB 실제 비용, KURE-v2 CPU 속도, PaddleOCR-VL 한국어 성능, E4B/9B의 PC B 6GB 적합성, Dagster/Kestra 메모리, pg_textsearch·pgvectorscale·VectorChord·AGE의 Aurora 지원, Strands Evals 라이선스, re:Invent 2026(11/30~12/4) 발표분.
