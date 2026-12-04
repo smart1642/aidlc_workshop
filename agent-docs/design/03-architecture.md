@@ -109,7 +109,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 
 | 요소 | AWS 서비스 · 리소스 이름 | CDK 스택 | 순서 | 기준선 문서 |
 | --- | --- | --- | --- | --- |
-| 보안 기반 | CloudTrail 관리 이벤트 트레일(버킷 SSE-S3, 받은 12 #14) · IAM Access Analyzer · 권한 경계 정책 `rqa-boundary`(시점은 10절 OQ-3) | `RqaSecurity` | [1차] P01 | `13-infra-security-ops.md` |
+| 보안 기반 | CloudTrail 관리 이벤트 트레일(버킷 SSE-S3, 받은 12 #14) · IAM Access Analyzer · 권한 경계 정책 `rqa-boundary`([2차] Q17 — 받은 12 #15, 10절 OQ-3) | `RqaSecurity` | [1차] P01 | `13-infra-security-ops.md` |
 | CI/CD 신뢰 | GitHub OIDC 공급자 + 역할 `rqa-ci-github`·`rqa-cd-github` · 정책 `rqa-deploy-policy` · 경계 부트스트랩(받은 12 #15) | `RqaSecurity` | [2차] Q17 | `13-infra-security-ops.md` |
 | 네트워크 | Aurora 전용 VPC: 격리 서브넷 2개 · S3 게이트웨이 엔드포인트 · `sg-aurora`. NAT 0 · IGW 0 · 인터페이스 엔드포인트 0 | `RqaNetwork` | [1차] P01 | `13-infra-security-ops.md` |
 | 저장소 | KMS `alias/rqa-data` · S3 `rqa-data-{account}` · DynamoDB `rqa-registry` · Aurora PostgreSQL Serverless v2 `rqa-aurora`(Data API, 최소 0 ACU) · Secrets `rqa/aurora-kb`·`-etl`·`-app`·`-logwriter`·`-readonly`·`rqa/law-api` · 커스텀 리소스 `AuroraDdl` · SSM `/rqa/infra/*`(제안) | `RqaData` | [1차] P01 | `04-data-model.md` |
@@ -516,7 +516,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- | --- |
 | OQ-1 | 받은 문서의 `docs/worklog.md`·`docs/metrics.md`·`docs/playbook.md`를 이 리포 문서 규칙(`AGENTS.md` 4절) 안에서 어디에 둘지 | `docs/worklog.md` 하나를 사람용 운영 기록으로 두고 나머지 둘은 필요해질 때 정함 |
 | OQ-2 | 받은 02 §6의 Claude Code 권한 초안(allow·ask·deny)을 어디에 둘지 | 개인 파일 `.claude/settings.local.json`에만 |
-| OQ-3 | 권한 경계 정책 `rqa-boundary`를 만드는 시점: 받은 05 §3.1은 [1차], 받은 12 #15는 "권한 경계는 2차", 받은 P01은 하지 않을 것에 권한 경계 | `13-infra-security-ops.md`에서 정함. 사슬대로면 정책 생성 [1차] P01, 경계 부트스트랩 [2차] Q17 |
+| OQ-3 | 권한 경계 정책 `rqa-boundary`를 만드는 시점: 받은 05 §3.1은 [1차], 받은 12 #15는 "권한 경계는 2차", 받은 P01은 하지 않을 것에 권한 경계 | 정리됨: 사슬(받은 12 #15 · 받은 P01 "하지 않을 것")대로 정책 생성과 경계 부트스트랩 모두 [2차] Q17, P01은 만들지 않는다(`13-infra-security-ops.md`) |
 | OQ-4 | kordoc가 Node 24.22.2에서 돌지 않을 때 파싱 컨테이너만 다른 Node를 허용할지 | 먼저 P04에서 확인. 안 되면 그때 묻는다 |
 
 ## 받은 설계와 다른 곳·보강

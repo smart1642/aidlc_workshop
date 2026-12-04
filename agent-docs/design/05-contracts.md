@@ -401,7 +401,7 @@
 | [2차] | Q09 | `manifest.items[]`의 `action = invalidate` · `reason` · `version_id` · `force_reprocess` 쓰기 시작(OQ-7) · `result_code` `LOAD_HELD` · 레지스트리 속성 `notified_at` |
 | [2차] | Q10 | `kg.edge` 행 `ISSUED_BY` · `REPLACES` · `REFERENCES` · `ABOUT` · 판 → 판 `SUPERSEDES` · `kg.node` 라벨 `Agency` · `Topic` · `ExternalRef` · `kg.judgement` 행 · `window_state` `conflict` · `same_date_review` · S3 `kg/staging/` · `kg/proposals/` · `review.item.kind` `about_rejected` |
 | [2차] | Q11 | `search_clauses` 선택 입력 `query_translated`(제안, MINOR) · 출력 `score_source = rerank` · `dup_of` · KB 메타데이터 `codes` · `dup_group` |
-| [2차] | Q12 | `stage.node = evaluate` · `question_type = impact` 쓰기 시작 · SSM 키 `/rqa/models/evaluate` · `review.item.kind` `impact` · `revision` |
+| [2차] | Q12 | `stage.node = evaluate` · `question_type = impact` 쓰기 시작 · SSM 키 `/rqa/models/evaluate` 읽기 시작(파라미터는 [1차] P06에 다른 키와 함께 만든다 — 받은 05 §3.4, `09-retrieval-agent.md`) · `review.item.kind` `impact` · `revision` |
 | [2차] | Q13 | 도구 7종과 `contracts/tool_outputs/` 스키마 7개 · `tools/gateway_tools.json` 10종 · Gateway 타깃 2개 · `rqa_role` claim · 오류 코드 `FORBIDDEN` · `BUDGET` · `QUOTA_EXCEEDED_DAILY`를 도구에서 쓰기 시작 |
 | [2차] | Q14 | `cannot_answer_reason = guardrail` 쓰기 시작 · `trust = untrusted` 값이 생김 · `review.item.kind` `guardrails`(적재 쪽 G3) |
 | [2차] | Q15 | 웹 API 12행(9.2절) · `collect_result.history`(API JSON) · `review.decision` 행 |
