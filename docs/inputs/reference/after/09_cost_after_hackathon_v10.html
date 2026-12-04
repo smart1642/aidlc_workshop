@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>해커톤 이후 비용 최소화 v10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 팀이 같이 보는 기술 설계 문서
+   IDEA 노선도·설계 도면. 층과 구역을 색 띠로, 흐름을 색 화살표로
+   PICTURE 탭마다 큰 구성도 + 표
+   COLOUR 딥그린 #00463c 머리, 흰 바탕, 데이터 흐름 그린, 예외 코랄, 비용 경고 앰버 대신 코랄
+   TYPE Inter Tight 700 + Inter + Noto Sans KR
+   LAYOUT 상단 탭, 탭마다 결론 한 줄 → 그림 → 표. 그림은 좁은 화면에서 가로 스크롤 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1412);
+--ink:light-dark(#0f1a17,#e6eeeb);
+--muted:light-dark(#53635e,#9fb2ac);
+--card:light-dark(#ffffff,#142019);
+--line:light-dark(#b4c4be,#3b4c46);
+--zone:light-dark(#f1f6f4,#111b18);
+--zone2:light-dark(#e6efeb,#16221e);
+--zone3:light-dark(#eef1f7,#141a24);
+--green:light-dark(#00875f,#3fd19a);
+--coral:light-dark(#d9472f,#ff7a63);
+--blue:light-dark(#2f5fd0,#7fa3ff);
+--deep:#00463c;--lime:#e6f5c8;
+--rule:light-dark(#d7e1dd,#2a3833)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:64px}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans KR",sans-serif;letter-spacing:-.02em;line-height:1.12;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{background:var(--deep);color:#fff;padding-bottom:20px}
+.head h1{font-size:clamp(30px,4.6vw,46px);text-wrap:balance}
+.head .sub{color:var(--lime);margin:8px 0 0;font-size:15px}
+.head .lead{max-width:76ch;margin:14px 0 0;font-size:16.5px;color:#f2faf6}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));margin-top:22px;border-top:1px solid #ffffff40}
+.figs div{padding:12px 16px 2px 0}
+.figs b{display:block;font:700 clamp(20px,2.6vw,28px)/1.1 "Inter Tight","Noto Sans KR",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:#cfe7dc}
+.tabs{position:sticky;top:0;z-index:5;background:var(--deep);border-bottom:1px solid #ffffff30}
+.tabs .row{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 0;scrollbar-width:thin}
+.tabs button{flex:none;font:600 14px Inter,"Noto Sans KR",sans-serif;color:#cfe7dc;background:transparent;border:0;border-radius:10px 10px 0 0;padding:10px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:#fff;background:#ffffff14}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.tab{display:none}
+.tab.on{display:block}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:8px}
+h3{font-size:19px;margin:0 0 8px}
+.point{color:var(--muted);margin:0 0 18px;max-width:78ch}
+.lead2{font-size:17px;max-width:78ch;margin:0 0 18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 44px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px}
+.panel{border:1px solid var(--rule);border-radius:12px;padding:16px 18px;background:var(--card)}
+.alt{background:var(--zone)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);margin:0 0 12px}
+.legend i{display:inline-block;width:30px;height:0;border-top:2px solid;vertical-align:middle;margin-right:8px}
+.scroll{overflow-x:auto}
+figure{margin:0 0 8px}
+.dia{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:92ch}
+.zone{fill:var(--zone)}.zone2{fill:var(--zone2)}.zone3{fill:var(--zone3)}
+.zonel{fill:none;stroke:var(--line);stroke-dasharray:6 5}
+.zl{font:700 14px "Inter Tight","Noto Sans KR",sans-serif;fill:var(--ink)}
+.zs{font:500 12px Inter,"Noto Sans KR",sans-serif;fill:var(--muted)}
+.bx{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.bx.warn{stroke:var(--coral);stroke-dasharray:6 4;stroke-width:1.6}
+.bx.cmp{stroke-dasharray:4 4}
+.bx.note{fill:none;stroke:var(--line);stroke-dasharray:3 3}
+.bx.src{fill:var(--zone);stroke:var(--ink)}
+.bx.sf{stroke:var(--green);stroke-width:2.2}
+.bx.key{stroke:var(--ink);stroke-width:1.8}
+.bx.sec{stroke:var(--blue);stroke-width:1.6}
+.grp{fill:none;stroke:var(--muted);stroke-dasharray:5 5}
+.t1{font:700 14px "Inter Tight","Noto Sans KR",sans-serif;fill:var(--ink)}
+.t2{font:400 12px Inter,"Noto Sans KR",sans-serif;fill:var(--ink)}
+.t3{font:400 11.5px Inter,"Noto Sans KR",sans-serif;fill:var(--muted)}
+.el{font:500 12px Inter,"Noto Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.e{fill:none;stroke-width:1.7}
+.e.k{stroke:var(--ink)}
+.e.g{stroke:var(--green);stroke-width:2.2}
+.e.c{stroke:var(--coral);stroke-dasharray:6 4}
+.e.m{stroke:var(--muted);stroke-dasharray:4 4}
+.e.b{stroke:var(--blue);stroke-width:1.8}
+.mk{fill:var(--ink)}.mg{fill:var(--green)}.mc{fill:var(--coral)}.mm{fill:var(--muted)}.mb{fill:var(--blue)}
+.chip{fill:var(--card);stroke:var(--line)}
+ol.flow{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.flow li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--rule)}
+ol.flow li::before{content:counter(s);font:700 15px "Inter Tight",sans-serif;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:#fff}
+ol.flow.g li::before{background:var(--green)}
+ol.flow b{font-weight:600}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted);font-size:13px;border-top:2px solid var(--ink)}
+td:first-child{font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.g{border-color:var(--green);color:var(--green)}
+.tag.c{border-color:var(--coral);color:var(--coral)}
+.tag.b{border-color:var(--blue);color:var(--blue)}
+.callout{border-left:3px solid var(--coral);padding:10px 14px;background:var(--zone);margin:14px 0;max-width:90ch}
+.callout.g{border-color:var(--green)}
+pre{background:var(--zone);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;overflow-wrap:anywhere}
+.foot{font-size:13px;color:var(--muted);border-top:1px solid var(--rule)}
+/* 화면 예시(웹 목업) */
+.mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.mock .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--zone2);font-size:13px;color:var(--muted)}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
+.mock .body{padding:14px;font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--rule)}.stack td{display:flex;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);flex:none;width:6.5em;color:var(--muted);font-weight:400;font-size:13px}}
+p,li,figcaption,.callout,h2,h3,td,th{overflow-wrap:break-word}
+#hist td span{overflow-wrap:anywhere}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<!-- 모든 SVG가 공유하는 화살표 마커. 각 SVG에서는 marker-end="url(#mk)" 처럼 참조만 한다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mk"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mg"/></marker>
+<marker id="mc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mc"/></marker>
+<marker id="mm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mm"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mb"/></marker>
+</defs></svg>
+<header class="band head"><div class="wrap">
+<h1>해커톤 이후 비용 최소화</h1>
+<p class="sub">업무 7 · 9번 파일 · 개인 프로젝트(서비스 아님) · <b>v10 (2026-12-03)</b> · 실험 메뉴 탭 추가(AWS·구독 쪽) · 결정 번호는 01-08 문서의 영역-R번호 · 바뀐 내역은 변경 이력 탭</p>
+<p class="lead">해커톤 CDK 구조를 그대로 두고 <b>레이어(L1~L8)를 하나씩 켜고 끄는 방식</b>으로 이어가요. 평소엔 PC A 로컬 + 구독 프록시로 AWS 0원으로 가요. 일괄 평가·비용 비교 실험과 <b>라우터 노드(도구 호출)</b>만 Max API 크레딧을 쓰고(이후-R1), AgentCore 실습이 필요한 날만 옵션 B(VPC 없는 서버리스)를 띄웠다가 지워요. 모든 코드는 공통 LLM API 하나만 부르니 설정값만 바꾸면 돼요.</p>
+<div class="figs">
+<div><b>$0</b><span>평소 AWS 비용(옵션 A)</span></div>
+<div><b>구독+크레딧</b><span>LLM은 Max 구독·월 크레딧 안</span></div>
+<div><b>실습 날만</b><span>AgentCore 실습할 때만 AWS(옵션 B)</span></div>
+<div><b>1월~</b><span>임베딩·리랭크를 GPU PC B로 이전</span></div>
+<div><b>NAT 0</b><span>모든 레이어에서 NAT 없음</span></div>
+</div>
+</div></header>
+<nav class="tabs" aria-label="탭"><div class="row" role="tablist">
+<button role="tab" data-t="sum" aria-selected="false">결론·추천</button>
+<button role="tab" data-t="ladder" aria-selected="false">단계별 확장 L0~L8</button>
+<button role="tab" data-t="hyb" aria-selected="false">하이브리드 모드</button>
+<button role="tab" data-t="exit" aria-selected="false">12/11 반출</button>
+<button role="tab" data-t="opt" aria-selected="false">옵션 비교</button>
+<button role="tab" data-t="llm" aria-selected="false">LLM 공통 API</button>
+<button role="tab" data-t="emb" aria-selected="false">임베딩·리랭크</button>
+<button role="tab" data-t="todo" aria-selected="false">전환·할 일</button>
+<button role="tab" data-t="lab" aria-selected="false">실험 메뉴</button>
+<button role="tab" data-t="hist" aria-selected="false">변경 이력</button>
+</div></nav>
+<section class="tab" id="sum">
+<div class="band"><div class="wrap">
+<h2>결론: LLM은 구독, AWS는 실습하는 날만</h2>
+<p class="lead2">LLM 호출을 공통 API 하나로 모으고, 뒤쪽 백엔드를 설정으로 고르게 했어요. 그래서 평소엔 구독으로 0원에 가깝게 쓰고, 도구를 부르는 라우터 노드와 배치·캐싱이 필요할 때만 Max 크레딧(이후-R1), AWS 안에서 비교할 때만 Bedrock을 써요.</p>
+<div class="callout g"><b>이 문서의 자리 (운영-R18)</b> <span class="tag b">v8</span> 리허설(12/7~9)은 개인 AWS 계정에서 크레딧으로, 현장(12/10~11)은 해커톤 계정에서 해요. 둘 다 01-08 문서의 구성 그대로 AWS에 배포해요(운영 prd 아님). 이 문서는 그 뒤, 12/11에 데이터를 반출한 다음의 비용 절감 계획이에요. 로컬 구성은 10번 문서예요.</div>
+<div class="callout"><b>반출에 더할 것</b> <span class="tag b">v8</span> 수집 결과 CSV(<code>/api/collect/results.csv</code>)와 승인된 <code>date_rules</code>(Git)를 12/11 반출 목록에 넣어요. 레지스트리 JSON에 날짜 근거(<code>date_basis</code>·읽은 글)가 같이 들어 있으면 로컬에서 다시 수집하지 않아도 결과 CSV를 만들 수 있어요(수집-R15).</div>
+<div class="legend"><span><i style="border-color:var(--ink)"></i>요청·호출</span></div>
+<figure><div class="scroll"><svg class="dia" viewBox="0 0 1200 520" style="min-width:1000px" role="img" aria-label="사용처 4개가 공통 LLM API 하나만 부르고, 공통 API가 설정에 따라 구독·Max API 크레딧·Bedrock 중 하나로 보내며 응답 캐시를 거치는 구조">
+<rect class="zone" x="20" y="20" width="300" height="480" rx="10"/>
+<text class="zl" x="36" y="42">사용처</text>
+<text class="zs" x="36" y="60">모두 같은 주소 하나만 불러요</text>
+<rect class="zone" x="360" y="20" width="440" height="480" rx="10"/>
+<text class="zl" x="376" y="42">공통 계층</text>
+<text class="zs" x="376" y="60">LLM 접근은 여기 한 곳</text>
+<rect class="zone" x="840" y="20" width="340" height="480" rx="10"/>
+<text class="zl" x="856" y="42">백엔드</text>
+<text class="zs" x="856" y="60">설정값으로 하나 선택</text>
+<rect class="bx" x="40" y="76" width="260" height="60" rx="8"/>
+<text class="t1" x="170" y="102.5" text-anchor="middle">Strands 에이전트</text>
+<text class="t2" x="170" y="118.5" text-anchor="middle">Graph 질의·라우터·평가·조합</text>
+<path class="e k" d="M300,106 H438" marker-end="url(#mk)"/>
+<text class="el" x="370" y="98" text-anchor="middle">노드 호출</text>
+<rect class="bx" x="40" y="152" width="260" height="60" rx="8"/>
+<text class="t1" x="170" y="178.5" text-anchor="middle">평가 실행기</text>
+<text class="t2" x="170" y="194.5" text-anchor="middle">골든셋 모델 조합별 일괄</text>
+<path class="e k" d="M300,182 H438" marker-end="url(#mk)"/>
+<text class="el" x="370" y="174" text-anchor="middle">일괄 호출</text>
+<rect class="bx" x="40" y="228" width="260" height="60" rx="8"/>
+<text class="t1" x="170" y="254.5" text-anchor="middle">RAGAS 채점</text>
+<text class="t2" x="170" y="270.5" text-anchor="middle">채점용 LLM 호출</text>
+<path class="e k" d="M300,258 H438" marker-end="url(#mk)"/>
+<text class="el" x="370" y="250" text-anchor="middle">채점</text>
+<rect class="bx" x="40" y="304" width="260" height="60" rx="8"/>
+<text class="t1" x="170" y="330.5" text-anchor="middle">웹 백엔드</text>
+<text class="t2" x="170" y="346.5" text-anchor="middle">FastAPI 채팅·관리</text>
+<path class="e k" d="M300,334 H438" marker-end="url(#mk)"/>
+<text class="el" x="370" y="326" text-anchor="middle">채팅</text>
+<rect class="bx key" x="440" y="70" width="280" height="300" rx="8"/>
+<text class="t1" x="580" y="200.5" text-anchor="middle">공통 LLM API</text>
+<text class="t2" x="580" y="216.5" text-anchor="middle">Anthropic 호환 /v1/messages</text>
+<text class="t3" x="580" y="232.5" text-anchor="middle">provider 설정으로 백엔드 선택</text>
+<text class="t3" x="580" y="248.5" text-anchor="middle">LiteLLM 모델 문자열만 교체</text>
+<rect class="bx" x="460" y="420" width="240" height="60" rx="8"/>
+<text class="t1" x="580" y="446.5" text-anchor="middle">응답 캐시 (SQLite)</text>
+<text class="t2" x="580" y="462.5" text-anchor="middle">키 = 모델+시스템+메시지 해시</text>
+<path class="e k" d="M580,372 V418" marker-end="url(#mk)" marker-start="url(#mk)"/>
+<text class="el" x="592" y="399" text-anchor="start">같은 요청은 재사용</text>
+<rect class="bx" x="870" y="78" width="280" height="76" rx="8"/>
+<text class="t1" x="1010" y="96.5" text-anchor="middle">구독 (Claude Max)</text>
+<text class="t2" x="1010" y="112.5" text-anchor="middle">Claude Code CLI + Agent SDK</text>
+<text class="t3" x="1010" y="128.5" text-anchor="middle">구독 사용량에서 차감</text>
+<text class="t3" x="1010" y="144.5" text-anchor="middle">claude setup-token 토큰</text>
+<path class="e k" d="M720,116 H868" marker-end="url(#mk)"/>
+<text class="el" x="795" y="108" text-anchor="middle">라우터 외 노드</text>
+<rect class="bx" x="870" y="182" width="280" height="76" rx="8"/>
+<text class="t1" x="1010" y="208.5" text-anchor="middle">Anthropic API</text>
+<text class="t2" x="1010" y="224.5" text-anchor="middle">Max 월 크레딧 ($100 / $200)</text>
+<text class="t3" x="1010" y="240.5" text-anchor="middle">Message Batches · 캐싱</text>
+<path class="e k" d="M720,220 H868" marker-end="url(#mk)"/>
+<text class="el" x="795" y="212" text-anchor="middle">라우터·일괄·비교</text>
+<rect class="bx cmp" x="870" y="286" width="280" height="76" rx="8"/>
+<text class="t1" x="1010" y="312.5" text-anchor="middle">Amazon Bedrock</text>
+<text class="t2" x="1010" y="328.5" text-anchor="middle">토큰 단가 과금, 크레딧 미적용</text>
+<text class="t3" x="1010" y="344.5" text-anchor="middle">AgentCore 실습 · Nova 비교</text>
+<path class="e k" d="M720,324 H868" marker-end="url(#mk)"/>
+<text class="el" x="795" y="316" text-anchor="middle">AWS 실습 때</text>
+<rect class="bx note" x="40" y="400" width="260" height="80" rx="8"/>
+<text class="t1" x="170" y="428.5" text-anchor="middle">Gateway는 도구용</text>
+<text class="t2" x="170" y="444.5" text-anchor="middle">LLM 연결에 쓰지 않아요</text>
+<text class="t3" x="170" y="460.5" text-anchor="middle">도구는 MCP 서버로 따로</text>
+<rect class="bx note" x="870" y="400" width="280" height="80" rx="8"/>
+<text class="t1" x="1010" y="428.5" text-anchor="middle">임베딩은 이 API 밖</text>
+<text class="t2" x="1010" y="444.5" text-anchor="middle">Claude엔 임베딩 모델 없음</text>
+<text class="t3" x="1010" y="460.5" text-anchor="middle">로컬 bge-m3 또는 Bedrock</text>
+</svg></div>
+<figcaption>사용처 4곳은 공통 LLM API 주소만 알고, 어느 백엔드로 갈지는 노드별 provider 설정이 정해요. 라우터 노드만 Anthropic API(Max 크레딧), 나머지 노드는 구독이에요(이후-R1). 같은 요청은 SQLite 캐시에서 다시 써요.</figcaption></figure>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>추천 조합</h3>
+<ol class="flow">
+<li><span><b>평소</b>: 옵션 A(로컬 PC A) + 구독 프록시. AWS 0원이에요. 단, 라우터 노드는 도구 호출이 필요해서 Max API 크레딧으로 보내요(이후-R1).</span></li>
+<li><span><b>에이전트 평가·비용 비교 실험</b>: Max API 크레딧(Batch API). 월 몇 달러 규모라 크레딧 안이에요.</span></li>
+<li><span><b>수동 실습·도구 디버깅</b>: Claude Code + 로컬 MCP 서버(또는 AWS Gateway).</span></li>
+<li><span><b>AgentCore 실습</b>이 필요할 때만 옵션 B로 띄우고, 끝나면 삭제해요.</span></li>
+<li><span><b>임베딩</b>: 옵션 A는 로컬 bge-m3, AWS에선 Bedrock(소액, KB 유지).</span></li>
+<li><span><b>1월 이후</b>: PC B(GPU)로 임베딩·리랭크 이전. CPU보다 10배 이상 빠를 것으로 봐요(추정).</span></li>
+</ol></div>
+<div><h3>월 비용 비교</h3>
+<p class="point">대략치예요. 실측 아니고, 구독료는 별도예요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>옵션</th><th class="n">월 비용(대략)</th><th>내용</th></tr></thead><tbody>
+<tr><td><span>A 완전 로컬</span></td><td class="n"><span>AWS $0 + 구독</span></td><td><span>PC A에서 전부. LLM은 구독 프록시</span></td></tr>
+<tr><td><span>B 최소 AWS</span></td><td class="n"><span>쓰는 날만 수 달러</span></td><td><span>EC2 t4g.small 프리티어가 끝나면 월 약 $12, 공인 IPv4 소액 추가</span></td></tr>
+<tr><td><span>C 해커톤 유지</span></td><td class="n"><span>월 $100 이상</span></td><td><span>NAT·Aurora·Bedrock 토큰이 계속 나감</span></td></tr>
+</tbody></table></div>
+<div class="callout g">돈이 가장 많이 나가는 곳은 LLM 토큰이에요. 해커톤 시나리오 C(Haiku 5.5 + Sonnet 5.5)는 질문 1건 약 $0.04, 1,400건 약 $56으로 잡았어요(이전 4.5 단가로 낸 추정, <b>5.5 단가 확인 필요</b>). 이걸 구독·크레딧 안으로 옮기는 게 핵심이에요.</div>
+</div>
+</div></div>
+</section>
+<section class="tab" id="opt">
+<div class="band"><div class="wrap">
+<h2>옵션 비교: A는 평소, B는 실습 날만, C는 쓰지 않음</h2>
+<p class="lead2">해커톤 구성을 그대로 두면 NAT·Aurora·토큰 때문에 월 $100을 넘어요. 평소엔 A로 0원, AgentCore를 만져야 하는 날만 B를 띄워요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>옵션</th><th>월 비용(추정)</th><th>LLM</th><th>임베딩·리랭크</th><th>AgentCore 실습</th><th>설정·관리 부담</th><th>언제 쓰나</th><th>추천</th></tr></thead><tbody>
+<tr><td><span><span style="white-space:nowrap">A 완전 로컬</span></span></td><td><span>AWS $0 + 구독</span></td><td><span>구독(PC A 로컬 프록시)</span></td><td><span>로컬 CPU (bge-m3, bge-reranker-v2-m3)</span></td><td><span>불가 → 대체품(agent 컨테이너, FastMCP, Phoenix)</span></td><td><span>중간: docker compose 프로필로 켜고 끔</span></td><td><span>평소 개발·평가·수동 실습</span></td><td><span><span class="tag g">추천</span></span></td></tr>
+<tr><td><span><span style="white-space:nowrap">B 최소 AWS</span></span></td><td><span>쓰는 날만 수 달러 (+ 프리티어 후 월 약 $12)</span></td><td><span>구독 프록시(EC2 또는 Lambda) · 비교 땐 Bedrock</span></td><td><span>Bedrock (소액, KB 유지)</span></td><td><span>가능 (Runtime 퍼블릭 모드)</span></td><td><span>중간: cdk deploy/destroy, 프록시 보안</span></td><td><span>AgentCore·Gateway를 직접 만져야 할 때만</span></td><td><span><span class="tag b">실습 날만</span></span></td></tr>
+<tr><td><span><span style="white-space:nowrap">C 해커톤 유지</span></span></td><td><span>월 $100 이상</span></td><td><span>Bedrock 토큰</span></td><td><span>Bedrock Titan V2(서울) + Cohere Rerank 3.5(도쿄)</span></td><td><span>가능</span></td><td><span>높음: NAT·Aurora·VPC 상시</span></td><td><span>쓰지 않음</span></td><td><span><span class="tag c">비추천</span></span></td></tr>
+</tbody></table></div>
+<p class="point">월 비용은 대략치(추정)예요. 구독료는 세 옵션 모두 별도예요.</p>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>옵션 B 구성도: VPC 없는 서버리스</h3>
+<p class="lead2">VPC를 빼면 NAT도 빠져요. Runtime은 퍼블릭 모드, 도구·웹 Lambda는 VPC 밖, KB는 S3 Vectors로 두고, LLM만 작은 프록시를 거쳐 구독으로 보내요.</p>
+<div class="legend"><span><i style="border-color:var(--ink)"></i>요청·호출</span><span><i style="border-color:var(--blue)"></i>보안 상자(SG·토큰)</span><span><i style="border-color:var(--line);border-top-style:dashed"></i>대안·메모</span></div>
+<figure><div class="scroll"><svg class="dia" viewBox="0 0 1200 560" style="min-width:1000px" role="img" aria-label="옵션 B: VPC와 NAT 없이 서버리스로 Runtime·Gateway·도구 Lambda·S3 Vectors KB를 두고, LLM은 퍼블릭 서브넷의 EC2 프록시를 거쳐 Anthropic 구독·크레딧으로 가는 구성">
+<rect class="zone" x="20" y="20" width="170" height="390" rx="10"/>
+<text class="zl" x="36" y="42">내 PC (WSL)</text>
+<rect class="zone2" x="210" y="20" width="970" height="390" rx="10"/>
+<text class="zl" x="226" y="42">AWS 서울(ap-northeast-2) · VPC 없음 · NAT 0</text>
+<text class="zs" x="226" y="60">필요할 때 cdk deploy, 끝나면 cdk destroy</text>
+<rect class="bx" x="35" y="70" width="140" height="60" rx="8"/>
+<text class="t1" x="105" y="96.5" text-anchor="middle">브라우저</text>
+<text class="t2" x="105" y="112.5" text-anchor="middle">웹 화면</text>
+<rect class="bx" x="35" y="180" width="140" height="100" rx="8"/>
+<text class="t1" x="105" y="210.5" text-anchor="middle">WSL 개발</text>
+<text class="t2" x="105" y="226.5" text-anchor="middle">Claude Code</text>
+<text class="t3" x="105" y="242.5" text-anchor="middle">cdk deploy</text>
+<text class="t3" x="105" y="258.5" text-anchor="middle">cdk destroy</text>
+<rect class="bx note" x="35" y="310" width="140" height="80" rx="8"/>
+<text class="t1" x="105" y="338.5" text-anchor="middle">평소 구성</text>
+<text class="t2" x="105" y="354.5" text-anchor="middle">옵션 A 로컬</text>
+<text class="t3" x="105" y="370.5" text-anchor="middle">AWS 0원</text>
+<rect class="grp" x="885" y="62" width="275" height="336" rx="8"/>
+<text class="zs" x="900" y="82">퍼블릭 서브넷 · NAT 없음</text>
+<rect class="bx" x="230" y="70" width="170" height="80" rx="8"/>
+<text class="t1" x="315" y="98.5" text-anchor="middle">CloudFront + S3</text>
+<text class="t2" x="315" y="114.5" text-anchor="middle">SPA 정적 파일</text>
+<text class="t3" x="315" y="130.5" text-anchor="middle">Cognito 로그인</text>
+<rect class="bx" x="445" y="70" width="170" height="80" rx="8"/>
+<text class="t1" x="530" y="98.5" text-anchor="middle">웹 Lambda</text>
+<text class="t2" x="530" y="114.5" text-anchor="middle">FastAPI · 함수 URL</text>
+<text class="t3" x="530" y="130.5" text-anchor="middle">VPC 밖</text>
+<rect class="bx" x="660" y="70" width="170" height="80" rx="8"/>
+<text class="t1" x="745" y="98.5" text-anchor="middle">AgentCore Runtime</text>
+<text class="t2" x="745" y="114.5" text-anchor="middle">퍼블릭 모드</text>
+<text class="t3" x="745" y="130.5" text-anchor="middle">Q&amp;A 라우터 · JWT 인바운드</text>
+<rect class="bx" x="660" y="190" width="170" height="80" rx="8"/>
+<text class="t1" x="745" y="218.5" text-anchor="middle">AgentCore Gateway</text>
+<text class="t2" x="745" y="234.5" text-anchor="middle">MCP · 도구 연결용</text>
+<text class="t3" x="745" y="250.5" text-anchor="middle">LLM 연결 아님</text>
+<rect class="bx" x="445" y="190" width="170" height="80" rx="8"/>
+<text class="t1" x="530" y="218.5" text-anchor="middle">도구 Lambda</text>
+<text class="t2" x="530" y="234.5" text-anchor="middle">search_clauses 등</text>
+<text class="t3" x="530" y="250.5" text-anchor="middle">VPC 밖</text>
+<rect class="bx" x="230" y="190" width="170" height="80" rx="8"/>
+<text class="t1" x="315" y="218.5" text-anchor="middle">Bedrock KB</text>
+<text class="t2" x="315" y="234.5" text-anchor="middle">S3 Vectors (거의 0원)</text>
+<text class="t3" x="315" y="250.5" text-anchor="middle">또는 Aurora 유지</text>
+<rect class="bx" x="230" y="310" width="170" height="80" rx="8"/>
+<text class="t1" x="315" y="338.5" text-anchor="middle">Bedrock 임베딩</text>
+<text class="t2" x="315" y="354.5" text-anchor="middle">Titan V2 서울 (소액)</text>
+<text class="t3" x="315" y="370.5" text-anchor="middle">리랭크는 선택 (도쿄 호출)</text>
+<rect class="bx" x="445" y="310" width="170" height="80" rx="8"/>
+<text class="t1" x="530" y="338.5" text-anchor="middle">데이터</text>
+<text class="t2" x="530" y="354.5" text-anchor="middle">DynamoDB · S3</text>
+<text class="t3" x="530" y="370.5" text-anchor="middle">Aurora Data API 0 ACU</text>
+<rect class="bx cmp" x="660" y="310" width="170" height="80" rx="8"/>
+<text class="t1" x="745" y="330.5" text-anchor="middle">Lambda 컨테이너</text>
+<text class="t2" x="745" y="346.5" text-anchor="middle">LLM 프록시 대안</text>
+<text class="t3" x="745" y="362.5" text-anchor="middle">CLI 포함 · HOME=/tmp</text>
+<text class="t3" x="745" y="378.5" text-anchor="middle">IAM 인증 · 검증 필요</text>
+<rect class="bx sec" x="900" y="92" width="245" height="84" rx="8"/>
+<text class="t1" x="1022.5" y="114.5" text-anchor="middle">LLM 프록시 (EC2)</text>
+<text class="t2" x="1022.5" y="130.5" text-anchor="middle">t4g.small 프리티어 · 공인 IP</text>
+<text class="t3" x="1022.5" y="146.5" text-anchor="middle">SG: 내 IP · Runtime만</text>
+<text class="t3" x="1022.5" y="162.5" text-anchor="middle">토큰 인증 · /v1/messages</text>
+<rect class="zone3" x="885" y="430" width="285" height="115" rx="10"/>
+<text class="zl" x="901" y="452">외부</text>
+<rect class="bx src" x="900" y="465" width="255" height="64" rx="8"/>
+<text class="t1" x="1027.5" y="493.5" text-anchor="middle">Anthropic (Claude)</text>
+<text class="t2" x="1027.5" y="509.5" text-anchor="middle">구독 · 라우터는 Max API 크레딧</text>
+<rect class="bx note" x="20" y="440" width="845" height="90" rx="8"/>
+<text class="t1" x="442.5" y="465.5" text-anchor="middle">없앤 고정비</text>
+<text class="t2" x="442.5" y="481.5" text-anchor="middle">NAT Gateway · ALB · 인터페이스 엔드포인트 · 상시 Fargate (WAF는 처음부터 미사용)</text>
+<text class="t3" x="442.5" y="497.5" text-anchor="middle">Aurora는 0 ACU 일시정지 또는 S3 Vectors로 대체 · AgentCore 세션 유휴 타임아웃 15분</text>
+<text class="t3" x="442.5" y="513.5" text-anchor="middle">EBS 없음 — 예외는 선택한 EC2 프록시 루트 gp3 8~20GB(SQLite 캐시 보관) 하나</text>
+<path class="e k" d="M175,100 H228" marker-end="url(#mk)"/>
+<text class="el" x="202" y="92" text-anchor="middle">웹</text>
+<path class="e k" d="M400,110 H443" marker-end="url(#mk)"/>
+<text class="el" x="422.5" y="102" text-anchor="middle">API</text>
+<path class="e k" d="M615,110 H658" marker-end="url(#mk)"/>
+<text class="el" x="637.5" y="102" text-anchor="middle">호출</text>
+<path class="e k" d="M830,120 H898" marker-end="url(#mk)"/>
+<text class="el" x="865.0" y="112" text-anchor="middle">LLM</text>
+<path class="e k" d="M745,150 V188" marker-end="url(#mk)"/>
+<text class="el" x="753" y="174" text-anchor="start">MCP</text>
+<path class="e k" d="M660,230 H617" marker-end="url(#mk)"/>
+<text class="el" x="637.5" y="222" text-anchor="middle">도구</text>
+<path class="e k" d="M445,230 H402" marker-end="url(#mk)"/>
+<text class="el" x="422.5" y="222" text-anchor="middle">검색</text>
+<path class="e k" d="M530,270 V308" marker-end="url(#mk)"/>
+<text class="el" x="538" y="294" text-anchor="start">조회</text>
+<path class="e k" d="M315,270 V308" marker-end="url(#mk)"/>
+<text class="el" x="323" y="294" text-anchor="start">임베딩</text>
+<path class="e k" d="M1022,176 V463" marker-end="url(#mk)"/>
+<text class="el" x="1032" y="300" text-anchor="start">구독 토큰 · API 키</text>
+</svg></div>
+<figcaption>옵션 B는 서울 리전에 두고 상시 고정비가 거의 없어요. 남는 상시 자원은 LLM 프록시(EC2) 하나이고, 이것도 Lambda 컨테이너로 바꿀 수 있는지 검증할 거예요.</figcaption></figure>
+</div></div>
+<div class="band"><div class="wrap">
+<div class="two">
+<div><h3>실습하는 날 흐름</h3>
+<ol class="flow g">
+<li><span><b>cdk deploy</b>: 옵션 B 스택을 올려요.</span></li>
+<li><span>KB 수집(S3 Vectors), 프록시 토큰·SG(내 IP) 확인.</span></li>
+<li><span>AgentCore Runtime·Gateway·Policy·Memory 실습.</span></li>
+<li><span>Budgets·비용 태그(<code>project=rqa</code>)로 그날 비용 확인.</span></li>
+<li><span><b>cdk destroy</b>: 전부 지워요. 남는 것(S3 버전, KMS 대기 삭제, 로그 그룹) 확인.</span></li>
+</ol></div>
+<div><h3>옵션 B에서 바뀌는 점</h3>
+<ul class="plain">
+<li>VPC·NAT Gateway를 없애요. 도구·웹 Lambda는 원래 VPC 밖이고, Aurora는 Data API로만 접근해요.</li>
+<li>AgentCore Runtime은 VPC 모드 대신 퍼블릭 모드로 띄워요. 인증은 해커톤과 같은 JWT 인바운드예요. 웹 Lambda가 사용자 액세스 토큰을 <code>Authorization: Bearer</code>로 실어 HTTPS로 불러요(에이전트-R13). Runtime도 CDK로 올려요.</li>
+<li>KB는 S3 Vectors로 두면 거의 0원이에요. 하이브리드 검색을 실습하려면 Aurora(0 ACU)를 유지해요.</li>
+<li>LLM은 Bedrock 대신 프록시를 거쳐 구독으로 보내요. 라우터 노드만 Anthropic API(Max 크레딧)로 가요(이후-R1). 비교할 때만 Bedrock(Haiku·Sonnet·Opus 5.5, 글로벌 추론 프로파일).</li>
+<li>Guardrails를 실습할 땐 <b>Standard tier</b>(교차 리전 추론 프로파일)로 만들어요. Classic tier는 한국어를 지원하지 않아요(에이전트-R14). 서울은 가드레일 프로파일 <code>apac.guardrail.v1:0</code>의 소스 리전이에요(확인됨).</li>
+<li>리전은 서울이에요. 리랭크 모델만 서울에 없어서, 쓸 때는 도구 Lambda가 도쿄 Rerank API를 불러요.</li>
+<li>저장은 S3·DynamoDB·Aurora 같은 관리형만 써요. EBS는 EC2 프록시를 고를 때 루트 gp3 8~20GB 하나뿐이고, 여기에 SQLite 응답 캐시를 둬요.</li>
+</ul>
+<div class="callout">프록시는 인터넷에 열린 주소라 SG를 내 IP·Runtime으로 좁히고 토큰 인증을 꼭 걸어요. Runtime 퍼블릭 모드의 나가는 IP가 고정인지는 SA 확인이 필요해요.</div>
+</div>
+</div>
+<h3 style="margin-top:28px">LLM 프록시를 어디에 둘까</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>프록시 위치</th><th>비용</th><th>장점</th><th>주의</th></tr></thead><tbody>
+<tr><td><span>EC2 t4g.small</span></td><td><span>프리티어 동안 $0, 이후 월 약 $12 + 공인 IPv4 소액</span></td><td><span>항상 켜져 있어 CLI 기동만 기다리면 돼요. 루트 gp3 8~20GB에 SQLite 캐시를 둬요</span></td><td><span>프리티어는 2025-07-15 이후 계정 기준(6개월 또는 크레딧 소진까지). 그 전 계정은 t2/t3.micro 12개월</span></td></tr>
+<tr><td><span>Lambda 컨테이너</span></td><td><span>상시 무료 범위(월 100만 요청, 40만 GB-초)</span></td><td><span>안 쓰면 0원, 함수 URL IAM 인증</span></td><td><span>CLI 포함 이미지, HOME=/tmp. 실제로 되는지 검증 필요</span></td></tr>
+<tr><td><span>Fargate (참고)</span></td><td><span>x86 vCPU-시간 $0.04048 + GB-시간 $0.004445</span></td><td><span>컨테이너 그대로</span></td><td><span>ALB를 붙이면 시간당 약 $0.0225~0.0243 + LCU. 비추천</span></td></tr>
+</tbody></table></div>
+</div></div>
+</section>
+<section class="tab" id="llm">
+<div class="band"><div class="wrap">
+<h2>LLM은 공통 API 하나, 백엔드는 설정으로</h2>
+<p class="lead2">Strands·RAGAS·평가 실행기·웹 백엔드는 Anthropic 호환 <code>/v1/messages</code> 주소만 불러요. 백엔드는 구독·Max 크레딧·Bedrock 중 설정으로 골라요(에이전트-R2 LiteLLM 계층 그대로).</p>
+<h3>LLM 공급 선택지 비교</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>선택지</th><th>비용</th><th>속도</th><th>도구 호출</th><th>배치</th><th>프롬프트 캐싱</th><th>적합한 용도</th></tr></thead><tbody>
+<tr><td><span>구독 (프록시)</span></td><td><span>구독 사용량에서 차감, 추가 0원</span></td><td><span>호출당 CLI 기동 수 초</span></td><td><span>끄고 씀 (텍스트 생성기)</span></td><td><span>없음</span></td><td><span>제어 없음</span></td><td><span>라우터 외 노드(질의 처리·평가·조합·채점) 개발·실습, 수동 테스트</span></td></tr>
+<tr><td><span>Max API 크레딧</span></td><td><span>월 $100(Max) / $200(Ultra) 크레딧 안</span></td><td><span>일반 API</span></td><td><span>가능</span></td><td><span>Message Batches</span></td><td><span>가능</span></td><td><span>라우터 노드(도구 호출, 이후-R1), 일괄 평가, 비용 비교 실험</span></td></tr>
+<tr><td><span>Bedrock</span></td><td><span>토큰 단가 과금, 크레딧 미적용</span></td><td><span>일반 API</span></td><td><span>가능</span></td><td><span>가능 (SA 확인)</span></td><td><span>모델별 (SA 확인)</span></td><td><span>AWS 안 실습(옵션 B). Haiku·Sonnet·Opus 5.5(글로벌 추론 프로파일), Nova 등 비교</span></td></tr>
+<tr><td><span>로컬 소형 모델 (PC B, 1월 이후)</span></td><td><span>0원 (전기료)</span></td><td><span>측정 필요</span></td><td><span>약함 (추정)</span></td><td><span>직접 반복</span></td><td><span>해당 없음</span></td><td><span>비교 실험용만 (7~8B 4bit)</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>용도별 배정</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>용도</th><th>배정</th><th>이유</th></tr></thead><tbody>
+<tr><td><span>에이전트 개발·실습 (질의 처리·평가·조합 노드)</span></td><td><span>구독</span></td><td><span>추가 비용 없음. 텍스트만 내는 노드라 도구 호출이 필요 없어요</span></td></tr>
+<tr><td><span>라우터 노드</span></td><td><span>Max 크레딧 (<code>anthropic_api</code>)</span></td><td><span>도구 10종을 LLM 도구 호출로 골라요. 구독 경로는 도구를 끄고 써서 라우터가 안 돌아요. 요청당 수 회라 크레딧 안이에요(추정) (이후-R1)</span></td></tr>
+<tr><td><span>일괄 평가 (골든셋)</span></td><td><span>구독 또는 Max 크레딧 Batch</span></td><td><span>양이 많으면 Batch가 빠르고 크레딧 안이에요</span></td></tr>
+<tr><td><span>비용 비교 실험</span></td><td><span>Max 크레딧</span></td><td><span>토큰 사용량이 정확히 나와요 (구독 수치는 참고치)</span></td></tr>
+<tr><td><span>도구 디버깅</span></td><td><span>Claude Code + MCP</span></td><td><span>tools-mcp를 Claude Code에 붙여 직접 호출</span></td></tr>
+<tr><td><span>임베딩</span></td><td><span>로컬 bge-m3 또는 Bedrock</span></td><td><span>Claude에는 임베딩 모델이 없어요</span></td></tr>
+<tr><td><span>리랭크</span></td><td><span>로컬 또는 생략</span></td><td><span>후보가 적으면 생략해도 돼요</span></td></tr>
+</tbody></table></div></div>
+<div><h3>Max 플랜 월 API 크레딧</h3>
+<p class="point">2026-10-07부터 Max는 $100, Ultra(이전 Max 20x)는 $200 크레딧이 매달 나와요. 자동으로 들어오지 않고 claude.ai 결제 설정에서 Console 조직을 연결해 받아야 해요. 남은 크레딧은 다음 달로 넘어가지 않아요(이후-R2).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>구분</th><th>대상</th></tr></thead><tbody>
+<tr><td><span>크레딧 적용</span></td><td><span>Claude API · Message Batches · Agent SDK(API 키) · Managed Agents</span></td></tr>
+<tr><td><span>크레딧 미적용</span></td><td><span>대화형 Claude Code · Claude Code GitHub Actions · Bedrock · Claude Platform on AWS</span></td></tr>
+<tr><td><span>구독에서 차감</span></td><td><span>구독 로그인 Agent SDK · <code>claude -p</code> (개인 사용 범위)</span></td></tr>
+</tbody></table></div>
+<div class="callout">대화형 Claude Code는 크레딧이 아니라 구독 사용량을 써요. Bedrock 호출은 크레딧과 무관하게 AWS 요금이에요.</div>
+</div>
+</div></div>
+<div class="band"><div class="wrap">
+<h3>구독 백엔드 구현 메모</h3>
+<div class="two">
+<div class="panel"><h3>이렇게 써요</h3>
+<ul class="plain">
+<li>Agent SDK를 <b>도구 끄고</b>, <code>max_turns=1</code>, JSON 출력으로 둬서 "텍스트 생성기"로만 써요.</li>
+<li>구독으로는 질의 처리·평가·조합·채점처럼 <b>텍스트만 내는 노드</b>만 보내요. 라우터 노드는 도구 10종을 도구 호출로 골라서 이 경로로는 안 돌아요 → <code>models.yaml</code>에서 라우터만 <code>provider: anthropic_api</code>(Max 크레딧)로 둬요(이후-R1).</li>
+<li>토큰은 <code>claude setup-token</code>으로 발급해 환경 변수로 넣어요.</li>
+<li>앱 수준 응답 캐시: SQLite, 키 = 모델 + 시스템 + 메시지 해시. 같은 평가를 다시 돌릴 때 호출이 0이에요.</li>
+<li>구독 경로가 막히거나 느리면 모든 노드를 <code>anthropic_api</code>로 돌려요. 설정값만 바꾸면 되고, 개인 실습 규모면 월 크레딧 안이에요(추정).</li>
+</ul></div>
+<div class="panel"><h3>제약</h3>
+<ul class="plain">
+<li>호출마다 CLI가 떠서 수 초가 더 걸려요.</li>
+<li>배치 API·프롬프트 캐싱을 직접 제어할 수 없어요.</li>
+<li>도구 호출이 안 돼요. 라우터 노드는 Max 크레딧으로 보내요(이후-R1).</li>
+<li>사용량 수치는 참고치예요. 정확한 비용 비교는 Max 크레딧 API로 해요.</li>
+<li>임베딩은 안 돼요.</li>
+<li>토큰이 만료되면 다시 발급해야 해요.</li>
+<li>구독 로그인 경로는 개인 사용 범위에서만 써요. 남에게 제공하는 것을 만들 땐 API 키(크레딧)로 바꿔요. 약관 판단은 본인 몫이에요.</li>
+</ul></div>
+</div>
+</div></div>
+</section>
+<section class="tab" id="emb">
+<div class="band"><div class="wrap">
+<h2>임베딩·리랭크: 평소 로컬, AWS 실습 땐 Bedrock</h2>
+<p class="lead2">Claude에는 임베딩 모델이 없어서 따로 골라야 해요. 평소엔 PC A의 bge-m3로 0원, AWS에서 KB를 쓸 땐 서울 Bedrock Titan V2(월 $2~3)로 가요. 리랭크는 서울에 모델이 없어서 도쿄 호출·Lambda 컨테이너·로컬 중에 골라요. 1월부터는 GPU PC B로 옮겨요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>선택지</th><th>월 비용</th><th>질문 임베딩</th><th>리랭크 30건</th><th>콜드스타트</th><th>KB 사용</th><th>관리 부담</th></tr></thead><tbody>
+<tr><td><span>Bedrock (임베딩 Titan V2 서울 · 리랭크 Cohere Rerank 3.5 도쿄 호출)</span></td><td><span>월 $2~3 (Rerank 1,000쿼리 $2)</span></td><td><span>측정 필요</span></td><td><span>측정 필요</span></td><td><span>없음</span></td><td><span>가능 (KB 유지)</span></td><td><span>낮음</span></td></tr>
+<tr><td><span>Lambda 컨테이너 (bge-m3, bge-reranker-v2-m3)</span></td><td><span>상시 무료 범위 안</span></td><td><span>측정 필요</span></td><td><span>2~6초 <span class="tag">추정</span></span></td><td><span>10~40초 <span class="tag">추정</span></span></td><td><span>불가 → pgvector 직접</span></td><td><span>중간: 이미지 빌드</span></td></tr>
+<tr><td><span>EC2 m7i-flex.large (8GB)</span></td><td><span>프리티어 동안만 $0</span></td><td><span>측정 필요</span></td><td><span>측정 필요</span></td><td><span>없음 (켜 둔 동안)</span></td><td><span>불가 → pgvector 직접</span></td><td><span>높음: 서버 관리, 끄기</span></td></tr>
+<tr><td><span>로컬 CPU (PC A)</span></td><td><span>$0</span></td><td><span>0.2~0.5초 <span class="tag">추정</span></span></td><td><span>20건 2~4초 <span class="tag">추정</span></span></td><td><span>없음 (상시 컨테이너)</span></td><td><span>불가 → pgvector 직접</span></td><td><span>중간: Infinity 컨테이너</span></td></tr>
+<tr><td><span>로컬 GPU (PC B, 1월 이후)</span></td><td><span>$0</span></td><td><span>CPU의 10배 이상 <span class="tag">추정</span></span></td><td><span>CPU의 10배 이상 <span class="tag">추정</span></span></td><td><span>없음</span></td><td><span>불가 → pgvector 직접</span></td><td><span>중간: GPU 드라이버·Toolkit</span></td></tr>
+</tbody></table></div>
+<p class="point">속도는 실측이 아닌 추정이에요. 로컬 CPU 리랭크는 20건 기준 수치예요. 단가는 서울·도쿄 요금 페이지에서 다시 확인해요.</p>
+<h3 style="margin-top:24px">리랭커 선택지 (서울에 Rerank 모델 없음)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>선택지</th><th>어디서 돌아가나</th><th>비용</th><th>주의</th><th>언제</th></tr></thead><tbody>
+<tr><td><span>Bedrock Cohere Rerank 3.5</span></td><td><span>도쿄(ap-northeast-1). 도구 Lambda가 서울 KB <code>Retrieve</code>(30개) → 도쿄 <code>Rerank</code> API → 상위 5</span></td><td><span>리랭크 단가 그대로, 리전 간 전송은 미미</span></td><td><span>KB 내장 rerankingConfiguration은 서울에서 못 써요. IAM은 <code>bedrock:Rerank</code> Resource <code>*</code> + <code>aws:RequestedRegion</code> 도쿄 조건(Rerank는 리소스 지정 불가, 권한-R4), <code>InvokeModel</code>은 도쿄 rerank 모델 ARN. 지연 +수십~100ms</span></td><td><span>옵션 B에서 해커톤과 같은 품질로 비교할 때</span></td></tr>
+<tr><td><span>Lambda 컨테이너 bge-reranker-v2-m3</span></td><td><span>서울 Lambda</span></td><td><span>상시 무료 범위 안</span></td><td><span>콜드스타트 10~40초, 30건 2~6초 <span class="tag">추정</span></span></td><td><span>도쿄 호출 없이 AWS 안에서 끝내고 싶을 때</span></td></tr>
+<tr><td><span>로컬 bge-reranker-v2-m3</span></td><td><span>PC A(CPU) → 1월 이후 PC B(GPU)</span></td><td><span>$0</span></td><td><span>CPU는 20건 2~4초 <span class="tag">추정</span></span></td><td><span>평소 (옵션 A) <span class="tag g">추천</span></span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>직접 호스팅하면 KB를 못 써요</h3>
+<p>Bedrock KB의 커스텀 임베딩은 Bedrock 모델 ARN만 받아요. 그래서 bge-m3를 직접 띄우면 KB 대신 <b>pgvector 검색을 직접</b> 만들어야 해요.</p>
+<ul class="plain">
+<li>AWS(옵션 B): Bedrock 임베딩 + KB 유지가 가장 손이 덜 가요.</li>
+<li>로컬(옵션 A): Postgres pgvector에 밀집 + 희소(bge-m3) 하이브리드로 직접 구현해요.</li>
+<li>Gateway는 도구 연결용이에요. 임베딩·LLM 연결 통로로 쓰지 않아요.</li>
+</ul></div>
+<div><h3>Lambda로 할 때 빠르게 하는 법</h3>
+<ol class="flow">
+<li><span><b>ONNX int8</b> 양자화로 모델을 가볍게 해요.</span></li>
+<li><span><b>메모리를 늘려요</b>. Lambda는 메모리에 비례해 CPU가 늘어요.</span></li>
+<li><span><b>후보를 줄여요</b>. 리랭크 후보 30건을 더 적게.</span></li>
+<li><span><b>EventBridge로 미리 깨워요</b>. 실습 시간대만 주기 호출해 콜드스타트를 피해요.</span></li>
+</ol></div>
+</div></div>
+</section>
+<section class="tab" id="todo">
+<div class="band"><div class="wrap">
+<h2>전환은 설정값만, 정리는 cdk destroy</h2>
+<p class="lead2">코드는 그대로 두고 provider·모델 문자열·임베딩·리랭커 제공자 4개 값만 바꿔요. 해커톤이 끝나면 AWS는 바로 지우고, 필요할 때 옵션 B로 다시 올려요.</p>
+<h3>바꾸는 설정</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>바꾸는 값</th><th>어디서</th><th>해커톤</th><th>이후</th></tr></thead><tbody>
+<tr><td><span>provider</span></td><td><span>SSM <code>/rqa/models/{node}</code> 또는 로컬 <code>config/models.yaml</code></span></td><td><span>Bedrock</span></td><td><span>노드별로 구독 · Anthropic API(Max 크레딧) · Bedrock 중 선택. 라우터 노드는 Anthropic API(이후-R1)</span></td></tr>
+<tr><td><span>LiteLLM 모델 문자열</span></td><td><span>같은 설정의 model_id</span></td><td><span><code>bedrock/...</code></span></td><td><span><code>anthropic/...</code> 또는 <code>openai/&lt;proxy&gt;</code></span></td></tr>
+<tr><td><span>임베딩 제공자</span></td><td><span>설정 (코드 수정 없음)</span></td><td><span>Bedrock Titan Text Embeddings V2 (서울, 1024차원)</span></td><td><span>로컬 bge-m3 (Infinity) 또는 Bedrock</span></td></tr>
+<tr><td><span>리랭커 제공자</span></td><td><span>설정 (코드 수정 없음)</span></td><td><span>Cohere Rerank 3.5 (도쿄 호출)</span></td><td><span>bge-reranker-v2-m3 또는 생략</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>할 일 체크리스트</h3>
+<ol class="flow g">
+<li><span><b>공통 LLM API 구현</b>: Anthropic 호환 /v1/messages, 백엔드 3종, SQLite 캐시.</span></li>
+<li><span><b>설정 테이블</b>: 노드별 provider·model_id(라우터 = <code>anthropic_api</code>, 나머지 = <code>subscription</code>, 이후-R1), 임베딩·리랭커 제공자.</span></li>
+<li><span><b>구독 토큰 발급·보관</b>: <code>claude setup-token</code>, 만료 시 재발급.</span></li>
+<li><span><b>Max 크레딧 받기</b>: claude.ai 결제 설정에서 Console 조직 연결 → 잔액·적용 범위 확인. 이월되지 않아요.</span></li>
+<li><span><b>AWS 정리</b>: <code>cdk destroy</code>, 남는 것(S3 버전·KMS·로그 그룹) 확인.</span></li>
+<li><span><b>Budgets</b>: 20/50/100달러 알림 유지.</span></li>
+</ol></div>
+<div><h3>비용 함정</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>함정</th><th>왜 나가나</th><th>막는 법</th></tr></thead><tbody>
+<tr><td><span>NAT Gateway</span></td><td><span>시간당 $0.045 (약 $1.1/일) + 처리 GB당 $0.045</span></td><td><span>옵션 B는 VPC 없이 → NAT 0</span></td></tr>
+<tr><td><span>ALB</span></td><td><span>시간당 약 $0.0225~0.0243 + LCU</span></td><td><span>Lambda 함수 URL로 대체</span></td></tr>
+<tr><td><span>AgentCore 세션 유휴</span></td><td><span>세션을 열어 둔 동안 메모리 과금(기본값은 유휴 15분·최대 수명 8시간)</span></td><td><span>유휴 15분·최대 수명을 CDK에 값으로 명시하고, 실습이 끝나면 세션 종료</span></td></tr>
+<tr><td><span>Aurora 최소 ACU</span></td><td><span>최소 용량이 0이 아니면 계속 과금</span></td><td><span>0 ACU 일시정지 또는 S3 Vectors</span></td></tr>
+<tr><td><span>EC2 프리티어 종료</span></td><td><span>t4g.small 월 약 $12로 바뀜</span></td><td><span>종료일 기록, Budgets 알림</span></td></tr>
+<tr><td><span>공인 IPv4</span></td><td><span>소액이지만 매달 나감</span></td><td><span>안 쓰면 인스턴스째 삭제</span></td></tr>
+<tr><td><span>EC2 루트 EBS</span></td><td><span>인스턴스를 멈춰도 gp3 8~20GB 요금은 계속</span></td><td><span>캐시는 SQLite 파일 하나라 작게 잡고, 안 쓰면 인스턴스째 삭제</span></td></tr>
+<tr><td><span>WAF</span></td><td><span>선택, 미사용 (비용 항목 없음)</span></td><td><span>CloudFront OAC + 함수 URL IAM 인증, Cognito JWT, 예약 동시성 상한, Budgets로 대신</span></td></tr>
+</tbody></table></div>
+<p class="point">NAT·ALB·Fargate·t4g.small 단가는 기존(us-east-1) 수치예요. 서울 단가는 요금 페이지에서 확인해요.</p>
+</div>
+</div></div>
+</section>
+<section class="tab" id="ladder">
+<div class="band"><div class="wrap">
+<h2>해커톤 구조 그대로, 레이어를 하나씩 켜고 끄기</h2>
+<p class="lead2">해커톤 CDK 앱을 버리지 않아요. 스택 7개는 그대로 두고 레이어(L1~L8)를 context 값으로 나눠서, 개인 계정에서는 <b>필요한 레이어만 <code>cdk deploy</code> → 실습 → <code>cdk destroy</code></b>해요. 켜지 않은 레이어는 로컬(10번 파일)이 대신해서, 어느 단계에서든 전체 흐름은 돌아가요.</p>
+<div class="callout g"><b>표기</b> 이 문서의 L0~L8은 비용 레이어예요. 01-08 문서의 쌓는 순서는 v7부터 B1~B7로 적어요(번호가 겹쳐서 글자를 바꿈).</div>
+<div class="callout g"><b>원칙 3개</b> ① 코드·도구 이름·S3 접두사·메타데이터 필드는 해커톤과 같게 둬요. ② 해커톤 스택 7개(01-08 문서 8번 탭)를 그대로 쓰고, 레이어는 context 값으로 켜고 꺼요. ③ <b>NAT·IGW는 어느 레이어에도 없어요</b>(Lambda는 VPC 밖, Aurora는 Data API, VPC는 격리 서브넷 + 무료 S3 게이트웨이 엔드포인트만). DB 조회는 Query Editor v2, S3 데이터는 Athena(DBeaver 연결 가능), DBeaver로 Aurora 직접 접속이 필요할 때만 L1b.</div>
+<div class="scroll"><table class="stack"><thead><tr><th>레이어</th><th>켜는 것 (해커톤 CDK 스택 + context 값)</th><th>대신하던 로컬 컨테이너</th><th>비용(추정)</th><th>상시 유지</th><th>이걸로 배우는 것</th></tr></thead><tbody>
+<tr><td><span>L0 로컬</span></td><td><span>없음 — 10번 파일 옵션 A</span></td><td><span>전부 로컬</span></td><td><span>AWS $0</span></td><td><span><span class="tag g">항상</span></span></td><td><span>에이전트·파서·평가 로직</span></td></tr>
+<tr><td><span>L1 기반</span></td><td><span><code>layers=base</code> (SecurityStack + DataStack 일부): S3 rqa-data, DynamoDB 레지스트리(온디맨드), SSM <code>/rqa/models/*</code>, ECR, Budgets</span></td><td><span>minio · registry 테이블 · models.yaml</span></td><td><span>월 $1 미만</span></td><td><span><span class="tag g">유지 가능</span></span></td><td><span>IAM, 태그(<code>project=rqa</code>), 설정 파라미터화</span></td></tr>
+<tr><td><span>L1b 접속(선택)</span></td><td><span><code>RqaAccess</code>(선택 스택): EIC Endpoint + 접속용 EC2 t4g.nano(격리 서브넷, 공인 IP·IAM 역할 없음, 평소 정지)</span></td><td><span>—</span></td><td><span>EIC 무료, EC2는 켤 때만 (월 $1~2)</span></td><td><span><span class="tag b">필요할 때만</span></span></td><td><span>열린 포트 없는 IAM 터널, DBeaver로 Aurora 직접 접속</span></td></tr>
+<tr><td><span>L2 검색</span></td><td><span><code>layers=kb</code> (DataStack의 KB, <code>vector=s3vectors</code>): Bedrock KB + <b>S3 Vectors</b> + Titan V2, 메타데이터 사이드카</span></td><td><span>db 벡터 · embed-rerank 임베딩</span></td><td><span>적재 때 임베딩 소액, 보관 거의 0</span></td><td><span><span class="tag g">유지 가능</span></span></td><td><span>KB 수집·Retrieve·필터, 관리형 RAG</span></td></tr>
+<tr><td><span>L3 에이전트</span></td><td><span><code>layers=agent</code> (AgentStack): AgentCore Runtime(퍼블릭 모드, <b>라우터 에이전트</b>) + Gateway + Policy + Memory, 도구 Lambda 2개(검색 <code>rqa-tools-search</code> · 그래프 <code>rqa-tools-graph</code>), 도쿄 Rerank 권한(<code>bedrock:Rerank</code> Resource <code>*</code> + 도쿄 리전 조건, 권한-R4). Runtime은 JWT 인바운드(웹 Lambda가 사용자 토큰을 Bearer로 호출, 에이전트-R13), Runtime도 CDK</span></td><td><span>agent · tools-mcp</span></td><td><span>쓴 만큼(세션·호출). 하루 실습 수십 센트~수 달러</span></td><td><span><span class="tag b">실습 날만</span></span></td><td><span>AgentCore 전체, MCP Gateway, Cedar</span></td></tr>
+<tr><td><span>L4 웹</span></td><td><span><code>layers=web</code> (WebStack): CloudFront(OAC) + S3 SPA + Function URL FastAPI(<code>/api/...</code>, Runtime을 HTTPS + <code>Authorization: Bearer</code>로 호출, 에이전트-R13) + Cognito</span></td><td><span>web</span></td><td><span>거의 0 (무료 범위 안)</span></td><td><span><span class="tag g">유지 가능</span></span></td><td><span>SSE 스트리밍, OAC 서명, JWT</span></td></tr>
+<tr><td><span>L5 파이프라인</span></td><td><span><code>layers=ingest</code> (IngestStack): Scheduler(기본 꺼짐) → 수집 SF(<b>출처별 탐색 → 문서별 Distributed Map</b>, backfill·재처리) → <b>적재 SF 직접 호출</b>(매니페스트: <b>Map A 판별 파싱 → Map B 문서별 조항 비교 → Reduce 1회 → KB 동기화 1회</b>)·수동 실행, 탐색·다운로드 Lambda·Playwright 컨테이너·파싱 Lambda(kordoc, 스캔 페이지만 Textract), Glue Python Shell, S3 Tables 실행 이력(<code>crawl_history</code>·<code>parse_snapshot</code>, Athena INSERT). 이벤트 기반 실습 때만 EventBridge → SQS(+DLQ) → Pipes</span></td><td><span>pipeline · parser · collector</span></td><td><span>실행할 때만 수 센트~</span></td><td><span><span class="tag b">실습 날만</span></span></td><td><span>Step Functions Map·Retry/Catch, Iceberg 시점 조회, (실습) 이벤트 기반 적재</span></td></tr>
+<tr><td><span>L6 하이브리드 KB</span></td><td><span><code>layers=aurora</code> (NetworkStack + DataStack의 Aurora, <code>vector=aurora</code>): Aurora serverless(0 ACU 일시정지, Data API) + KB HYBRID(GIN) + 그래프 ABOX <code>kg.node</code>·<code>kg.edge</code> (TBox·주제 분류는 Git의 YAML이 정본, 직접 구현 GraphRAG)</span></td><td><span>db(pgvector + sparsevec)</span></td><td><span>깨어 있는 시간만 ACU. 하루 실습 $1~3</span></td><td><span><span class="tag b">실습 날만</span></span></td><td><span>하이브리드 검색, Data API, 조항 변경 기록 <code>meta.clause_change</code></span></td></tr>
+<tr><td><span>L7 수집 에이전트</span></td><td><span><code>layers=harness</code> (AgentStack의 Harness, Step Functions <code>invokeHarness</code> 통합): AgentCore Harness + Browser, A2A(이후 실습)</span></td><td><span>collector(AI 보완)</span></td><td><span>브라우저 세션 시간만</span></td><td><span><span class="tag b">실습 날만</span></span></td><td><span>설정형 에이전트, A2A</span></td></tr>
+<tr><td><span>L8 품질·관찰</span></td><td><span><code>layers=obs</code> (ObservabilityStack): CloudWatch(EMF 지표·대시보드·알람·Logs Insights), Observability(Transaction Search), Evaluations(온라인 표본), Guardrails(Standard tier, 교차 리전 추론 프로파일, 에이전트-R14). 질의 로그·평가 결과는 Aurora <code>app</code>(L6)</span></td><td><span>observe · eval · 규칙 검사</span></td><td><span>사용자 지정 지표·대시보드 소액 + 평가 LLM 호출만큼</span></td><td><span><span class="tag b">실습 날만</span></span></td><td><span>CloudWatch EMF·알람, OTEL, LLM 심판 평가, 가드레일</span></td></tr>
+</tbody></table></div>
+<p class="point">비용은 모두 추정이고 서울 요금 페이지로 다시 확인해요. Neptune·OpenSearch·Aurora DSQL은 쓰지 않아요(최소 과금이 크거나 pgvector 미지원).</p>
+</div></div>
+<div class="band alt"><div class="wrap two">
+<div><h3>추천 순서</h3>
+<ol class="flow g">
+<li><span><b>L0</b> 로컬로 전 흐름 재현 → 해커톤 골든셋 점수와 비교(동등성 확인).</span></li>
+<li><span><b>L1 + L2</b> 상시: 로컬 agent가 KB(S3 Vectors)를 불러 보는 하이브리드. 비용이 거의 안 들어요.</span></li>
+<li><span><b>L4</b> 상시: 웹만 AWS에 두고, API는 필요할 때만 L3에 연결.</span></li>
+<li><span><b>L3</b> 실습 날: AgentCore 주제(Memory·Policy·Gateway 도구 검색)를 날마다 하나씩.</span></li>
+<li><span><b>L5 → L6 → L7 → L8</b> 순서로 하나씩. 한 번에 하나만 켜서 비용·문제 원인을 분리해요.</span></li>
+<li><span>그래프 기능(⑤)은 로컬 Postgres에서 먼저 완성하고, L6(Aurora)에 같은 kg 스키마로 올려요. Neptune·OpenSearch는 쓰지 않아요.</span></li>
+</ol></div>
+<div><h3>CDK 앱 구성 (해커톤 코드 재사용)</h3>
+<pre><code># infra/cdk/app.py (예시) — 해커톤 스택 7개 그대로, context로 켜고 끔
+layers = ctx("layers") or ["base"]        # base,kb,agent,web,ingest,aurora,harness,obs
+vector = ctx("vector") or "s3vectors"     # | aurora
+
+sec  = SecurityStack(app, "RqaSecurity", env=env)
+net  = NetworkStack(app, "RqaNetwork", env=env) if "aurora" in layers else None   # VPC는 Aurora를 켤 때만
+data = DataStack(app, "RqaData", network=net, kb="kb" in layers, vector=vector,
+                 aurora="aurora" in layers, s3_tables="ingest" in layers, env=env)
+if "agent"  in layers: AgentStack(app, "RqaAgent", data=data, harness="harness" in layers, env=env)
+if "ingest" in layers: IngestStack(app, "RqaIngest", data=data, env=env)
+if "web"    in layers: WebStack(app, "RqaWeb", env=env)
+if "obs"    in layers: ObservabilityStack(app, "RqaObservability", env=env)
+
+# 실습 날
+cdk deploy RqaAgent -c layers=base,kb,agent
+# 끝나면
+cdk destroy RqaAgent -c layers=base,kb,agent</code></pre>
+<div class="callout">해커톤 계정용 값(계정 ID·리전·VPC 모드·NAT)은 모두 context·파라미터로 빼요. 하드코딩이 남아 있으면 개인 계정에서 그대로 안 올라가요.</div>
+</div>
+</div></div>
+</section>
+<section class="tab" id="hyb">
+<div class="band"><div class="wrap">
+<h2>하이브리드 모드: 로컬 + 켠 레이어만 AWS</h2>
+<p class="lead2">코드는 포트(인터페이스) 하나에 어댑터 여러 개를 둬요. <code>config/runtime.*.yaml</code>에서 포트마다 로컬·AWS를 고르면, 로컬 agent가 AWS KB를 부르거나 AWS Runtime이 구독 프록시를 부르는 식으로 섞을 수 있어요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>포트</th><th>로컬 어댑터</th><th>AWS 어댑터</th><th>L0</th><th>L1~L2</th><th>L3~L4</th><th>L5~L8</th></tr></thead><tbody>
+<tr><td><span>LLM</span></td><td><span>llm-proxy(구독, 라우터만 Max 크레딧 이후-R1)</span></td><td><span>Bedrock 5.5</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>로컬 또는 Bedrock</span></td><td><span>비교 때만 Bedrock</span></td></tr>
+<tr><td><span>임베딩</span></td><td><span>Infinity bge-m3</span></td><td><span>Titan V2</span></td><td><span>로컬</span></td><td><span>AWS</span></td><td><span>AWS</span></td><td><span>AWS</span></td></tr>
+<tr><td><span>벡터 검색</span></td><td><span>pgvector + sparsevec</span></td><td><span>Bedrock KB</span></td><td><span>로컬</span></td><td><span>AWS(S3 Vectors)</span></td><td><span>AWS</span></td><td><span>AWS(Aurora HYBRID)</span></td></tr>
+<tr><td><span>리랭크</span></td><td><span>bge-reranker</span></td><td><span>도쿄 Cohere Rerank 3.5</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>AWS</span></td><td><span>AWS</span></td></tr>
+<tr><td><span>객체 저장</span></td><td><span>MinIO</span></td><td><span>S3</span></td><td><span>로컬</span></td><td><span>AWS</span></td><td><span>AWS</span></td><td><span>AWS</span></td></tr>
+<tr><td><span>문서 레지스트리</span></td><td><span>Postgres 테이블</span></td><td><span>DynamoDB</span></td><td><span>로컬</span></td><td><span>AWS</span></td><td><span>AWS</span></td><td><span>AWS</span></td></tr>
+<tr><td><span>도구 (검색 5종 · 그래프 5종)</span></td><td><span>FastMCP</span></td><td><span>AgentCore Gateway + Lambda 2개</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>AWS</span></td><td><span>AWS</span></td></tr>
+<tr><td><span>대화 기억</span></td><td><span>Postgres</span></td><td><span>AgentCore Memory</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>AWS</span></td><td><span>AWS</span></td></tr>
+<tr><td><span>그래프</span></td><td><span>Postgres kg.*</span></td><td><span>Aurora kg.* (Data API)</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>AWS(L6)</span></td></tr>
+<tr><td><span>관찰</span></td><td><span>Phoenix</span></td><td><span>AgentCore Observability</span></td><td><span>로컬</span></td><td><span>로컬</span></td><td><span>둘 다(OTEL)</span></td><td><span>AWS</span></td></tr>
+</tbody></table></div>
+<div class="two" style="margin-top:20px">
+<div><pre><code># config/runtime.hybrid-kb.yaml (예시, L1~L2)
+profile: hybrid-kb
+llm:      {provider: subscription}      # subscription | anthropic_api | bedrock
+# 노드별 provider는 config/models.yaml: router 노드만 anthropic_api (도구 호출, Max 크레딧, 이후-R1)
+embed:    {provider: bedrock, model: amazon.titan-embed-text-v2:0}
+vector:   {provider: bedrock_kb, kb_id: ${RQA_KB_ID}}
+rerank:   {provider: infinity, url: http://embed-rerank:7997}
+object:   {provider: s3, bucket: rqa-data-${ACCOUNT_ID}}
+registry: {provider: dynamodb, table: rqa-registry}
+tools:    {provider: local_mcp, url: http://tools-mcp:8200/mcp}
+memory:   {provider: postgres}
+tracing:  {provider: phoenix, url: http://observe:6006}</code></pre></div>
+<div><h3>주의</h3>
+<ul class="plain">
+<li><b>임베딩 모델이 바뀌면 벡터를 다시 만들어요</b>. bge-m3와 Titan V2는 둘 다 1024차원이지만 서로 호환이 안 돼요.</li>
+<li>로컬에서 AWS를 부를 땐 개인 계정 IAM 사용자 대신 <code>aws sso login</code>이나 단기 자격 증명을 써요. 액세스 키를 <code>.env</code>에 두지 않아요.</li>
+<li>AWS Runtime에서 로컬 프록시를 부르는 방향은 PC를 인터넷에 열어야 해서 안 해요. 그 경우엔 Bedrock이나 9번 옵션 B의 EC2 프록시를 써요.</li>
+<li>골든셋 결과에 <code>profile</code> 이름을 같이 저장해서 구성별 점수를 비교해요.</li>
+</ul></div>
+</div>
+</div></div>
+</section>
+<section class="tab" id="exit">
+<div class="band"><div class="wrap">
+<h2>12/11 해커톤 끝나기 전: 반출 체크리스트</h2>
+<p class="lead2">해커톤 계정은 행사 뒤에 회수될 가능성이 커요. 발표 전후 30분을 잡아 <b>코드·설정·데이터·결과</b>를 개인 쪽으로 옮겨야 이후 단계가 이어져요. 계정 회수 시점과 반출 허용 범위는 SA에게 먼저 확인해요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>무엇</th><th>어떻게</th><th>왜 필요</th><th>우선</th></tr></thead><tbody>
+<tr><td><span>코드·CDK·aidlc-docs</span></td><td><span>개인 GitHub에 push (팀 저장소면 fork·clone)</span></td><td><span>모든 단계의 출발점. AI-DLC 산출물은 Claude Code에서 이어 써요</span></td><td><span><span class="tag c">필수</span></span></td></tr>
+<tr><td><span>parsed·curated·kg·eval 파일</span></td><td><span><code>aws s3 sync s3://&lt;버킷&gt;/parsed ./export/parsed</code> (curated·kg·eval 같이)</span></td><td><span>다시 파싱·수집 없이 로컬 적재 가능</span></td><td><span><span class="tag c">필수</span></span></td></tr>
+<tr><td><span>골든셋·점수·리포트</span></td><td><span>Git에 커밋, 평가 결과 CSV</span></td><td><span>로컬 동등성 비교 기준</span></td><td><span><span class="tag c">필수</span></span></td></tr>
+<tr><td><span>문서 레지스트리</span></td><td><span><code>aws dynamodb scan --table-name ... &gt; registry.json</code>. <code>parsed_prefix</code>·<code>doc_status</code>·<code>reason</code>이 결과에 들어 있는지 확인</span></td><td><span>버전·해시 이력, 파싱 위치·판 상태 유지</span></td><td><span>권장</span></td></tr>
+<tr><td><span>Aurora 그래프·검토함</span></td><td><span><code>aws rds-data execute-statement</code>로 kg(<code>kg.judgement</code> 포함)·review 테이블 SELECT → JSON</span></td><td><span>사람이 승인한 KG 변경은 다시 만들 수 없어요</span></td><td><span>권장</span></td></tr>
+<tr><td><span>Textract 결과 <code>parsed/…/{file_sha}/_ocr/</code></span></td><td><span>parsed sync에 같이 들어가요. <code>_ocr/textract.json</code>이 빠지지 않았는지 확인</span></td><td><span>로컬 재파싱 때 Textract를 다시 부르지 않아요(재호출 비용)</span></td><td><span>권장</span></td></tr>
+<tr><td><span>Aurora <code>meta.clause_change</code></span></td><td><span>Data API SELECT → JSON</span></td><td><span>바뀐 조항 LLM 분류 결과. 다시 만들면 LLM 비용이 들고, 검토함 승인분은 재현 불가</span></td><td><span>권장</span></td></tr>
+<tr><td><span>Aurora <code>app</code> (query_log · eval_run · eval_item)</span></td><td><span>Data API SELECT → JSON</span></td><td><span>현장 질의·평가 기록. 로컬 Postgres <code>app</code>에 같은 테이블로 적재</span></td><td><span>권장</span></td></tr>
+<tr><td><span>S3 Tables <code>crawl_history</code>·<code>parse_snapshot</code></span></td><td><span>Athena로 CSV 내보내기(UNLOAD)</span></td><td><span>수집·파싱 계보 기록</span></td><td><span>선택</span></td></tr>
+<tr><td><span>Harness 수집 에이전트</span></td><td><span>Strands 코드로 export → Git</span></td><td><span>로컬 collector에서 그대로 실행</span></td><td><span>권장</span></td></tr>
+<tr><td><span>Guardrails·Cedar·Gateway 도구 스키마·프롬프트</span></td><td><span><code>aws bedrock get-guardrail</code> 등 JSON 저장, 프롬프트는 Git</span></td><td><span>L3·L8 재배포 때 그대로 사용</span></td><td><span>권장</span></td></tr>
+<tr><td><span>측정값</span></td><td><span>스택별 배포 시간, 응답 지연, 비용(Cost Explorer 캡처)</span></td><td><span>개인 계정 예산·리허설 기준</span></td><td><span>권장</span></td></tr>
+<tr><td><span>데모 녹화·trace 캡처</span></td><td><span>화면 녹화, Observability 화면 캡처</span></td><td><span>발표·학습 노트</span></td><td><span>선택</span></td></tr>
+</tbody></table></div>
+<div class="callout">벡터(임베딩)는 반출하지 않아요. curated 파일만 있으면 KB 수집이나 로컬 임베딩으로 다시 만들 수 있어요. <code>cdk.context.json</code>의 계정별 값(AZ 조회 결과 등)은 지우고 커밋해요.</div>
+</div></div>
+</section>
+<section class="tab" id="lab">
+<div class="band"><div class="wrap">
+<h2>실험 메뉴</h2>
+<p class="lead2">이 탭은 해커톤 이후에 AWS를 실습하는 날과 Claude 구독·Max 크레딧을 활용해서 공부·테스트·재미로 하나씩 해 보는 실험 목록이에요. 본 구성은 그대로 두고, 레이어나 어댑터 하나만 바꿔서 골든셋 점수와 비용으로 비교해요. 표의 "상태"는 2026-12-03 조사일 기준이고, 확인하지 못한 것은 "추정" 또는 "확인 필요"로 적었어요. 로컬(PC A·PC B) 실험은 10번 문서의 같은 이름 탭에 있어요.</p>
+<h3>먼저 해 볼 5가지</h3>
+<p class="point">효과가 크고 쉬운 순서예요. 비용은 확인한 문구만 숫자로 쓰고 나머지는 추정이에요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>무엇을 바꾸나</th><th>어디서 돌리나</th><th>비용</th><th>배우는 것</th></tr></thead><tbody>
+<tr><td><span>1. S3 Vectors 하이브리드 검색</span></td><td><span>KB 없이 <code>QueryVectors</code> 한 번으로 벡터 + BM25(RRF) 검색. 지금 L6(Aurora)를 켜야 하던 하이브리드 실습을 L2에서 해 봐요</span></td><td><span>AWS 실습 날 (L2)</span></td><td><span>소액. 하이브리드 전용 요금은 공지에 없어 S3 요금표 확인 필요</span></td><td><span>하이브리드의 한국어 동작, Aurora 없이도 되는지</span></td></tr>
+<tr><td><span>2. 평가 일괄의 단가 비교</span></td><td><span>같은 골든셋을 Anthropic Batch(Max 크레딧) · Bedrock 배치 · 응답 캐시로 돌려 비용·시간 비교</span></td><td><span>로컬 + AWS 실습 날</span></td><td><span>Bedrock는 크레딧 미적용(문서 기준). 배치는 일부 모델 50% 저렴(요금 페이지 문구)</span></td><td><span>배치·캐시·단가 구조, 비용 측정 습관</span></td></tr>
+<tr><td><span>3. LLM이 쓴 맥락 문장 붙이기</span></td><td><span>curated 단계의 맥락 헤더에 LLM이 쓴 한두 문장을 더해 임베딩·BM25에 모두 반영</span></td><td><span>로컬(<code>pipeline</code>) + Max 크레딧</span></td><td><span>크레딧 안(추정). 조항 3천 개 호출량으로 먼저 계산</span></td><td><span>Anthropic이 낸 Contextual Retrieval 방식, 프롬프트 캐싱</span></td></tr>
+<tr><td><span>4. AgentCore Evaluations + Batch Evaluations</span></td><td><span>관리형 평가기와 DeepEval 평가기를 골든셋에 돌려 로컬 RAGAS 점수와 비교</span></td><td><span>AWS 실습 날 (L8)</span></td><td><span>쓴 만큼(평가 LLM 호출분). 금액은 확인 필요</span></td><td><span>관리형 평가와 직접 평가의 차이</span></td></tr>
+<tr><td><span>5. AgentCore Web Search 도구</span></td><td><span>수집 에이전트가 새 문서 후보를 웹에서 찾는 3차 실험. 월 첫 5,000 쿼리 무료(2026-11 공지)</span></td><td><span>AWS 실습 날 (L7)</span></td><td><span>무료 범위 안(공지). 서울 제공 여부는 확인 필요</span></td><td><span>웹 근거를 붙이는 에이전트, 출처 검증 규칙</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>AWS 검색·지식베이스</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>S3 Vectors 하이브리드 검색</span></td><td><span>2026-11-16 공지. <code>PutVectors</code>에 검색용 텍스트를 메타데이터로 넣으면 BM25로 색인하고, <code>QueryVectors</code>에 질의 텍스트와 벡터를 같이 보내면 RRF로 합쳐서 줘요. 기본은 언어에 상관없는 분석기, 언어별 분석기는 선택이에요. 한국어는 따로 언급이 없어요</span></td><td><span>L2 검색 · L6 대안</span></td><td><span>L2 그대로. KB를 거치지 않고 직접 적재·조회하는 코드 필요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공지) / 한국어 품질·KB 연동은 미확인</span></td></tr>
+<tr><td><span>Bedrock Managed Knowledge Base</span></td><td><span>2026-06-17 GA. 커넥터 6종(S3 포함), 하이브리드 검색·문서 순위·에이전틱 검색, AgentCore Gateway 대상으로 바로 연결. 제공 리전에 서울은 없고 도쿄·시드니가 있어요. 규제 문서를 서울 밖에서 처리해도 되는지는 본인 판단이에요</span></td><td><span>L2 비교 실험</span></td><td><span>도쿄에서 실습. 요금은 페이지 파싱·임베딩 + 저장 + 검색. 커뮤니티 글의 "10GB·검색 1만 회 약 60달러"는 추정으로만 봐요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (공지·리전) / 가격·한국어는 추정</span></td></tr>
+<tr><td><span>Aurora serverless 새 스케일링</span></td><td><span>2026-04-21 공지: 이전보다 최대 30% 성능, 0으로 줄어드는 성질 유지, 최대 256 ACU. 2026-03-25 "몇 초 만에 만들기" 구성. 이름도 Serverless v2에서 Aurora serverless로 바뀌었어요. L6 일시정지·재개 지연을 직접 재 봐요</span></td><td><span>L6</span></td><td><span>쓴 만큼. 재개 지연 수치는 못 찾아서 측정 필요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (공지) / 지연은 미확인</span></td></tr>
+</tbody></table></div>
+<h3>AWS 에이전트·워크플로</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>AgentCore Runtime V2</span></td><td><span>2026-11 소식. <code>platformVersion</code>을 <code>V2</code>로 지정하면 메모리가 필요한 만큼 늘고 줄고, 콜드스타트 p75가 약 2초(AWS 자체 시험)예요. 단가는 올랐지만 GB-시간이 줄어 대부분 싸질 것으로 본다고 하고 보장은 아니래요. 같은 에이전트를 V1·V2로 올려 비용을 비교해요</span></td><td><span>L3 (비용 함정 표 갱신)</span></td><td><span>쓴 만큼. 10개 리전이라는데 서울 포함 여부는 확인 필요</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (공지) / 서울·실제 비용은 미확인</span></td></tr>
+<tr><td><span>Step Functions를 에이전트 도구로</span></td><td><span>기존 수집 SF·적재 SF를 AgentCore Gateway의 MCP 도구로 등록해 에이전트가 "수집 시작", 진행 상태 조회를 호출. 표준 요금이에요. 프리뷰/GA 표기는 못 찾았어요</span></td><td><span>L3 + L5</span></td><td><span>Gateway·SF 실행분(쓴 만큼)</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (공지) / 상태 표기 미확인</span></td></tr>
+<tr><td><span>Gateway 가드레일 · Memory 새 기능</span></td><td><span>Policy에서 Bedrock Guardrails를 게이트웨이 단에서 돌리기(2026-07), Memory의 <code>IngestData</code> 직접 적재(2026-08), 단기 기억 소비 기반 과금(2026-10). 규제 사실은 장기 기억에 두지 않는 규칙은 그대로 둬요</span></td><td><span>L3 · L8</span></td><td><span>쓴 만큼. 한국어는 Standard tier 필요(기존 문서 규칙)</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (릴리스 노트) / 상태 표기 일부 없음</span></td></tr>
+<tr><td><span>AgentCore Web Search 도구</span></td><td><span>2026-07 GA. Gateway의 관리형 도구로 인용이 붙은 웹 검색. 2026-11부터 조직 전체 월 5,000 쿼리 무료. 문서의 3차 "후보 탐색"과 연결돼요</span></td><td><span>L7 (수집 에이전트)</span></td><td><span>무료 범위 안(추정: 실습 규모). 서울 제공은 확인 필요</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (릴리스 노트)</span></td></tr>
+</tbody></table></div>
+<h3>AWS 평가·개선</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>AgentCore Evaluations (+ DeepEval · AutoEval 평가기)</span></td><td><span>2026-03-31 GA. 2026-08부터 DeepEval·AutoEval의 관리형 평가기를 ID로 고르거나 내 모델로 파생해 쓸 수 있어요. 결과는 CloudWatch 대시보드로 모여요</span></td><td><span>L8</span></td><td><span>쓴 만큼(평가 LLM 호출분)</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (GA 공지·릴리스 노트)</span></td></tr>
+<tr><td><span>AgentCore Optimization · Batch Evaluations</span></td><td><span>2026-07. 권고(프롬프트·도구 설명 개선)와 A/B 테스트는 GA, 실패 패턴 분석(Failure Insights)은 프리뷰. 우리는 운영 트래픽이 없으니 골든셋 배치 평가 쪽이 맞아요</span></td><td><span>L8</span></td><td><span>쓴 만큼</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (릴리스 노트)</span></td></tr>
+<tr><td><span>Strands Evals</span></td><td><span>1.12.1(2026-11-24). Case·Experiment·평가기, 사용자 시뮬레이션 멀티턴, 실패 탐지·원인 분석, 카오스 테스트·레드팀. <code>strands-evals</code> CLI도 있어요. 로컬에서도 돌아가서 AWS 없이 시작할 수 있어요. 라이선스는 확인 필요</span></td><td><span><code>eval</code> · CI</span></td><td><span>로컬 또는 AWS</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (PyPI·블로그) / 라이선스 미확인</span></td></tr>
+</tbody></table></div>
+<h3>모델·단가</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>Bedrock 요금 단계 (배치 · Flex · Priority)</span></td><td><span>요금 페이지: 배치는 일부 모델이 50% 저렴, Flex는 표준 대비 50% 할인(Google·Mistral·Moonshot 섹션에서 확인), Priority는 75% 프리미엄. Anthropic·Cohere 섹션에는 Flex 표기를 못 찾았어요. 서울 단가는 확인 필요</span></td><td><span>평가 일괄 · 맥락 문장 생성</span></td><td><span>Bedrock는 Max 크레딧 미적용(기존 문서)</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>일부 확인 (요금 페이지)</span></td></tr>
+<tr><td><span>Claude Sonnet 5.5 캐시 읽기 50% 인하</span></td><td><span>Bedrock 가격 페이지에 "2026-10-07부터 캐시 읽기 가격 50% 인하"가 적혀 있어요. 같은 문서를 반복해서 읽는 작업(맥락 문장, 긴 조항 비교)에 유리해요. 정확한 단가는 못 읽어서 확인 필요</span></td><td><span>맥락 문장 · 조합 노드</span></td><td><span>Bedrock 실습 날</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>확인 (문구) / 단가는 미확인</span></td></tr>
+<tr><td><span>Bedrock의 Gemma 4 · Haiku 5.5 비교</span></td><td><span>Bedrock 요금표에 Gemma 4(E2B·26B A4B·31B)가 올라 있어요. 로컬에서 돌린 같은 계열 모델과 관리형 호출의 품질·속도를 나란히 비교해요. Claude Haiku 5.5는 2026-10 소식에 나와요. 리전별 단가는 확인 필요</span></td><td><span>질의 처리 · LLM 심판</span></td><td><span>실습 날 소액</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (존재) / 단가·한국어 품질은 미확인</span></td></tr>
+</tbody></table></div>
+<h3>구독·크레딧으로 하는 실험</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>실험</th><th>한 줄 설명</th><th>꽂는 곳</th><th>필요한 자원</th><th>난이도</th><th>상태(확인/추정)</th></tr></thead><tbody>
+<tr><td><span>LLM이 쓴 맥락 문장 (Contextual Retrieval)</span></td><td><span>조항마다 문서 전체를 보여 주고 50~100토큰의 "이 조항은 어느 문서·장 어디에 있는지" 설명을 만들어 임베딩과 BM25 양쪽에 붙이는 방식이에요. Anthropic 자체 평가에서 검색 실패율이 임베딩만 35%, BM25·리랭크까지 67% 줄었다고 해요(우리 한국어 법령에 그대로일지는 추정). 프롬프트 캐싱으로 문서를 한 번만 읽히면 호출비가 크게 줄어요</span></td><td><span><code>curated-build</code> 맥락 헤더</span></td><td><span>Max API 크레딧(배치·캐시). 조항 수 × 문서 길이로 먼저 계산</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (Anthropic 글) / 우리 데이터 효과·비용은 추정</span></td></tr>
+<tr><td><span>DSPy + GEPA 프롬프트 자동 최적화</span></td><td><span>골든셋을 점수로 삼아 질의 처리·조합 프롬프트를 자동으로 고쳐 봐요. DSPy는 MIT, GEPA는 <code>dspy.GEPA</code>로 들어 있고 DeepEval에도 최적화기가 있어요. 검증용 문항을 따로 안 두면 훈련 세트에 과적합한다는 경고가 있어서, 골든셋 10~20문항은 훈련/검증으로 쪼개면 너무 작아요</span></td><td><span>질의 처리 · 조합 프롬프트</span></td><td><span>Max 크레딧(캐시·배치). 호출 횟수 상한을 먼저 정해요</span></td><td><span><span class="tag c">어려움</span></span></td><td><span>확인 (공식 문서·소개 글) / 우리 규모 적합성은 추정</span></td></tr>
+<tr><td><span>LLM 심판 보정</span></td><td><span>같은 답변 세트를 구독·Anthropic API·Bedrock Opus로 각각 채점해 일치도를 봐요. 심판이 후하거나 짠지 알 수 있어요. 일부는 사람 채점과도 비교해요</span></td><td><span>평가 LLM 채점 스크립트</span></td><td><span>Max 크레딧(Batch)·구독. 응답 캐시 사용</span></td><td><span><span class="tag g">쉬움</span></span></td><td><span>추정 (방법 제안, 외부 근거 없음)</span></td></tr>
+<tr><td><span>Claude Code 예약 작업 (구 Routines)</span></td><td><span>클라우드에서 일정·API·GitHub 이벤트로 Claude Code를 돌려요(2026-04 리서치 프리뷰로 시작, 현재 문서 이름은 scheduled tasks). 주 1회 골든셋 회귀를 돌려 요약만 받아 보는 실험이에요. 구독 사용량이 나가고, 사용 범위·약관은 본인 판단이에요</span></td><td><span>CI 대용 (개인용)</span></td><td><span>구독 사용량</span></td><td><span><span class="tag b">보통</span></span></td><td><span>확인 (주간 소식·문서 목록)</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band"><div class="wrap">
+<h3>실험을 넣는 방법</h3>
+<ul class="plain">
+<li>어댑터 한 개만 바꿔요: LLM은 노드별 provider·모델 문자열, 임베딩·리랭커는 제공자 값, 검색은 <code>vector=s3vectors|aurora</code> 같은 context 값이에요. 코드 구조는 그대로 둬요.</li>
+<li>기준선 먼저: 해커톤 구성(또는 로컬 L0)의 골든셋 점수와 비용을 한 번 남기고, 실험 결과를 같은 스크립트·같은 골든셋으로 비교해요.</li>
+<li>한 번에 하나만 켜요(기존 원칙 그대로). AWS 실습 날 흐름은 <code>cdk deploy</code> → 실험 하나 → Budgets·<code>project=rqa</code> 태그로 비용 확인 → <code>cdk destroy</code>예요.</li>
+<li>구독·크레딧 실험은 응답 캐시와 배치를 켜고, 시작 전에 월 크레딧 잔액을 봐요(남은 크레딧은 이월되지 않아요). 호출 횟수 상한을 먼저 정해요.</li>
+<li>기록은 한 줄: 날짜 · 바꾼 것 · 서비스·모델 버전 · 점수 · 비용(추정/실측) · 메모. 비용 칸은 실측과 추정을 구분해요.</li>
+<li>골든셋이 10~20문항이면 작은 점수 차이는 우연일 수 있어요(추정). 비슷하면 문항을 늘리거나 반복해 봐요.</li>
+</ul>
+<h3>주의</h3>
+<div class="callout">구독·크레딧 사용 범위와 AWS·Anthropic 약관은 본인 판단이에요. 이 탭은 판단하지 않고, 사용량이 어디서 나가는지만 표시했어요(구독 사용량 / Max 크레딧 / AWS 요금).</div>
+<div class="callout">비용은 대부분 추정이에요. 가격을 확인한 것은 Cohere Rerank 3.5(1,000쿼리당 2달러, 요금 페이지), Web Search 월 5,000쿼리 무료, 배치·Flex 50% 문구뿐이에요. 나머지는 "확인 필요"예요. 서울 단가는 요금 페이지에서 다시 봐요.</div>
+<div class="callout">AWS 쪽은 빨리 바뀌어요. 조사일(2026-12-03)은 re:Invent 2026 기간(2026-11-30~12-04)이라 이 표가 곧 달라질 수 있어요. 서울 리전 제공 여부, 프리뷰/GA 표기는 실습 전에 공식 페이지로 다시 확인해요.</div>
+<div class="callout g">일부는 AWS 블로그·주간 소식의 요약, 일부는 커뮤니티 글이에요. 상태 칸의 "확인"은 공식 공지·문서를 직접 본 것이고, "추정"은 근거가 2차 글이거나 제 판단이에요.</div>
+</div></div>
+
+</section>
+<section class="tab" id="hist">
+<div class="band"><div class="wrap">
+<h2>변경 이력</h2>
+<p class="lead2">본문 탭은 지금 계획만 적고, 버전마다 바뀐 내용은 여기에 모았어요.</p>
+<h3>버전 이력</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>버전</th><th>날짜</th><th>바뀐 것</th></tr></thead><tbody>
+<tr><td><span><b>v10</b></span></td><td><span>12/03</span></td><td><span>"실험 메뉴" 탭 추가: 쓴 만큼만 내는 AWS 새 기능과 구독·크레딧으로 해 볼 실험 17개(조사일 12/03, 설치·사용 전 다시 확인). 01-08 문서와 버전 번호를 맞춤(v9는 건너뜀). 범위 1차·2차·3차 중 이 문서는 3차(동률 혼자)</span></td></tr>
+<tr><td><span><b>v8</b></span></td><td><span>12/03</span></td><td><span>계정·환경 3단계(리허설 = 개인 계정, 현장 = 해커톤 계정, 이후 = 이 문서)를 결론 탭에 명시(운영-R18), 반출 목록에 수집 결과 CSV·<code>date_rules</code> 추가(수집-R14·R15)</span></td></tr>
+<tr><td><span><b>v7</b></span></td><td><span>12/03</span></td><td><span>개발 전 최종 리뷰: 레이어를 해커톤 CDK 스택 7개 + context 값으로 다시 맞춤, AgentCore 세션 기본값 수정(유휴 15분·최대 8시간), Max·Ultra 크레딧 받는 방법, Guardrails 서울 프로파일 확인, 반출에 <code>kg.judgement</code>, 결정 번호를 영역-R번호로, 변경 이력 탭 분리</span></td></tr>
+<tr><td><span><b>v6</b></span></td><td><span>12/03</span></td><td><span>5~8탭 검토 반영: 라우터 노드만 Max API 크레딧·나머지 노드는 구독(용도별 배정·구독 메모·설정 예시), 12/11 반출에 <code>_ocr/</code>·<code>meta.clause_change</code>·Aurora <code>app</code>·S3 Tables 계보·레지스트리 필드 확인 추가, L3 Runtime JWT 인바운드·CDK·도쿄 Rerank 권한, 옵션 B·L8 Guardrails Standard tier</span></td></tr>
+<tr><td><span><b>v5</b></span></td><td><span>12/03</span></td><td><span>L5 적재 구조(Map A 파싱 → Map B 조항 비교 → Reduce, kordoc 파서, Textract는 스캔 페이지만), L6 <code>meta.clause_change</code></span></td></tr>
+<tr><td><span><b>v4</b></span></td><td><span>12/02</span></td><td><span>L5 수집 구조(탐색 → 문서별 Map, backfill·재처리, ECS 없음)</span></td></tr>
+<tr><td><span><b>v3</b></span></td><td><span>12/02</span></td><td><span>L5 적재 경로(수집 → 적재 직접 호출, SQS·Pipes는 이벤트 기반 실습), L8 관찰(CloudWatch EMF·Aurora 로그), S3 Tables 실행 이력</span></td></tr>
+<tr><td><span><b>v2</b></span></td><td><span>12/02</span></td><td><span>단계별 확장(L0~L8)·하이브리드 모드·12/11 반출·선택 접속 레이어(L1b)·라우터 에이전트와 도구 Lambda 2개·직접 구현 GraphRAG 반영, 관리형 GraphRAG(Neptune) 제외</span></td></tr>
+<tr><td><span><b>v1</b></span></td><td><span>12/01</span></td><td><span>비용 최소화 계획(옵션 A·B·C, 공통 LLM API, 임베딩·리랭크 선택지)</span></td></tr>
+</tbody></table></div>
+</div></div>
+<div class="band alt"><div class="wrap">
+<h3>v7 최종 리뷰 — 고친 것</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>발견한 것</th><th>고친 내용</th></tr></thead><tbody>
+<tr><td><span>레이어 표의 CDK 스택 이름(RqaBase·RqaKb…)이 해커톤 스택 7개(Security·Network·Data·Agent·Ingest·Web·Observability)와 달라서 "해커톤 코드를 그대로 쓴다"는 말과 맞지 않았어요</span></td><td><span>스택 7개는 그대로 두고 레이어를 context 값(<code>layers</code>·<code>vector</code>)으로 켜고 끄게 고침. 예시 코드도 교체</span></td></tr>
+<tr><td><span>AgentCore 세션 유휴 타임아웃을 "기본 8시간"으로 적었어요</span></td><td><span>기본값은 유휴 15분·최대 수명 8시간(AWS 문서 확인). CDK에 값 명시</span></td></tr>
+<tr><td><span>Max 5x·20x 크레딧이 자동으로 나오는 것처럼 적었어요</span></td><td><span>플랜 이름 Max·Ultra, Console 조직 연결로 받아야 하고 이월 없음. GitHub Actions의 Claude Code는 크레딧 대상이 아님</span></td></tr>
+<tr><td><span>Guardrails 서울 Standard tier 프로파일을 "SA 확인"으로 남겼어요</span></td><td><span>서울은 <code>apac.guardrail.v1:0</code> 소스 리전(AWS 문서 확인)</span></td></tr>
+<tr><td><span>L0~L8이 01-08 문서의 L1~L7(쌓는 순서)과 번호가 겹쳤어요</span></td><td><span>01-08 쪽을 B1~B7로 바꾸고 이 문서에 표기 안내 추가</span></td></tr>
+</tbody></table></div>
+<h3 style="margin-top:28px">이 문서가 참조하는 결정 (01-08 문서 "결정 기록" 탭)</h3>
+<p class="point">결정 번호는 01-08 문서에서 영역-R번호로 다시 매겼어요. 전체 대응표는 01-08 문서 "변경 이력" 탭에 있어요.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>새 번호</th><th>이전 번호</th><th>내용</th></tr></thead><tbody>
+<tr><td><span>에이전트-R2</span></td><td><span>R9</span></td><td><span>LLM 호출은 LiteLLM 계층으로(백엔드를 설정으로 교체)</span></td></tr>
+<tr><td><span>에이전트-R13</span></td><td><span>R72</span></td><td><span>Q&amp;A Runtime은 JWT 인바운드, 웹이 사용자 토큰을 Bearer로 전달</span></td></tr>
+<tr><td><span>에이전트-R14</span></td><td><span>R74</span></td><td><span>Guardrails는 모두 Standard tier</span></td></tr>
+<tr><td><span>권한-R4</span></td><td><span>R80</span></td><td><span>도쿄 Rerank 권한은 Resource * + 리전 조건 등 IAM 정리</span></td></tr>
+<tr><td><span>이후-R1</span></td><td><span>R83</span></td><td><span>라우터 노드만 Max API 크레딧, 나머지는 구독</span></td></tr>
+<tr><td><span>이후-R2</span></td><td><span>—</span></td><td><span>Max·Ultra 크레딧 받는 방법(v7)</span></td></tr>
+<tr><td><span>인프라-R9</span></td><td><span>—</span></td><td><span>AgentCore 세션 수명 값 명시(v7)</span></td></tr>
+<tr><td><span>운영-R17</span></td><td><span>—</span></td><td><span>CDK를 context 값으로 켜고 끄게 작성(v7)</span></td></tr>
+</tbody></table></div>
+</div></div>
+</section>
+<footer class="band foot"><div class="wrap">
+<p><b>v10 (2026-12-03)</b> · 업무 7 해커톤 이후 비용 최소화(09번 파일). 버전별 변경은 "변경 이력" 탭에 있어요. 단계별 비용은 모두 추정이고, 리전은 서울(ap-northeast-2), 리랭크만 도쿄 호출이에요. Claude 5.5 단가·리전 지원·약관은 바뀔 수 있으니 요금 페이지와 SA로 확인해요. 구독 사용 범위 같은 약관 판단은 본인(동률) 몫이에요.</p>
+</div></footer>
+<script>
+{
+const tabs=[...document.querySelectorAll('.tabs button')];
+const show=id=>{let hit=false;for(const b of tabs){const on=b.dataset.t===id;b.setAttribute('aria-selected',on);if(on)hit=true}
+for(const s of document.querySelectorAll('.tab'))s.classList.toggle('on',s.id===id);return hit};
+const go=()=>{const h=location.hash.slice(1);if(!h||!show(h))show(tabs[0]?.dataset.t)};
+for(const b of tabs)b.addEventListener('click',()=>{if(location.hash!=='#'+b.dataset.t){location.hash=b.dataset.t}else{show(b.dataset.t)}window.scrollTo({top:0})});
+window.addEventListener('hashchange',go);
+document.addEventListener('keydown',e=>{if(!e.target.closest||!e.target.closest('.tabs'))return;const i=tabs.findIndex(b=>b.getAttribute('aria-selected')==='true');if(e.key==='ArrowRight'&&i<tabs.length-1){tabs[i+1].click();tabs[i+1].focus()}if(e.key==='ArrowLeft'&&i>0){tabs[i-1].click();tabs[i-1].focus()}});
+go();
+}
+</script>
+</body>
+</html>

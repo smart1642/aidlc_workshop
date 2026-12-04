@@ -1,6 +1,7 @@
 # aidlc_workshop
 
-AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌려 개발하는 개인 프로젝트.
+**rqa — 외부 규제 문서 Q&A.** 공개 규제 사이트를 수집해 날짜·개정 이력을 정리하고, 조항을 검색·그래프로 묶어 에이전트가 근거와 함께 답하는 개인 프로젝트.
+AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌려 개발한다.
 
 > **다음에 할 일 → [`HANDOFF.md`](HANDOFF.md)** · 정할 것 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)
 
@@ -14,12 +15,12 @@ AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌�
 | 흐름 | AI-DLC intent 하나 = 작업 브랜치 하나 = PR 하나, 게이트 승인마다 1커밋 |
 | 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
 | 커밋 | Conventional Commits + 한글 요약 |
-| 기술 스택 | AI-DLC 워크플로에서 결정 |
+| 기술 스택 | 설계 단계에서 확정 (받은 설계 제안: Python·AWS CDK·서울 리전 서버리스) |
 
 ## 지금 상태
 
-- 리포 규칙·CI·GitHub 설정·AI-DLC 2.11.3 런타임(`.claude/`, `aidlc/`)까지 준비됨. 소스는 아직 없음.
-- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → 설계 문서를 `docs/inputs/design/`에 → `/aidlc`로 시작.
+- 초기 세팅 끝: 리포 규칙·CI(gitleaks 포함)·AI-DLC 2.11.3 런타임, rqa 설계 묶음·골든셋(`docs/inputs/`)·수집 대상(`config/`). 소스는 아직 없음.
+- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → [`docs/inputs/README.md`](docs/inputs/README.md) 4절 문구로 `/aidlc` 설계 시작.
 
 ## 자주 쓰는 명령
 
@@ -39,7 +40,8 @@ bun .claude/tools/aidlc.ts --doctor   # AI-DLC 설치 상태 (설치 뒤)
 | [`docs/guide/aidlc-setup.md`](docs/guide/aidlc-setup.md) | AI-DLC v2 설치·사용·버전 올리기 |
 | [`docs/guide/github-settings.md`](docs/guide/github-settings.md) | GitHub 리포 설정 |
 | [`docs/guide/git-commands.md`](docs/guide/git-commands.md) | 따라 치는 git 명령 |
-| [`docs/inputs/`](docs/inputs/README.md) | AI-DLC에 넣을 설계 문서 |
+| [`docs/inputs/`](docs/inputs/README.md) | 받은 rqa 설계 묶음·골든셋(참고 자료), 리포 정책과 다른 곳, 설계 시작 문구 |
+| [`config/`](config/targets_notes.md) | 수집 대상 247행 · 첫 실행 표본 50행 · 근거 |
 | [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 릴리즈별 변경 |
 | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | 문서·폴더 지도 |
 | [`archive/`](archive/README.md) | 지난 안(4인 협업·AI-DLC v1·Kiro 운영안 등) |

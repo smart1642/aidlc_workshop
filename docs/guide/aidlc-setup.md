@@ -79,7 +79,7 @@ git push -u origin HEAD          # → develop PR, Squash
 
 | 하고 싶은 것 | 입력 |
 | --- | --- |
-| 새 일 시작 | `/aidlc <만들 것 설명>` — 설계 문서가 있으면 "docs/inputs/design/<파일>을 읽고" |
+| 새 일 시작 | `/aidlc <만들 것 설명>` — rqa 설계는 [`docs/inputs/README.md`](../inputs/README.md) 4절 문구 |
 | 스코프 지정 | `/aidlc --scope <express·classic 등> <설명>` |
 | 특정 단계로 | `/aidlc --stage <slug>`, `/aidlc --phase <name>` |
 | 깊이·리뷰 조절 | `/aidlc --depth <level>`, `/aidlc --review <adversarial·advisory·none>` |

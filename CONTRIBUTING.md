@@ -138,7 +138,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 
 | Job | 내용 |
 | --- | --- |
-| `policy` | `scripts/check-policy.sh`(비밀·`.env`·Action SHA 고정·AI-DLC 승인 우회 변수) + Markdown 검사 |
+| `policy` | `scripts/check-policy.sh`(비밀·`.env`·AWS 계정 ID·Action SHA 고정·AI-DLC 승인 우회 변수) + gitleaks(전체 git 기록, v8.30.1 — 버전은 손으로 올림) + Markdown 검사 |
 | `pr-rules` | 브랜치 이름·PR 대상, PR 제목 (PR만) |
 | 빌드·테스트 | **스택이 정해지면 추가**(`chore/ci-build-test`) |
 

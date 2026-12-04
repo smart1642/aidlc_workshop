@@ -1,0 +1,7 @@
+﻿cid,site_codes,site,expected_status,changed_at,what_changed,how_to_see,source_url,verified,checked_at
+C01,PUB-ICH-001;PUB-ICH-002;PUB-ICH-003;PUB-ICH-004;PUB-ICH-005;PUB-ICH-012,ICH,NEW_VERSION(대체),2026-11-17,"ICH Q1 통합판 Step 4 채택 → Q1A(R2)·Q1B·Q1C·Q1D·Q1E·Q5C 행은 SUPERSEDED, 새 문서 Q1 추가","목록 화면(quality-guidelines)에 Q1 새 항목, 옛 6건에 대체 표시",https://database.ich.org/sites/default/files/ICH_Q1_Step4_FinalGuideline_2026_1711.pdf,web,2026-12-04
+C02,PUB-FDA-001,FDA,NEW_VERSION,2025-12,초안(2024-06) → 최종본(2025-12). Docket 같음,화면 머리글 Draft → Final,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/processes-and-practices-applicable-bioresearch-monitoring-inspections,web,2026-12-04
+C03,PUB-LAW-031,국가법령정보센터,NEW_VERSION,2026-11-18,보건복지부령 제1210호 일부개정. 바뀐 조문은 신구조문 대비표로 확인,법령 머리글 번호·날짜 바뀜,https://www.law.go.kr/법령/약사법 시행규칙,web(조문 내용은 미확인),2026-12-04
+C04,PUB-LAW-028,국가법령정보센터,NEW_VERSION,2026-11-27,법률 제21692호 일부개정 시행(2026-05-26 공포),법령 머리글 번호·날짜 바뀜,https://www.law.go.kr/법령/약사법,web(조문 내용은 미확인),2026-12-04
+C05,PUB-EMA-005,EMA,META_UPDATED,2025-02-26,"본 가이드라인(Rev.1)은 그대로, 면역저하자 부록만 추가·갱신 → 본문 판은 바뀌지 않음",Last updated 날짜만 바뀜,https://www.ema.europa.eu/en/clinical-evaluation-new-vaccines-scientific-guideline,web,2026-12-04
+C06,PUB-EMA-006,EMA,UNCHANGED,2023-02-16,Last updated가 바뀌었지만 같은 판(2005 첫 판). 새 판으로 잡으면 오답,Last updated만 바뀜,https://www.ema.europa.eu/en/adjuvants-vaccines-human-use-scientific-guideline,web,2026-12-04

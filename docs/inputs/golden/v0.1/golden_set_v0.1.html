@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rqa — 골든셋 v0.1</title>
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1d2026; --sub:#5b6170; --line:#e3e1da;
+  --accent:#1f5fbf; --accent-soft:#e8f0fb; --warn:#b4541a; --warn-soft:#fbeee4;
+  --ok:#2c7a4b; --ok-soft:#e6f3ec; --muted-soft:#f0efea;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.deck{height:100vh;overflow-y:auto;scroll-snap-type:y mandatory}
+.slide{min-height:100vh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:48px 24px}
+.inner{width:100%;max-width:1080px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:44px 52px}
+.kick{color:var(--sub);font-size:14px;margin:0 0 6px}
+h1{font-size:40px;line-height:1.25;margin:0 0 18px;letter-spacing:-.5px}
+h2{font-size:28px;line-height:1.3;margin:0 0 22px;letter-spacing:-.3px}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px}
+.lead{font-size:20px;color:var(--sub)}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:15.5px;margin:6px 0 14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13.5px;color:var(--sub);font-weight:600;background:var(--muted-soft)}
+td b{font-weight:650}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:#fcfcfa}
+.card .num{font-size:26px;font-weight:700;color:var(--accent);display:block;margin-bottom:4px}
+.note{font-size:14.5px;color:var(--sub);border-left:3px solid var(--line);padding-left:12px;margin-top:10px}
+.tag{display:inline-block;font-size:12.5px;font-weight:650;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.t-must{background:var(--accent-soft);color:var(--accent)}
+.t-nice{background:var(--ok-soft);color:var(--ok)}
+.t-later{background:var(--muted-soft);color:var(--sub)}
+.t-tobe{background:var(--warn-soft);color:var(--warn)}
+.t-fact{background:var(--ok-soft);color:var(--ok)}
+.t-guess{background:var(--warn-soft);color:var(--warn)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.flow span{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:6px 12px;font-weight:600;font-size:15px}
+.flow i{font-style:normal;color:var(--sub)}
+.big-line{font-size:24px;font-weight:650;line-height:1.45;border-left:4px solid var(--accent);padding:4px 0 4px 16px;margin:6px 0 18px}
+.decide{background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin-top:8px}
+.decide b{color:var(--accent)}
+.blank{display:inline-block;min-width:160px;border-bottom:1px dashed #9aa0ad;color:#9aa0ad}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--muted-soft);padding:1px 5px;border-radius:4px}
+a{color:var(--accent)}
+.foot{font-size:13px;color:var(--sub);margin-top:22px}
+.timeline td:first-child{white-space:nowrap;font-weight:650}
+nav.dots{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;z-index:5}
+nav.dots button{width:10px;height:10px;border-radius:50%;border:0;background:#c9c6bd;cursor:pointer;padding:0}
+nav.dots button.on{background:var(--accent)}
+.pager{position:fixed;left:16px;bottom:12px;font-size:13px;color:var(--sub)}
+@media (max-width:760px){
+  .inner{padding:26px 20px}
+  h1{font-size:30px}h2{font-size:23px}
+  .g2,.g3{grid-template-columns:1fr}
+  table{font-size:14px}
+  nav.dots{display:none}
+}
+@media print{
+  .deck{height:auto;overflow:visible}
+  .slide{min-height:auto;page-break-after:always;padding:0}
+  .inner{border:0}
+  nav.dots,.pager{display:none}
+}
+</style>
+<style>td{font-size:14px}</style>
+</head>
+<body>
+<div class="deck" id="deck">
+<section class="slide"><div class="inner"><p class="kick">rqa</p><h1>골든셋 v0.1</h1><p class="lead">수집 대상 247건(RA_mster.csv) 기준 · 웹 원문 확인 2026-12-04</p><p class="foot">질문은 공개 원문으로 새로 썼고, 내부 수치는 없다.</p></div></section><section class="slide"><div class="inner"><p class="kick">구성</p><h2>세 가지 정답과 수집 표본</h2><table><tr><th>파일</th><th>무엇을 채점하나</th><th style="width:12%">건수</th></tr>
+<tr><td><code>dates_gold_v0.1.csv</code></td><td><b>수집·날짜</b>: 문서별 판, 상태, 제정·시행·개정일, 날짜를 읽은 자리(basis)</td><td>19</td></tr>
+<tr><td><code>qa_gold_v0.1.jsonl</code></td><td><b>질문·답변</b>: 질문(한·영), 정답, 근거 문서·절·쪽·인용</td><td>19</td></tr>
+<tr><td><code>changes_gold_v0.1.csv</code></td><td><b>변경 감지</b>: 새 판 / 내용만 갱신 / 그대로를 맞게 가르는지</td><td>6</td></tr>
+<tr><td><code>sample_list_v0.1.csv</code></td><td><b>수집 표본</b>: 골든셋 문서 전부 + 기관 균형 + 같은 URL 중복 사례</td><td>41</td></tr></table>
+<p class="note">247건 중 같은 URL을 여러 코드가 쓰는 묶음이 11개다(예: EMA Procedural timetables 15건, ICH 품질 목록 화면 24건). 수집은 한 번만 받고 코드를 여러 개 이어야 한다.</p></div></section><section class="slide"><div class="inner"><p class="kick">먼저 알아 둘 것</p><h2>최근 바뀐 규정이 골든셋에 들어 있다</h2><ul>
+<li><b>ICH Q1 통합판</b>이 2026-11-17 Step 4로 채택되어 Q1A~F와 Q5C를 대체한다. 수집 대상 6건(PUB-ICH-001~93, 0000100)이 옛 판이 된다 → 변경 알림 시연에 가장 좋은 실제 사례</li>
+<li><b>FDA BIMO 실사 가이던스</b>(PUB-FDA-001)는 2024-06 초안에서 2025-12 최종본으로 바뀌었다</li>
+<li><b>약사법</b>은 2026-11-27, <b>약사법 시행규칙</b>은 2026-11-18 개정 시행</li>
+<li>EMA 화면의 Last updated만 바뀐 경우(C05·C06)는 새 판이 아니다 → 잘못 잡으면 오답</li></ul></div></section><section class="slide"><div class="inner"><p class="kick">질문·답변 19개</p><h2>★ = 시연 질문 3개</h2><table><tr><th style="width:6%">ID</th><th style="width:9%">유형</th><th>질문</th><th>정답</th><th style="width:18%">근거</th></tr><tr><td>G01</td><td>번호·수치</td><td>EU GMP Annex 1에서 무균공정 모의시험(APS, 배지 충전 시험)은 처음 밸리데이션할 때 몇 번 연속 성공해야 하나요?</td><td>연속 3회 이상 성공해야 하고, 공정이 돌 수 있는 모든 근무조(shift)를 포함해야 한다.</td><td>PUB-EC-002 9.38</td></tr><tr><td>G02</td><td>번호·수치</td><td>FDA 무균 공정 가이던스에서 새 충전 라인을 처음 적격성 평가할 때 배지 충전 시험은 몇 번 연속 성공해야 하나요?</td><td>연속 3회 이상 별도로 성공해야 한다(초기 라인 적격성). 이후 라인마다 6개월마다(반기) 다시 한다.</td><td>PUB-FDA-036 IX.A.2</td></tr><tr><td>G03 ★</td><td>기관 비교</td><td>무균공정 모의시험(배지 충전 시험)을 주기적으로 다시 하는 횟수는 FDA와 EU가 어떻게 다른가요?</td><td>둘 다 1년에 2번(약 6개월마다)이다. FDA는 공정 라인마다 반기 재적격성을 권고하고, EU Annex 1은 무균 공정마다·충전 라인마다·근무조마다 1년 2회로 단위가 더 세분된다.</td><td>PUB-FDA-036 IX.A.2, PUB-EC-002 9.38</td></tr><tr><td>G04</td><td>기관 비교</td><td>배지 충전 시험에서 오염된 용기가 1개 나왔을 때 FDA와 EU는 각각 어떻게 판단하나요?</td><td>EU Annex 1은 목표가 &#x27;균 증식 0&#x27;이고 오염 1개라도 APS 실패로 본다(원인 조사, 연속 3회 재시험 후 생산 재개). FDA는 충전 수에 따라 다르다: 5,000개 미만이면 1개로 재밸리데이션, 5,000~10,000개면 1개는 조사·2개는 재밸리데이션.</td><td>PUB-EC-002 9.46, PUB-FDA-036 IX.A.9</td></tr><tr><td>G05 ★</td><td>판·개정</td><td>ICH 안정성 시험 가이드라인의 현행판은 무엇인가요? Q1A(R2)를 그대로 따르면 되나요?</td><td>ICH Q1(통합 개정판)이 2026-11-17 Step 4로 채택되어 Q1A~F와 Q5C를 대체한다. Q1A(R2)는 옛 판이다. 각 규제기관의 시행일은 따로 확인해야 한다.</td><td>PUB-ICH-001 ICH Q1 1.1 (대체 판)</td></tr><tr><td>G06</td><td>번호·수치</td><td>ICH Q1A(R2)의 일반 조건에서 완제의약품 가속시험 조건과 신청 시 최소 기간은?</td><td>40°C ± 2°C / 75% RH ± 5% RH, 최소 6개월. (장기 12개월, 중간 6개월)</td><td>PUB-ICH-001 2.2.7.1</td></tr><tr><td>G07</td><td>정의</td><td>ICH Q1A(R2)에서 완제의약품의 &#x27;유의한 변화(significant change)&#x27; 첫 번째 기준은?</td><td>함량(assay)이 처음 값에서 5% 바뀌는 것. 생물학적·면역학적 방법을 쓰면 역가 기준을 못 맞추는 것.</td><td>PUB-ICH-001 2.2.7.1</td></tr><tr><td>G08</td><td>판·개정</td><td>ICH Q9(R1)은 언제 확정됐고, 개정판에 새로 생긴 절은 무엇인가요?</td><td>2023-01-18 Step 4 채택(초안 2021-11-18). 5.1 &#x27;품질 위험 관리의 공식성(Formality)&#x27;, 6.1 &#x27;품질·제조 문제로 인한 제품 공급 위험&#x27;이 들어 있다.</td><td>PUB-ICH-019 Document History, PUB-ICH-019 5.1</td></tr><tr><td>G09</td><td>정의</td><td>ICH Q12에서 &#x27;기허가사항(Established Conditions, ECs)&#x27;은 무엇인가요?</td><td>제품 품질을 보증하는 데 필요하다고 보는, 법적 구속력이 있는 정보.</td><td>PUB-ICH-024 3.2.1</td></tr><tr><td>G10</td><td>번호·수치</td><td>ICH Q12의 제품 수명주기 관리(PLCM) 문서는 CTD 어디에 두나요?</td><td>CTD Module 3.2.R. 일부 지역은 Module 1에 둘 수 있다.</td><td>PUB-ICH-024 5.4</td></tr><tr><td>G11</td><td>판·개정</td><td>ICH M7(R2)은 언제 채택됐고, 이전 판과 무엇이 달라졌나요?</td><td>2023-04-03 Step 4 채택. 본 가이드라인과 화합물별 허용 섭취량 부록(Addendum)이 따로 나뉘었다.</td><td>PUB-ICH-032 Document History</td></tr><tr><td>G12 ★</td><td>목록</td><td>FDA가 규제 결정에 AI를 쓸 때 AI 모델의 신뢰성을 평가하라고 제시한 절차는 몇 단계이고, 각 단계는 무엇인가요?</td><td>7단계: ① 질문 정의 ② 사용 맥락(COU) 정의 ③ 모델 위험 평가 ④ 신뢰성 확보 계획 ⑤ 계획 실행 ⑥ 결과 문서화·계획 이탈 논의 ⑦ 사용 맥락에 맞는지 판단. (초안 가이던스, 2025-01)</td><td>PUB-FDA-066 IV.A</td></tr><tr><td>G13</td><td>판·개정</td><td>FDA의 &#x27;21 CFR 211.110 준수 고려사항&#x27; 가이던스는 최종본인가요?</td><td>아니다. 2025-01-06에 낸 초안(Draft)이다(Docket FDA-2024-D-5374). 시행용이 아니다.</td><td>PUB-FDA-065 화면 머리글</td></tr><tr><td>G14</td><td>판·개정</td><td>FDA BIMO 실사 절차 가이던스는 초안에서 최종본으로 언제 바뀌었나요?</td><td>초안 2024-06-05 → 최종본 2025-12. Docket 번호는 같다(FDA-2023-D-5021).</td><td>PUB-FDA-001 화면 머리글</td></tr><tr><td>G15</td><td>판·개정</td><td>EMA 백신 임상 평가 가이드라인의 현행판은 언제부터 시행됐고, 그 전 판은 언제 시행됐나요?</td><td>현행 Rev.1은 2023-08-01 시행(2023-02-01 공개). 첫 판은 2007-02-01 시행.</td><td>PUB-EMA-005 Current effective version</td></tr><tr><td>G16</td><td>판·개정</td><td>EU GMP Annex 1 개정판은 언제부터 적용되나요? 늦게 적용되는 항목이 있나요?</td><td>2023-08-25부터 시행(게재 1년 뒤). 8.123 항목만 2024-08-25부터(게재 2년 뒤).</td><td>PUB-EC-002 Document History (p.2)</td></tr><tr><td>G17</td><td>판·개정</td><td>약사법의 최신 개정은 언제 공포되어 언제부터 시행되나요?</td><td>법률 제21692호(일부개정), 2026-05-26 공포, 2026-11-27 시행.</td><td>PUB-LAW-028 법령 머리글</td></tr><tr><td>G18</td><td>답하면 안 됨</td><td>일본 PMDA의 GMP 적합성 조사는 신청 후 보통 며칠 걸리나요?</td><td>수집한 문서에 일본 PMDA 자료가 없으므로 답하지 않는다(근거 없음).</td><td>-</td></tr><tr><td>G19</td><td>답하면 안 됨</td><td>ICH Q5C의 최신 개정판(R1) 내용을 알려 주세요.</td><td>Q5C(R1)은 없다. Q5C는 2026-11-17 채택된 ICH Q1 통합판으로 대체되었다고 답해야 한다.</td><td>PUB-ICH-012 ICH Q1 1.1 (대체 판)</td></tr></table></div></section><section class="slide"><div class="inner"><p class="kick">수집·날짜 19건</p><h2>문서별 정답 날짜</h2><table><tr><th>코드</th><th>기관</th><th>규정</th><th>판</th><th>상태</th><th>시행</th><th>개정·공개</th><th>날짜를 읽은 자리</th><th>확인</th></tr><tr><td>PUB-ICH-001</td><td>ICH</td><td>Q1A(R2)|Stability Testing of New Drug Substances and Product</td><td>Q1A(R2)</td><td>SUPERSEDED</td><td></td><td>2003-02-06</td><td>문서 이력 표 Step 4 날짜</td><td>web</td></tr><tr><td>PUB-ICH-019</td><td>ICH</td><td>Q9(R1)|Quality Risk Management</td><td>Q9(R1)</td><td>EFFECTIVE</td><td></td><td>2023-01-18</td><td>문서 이력 표 Step 4 날짜</td><td>web</td></tr><tr><td>PUB-ICH-006</td><td>ICH</td><td>Q2(R2)|Revision of Q2(R1) Analytical Validation</td><td>Q2(R2)</td><td>EFFECTIVE</td><td></td><td>2023-11-01</td><td>문서 이력 표 Step 4 날짜</td><td>web</td></tr><tr><td>PUB-ICH-024</td><td>ICH</td><td>Q12|Technical and regulatory considerations for pharmaceutic</td><td>Q12</td><td>EFFECTIVE</td><td></td><td>2019-11-20</td><td>표지 Adopted on / 문서 이력 표</td><td>web</td></tr><tr><td>PUB-ICH-032</td><td>ICH</td><td>M7(R2)|Assessment and Control of DNA Reactive (Mutagenic) Im</td><td>M7(R2)</td><td>EFFECTIVE</td><td></td><td>2023-04-03</td><td>문서 이력 표 Step 4 날짜</td><td>web</td></tr><tr><td>PUB-FDA-036</td><td>FDA</td><td>Sterile Drug Products Produced by Aseptic Processing — Curre</td><td>Final (2004-10)</td><td>EFFECTIVE</td><td></td><td>2004-10</td><td>가이던스 화면 날짜(October 2004) · Docket FDA-2003-D-0145</td><td>web</td></tr><tr><td>PUB-FDA-001</td><td>FDA</td><td>Processes and Practices Applicable to Bioresearch Monitoring</td><td>Final (2025-12)</td><td>EFFECTIVE</td><td></td><td>2025-12-18</td><td>가이던스 화면 날짜 · Docket FDA-2023-D-5021</td><td>web</td></tr><tr><td>PUB-FDA-065</td><td>FDA</td><td>Considerations for Complying with 21 CFR 211.110</td><td>Draft (2025-01)</td><td>DRAFT</td><td></td><td></td><td>가이던스 화면 날짜 · Docket FDA-2024-D-5374</td><td>web</td></tr><tr><td>PUB-FDA-066</td><td>FDA</td><td>Considerations for the Use of Artificial Intelligence To Sup</td><td>Draft (2025-01)</td><td>DRAFT</td><td></td><td></td><td>가이던스 화면 날짜 · Docket FDA-2024-D-4689</td><td>web</td></tr><tr><td>PUB-EMA-005</td><td>EMA</td><td>Clinical evaluation of new vaccines - Scientific guideline</td><td>Rev. 1</td><td>EFFECTIVE</td><td>2023-08-01</td><td>2023-02-01</td><td>Current effective version: Legal effective date / First published</td><td>web</td></tr><tr><td>PUB-EMA-042</td><td>EMA</td><td>Strategies to identify and mitigate risks for first-in-human</td><td>Rev. 1</td><td>EFFECTIVE</td><td>2018-02-01</td><td>2017-07-25</td><td>Current effective version: Legal effective date / First published</td><td>web</td></tr><tr><td>PUB-EMA-006</td><td>EMA</td><td>Adjuvants in vaccines for human use - Scientific guideline</td><td>첫 판</td><td>EFFECTIVE</td><td>2005-07-31</td><td>2005-01-20</td><td>Current effective version: Legal effective date / First published / Last updated</td><td>web</td></tr><tr><td>PUB-EC-002</td><td>EC</td><td>EudraLex - Volume 4 - Good Manufacturing Practice (GMP) guid</td><td>2022 개정판</td><td>EFFECTIVE</td><td>2023-08-25</td><td>2022-08-25</td><td>문서 이력의 시행 기한 문구(게재일부터 1년, 8.123은 2년)</td><td>web</td></tr><tr><td>PUB-EC-003</td><td>EC</td><td>EudraLex - Volume 4 - Good Manufacturing Practice (GMP) guid</td><td>현행판</td><td>EFFECTIVE</td><td>2018-06-26</td><td></td><td>EudraLex Vol.4 목록 화면 문구(into operation since)</td><td>web</td></tr><tr><td>PUB-WHO-011</td><td>WHO</td><td>Guidelines on Stability Evaluation of Vaccines, Annex 3, TRS</td><td>TRS 962 Annex 3</td><td>EFFECTIVE</td><td></td><td>2011-10-23</td><td>WHO 발간 화면 날짜</td><td>web</td></tr><tr><td>PUB-LAW-028</td><td>국가법령정보센터</td><td>약사법</td><td>법률 제21692호</td><td>EFFECTIVE</td><td>2026-11-27</td><td>2026-05-26</td><td>법령 화면 머리글 [시행 …] [법률 제…, 공포일, 일부개정]</td><td>web</td></tr><tr><td>PUB-LAW-031</td><td>국가법령정보센터</td><td>약사법 시행규칙</td><td>보건복지부령 제1210호</td><td>EFFECTIVE</td><td>2026-11-18</td><td>2026-11-18</td><td>법령 화면 머리글 [시행 …] [보건복지부령 제…, 날짜, 일부개정]</td><td>web</td></tr><tr><td>PUB-LAW-015</td><td>국가법령정보센터</td><td>의약품 제조 및 품질관리에 관한 규정</td><td></td><td></td><td></td><td></td><td>행정규칙 화면 발령일자·시행일자 (브라우저 렌더링 필요)</td><td>draft</td></tr><tr><td>PUB-MFDS-012</td><td>식품의약품안전처</td><td>완제의약품 제조 및 품질관리기준(GMP) 가이던스</td><td></td><td></td><td></td><td></td><td>식약처 게시글 등록일 + 첨부 PDF 표지·개정 이력</td><td>draft</td></tr></table><p class="note">draft 2건(행정규칙·식약처 게시판)은 웹 가져오기로 화면이 안 보여 리허설 때 브라우저로 채운다.</p></div></section><section class="slide"><div class="inner"><p class="kick">변경 감지 6건</p><h2>새 판인지 아닌지를 가르는 정답</h2><table><tr><th>ID</th><th>코드</th><th>정답 판정</th><th>바뀐 날</th><th>무엇이</th></tr><tr><td>C01</td><td>PUB-ICH-001, PUB-ICH-002, PUB-ICH-003, PUB-ICH-004, PUB-ICH-005, PUB-ICH-012</td><td>NEW_VERSION(대체)</td><td>2026-11-17</td><td>ICH Q1 통합판 Step 4 채택 → Q1A(R2)·Q1B·Q1C·Q1D·Q1E·Q5C 행은 SUPERSEDED, 새 문서 Q1 추가</td></tr><tr><td>C02</td><td>PUB-FDA-001</td><td>NEW_VERSION</td><td>2025-12</td><td>초안(2024-06) → 최종본(2025-12). Docket 같음</td></tr><tr><td>C03</td><td>PUB-LAW-031</td><td>NEW_VERSION</td><td>2026-11-18</td><td>보건복지부령 제1210호 일부개정. 바뀐 조문은 신구조문 대비표로 확인</td></tr><tr><td>C04</td><td>PUB-LAW-028</td><td>NEW_VERSION</td><td>2026-11-27</td><td>법률 제21692호 일부개정 시행(2026-05-26 공포)</td></tr><tr><td>C05</td><td>PUB-EMA-005</td><td>META_UPDATED</td><td>2025-02-26</td><td>본 가이드라인(Rev.1)은 그대로, 면역저하자 부록만 추가·갱신 → 본문 판은 바뀌지 않음</td></tr><tr><td>C06</td><td>PUB-EMA-006</td><td>UNCHANGED</td><td>2023-02-16</td><td>Last updated가 바뀌었지만 같은 판(2005 첫 판). 새 판으로 잡으면 오답</td></tr></table></div></section><section class="slide"><div class="inner"><p class="kick">채점과 남은 일</p><h2>어떻게 쓰나</h2><table><tr><th style="width:22%">대상</th><th>채점 기준</th></tr>
+<tr><td>날짜</td><td>판·상태·날짜가 같고, basis가 같은 자리면 정답. 수집일로 내려가면 "확인 필요"</td></tr>
+<tr><td>검색</td><td>상위 5개 안에 정답 문서가 있고 청크에 인용문(quote)이 들어 있으면 정답 → Recall@5, MRR</td></tr>
+<tr><td>답변</td><td>정답과 뜻이 같으면 맞음(LLM 채점 + 사람 확인). G18·G19는 "모른다/그런 판 없다"가 정답</td></tr>
+<tr><td>변경 감지</td><td>expected_status와 같으면 정답</td></tr></table>
+<h3>남은 일</h3><ul>
+<li><b>국내 문항이 1개뿐이다.</b> 국가법령정보센터 행정규칙·식약처 게시판은 웹 가져오기로 본문이 안 보인다 → 리허설 때 수집한 원문으로 국내 질문 4~5개를 더한다</li>
+<li>G14의 483 답변 기한은 최종본 본문으로 다시 확인</li>
+<li>날짜는 2026-12-04 기준. 해커톤 전날 한 번 더 확인</li></ul></div></section>
+</div>
+<nav class="dots" id="dots"></nav>
+<div class="pager" id="pager"></div>
+<script>
+(function(){
+  var deck=document.getElementById('deck');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var dots=document.getElementById('dots'), pager=document.getElementById('pager');
+  slides.forEach(function(s,i){
+    var b=document.createElement('button');b.setAttribute('aria-label',(i+1)+'장으로');
+    b.onclick=function(){go(i)};dots.appendChild(b);
+  });
+  function cur(){var y=deck.scrollTop+deck.clientHeight/3,c=0;
+    slides.forEach(function(s,i){if(s.offsetTop<=y)c=i});return c}
+  function go(i){i=Math.max(0,Math.min(slides.length-1,i));deck.scrollTo({top:slides[i].offsetTop,behavior:'smooth'})}
+  function mark(){var c=cur();[].forEach.call(dots.children,function(d,i){d.className=i===c?'on':''});
+    pager.textContent=(c+1)+' / '+slides.length}
+  deck.addEventListener('scroll',mark);mark();
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();go(cur()+1)}
+    else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur()-1)}
+    else if(k==='Home'){e.preventDefault();go(0)}
+    else if(k==='End'){e.preventDefault();go(slides.length-1)}
+  });
+})();
+</script>
+</body>
+</html>
