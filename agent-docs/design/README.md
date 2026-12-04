@@ -32,20 +32,20 @@
 | --- | --- | --- | --- |
 | 1 요구사항·범위 | [`01-requirements.md`](01-requirements.md) | 사용자·시나리오, 범위, 기능 요구(F-ID)·비기능 요구(NFR-ID)·제약, 단계 S0~S9 수용 기준 | 있음 |
 | | [`02-resolutions.md`](02-resolutions.md) | 판정 통합: 우선순위, 개인 프로젝트 덮어쓰기, 검토 판정 21개, 판단 목록의 최종 답, 1차 임시 예외의 해소 작업 | 있음 |
-| 2 아키텍처·데이터·계약 | `03-architecture.md` | 전체 구성, 기술 스택, 리포 폴더, 이름·설정 규칙, 공통 패키지, 오류·로그 규약 | 예정 |
-| | `04-data-model.md` | S3·레지스트리·Aurora·KB 메타데이터, ID 규칙, 상태 값, 유효 구간 | 예정 |
-| | `05-contracts.md` | JSON 계약, 결과 CSV 18칸, SSE, 봉투·오류 코드, 도구·API, 덧붙이기 장부 | 예정 |
-| 3 데이터 파이프라인 | `06-collect-dates.md` | 수집, 판정, 날짜 식별, 결과 CSV, 손으로 받은 파일 | 예정 |
-| | `07-parse-ingest-kb.md` | 파싱·조항 분할, 적재, 유효 구간, curated 조각, KB 구성·스모크 | 예정 |
-| 4 GraphRAG·에이전트 | `08-graph.md` | 그래프 모델(노드 6·간선 9), 적재·게이트, TBox, 간선 만드는 절차 | 예정 |
-| | `09-retrieval-agent.md` | 검색 파이프라인, 도구 3 → 10종, 에이전트 흐름, 인용 검증, Gateway·Guardrails·Memory | 예정 |
-| | `10-graphrag-review.md` | 전문가 검토: 지킬 강점, 위험과 보강안, 사람이 정할 것 | 예정 |
-| 5 웹·평가·인프라 | `11-web.md` | 화면·API·SSE·인증, 2차 화면 | 예정 |
-| | `12-eval.md` | 골든셋, 평가 스크립트, 지표, CI 게이트 | 예정 |
-| | `13-infra-security-ops.md` | CDK 스택·IAM, 배포·삭제, 보안, 관찰, CI/CD, 비용 | 예정 |
-| 6 구현 계획 | `14-delivery-plan.md` | 작업 단위 전체 표·카드, 의존·병렬, `/aidlc` 시작 문구, 사람이 할 일의 시점 | 예정 |
-| | `15-test-strategy.md` | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 | 예정 |
-| | `16-traceability.md` | 요구 → 설계 → 작업 → 증거 추적표, 위험, 확인 필요 통합 | 예정 |
+| 2 아키텍처·데이터·계약 | [`03-architecture.md`](03-architecture.md) | 전체 구성, 기술 스택, 리포 폴더, 이름·설정 규칙, 공통 패키지, 오류·로그 규약 | 있음 |
+| | [`04-data-model.md`](04-data-model.md) | S3·레지스트리·Aurora·KB 메타데이터, ID 규칙, 상태 값, 유효 구간 | 있음 |
+| | [`05-contracts.md`](05-contracts.md) | JSON 계약, 결과 CSV 18칸, SSE, 봉투·오류 코드, 도구·API, 덧붙이기 장부 | 있음 |
+| 3 데이터 파이프라인 | [`06-collect-dates.md`](06-collect-dates.md) | 수집, 판정, 날짜 식별, 결과 CSV, 손으로 받은 파일 | 있음 |
+| | [`07-parse-ingest-kb.md`](07-parse-ingest-kb.md) | 파싱·조항 분할, 적재, 유효 구간, curated 조각, KB 구성·스모크 | 있음 |
+| 4 GraphRAG·에이전트 | [`08-graph.md`](08-graph.md) | 그래프 모델(노드 6·간선 9), 적재·게이트, TBox, 간선 만드는 절차 | 있음 |
+| | [`09-retrieval-agent.md`](09-retrieval-agent.md) | 검색 파이프라인, 도구 3 → 10종, 에이전트 흐름, 인용 검증, Gateway·Guardrails·Memory | 있음 |
+| | [`10-graphrag-review.md`](10-graphrag-review.md) | 전문가 검토: 지킬 강점, 위험과 보강안, 사람이 정할 것 | 있음 |
+| 5 웹·평가·인프라 | [`11-web.md`](11-web.md) | 화면·API·SSE·인증, 2차 화면 | 있음 |
+| | [`12-eval.md`](12-eval.md) | 골든셋, 평가 스크립트, 지표, CI 게이트 | 있음 |
+| | [`13-infra-security-ops.md`](13-infra-security-ops.md) | CDK 스택·IAM, 배포·삭제, 보안, 관찰, CI/CD, 비용 | 있음 |
+| 6 구현 계획 | [`14-delivery-plan.md`](14-delivery-plan.md) | 작업 단위 전체 표·카드, 의존·병렬, `/aidlc` 시작 문구, 사람이 할 일의 시점 | 있음 |
+| | [`15-test-strategy.md`](15-test-strategy.md) | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 | 있음 |
+| | [`16-traceability.md`](16-traceability.md) | 요구 → 설계 → 작업 → 증거 추적표, 위험, 확인 필요 통합 | 있음 |
 
 ## 4. 읽는 순서
 
