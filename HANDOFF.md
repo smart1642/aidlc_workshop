@@ -22,5 +22,5 @@
 
 - [ ] **⑩ 넣은 자료 훑어보기** — [`docs/inputs/README.md` 3절](docs/inputs/README.md#3-공개용-정리-d-016)의 코드·칸 이름 → ✔ 어색하거나 더 고칠 말이 없음(있으면 알려 주기)
 - [x] **⑪ CI gitleaks 첫 실행** — PR [#2](https://github.com/smart1642/aidlc_workshop/pull/2)와 머지 뒤 `develop`에서 `policy` 초록(gitleaks 포함)
-- [ ] **⑫ 설계 세션 시작(내 PC)** — `git pull` → VS Code → [`docs/inputs/README.md` 4절](docs/inputs/README.md#4-설계-세션-시작-내-pc-vs-code) 문구로 `/aidlc` → ✔ AI-DLC가 문서가 답한 것은 다시 묻지 않고 계획을 냄
+- [ ] **⑫ 첫 작업(P00) 시작(내 PC)** — ⑭·⑮ 뒤에 `git pull` → VS Code → [`14-delivery-plan.md` 9절](agent-docs/design/14-delivery-plan.md) P00 문구로 `/aidlc` → ✔ AI-DLC가 기준선이 답한 것은 다시 묻지 않고 P00 계획을 냄(스택 확정만 물음)
 - [ ] **⑬ 골든셋 날짜 다시 확인** — 받은 골든셋 기준일 2026-12-04, `verified=draft` 2건은 브라우저로 채울 것([골든셋 README 6절](docs/inputs/golden/v0.1/README_golden_v0.1.md)) → ✔ 평가(P08) 전에 날짜·draft 2건 확인
