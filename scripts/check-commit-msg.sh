@@ -36,7 +36,7 @@ case "$subject" in
 esac
 
 # Length is a warning only (Korean text is short in characters but wide on screen).
-len=$(printf '%s' "$subject" | wc -m | tr -d ' ')
+len=$(printf '%s' "$subject" | LC_ALL=C.UTF-8 wc -m | tr -d ' ')
 if [ "$len" -gt 72 ]; then
   echo "commit-msg: 경고 — 제목이 ${len}자입니다. 72자 안으로 줄이는 것을 권합니다"
 fi
