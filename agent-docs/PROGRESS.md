@@ -11,7 +11,7 @@
 | AI-DLC | 2.11.3 설치됨(클라우드, `--doctor` 0 problems). VS Code 훅 승인·첫 `/aidlc`는 미확인(HANDOFF ⑧) |
 | 스택 | 미정(AI-DLC 워크플로에서). 빌드·테스트 CI 없음 |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` ①③④⑥⑧⑨ |
+| 사람 할 일 | `HANDOFF.md` ①③④⑤⑥⑧⑨ |
 
 ## 자동 검사 결과 (최신)
 
@@ -26,6 +26,6 @@
 
 ## 최근 변경
 
-- AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성, 옛 초안 브랜치 삭제.
+- AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성. 옛 초안 브랜치 삭제는 사람(HANDOFF ⑤).
 - 전제 변경(D-013): 4인·v1·Kiro → 1인·v2·Claude Code. 협업 장치 삭제, 4인 안은 `archive/team-plan-aidlc-v1-kiro.md`.
 - 리포 방침·뼈대 추가(D-002~D-012).

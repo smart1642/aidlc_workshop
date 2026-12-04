@@ -9,7 +9,7 @@
 - [x] **② 이 설정을 `develop`에 반영** — 에이전트가 PR → Squash 머지 (결과는 PR 링크·`agent-docs/PROGRESS.md`)
 - [ ] **③ 머지 옵션·ruleset** (클라우드 세션은 설정 변경이 막혀 직접) — [GitHub 설정 2·3절](docs/guide/github-settings.md#2-머지-옵션) → ✔ [5절 확인](docs/guide/github-settings.md#5-확인) 3줄 모두 예상대로
 - [ ] **④ 보안 설정** — [GitHub 설정 4절](docs/guide/github-settings.md#4-보안actions) → ✔ Dependabot alerts·security updates·Private vulnerability reporting Enabled (Secret scanning·Push protection은 이미 Enabled 확인)
-- [x] **⑤ 옛 초안 브랜치 정리** — `claude/gallant-allen-profey`는 [`archive/team-plan-aidlc-v1-kiro.md`](archive/team-plan-aidlc-v1-kiro.md)에 정리하고 에이전트가 삭제
+- [ ] **⑤ 옛 초안 브랜치 삭제** — `claude/gallant-allen-profey`는 [`archive/team-plan-aidlc-v1-kiro.md`](archive/team-plan-aidlc-v1-kiro.md)에 정리함(클라우드 세션은 삭제가 막힘) → GitHub → Branches → 휴지통 → ✔ 목록에서 사라짐
 
 ## 2. 내 PC 준비
 
