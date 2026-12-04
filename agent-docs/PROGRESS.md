@@ -12,7 +12,7 @@
 | AI-DLC | 2.11.3 설치됨(클라우드, `--doctor` 0 problems). VS Code 훅 승인·첫 `/aidlc`는 미확인(HANDOFF ⑧) |
 | 스택 | 설계 단계에서 확정(받은 제안: Python·uv·CDK·서울 서버리스). 빌드·테스트 CI 없음 |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` ①③④⑤⑥⑧⑩⑪⑫⑬ |
+| 사람 할 일 | `HANDOFF.md` ①③④⑤⑥⑧⑩⑫⑬ |
 
 ## 자동 검사 결과 (최신)
 
@@ -26,7 +26,7 @@
 - AI-DLC 2.11.3 시험 설치(임시 clone, aidlc-poc vendor 타르볼, 가이드 3절 순서): 체크섬 OK → `config --harness claude --mcp none` "configured … 2.11.3" → `--doctor` 0 problems·경고 2(훅 미실행·aidlc/ 미커밋, 예상) → `.gitignore`에 `BEGIN AI-DLC:gitignore` 블록만 추가, AGENTS.md 그대로 → `check-policy` OK(388 파일, 처음엔 런타임 문장 `sk-proj-management-dashboard` 오탐 → 패턴 40자 이상으로 고침) → Markdown 19 파일 0 issue. `.claude/settings*.json`의 `env`에 승인 우회 변수를 JSON으로 넣은 경우도 FAIL로 잡힘. VS Code에서 훅 승인·`/aidlc` 실행은 미확인(HANDOFF ⑧).
 - 계정 ID 검사 자체 시험(임시 clone): ARN 안 실제 번호·JSON `accountId`·`AWS_ACCOUNT_ID=` → FAIL, 예시 2개·일반 12자리 숫자 → 통과.
 - 골든셋 변환 검증: 바꾼 `build_golden.py`를 다시 돌리면 Q&A·날짜·변경 파일이 바이트까지 같고, 표본은 같은 행(코드 정렬 순서만 달라 재생성 순서로 저장). 내부 표현 점검 0건.
-- CI gitleaks 단계는 러너에서 아직 안 돎(HANDOFF ⑪).
+- CI: PR #2·`develop` 머지 뒤 `policy`(gitleaks 포함) 초록.
 
 ## 최근 변경
 
