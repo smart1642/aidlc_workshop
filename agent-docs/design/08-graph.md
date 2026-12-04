@@ -7,7 +7,7 @@
 | --- | --- |
 | 그래프 원칙 · 노드 6·간선 9(만드는 법·확신·순서·`enabled` 기준) · 노드·간선 ID 규칙(`kg/ids.py`) · `kg.node`·`kg.edge`·`kg.judgement`에 채우는 칸과 `props` 키 · 1차 적재 7단계 · `revision_chain` SQL 조건 · TBox YAML 4종 형식 · `tbox.py`·`graph_sql.py` 함수 · 간선 만드는 절차와 승인 경계 · 유효 구간 6종·어긋남 검사 · abox-load 게이트 · `kg/presence.json` 형식 · 구현 순서 G1~G12 | `kg` DDL 전문·GRANT·값 목록(→ `04-data-model.md`, 받은 03 §3.5·§4) · 도구 입출력 스키마·봉투(→ `05-contracts.md`) · 도구 핸들러·라우터·Gateway·Cedar(→ `09-retrieval-agent.md`) · 유효 구간 계산 절차·Glue·SF 배치·Map B·무효화(→ `07-parse-ingest-kb.md`) · GraphRAG 보강안(→ `10-graphrag-review.md`) · 그래프 사용 지표(→ `12-eval.md`) · CDK·IAM(→ `13-infra-security-ops.md`) · 작업 단위 확정(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) |
 
-근거: 받은 08 §0~§10·구현 순서·수용 기준·3차 · 받은 03 §1·§3.5·§3.6·§4·§6·§7 · 받은 07 §9·§10·§16·§18 · 받은 09 §2-3·§3-2·§9·§11·§12·§16 · 받은 04 §9 · 받은 12 #1·#3·#6·#13·#19 · 받은 13 §1·§4·§8 · 받은 14 §1(R09·R10)·§2(X21·X29)·§3 · 받은 01 §1.6·§2 · 받은 02 §1·§3·§4.7·§4.8 · 받은 05 §3.5·§5.1 · 받은 11 §8·§9·§10·§15 · 받은 P05 · 받은 P10(Q08·Q10·Q13) · D-015·D-018
+근거: 받은 08 §0~§10·구현 순서·수용 기준·3차 · 받은 03 §1·§3.5·§3.6·§4·§6·§7 · 받은 07 §5-1·§8·§9·§10·§16·§17·§18 · 받은 09 §2-3·§3-2·§9·§11·§12·§16 · 받은 04 §9 · 받은 12 #1·#3·#6·#13·#19 · 받은 13 §1·§4·§8 · 받은 14 §1(R09·R10)·§2(X21·X29)·§3 · 받은 01 §1.6·§2 · 받은 02 §1·§3·§4.7·§4.8 · 받은 05 §3.5·§5.1 · 받은 11 §8·§9·§10·§15 · 받은 P05 · 받은 P10(Q08·Q10·Q13) · D-015·D-018
 
 표기: `(제안)`·`(확인 필요)`·`(추정)`·시작값은 받은 문서 표시 그대로다. "받은 문서 기준 확인"은 받은 문서가 `(확인)`이라 적었다는 뜻이고 이 세션에서 다시 확인하지 않았다. `그래프-R1` 같은 번호는 받은 묶음이 근거로 삼은 원문의 결정 번호다. 작업 ID(P0N·Qnn·Rnn)는 받은 P05·P06·P10·14의 범위 설명으로 붙였고(추정) 확정은 `14-delivery-plan.md`다.
 
@@ -27,8 +27,7 @@
 
 - 최종 상태는 2차 끝이다: 노드 6종 · 간선 8종(라벨 7개 — `SUPERSEDES`가 조항 쌍·판 쌍 둘). 9번째 `EQUIVALENT_TO`는 [3차] R09.
 - GraphRAG는 직접 구현한다. 모델은 ID도 SQL도 만들지 않고, 규칙이 못 정한 것만 닫힌 목록에서 고른다(1절).
-- `REFERENCES`·`ABOUT`은 표본 20건 평가를 넘어야 `enabled`다(시작값 0.9 · 0.8).
-- 테이블·ID는 1차부터 2차 모양 그대로다. 2차는 행만 더한다(계약은 덧붙이기만).
+- 테이블·ID는 1차부터 2차 모양 그대로이고 2차는 행만 더한다(계약은 덧붙이기만). `REFERENCES`·`ABOUT`은 표본 20건 평가를 넘어야 `enabled`다(시작값 0.9 · 0.8).
 - 사람이 정해야 하는 것은 15절(열린 질문 7개).
 
 ## 1. 원칙
@@ -46,7 +45,6 @@
 | 지우지 않음 | 원천에서 사라진 행은 `in_source = false` + `valid_to`로 닫는다. `rqa_etl`에 DELETE가 없다 | 그래프-R7 |
 | 본문은 노드 밖 | 조항 `text`는 `meta.clause`에 둔다. 노드에는 `text_sha`만 | 받은 08 §2-1 |
 | 지도에는 있는 것만 | 그래프 지도·도구에는 `presence.json` 행 수 > 0 이고 `enabled`인 라벨·간선, 실제 속성 이름만 | 그래프-R7 |
-| 낮은 확신은 "가능성" | `confidence` 0.8 미만 간선·판은 답에서 "가능성"으로만 쓴다 | 받은 08 §8 |
 | 짧은 탐색은 SQL | 4단계 이하는 SQL. 그래프 알고리즘이 필요하면 도구 Lambda 안 NetworkX | 받은 08 §7 |
 | 쓰지 않는 간선 | `SAME_TOPIC`(`ABOUT`으로 같은 주제를 거쳐 연결한다) | 받은 08 §5 |
 
@@ -80,9 +78,8 @@
 | 9 | `EQUIVALENT_TO` | Regulation → Regulation | 규칙·사람 | 0.75 | [3차] R09 | 표본 20쌍 정밀도 ≥ 0.75 기록 뒤 결정 |
 
 - "간선 9종"은 이 표의 9줄이다. 라벨은 8개(`SUPERSEDES`가 두 줄)이고 받은 03 §7의 "1차 3종 + 나머지 6종"과 같다.
-- 기준 숫자는 시작값(추정)이다. 못 미치면 `enabled: false`로 두고 지도·도구에서 숨긴다(13절).
+- 기준 숫자는 시작값(추정)이다. 못 미치면 `enabled: false`로 두고 지도·도구에서 숨긴다(13절). `SUPERSEDES`는 출발·도착 라벨이 같아야 한다(`sameLabel: true`, 7절).
 - 받은 01 §2 S5의 "필수 간선 5종"은 라벨 기준 `HAS_VERSION`·`HAS_CLAUSE`·`SUPERSEDES`·`REPLACES`·`ISSUED_BY`로 읽는다(추정).
-- `SUPERSEDES`는 출발·도착 라벨이 같아야 한다(`sameLabel: true`, 7절).
 
 ```mermaid
 flowchart LR
@@ -120,10 +117,8 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 
 - `doc_id`·`clause_key`·`version_id` 규칙은 `04-data-model.md` 7절 그대로다(받은 06 §1-2·§8, 받은 07 §4, 받은 12 #1).
 - `source`(간선 컬럼)는 해시에 들어가므로 1차·2차에 같은 값을 쓴다. Map B 짝은 `source = llm`이라 규칙 간선과 ID가 갈린다.
-- 코드 [1차] P05: `kg/ids.py`(제안) — 순수 함수 `regulation_id(doc_id)` · `version_id_node(doc_id, version_id)` · `clause_node_id(clause_ver_id)` · `edge_id(label, src, dst, source)` + 라벨 상수.
-- [2차] Q10: `kg_schema.yaml`의 idRule과 `kg/ids.py` 결과가 같은지 단위 테스트로 묶는다. 코드를 다시 쓰지 않는다.
-- 그래프 ID 함수는 `kg/ids.py`가 정본이다. `rqa_common.ids`에 사본을 두지 않는다. 라벨·간선 이름도 한 곳에서 읽고 코드에 흩어 두지 않는다(받은 P05).
-- `kg/`는 Glue에서도 돌므로 Python 3.9 문법으로 쓴다(Glue 버전은 확인 필요).
+- 코드 [1차] P05: `kg/ids.py`(제안) — 순수 함수 `regulation_id(doc_id)` · `version_id_node(doc_id, version_id)` · `clause_node_id(clause_ver_id)` · `edge_id(label, src, dst, source)` + 라벨 상수. [2차] Q10에 `kg_schema.yaml`의 idRule과 결과가 같은지 단위 테스트로 묶는다(코드를 다시 쓰지 않는다).
+- 그래프 ID 함수는 `kg/ids.py`가 정본이다. `rqa_common.ids`에 사본을 두지 않는다. 라벨·간선 이름도 한 곳에서 읽고 코드에 흩어 두지 않는다(받은 P05). `kg/`는 Glue에서도 돌므로 Python 3.9 문법으로 쓴다(Glue 버전은 확인 필요).
 
 ## 4. 테이블과 채우는 칸
 
@@ -135,8 +130,7 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | `kg.edge` | `id`(PK) · `label` · `src` · `dst` · `props`(jsonb) · `how` · `source` · `confidence` · `evidence` · `draft` · `l3_status` · `valid_from` · `valid_to` · `in_source` · `first_seen_at` · `last_seen_at` · `run_id` | 전부. `draft = false` · `l3_status = null` · `in_source = true` |
 | `kg.judgement` | `subject` · `object` · `kind` · `verdict` · `model` · `prompt_version` · `run_id` · `ts`. PK (`subject`, `object`, `kind`)(제안) | 테이블만 만든다. 채움은 [2차] Q01(`reason_summary`) · Q10(`ABOUT`·`REFERENCES`) |
 
-- 인덱스: `node_label_idx`(label) · `edge_src_label`(src, label) · `edge_dst_label`(dst, label) · `node_props_gin`(GIN `props`).
-- `how` 값 `rule`·`llm`, `source` 값 `registry`·`clauses`·`cite_patterns`·`llm`(제안 값). `l3_status` 값 `auto_verified` 등. `verdict` 값 `CORRECT`·`WRONG`·`UNSURE`.
+- 인덱스: `node_label_idx`(label) · `edge_src_label`(src, label) · `edge_dst_label`(dst, label) · `node_props_gin`(GIN `props`). `how` 값 `rule`·`llm`, `source` 값 `registry`·`clauses`·`cite_patterns`·`llm`(제안 값). `l3_status` 값 `auto_verified` 등. `verdict` 값 `CORRECT`·`WRONG`·`UNSURE`.
 
 노드 3종의 `props`([1차] P05):
 
@@ -146,8 +140,7 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | `RegulationVersion` | `doc_id` · `version_id` · `version_label` · `version_basis` · `valid_from_basis` · `published_at` · `effective_at` · `file_sha` · `parsed_prefix` · `window_state` | 판 구간(10절) | 판 `doc_status` |
 | `Clause` | `clause_key` · `clause_ver_id` · `doc_id` · `version_id` · `number` · `title` · `section_path[]` · `text_sha` · `file_sha` · `effective_override` · `is_deleted` · `window_state` | 조항 구간(10절) | 판 `doc_status` |
 
-- `source_keys[]`: 같은 규정이 다른 `site_code`로 두 번 들어오면 노드 하나 + 코드 모음(그래프-R4).
-- 과거 판도 `doc_status = final`로 두고 구간으로만 가른다(받은 12 #3).
+- `source_keys[]`: 같은 규정이 다른 `site_code`로 두 번 들어오면 노드 하나 + 코드 모음(그래프-R4). 과거 판도 `doc_status = final`로 두고 구간으로만 가른다(받은 12 #3).
 
 간선 3종의 규칙([1차] P05):
 
@@ -158,10 +151,8 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | `SUPERSEDES` | Clause(새) → Clause(옛) | 같은 `clause_key`가 두 판에 모두 있을 때, 바로 앞 `final` 판의 조항에 | `rule` | `clauses` | 0.95 | `"rule:same_clause_key"` | `{from_ver, to_ver, same_text}` |
 
 - `same_text = (새.text_sha == 옛.text_sha)`(제안). 1차에는 `meta.clause_change`가 없어 `revision_chain`이 이 값으로 `modified`·`unchanged`를 계산한다.
-- 판 순서는 들어온 순서가 아니라 판 날짜 순이다. 과거판을 나중에 넣어도 사슬이 맞아야 한다(수집-R6).
-- 간선 `valid_from`·`valid_to` = 새 쪽 끝점의 구간.
-- 번호가 바뀐 조항 짝짓기(유사도·LLM)는 [2차] Q08 Map B 결과로 만든다: `how = llm` · `source = llm` · `confidence` 0.75. 판 → 판 `SUPERSEDES`는 [2차] Q10.
-- 전제: 표본에 같은 문서의 개정 전후 판 쌍이 있어야 `SUPERSEDES`가 생긴다(받은 문서 기준 확인).
+- 판 순서는 들어온 순서가 아니라 판 날짜 순이다. 과거판을 나중에 넣어도 사슬이 맞아야 한다(수집-R6). 간선 `valid_from`·`valid_to` = 새 쪽 끝점의 구간.
+- 번호가 바뀐 조항 짝짓기(유사도·LLM)는 [2차] Q08 Map B 결과로 만든다: `how = llm` · `source = llm` · `confidence` 0.75. 판 → 판 `SUPERSEDES`는 [2차] Q10. 전제: 표본에 같은 문서의 개정 전후 판 쌍이 있어야 `SUPERSEDES`가 생긴다(받은 문서 기준 확인).
 
 ## 5. 적재 절차 1차
 
@@ -177,30 +168,26 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | 6 | 대조 | 문서별 노드·간선 수가 2·3단계 목록 수와 같은지. 다르면 실패(로그) |
 | 7 | 존재표 | 라벨·간선별 전체 행 수(`in_source` · `doc_status = 'final'`)를 S3 `kg/presence.json`에. 1차는 `nodes`·`edges`만(11절) |
 
-- DB는 Data API만, 시크릿 `rqa/aurora-etl`(`kg`·`meta` 쓰기), 역할 `rqa-glue`.
-- 노드·간선 수는 `staging/load/run_id={ingest_run_id}/summary.json`의 `n_nodes`·`n_edges`에 남긴다.
-- 모든 쓰기는 규칙 ID + upsert라 같은 매니페스트로 두 번 돌려도 수와 ID가 같다.
-- 2·3단계 빌더는 순수 함수로 두고 단위 테스트한다. Data API는 가짜 어댑터(받은 P05).
+- DB는 Data API만, 시크릿 `rqa/aurora-etl`(`kg`·`meta` 쓰기), 역할 `rqa-glue`. 노드·간선 수는 `staging/load/run_id={ingest_run_id}/summary.json`의 `n_nodes`·`n_edges`에 남긴다.
+- 모든 쓰기는 규칙 ID + upsert라 같은 매니페스트로 두 번 돌려도 수와 ID가 같다. 2·3단계 빌더는 순수 함수로 두고 단위 테스트한다. Data API는 가짜 어댑터(받은 P05).
 - 1차 최소 검사와 2차 TBox 게이트의 차이는 11절, 1차 범위의 열린 질문은 15절 OQ-1.
 
 ## 6. revision_chain SQL 모양
 
-받은 08 §4 · 받은 09 §2-3·§3-2 · 받은 04 §9.1 · 받은 12 #13. [1차] P06, [2차] Q10에 `graph_sql.revision_chain_sql`로 옮긴다. SQL 전문은 받은 08 §4, 도구 입출력은 `05-contracts.md` 8.2절.
+받은 08 §4 · 받은 09 §2-3·§3-2 · 받은 04 §9.1 · 받은 03 §4 · 받은 12 #13. [1차] P06, [2차] Q10에 `graph_sql.revision_chain_sql`로 옮긴다. SQL 전문은 받은 08 §4, 도구 입출력은 `05-contracts.md` 8.2절.
 
 | 부분 | 조건 |
 | --- | --- |
 | 파라미터 | Data API 이름 파라미터 `:clause_key` · `:as_of`. 문자열 이어 붙이기 없음 |
 | 시작점 | `kg.node`에서 `label = 'Clause'` · `props->>'clause_key' = :clause_key` · `doc_status = 'final'` · `in_source` · `valid_from <= :as_of` → `valid_from` 내림차순 1건. `as_of`에 유효한 조항이고, 없으면 가장 가까운 앞 판 |
-| 따라가기 | `WITH RECURSIVE`. `kg.edge`에서 `src` = 지금 노드 · `label = 'SUPERSEDES'` · `in_source` → `dst`(옛 쪽)로 한 칸 |
-| 깊이 상한 | `depth < 20`. hopLimit 시작값 20(판 수 상한) |
+| 따라가기 | `WITH RECURSIVE`. `kg.edge`에서 `src` = 지금 노드 · `label = 'SUPERSEDES'` · `in_source` → `dst`(옛 쪽)로 한 칸. 깊이 상한 `depth < 20`(hopLimit 시작값 20, 판 수 상한) |
 | 돌려주는 칸 | 노드 `id` · `version_id` · `valid_from` · `valid_to` · `text_sha` · `window_state` · 그 노드에서 나가는 `SUPERSEDES`의 `same_text` · `depth` |
 | 노드 조건·정렬 | 사슬의 노드는 `doc_status = 'final'`만. `valid_from` 오름차순(옛 판 → 새 판) |
 | 공통 조건 | `doc_status = 'final'` · `in_source` · 구간을 항상 붙인다(검색-R6). 1차는 도구 함수 안 고정 문자열 |
 | 읽는 계정 | `rqa_readonly`(시크릿 `rqa/aurora-readonly`). 1차는 Runtime이 직접 읽고 2차에 도구 Lambda로 옮긴다 |
 | 0건 | `steps = []` + `not_confirmed = true` |
 
-- `change_type`은 저장하지 않고 계산한다. [1차] P06: 사슬의 첫 판 `first` · `same_text = false` → `modified` · `true` → `unchanged`.
-- [2차] Q08 뒤: `added`·`deleted`·`renumbered`와 `change_class`·`summary`를 `meta.clause_change`에서 읽는다.
+- `change_type`은 저장하지 않고 계산한다. [1차] P06: 사슬의 첫 판 `first` · `same_text = false` → `modified` · `true` → `unchanged`. [2차] Q08 뒤: `added`·`deleted`·`renumbered`와 `change_class`·`summary`를 `meta.clause_change`에서 읽는다.
 - `edge_confidence`는 `SUPERSEDES` 간선의 `confidence`다. 0.8 미만이면 "가능성"으로만 쓴다.
 - 1차 라우터 프롬프트의 그래프 지도는 고정 문장이다: "Clause는 판마다 하나, SUPERSEDES로 옛 판과 이어짐, revision_chain으로만 조회".
 
@@ -215,22 +202,19 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | `kg/topics.yaml` | 주제(SKOS 형태, 20~30개) | 목록 `{id, prefLabel{ko, en}, altLabel[], broader, narrower[], scopeNote}` | `id`가 `Topic:{slug}`의 slug. 샘플에 안 쓰이는 주제는 지운다(받은 문서 기준 확인) |
 | `kg/cite_patterns.yaml` | 인용 규칙 | 목록 `{source, pattern, target, confidence}`. `pattern`은 이름 그룹 정규식, `target`은 `clause_key` 틀 | 해석 실패 → `ExternalRef`(`confidence`·`evidence` 필수). 정규식 원천은 이 파일과 `config/clause_rules.yaml`뿐이고 코드에 정규식 목록을 따로 두지 않는다 |
 
-예(받은 08 §6을 한 줄 꼴로 줄였다. 실제 파일은 받은 08 §6처럼 블록 꼴로 쓴다):
-
 ```yaml
+# 받은 08 §6의 예를 한 줄 꼴로 줄였다. 실제 파일은 받은 08 §6처럼 블록 꼴로 쓴다
 # kg/kg_schema.yaml
 version: 1
 defaults: {hopLimit: 4, transitMaxDegree: 200}
 nodes:
   Clause: {idRule: "Clause:{clause_key}@{version_id}", use: [anchor, transit, terminal], enabled: true, meaning: "조항 하나의 한 판",
-           props: {clause_key: str, effective_override: date?, window_state: enum(window_state)},
+           props: {clause_key: str, effective_override: "date?", window_state: "enum(window_state)"},
            time: {validFrom: valid_from, validTo: valid_to, windowState: window_state}}
 edges:
   SUPERSEDES: {from: [Clause, RegulationVersion], to: [Clause, RegulationVersion], sameLabel: true, how: [rule, llm],
                confidence: {rule: 0.95, llm_pair: 0.75}, evidence: required, enabled: true, meaning: "새 판이 옛 판을 대체"}
-enums:
-  window_state: [closed, open, open_no_start, draft, conflict, same_date_review]
-  doc_status: [draft, final, superseded, withdrawn, invalid]
+enums: {window_state: [closed, open, open_no_start, draft, conflict, same_date_review], doc_status: [draft, final, superseded, withdrawn, invalid]}
 ---
 # kg/reg_vocab.yaml
 - {id: agency.mfds, kind: agency, node: "Agency:MFDS", pref: {ko: 식품의약품안전처, en: MFDS}, aliases: [식약처, MFDS], reviewedAt: null}
@@ -280,16 +264,14 @@ enums:
 | 6 | 기록 | 모든 판정을 `kg.judgement(subject, object, kind, verdict, model, prompt_version, run_id, ts)`에 → 같은 쌍을 다시 묻지 않는다 |
 | 7 | 답에서 | `confidence` 0.8 미만 간선·판은 "가능성"으로만 |
 
-- 모델 입력: 조항 본문은 구분 태그 안 데이터로만 넣고, 정해진 JSON만 받고, 도구 권한이 없다.
-- `ABOUT` 제안·검증 프롬프트는 `prompts/`에 명세로 둔다(역할 · 입력 · 규칙 · 출력 JSON · 금지).
-- 모델 ID는 코드에 적지 않고 설정에서 읽는다. 어느 키에서 읽는지와 검증 모델은 15절 OQ-4.
-- 에이전트(Claude)는 kg-propose를 실행하지 않는다. 코드·단위 테스트(모델 호출은 mock)까지이고 실행은 사람이 배포 뒤에 한다.
+- 모델 입력: 조항 본문은 구분 태그 안 데이터로만 넣고, 정해진 JSON만 받고, 도구 권한이 없다. `ABOUT` 제안·검증 프롬프트는 `prompts/`에 명세로 둔다(역할 · 입력 · 규칙 · 출력 JSON · 금지).
+- 모델 ID는 코드에 적지 않고 설정에서 읽는다. 어느 키에서 읽는지와 검증 모델은 15절 OQ-4. 에이전트(Claude)는 kg-propose를 실행하지 않는다. 코드·단위 테스트(모델 호출은 mock)까지이고 실행은 사람이 배포 뒤에 한다.
 - 자동과 사람 승인의 경계(받은 문서 기준 확인): 새 노드·규칙 간선 = 자동(TBox 통과 시) · 주제 연결 = 이중 검증 통과분만 자동 · 새 노드 종류·관계 종류·주제 병합·TBox 위반·검증 탈락 = 사람.
-- 승인 흐름: 검토함 YAML diff(`kg/proposals/`) → 사람 승인(`review.decision`, `pr_url`) → Git PR(`kg_schema.yaml`·`topics.yaml`, 이 리포는 `develop` 대상이고 사람이 머지) → 병합 = 승인 기록 → abox-load 재검증 모드(`rqa_etl`이 `review.decision`을 읽는다, 제안).
+- 승인 흐름: 검토함 YAML diff(S3 `kg/staging/`·`kg/proposals/`의 TBox diff) → 사람 승인(`review.decision`, `pr_url`) → Git PR(`kg_schema.yaml`·`topics.yaml`, 이 리포는 `develop` 대상이고 사람이 머지) → 병합 = 승인 기록 → abox-load 재검증 모드(`rqa_etl`이 `review.decision`을 읽는다, 제안).
 
 ## 10. 유효 구간과 window_state
 
-받은 08 §9(그래프-R5) · 받은 07 §10 · 받은 12 #19 · 받은 11 §8·§9. 계산 절차는 `07-parse-ingest-kb.md`, 요약은 `04-data-model.md` 9절.
+받은 08 §9(그래프-R5) · 받은 07 §10 · 받은 12 #19 · 받은 11 §8·§9. 시작·끝은 받은 07 §10 그대로다(반열림 `valid_from ≤ as_of < valid_to`, 현행 `99991231`). 계산 절차는 `07-parse-ingest-kb.md`, 요약은 `04-data-model.md` 9절.
 
 | `window_state` | 뜻 | 순서 | `as_of`를 지정한 질의 |
 | --- | --- | --- | --- |
@@ -302,12 +284,10 @@ enums:
 
 | 항목 | 규칙 |
 | --- | --- |
-| 시작·끝 | 받은 07 §10 그대로: 반열림 `valid_from ≤ as_of < valid_to`, 현행 `99991231` |
 | 시점 질의 | `as_of` 지정 질의는 `window_state`가 `closed`·`open`이고 `version_basis ≠ collection`인 것만 |
 | 그날 판 없음 | 가장 가까운 앞 판 + "그날 판은 갖고 있지 않다"(`version_not_found` + 후보). `get_clause`의 `nearest_prior` |
 | 1차 불변식 | 같은 문서 판 구간 겹침 0 · 현행 판 1개(받은 P05) |
-| 어긋남 검사 [2차] Q10 | 같은 규정에서 구간이 겹치는 두 판 0 · `valid_to < valid_from` 0 · `closed` 판은 모두 `SUPERSEDES` 끝점이거나 `REPLACES` 대상 |
-| 구간이 겹치면 | 날짜 근거를 확인하고, 그래도 안 풀리면 그 문서의 구간을 쓰지 않는다 |
+| 어긋남 검사 [2차] Q10 | 같은 규정에서 구간이 겹치는 두 판 0 · `valid_to < valid_from` 0 · `closed` 판은 모두 `SUPERSEDES` 끝점이거나 `REPLACES` 대상. 구간이 겹치면 날짜 근거를 확인하고, 그래도 안 풀리면 그 문서의 구간을 쓰지 않는다 |
 
 - `open_no_start` 판의 `valid_from`에 넣을 값은 받은 문서에 없다(`04-data-model.md` OQ-7).
 
@@ -322,12 +302,10 @@ enums:
 | 업서트·대조 | 같은 ID 덮어쓰기(멱등), 개수가 준비 파일과 맞는지 대조 | upsert + 문서별 수 대조 |
 | 닫기 | 원천에서 사라진 행은 지우지 않고 `in_source = false` + `valid_to`. 대조가 맞은 뒤에 따로 한다 | 없음(`in_source = true` 고정) |
 | 존재표 | `kg/presence.json`에 `props`(실제 속성 이름)까지 | 행 수만 |
-| 되돌리기 | [3차] R10 | — |
 
-- 2차 적재 SF 순서: Map A → Map B → kg-propose → abox-load → curated-build → 건수 게이트 → KB 수집 → 마무리.
-- 2차 abox-load = 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) → 레지스트리 + TBox 게이트.
+- 2차 적재 SF 순서: Map A → Map B → kg-propose → abox-load → curated-build → 건수 게이트 → KB 수집 → 마무리. 2차 abox-load = 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) → 레지스트리 + TBox 게이트.
 - 그래프 줄어듦 가드는 KB 건수 게이트(받은 07 §17, Q09, `LOAD_HELD`)와 다른 장치다. 둘 다 운영 멈춤 장치다.
-- 무효화(받은 07 §18은 [2차], 만드는 작업은 `04-data-model.md` OQ-2): abox-load는 그 판 `kg.node`·`meta.clause`에 `doc_status = invalid` 표시만 한다. 간선 정리는 [3차] R10.
+- 무효화(받은 07 §18은 [2차], 만드는 작업은 `04-data-model.md` OQ-2): abox-load는 그 판 `kg.node`·`meta.clause`에 `doc_status = invalid` 표시만 한다. 간선 정리와 되돌리기는 [3차] R10.
 
 `kg/presence.json`(제안 형식, 계약 스키마 파일 없음):
 
@@ -338,8 +316,7 @@ enums:
  "props": {"Clause": ["clause_key", "number", "title", "…"]}}
 ```
 
-- 쓰는 주체: abox-load(1차는 `rqa-load` 안)가 S3 `kg/presence.json`에 덮어쓴다. 키 상수 `PRESENCE_KEY`(받은 02 §4.8).
-- 내용: 1차 `nodes`·`edges`(행 수) → 2차에 `props`(라벨별 실제 속성 이름)를 더한다.
+- 쓰는 주체: abox-load(1차는 `rqa-load` 안)가 S3 `kg/presence.json`에 덮어쓴다. 키 상수 `PRESENCE_KEY`(받은 02 §4.8). 내용은 1차 `nodes`·`edges`(행 수) → 2차에 `props`(라벨별 실제 속성 이름)를 더한다.
 - 읽는 주체: 도구 Lambda·Runtime이 시작 때 읽어 `tbox.summary()`에 반영한다(15절 OQ-3). 행 0 라벨·간선은 지도에서 빠진다.
 - TBox를 고칠 때 문턱(받은 문서 기준 확인): 새 노드·간선은 질문·샘플 20% 이상에서 쓰일 때 넣는다. 5~20%는 보류. 95% 이상 빈 속성은 뺀다.
 
@@ -356,8 +333,7 @@ enums:
 | `traverse` | `from_label` · `to_label` · `anchor_id` · `as_of?` | `tbox.routes` → `path_sql` | [2차] Q13 |
 
 - 라우터 노드는 `tbox.summary()` 지도를 받고, 질의 처리 노드는 `tbox.match_terms`로 기관·문서 종류를 먼저 푼다.
-- 0건은 `not_confirmed = true`. 도구 설명문에 "NOT_CONFIRMED는 '없다'가 아님"을 적는다.
-- `graph_neighbors`가 돌려주는 간선의 `confidence`·`evidence`·`draft`가 답의 "가능성" 표기 근거다.
+- 0건은 `not_confirmed = true`. 도구 설명문에 "NOT_CONFIRMED는 '없다'가 아님"을 적는다. `graph_neighbors`가 돌려주는 간선의 `confidence`·`evidence`·`draft`가 답의 "가능성" 표기 근거다.
 - `depth > 2`는 Cedar와 도구 Lambda가 둘 다 막는다. 영향도 유형 질문은 `compare_versions`·`graph_neighbors`가 있어야 해서 2차다.
 - 지표: 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 · 0건 도구 호출 비율, 용어 3층 시험의 `find_anchor` 첫 후보 → `12-eval.md`.
 
@@ -380,20 +356,10 @@ enums:
 | G11 | `topics.yaml` + kg-propose(`ABOUT` 제안·검증) + `kg.judgement` + 표본 20건 평가 | G9, Q08 | Q10 |
 | G12 | 유효 구간 6종·어긋남 검사 | G8 | Q10 |
 
-- G 번호 밖: Map B 짝 `SUPERSEDES`(`how = llm`)와 Glue 3종 분리는 Q08, 그래프 도구 4종 추가와 `revision_chain`의 Lambda 이전은 Q13.
-- 2차 작업 순서 제안은 평가 → 검색 → 적재 → 그래프 → 에이전트 순이다(판단 목록 B17). Q10은 Q08 뒤, Q13은 Q10·Q12 뒤.
+- G 번호 밖: Map B 짝 `SUPERSEDES`(`how = llm`)와 Glue 3종 분리는 Q08, 그래프 도구 4종 추가와 `revision_chain`의 Lambda 이전은 Q13. 2차 작업 순서 제안은 평가 → 검색 → 적재 → 그래프 → 에이전트 순이다(판단 목록 B17). Q10은 Q08 뒤, Q13은 Q10·Q12 뒤.
 - 작업 하나 = intent 하나 = 브랜치 `<종류>/<이름>`(예 `feat/q10-graph-tbox`) = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 연다.
-
-포함 기준(숫자는 시작값, 추정):
-
-| 간선 | 표본 | 기준 | 못 미치면 | 작업 ID |
-| --- | --- | --- | --- | --- |
-| `REFERENCES` | 20건 | 해석 성공률·정밀도 ≥ 0.9 | `enabled: false`(지도·도구에서 숨김) | Q10 |
-| `ABOUT` | 20건 | 정밀도 ≥ 0.8 | `enabled: false` | Q10 |
-| `EQUIVALENT_TO` | 20쌍 | 정밀도 ≥ 0.75 기록 뒤 `enabled` 결정 | 켜지 않음 | R09 |
-
-- 표본은 사람이 원문과 대조한다. 수치와 포함 여부(`enabled`)를 작업 로그 `docs/worklog.md`에 남기고, 기준을 바꾸면 값과 이유도 남긴다.
-- 받은 08의 "2차(12/7 표본 결정)"는 "Q10에서 표본으로 결정"으로 읽는다.
+- 포함 기준은 2.2절 표의 `enabled` 기준 칸이다(시작값, 추정): `REFERENCES` 표본 20건 해석 성공률·정밀도 ≥ 0.9 · `ABOUT` 표본 20건 정밀도 ≥ 0.8(둘 다 Q10) · `EQUIVALENT_TO` 표본 20쌍 정밀도 ≥ 0.75(R09). 못 미치면 `enabled: false`(지도·도구에서 숨김).
+- 표본은 사람이 원문과 대조한다. 수치와 포함 여부(`enabled`)를 작업 로그 `docs/worklog.md`에 남기고, 기준을 바꾸면 값과 이유도 남긴다. 받은 08의 "2차(12/7 표본 결정)"는 "Q10에서 표본으로 결정"으로 읽는다.
 
 ## 14. 3차와 실험
 
@@ -434,12 +400,11 @@ enums:
 | 3차 표기 | "3차 (이름만)" | R09·R10 + 실험 X21·X29 | 받은 14 §1·§2 |
 | PR 단위 | G1~G12가 PR 하나씩, 승인은 "Git PR → 병합" | 작업 ID(P05·P06·Q08·Q10·Q13)에 묶음. 브랜치 `<종류>/<이름>`, PR은 `develop` 대상이고 사람이 머지 | `docs/inputs/README.md` 2절, `CONTRIBUTING.md` |
 | 실행 주체 | 나누지 않음 | 에이전트는 코드·단위 테스트·`cdk synth`까지. 적재·kg-propose 실행·표본 대조는 사람 | `AGENTS.md` 7절 |
+| `kg_schema.yaml` 예 | `effective_override: date?`(따옴표 없음) | 예에서 `"date?"`로 따옴표를 침 | 받은 예는 PyYAML 6.0.3에서 파싱 오류(이 세션에서 확인). 형식은 Q10에서 확정 |
 | 모델 이름 | Haiku 5.5 · Opus 5.5 | 받은 값으로만 적고 정하지 않음(OQ-4). 모델 ID는 설정에서 읽음 | 받은 13 §8, 받은 P05 |
-| 보강 제안(결정 필요) | `revision_chain` 결과 SELECT의 간선 조인에 `in_source` 조건이 없고, 한 노드에 `SUPERSEDES`가 둘(규칙 + Map B 짝)이면 행이 겹친다 | 바꾸지 않음. `graph_sql`로 옮길 때 조건과 테스트를 더하자는 의견 | 2차에 `source = llm` 간선이 생긴다 |
+| 보강 제안(결정 필요) | `revision_chain` 결과 SELECT의 간선 조인에 `in_source` 조건이 없고, 한 노드에 `SUPERSEDES`가 둘(규칙 + Map B 짝)이면 행이 겹친다 | 바꾸지 않음. `graph_sql`로 옮길 때 조건과 테스트를 더하자는 의견 | 2차에 `source = llm` 간선이 생긴다. 보강안 전체는 `10-graphrag-review.md` |
 | 보강 제안(결정 필요) | `kg.judgement` PK가 (`subject`, `object`, `kind`)라 프롬프트·모델이 바뀌어도 같은 쌍을 다시 묻지 않는다 | 바꾸지 않음. 다시 묻는 조건을 두자는 의견 | 검증 프롬프트를 고친 뒤 다시 판정할 길이 없다 |
 | 보강 제안(결정 필요) | 줄어듦 가드에 첫 적재·무효화 실행의 예외가 없다 | 바꾸지 않음. 예외 규칙을 두자는 의견 | KB 건수 게이트는 같은 이유로 2차가 됐다(받은 12 #6) |
-
-보강 제안의 근거와 다른 보강안은 `10-graphrag-review.md`에 둔다.
 
 ## 확인 필요
 
@@ -452,7 +417,7 @@ enums:
 | `tools/graph/revision_chain.py`(받은 08 G4)와 `tools/graph/impl.py`(받은 09 §2)의 관계 · G4 픽스처 DB 테스트를 돌릴 곳(`rqa_test` 스키마는 Aurora에 있다) | P06 | 폴더 정본 트리(`03-architecture.md` 3절)와 `15-test-strategy.md`에 맞춘다. 에이전트는 AWS를 부르지 않는다 |
 | 시작값: `revision_chain` 깊이 20 · `hopLimit` 4 · `transitMaxDegree` 200(`Agency` 1홉 이웃이 실제로 넘는지) · 줄어듦 10% | Q10 | 적재 뒤 판 수·차수를 조회하고 바꾸면 작업 로그에 남긴다 |
 | TBox 게이트가 막는 범위(문서 단위 또는 실행 전체)와 막힌 실행의 `result_code` · 줄어듦 가드의 비교 기준(직전 `presence.json`인지)과 첫 적재 처리 | Q10 | 받은 08 §3은 "그 문서만", §10은 "적재 안 하고". G9 테스트로 고정하고 `13-infra-security-ops.md`의 멈춤 장치와 맞춘다 |
-| `cite_patterns.yaml` `target` 틀의 `{doc_key}`가 `doc_id`로 풀리는지 | Q10 | `clause_key` 둘째 마디 = `doc_id`(받은 12 #1)와 대조 |
+| `cite_patterns.yaml` `target` 틀의 `{doc_key}`가 `doc_id`로 풀리는지 · `kg_schema.yaml` `props`의 타입 표기 `date?`(받은 08 §6-1 예 그대로는 PyYAML 6.0.3이 읽지 못한다 — 이 세션에서 파싱해 확인) | Q10 | `clause_key` 둘째 마디 = `doc_id`(받은 12 #1)와 대조. 타입 값은 따옴표로 감싸거나 표기를 바꾸고 `tbox.load` 테스트로 고정 |
 | `REFERENCES`·`ABOUT` 포함 기준 수치 | Q10 | 표본 20건을 사람이 대조 |
 | kg-propose 프롬프트 명세를 둘 폴더(받은 08은 `prompts/`) | Q10 | 폴더 정본 트리에 맞춰 정한다 |
 | 도구 Lambda·Runtime의 `kg/presence.json` 읽기 권한 · NetworkX가 필요한 알고리즘이 있는지 | Q13 | `13-infra-security-ops.md` IAM 표. NetworkX는 필요해지면 도구 Lambda 의존성에 더한다 |
@@ -474,10 +439,8 @@ enums:
 - [ ] (Q10) abox-load가 TBox 게이트(위반 0건)와 10% 줄어듦 가드를 통과해야 쓰고, 사라진 행은 지우지 않고 닫는다.
 - [ ] (Q10) 그래프 지도에는 실제 행이 있는 라벨·간선과 실제 속성 이름만 나온다(`presence.json`).
 - [ ] (Q10) 1차에 만든 노드·간선 ID가 `kg_schema.yaml` idRule로 다시 만든 ID와 모두 같다.
-- [ ] (Q10) `REFERENCES`·`ABOUT` 표본 평가 수치와 포함 여부(`enabled`)가 작업 로그에 있다.
-- [ ] (Q10) 어긋남 검사(구간 겹침 0, `valid_to < valid_from` 0)가 통과한다.
-- [ ] (Q10) 모든 그래프 SQL에 공통 WHERE가 붙어 있고 매개변수만 쓴다(`kg/tests/`).
-- [ ] (Q10) 모델 판정이 `kg.judgement`에 남고 같은 쌍을 다시 묻지 않는다.
+- [ ] (Q10) `REFERENCES`·`ABOUT` 표본 평가 수치와 포함 여부(`enabled`)가 작업 로그에 있고, 모델 판정이 `kg.judgement`에 남아 같은 쌍을 다시 묻지 않는다.
+- [ ] (Q10) 어긋남 검사(구간 겹침 0, `valid_to < valid_from` 0)가 통과하고, 모든 그래프 SQL에 공통 WHERE가 붙어 있으며 매개변수만 쓴다(`kg/tests/`).
 - [ ] (Q13) 그래프 도구 5종이 정상 1회·0건 1회 응답을 내고 `depth = 3`은 거부된다.
 - [ ] (Q16) 평가 보고서에 그래프 인용률·관계 사용률·탐색 토큰 비율이 나온다.
 

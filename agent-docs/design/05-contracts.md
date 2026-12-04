@@ -25,7 +25,7 @@
 - [1차]·[2차]는 만드는 순서다. 2차에 쓰는 enum 값(`evaluate` · `guardrail` · `textract` · `rerank` · `compare` 등)은 `1.0`에 이미 들어 있고, 2차는 그 값을 쓰기 시작한다.
 - 정본: `contracts/`가 생기기 전(P00 전)에는 받은 04, 생긴 뒤에는 `contracts/`(1.2절).
 - 결과 CSV 17·18칸 `ref_enfc` · `diff_vs_ref`는 항상 빈 값이다(받은 13 §1, D-016).
-- 열린 질문 8건(12절)은 사람이 정한다. 이 문서는 정하지 않았다.
+- 열린 질문 7건(12절)은 사람이 정한다. 이 문서는 정하지 않았다. OQ-6은 우선순위 사슬로 이미 정해져 12절에 결과만 적었다.
 
 ## 1. 공통 규칙
 
@@ -339,12 +339,12 @@
 | GET | `/api/eval/runs` | 실행 목록·유형별 점수·비용 | user+ |
 | GET | `/api/eval/runs/{id}` | 문항별 결과·trace 링크 | user+ |
 | GET | `/api/eval/compare?a=&b=` | 두 실행의 문항별 차이 | user+ |
-| GET·PUT | `/api/admin/models[/{node}]` | 노드별 모델 보기·바꾸기(SSM `/rqa/models/*`). PUT의 순서는 열린 질문(OQ-6) | admin |
+| GET | `/api/admin/models[/{node}]` | 노드별 모델 보기(SSM `/rqa/models/*`). 바꾸기(PUT)는 [3차] R14로 미룬다(OQ-6, 판단 목록 B18 · 받은 14 §1 R14) | admin |
 | GET | `/api/admin/sources` | 배포된 `sources.yaml` + 레지스트리 상태·신선도. 패턴 승인 보기는 이 경로 확장(제안) | admin(패턴 승인 보기는 reviewer·admin) |
 | GET | `/api/collect/results?agency=&status=&check=&run_id=` | 결과 행 목록 + 판 이력(`history`) | user+ |
 
 - 재처리·무효화 매니페스트는 SPA가 JSON 파일로 만들어 주기만 한다. API가 없다.
-- [3차] 이름만(받은 10 3차 · 받은 14 §1): `POST /api/uploads`(R13) · `PUT /api/admin/source-candidates/{id}`(R01) · `kb = compare` 웹 토글(R07) · 기준 시점 직접 선택(R15, 요청의 `as_of`는 처음부터 있다).
+- [3차] 이름만(받은 10 3차 · 받은 14 §1): `PUT /api/admin/models/{node}`(R14) · `POST /api/uploads`(R13) · `PUT /api/admin/source-candidates/{id}`(R01) · `kb = compare` 웹 토글(R07) · 기준 시점 직접 선택(R15, 요청의 `as_of`는 처음부터 있다).
 
 ### 9.3 헤더와 인증 사슬
 
@@ -413,6 +413,7 @@
 | [3차] | R09·R10 | `kg.edge` 행 `EQUIVALENT_TO` · 무효화 정리(간선 invalid·구간 닫기) |
 | [3차] | R13 | `manifest.trigger = upload` 쓰기 시작 · S3 `upload/` · `POST /api/uploads` |
 | [3차] | R14·R15 | 모델 바꾸기 allowlist(`models_allowlist.yaml`, OQ-6) · 웹의 `as_of` 직접 선택(요청 칸은 그대로) |
+| [3차] | R04~R06 · R08 · R11 · R12 · R16~R18 | 받은 14 §1에 새 계약 이름이 없다. R05 중요도 값의 칸 이름은 R05에서 정해 덧붙인다(제안) |
 | [3차] | R02·그 밖 | A2A 등 새 계약은 그 작업에서 새로 정해 여기에 더한다. 실험 X는 계약을 바꾸지 않는다(설정·어댑터 하나만) |
 
 ## 11. 변경 절차
@@ -439,7 +440,7 @@
 | OQ-3 | 현행 판의 `valid_to` 표시값 | 받은 04 §6·§9.1은 `valid_to`가 string(도구 출력에서는 필수) · 받은 09 §4는 citations에서 `99991231` → null + "현행" | P06 |
 | OQ-4 | [2차]에 `kb = compare` 요청을 받았을 때의 동작 | 받은 09 §11·§12와 10 §9는 2차에 권한 있는 호출을 허용 · 받은 04 §6과 14 §1 R07은 비교 KB 자체가 3차 | Q13 · Q15 |
 | OQ-5 | enum 값 추가의 버전 등급, 그리고 enum에 없는 값 | 받은 04 §0은 enum 값 삭제만 MAJOR로 적음(추가는 답 없음) · 받은 07 §3·§14의 `outline` · `parts_only`가 `clauses.method`에 없음 · 받은 09 §9의 노드 `retrieve_more` · `review`가 `stage.node`에 없음 | Q06 · Q07 · Q12 |
-| OQ-6 | `PUT /api/admin/models/{node}`의 순서 | 받은 10 §8·§9와 2차 수용 기준은 2차에 바꾸기 · 판단 목록 B18은 "2차에 보기만" · 받은 14 §1 R14는 바꾸기를 3차로 | Q15 · R14 |
+| OQ-6 | `PUT /api/admin/models/{node}`의 순서 | 정함: 2차는 보기만, 바꾸기는 [3차] R14. 근거 판단 목록 B18 · 받은 14 §1 R14(받은 10 §8·§9와 2차 수용 기준의 "바꾸기"보다 우선). 사람 결정 아님 | Q15 · R14 |
 | OQ-7 | 매니페스트 `action: invalidate` · `trigger: reprocess`를 쓰기 시작하는 순서 | 받은 01 F4-06 · 03 §2.3 · 04 §1은 1차 · 받은 07 §18 · 06 §3-1 · P05 · P10 Q09는 2차. 스키마는 어느 쪽이든 같다 | P05 · Q09 |
 | OQ-8 | 받은 04 목록 밖 스키마의 지위 | `sources.schema.json`(받은 06 §1 제안) · `query_plan.schema.json`(받은 09 §3-1 제안) · `.meta.json` 스키마(받은 P02 수용 기준이 스키마 통과를 요구하나 파일 이름이 없음). `contracts/`에 두고 같은 버전 규칙을 적용할지 | P00 · P02 · P06 |
 
@@ -456,6 +457,7 @@
 | 계약 변경 절차 | prompts/README §6: 사람이 `04_contracts.md`를 먼저 고친 뒤 이어 감 | 받은 문서는 고치지 않는다. `DECISIONS-NEEDED.md` → D-번호 → `contracts/`와 이 문서 | D-016 · `AGENTS.md` 7절 |
 | 범위·순서 표기 | 02 §6 초안: "지금 범위는 1차", 날짜가 붙은 확인 | 1차 + 2차 전부(만드는 순서), 확인은 해당 작업 단계에서 | 받은 13 §1·§4 |
 | 폴더·검사 | P00: `aidlc-docs/` 폴더, PR 검사 워크플로 새로 만듦, 브랜치 `p00-kickoff` | `aidlc/` · CI `policy`·`pr-rules`가 이미 있고 P00은 lint·test·contracts 잡만 더함 · 브랜치 `feat/p00-kickoff` | `docs/inputs/README.md` 2절 · D-017 |
+| 2차 모델 바꾸기 | 10 §9: 2차 `GET·PUT /api/admin/models` | 2차는 GET만, PUT은 [3차] R14 | 판단 목록 B18 · 받은 14 §1 R14가 10보다 우선 |
 | 하위 호환 자동 검사 | `make contracts`는 스키마·예·모델 일치만 본다 | 보강 제안(결정 필요): 이전 버전 예가 새 스키마를 통과하는지, 필수·enum 값이 지워졌는지를 `make contracts`에서 같이 본다 | MAJOR 변경을 PR에서 기계로 잡는다. 계약은 바꾸지 않는다 |
 | 도구 입력 스키마 검사 | 출력만 `contracts/tool_outputs/`에 있다 | 보강 제안(결정 필요): `tools/gateway_tools.json`의 입력 스키마도 `make contracts`로 검사하고, 1차 프로세스 안 도구와 2차 Gateway가 같은 정의를 읽는지 테스트한다 | 도구 이름·인자 고정(10.1절 8행)을 기계로 지킨다 |
 
