@@ -132,6 +132,16 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 - CDK `phase` context는 P01~P08 동안 `1`, Q 항목을 시작하면 `2` — 받은 13 §4. 기능 스위치(받은 05 §2.2)는 `13-infra-security-ops.md`.
 - 2차에 구조가 바뀌는 곳은 하나: 도구가 Runtime 안 함수에서 Gateway 뒤 Lambda 2개로 옮겨 간다(같은 `impl.py`, Q13). 나머지는 덧붙이기.
 
+1차 임시 예외와 2차 해소(받은 13 §4 · 받은 12 #6·#12~#15 · 받은 판단 목록 B4~B7). 바꿀 때 계약은 덧붙이기만 한다.
+
+| 1차 임시 예외 | 2차 형태 | 해소 작업 |
+| --- | --- | --- |
+| 건수 게이트 없음, KB 적재 후 스모크만(받은 12 #6) | 10% 감소 시 KB 수집 보류 | [2차] Q09 |
+| 역할 판정 = FastAPI가 `cognito:groups` 직접 확인(받은 12 #12) | Pre-token Lambda `rqa_role`(Cedar를 쓰는 때부터) | [2차] Q13 |
+| Runtime이 Aurora 시크릿 2개(`logwriter`·`readonly`)와 `bedrock:Retrieve`를 가짐(받은 12 #13) | 도구 Lambda 2개로 옮기며 해소 | [2차] Q13 |
+| CloudTrail 버킷 SSE-S3, KMS 키는 `RqaData`(받은 12 #14) | production에서 키를 `RqaSecurity`로(받은 05 §3.1) | `13-infra-security-ops.md`에서 정함 |
+| 기본 부트스트랩, 권한 경계 없음(받은 12 #15) | 경계 부트스트랩(`rqa-boundary`·`rqa-deploy-policy`) | [2차] Q17 (OQ-3 참고) |
+
 ## 2. 기술 스택
 
 ### 2.1 스택 표 (추천)
@@ -435,6 +445,8 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 3. 레지스트리 판 수 = `parsed` 폴더 수(가짜 데이터로).
 4. ID 헬퍼 왕복(`clause_ver_id` ↔ `clause_key` + `version_id`).
 5. S3 키 빌더가 받은 03 §1 경로와 같음.
+
+받은 11 §8은 불변식 1~3을 적재 뒤 스크립트 `eval/invariants.py`(제안, [1차])로도 두는 것으로 적는다. 단위 테스트(가짜 데이터)와 스크립트(적재 결과)는 역할이 달라 둘 다 둔다.
 
 `make` 대상(이름은 제안이고 P00이 확정한다 — 받은 prompts README §4):
 
