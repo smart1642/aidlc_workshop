@@ -8,7 +8,7 @@
 | --- | --- |
 | 전제 | 1인 개인 프로젝트, AI-DLC v2(2.11.3) + VS Code Claude Code, Kiro 안 씀 (D-013) |
 | 제품 | rqa — 외부 규제 문서 Q&A (D-015). 받은 설계 묶음 v10·골든셋 v0.1은 `docs/inputs/`(참고), 대상 CSV는 `config/` |
-| 단계 | 설계 기준선 작성 중(`agent-docs/design/`, D-018): 1/6단계 머지. 단계별 PR로 추가. 그 뒤 사람이 VS Code `/aidlc`로 P00. 리포 설정(ruleset·보안)은 사람 몫 |
+| 단계 | 설계 기준선 작성 중(`agent-docs/design/`, D-018): 2/6단계 머지. 단계별 PR로 추가. 그 뒤 사람이 VS Code `/aidlc`로 P00. 리포 설정(ruleset·보안)은 사람 몫 |
 | AI-DLC | 2.11.3 설치됨(클라우드, `--doctor` 0 problems). VS Code 훅 승인·첫 `/aidlc`는 미확인(HANDOFF ⑧) |
 | 스택 | 설계 단계에서 확정(받은 제안: Python·uv·CDK·서울 서버리스). 빌드·테스트 CI 없음 |
 | 릴리즈 | 없음 |
@@ -30,7 +30,7 @@
 
 ## 최근 변경
 
-- 설계 기준선(D-018) 1/6단계 머지: 1 요구사항·범위·판정 통합. 문서마다 받은 원문과 독립 대조.
+- 설계 기준선(D-018) 2/6단계 머지: 1 요구사항·범위·판정 통합 · 2 아키텍처·데이터 모델·계약. 문서마다 받은 원문과 독립 대조.
 - rqa 초기 세팅(D-015~D-017): 받은 묶음을 공개용으로 `docs/inputs/`·`config/`에, `AGENTS.md` 7절·`memory/project.md`, gitleaks CI·계정 ID 검사.
 - AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성. 옛 초안 브랜치 삭제는 사람(HANDOFF ⑤).
 - 전제 변경(D-013): 4인·v1·Kiro → 1인·v2·Claude Code. 협업 장치 삭제, 4인 안은 `archive/team-plan-aidlc-v1-kiro.md`.
