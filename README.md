@@ -15,12 +15,13 @@ AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌�
 | 흐름 | AI-DLC intent 하나 = 작업 브랜치 하나 = PR 하나, 게이트 승인마다 1커밋 |
 | 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
 | 커밋 | Conventional Commits + 한글 요약 |
-| 기술 스택 | 설계 단계에서 확정 (받은 설계 제안: Python·AWS CDK·서울 리전 서버리스) |
+| 기술 스택 | 첫 작업(P00)에서 확정 (설계 기준선 추천: Python·uv·AWS CDK·서울 리전 서버리스) |
 
 ## 지금 상태
 
-- 초기 세팅 끝: 리포 규칙·CI(gitleaks 포함)·AI-DLC 2.11.3 런타임, rqa 설계 묶음·골든셋(`docs/inputs/`)·수집 대상(`config/`). 소스는 아직 없음.
-- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → [`docs/inputs/README.md`](docs/inputs/README.md) 4절 문구로 `/aidlc` 설계 시작.
+- 초기 세팅 끝: 리포 규칙·CI(gitleaks 포함)·AI-DLC 2.11.3 런타임, rqa 설계 묶음·골든셋(`docs/inputs/`)·수집 대상(`config/`).
+- **설계 기준선 끝**: [`agent-docs/design/`](agent-docs/design/README.md) — 요구사항·아키텍처·데이터·계약·수집·파싱·그래프·에이전트·웹·평가·인프라·구현 계획(문서 16개). 소스는 아직 없음.
+- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) 결정 → [`14-delivery-plan.md`](agent-docs/design/14-delivery-plan.md) 9절 문구로 `/aidlc` 첫 작업(P00) 시작.
 
 ## 자주 쓰는 명령
 
