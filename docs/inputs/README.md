@@ -45,13 +45,10 @@
 
 ## 4. 설계 세션 시작 (내 PC, VS Code)
 
-전체 설계는 **설계 기준선**([`agent-docs/design/`](../../agent-docs/design/README.md), D-018)으로 정리돼 있다. `/aidlc`는 작업 단위(P00 → P08 → Q01 → Q19 → R01 → R18)마다 하나씩 연다.
-
-| 할 일 | 볼 곳 |
-| --- | --- |
-| 작업 단위 고르기·의존 확인 | [`14-delivery-plan.md`](../../agent-docs/design/14-delivery-plan.md) 2~3절 |
-| 시작 문구(틀 · P00 예시) | 같은 문서 9절 |
-| 그 작업이 읽을 설계 | 같은 문서의 작업 카드(4절 · 6절) |
-
-- 근거 순서: 리포 정책 → 설계 기준선 → 이 폴더의 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지.
-- 받은 문서와 기준선이 이미 답한 것은 다시 묻지 않고, 없거나 서로 다른 것만 질문하게 한다. 계약(ID·S3 경로·스키마·도구 이름·API 경로·CSV 18칸)을 바꿔야 하면 멈춘다. AWS 호출·배포는 하지 않는다.
+```text
+/aidlc rqa(외부 규제 문서 Q&A)의 전체 설계를 한다.
+입력: docs/inputs/README.md를 먼저 읽고, 우선순위 docs/inputs/design/13_personal_overrides.md → 14 → DECISIONS_FOR_DONGRYUL.md 0절 → 12_rulings.md → 03·04·05 → 나머지를 참고한다.
+받은 문서는 참고 자료다. 문서가 이미 답한 것은 다시 묻지 말고, 문서에 없거나 서로 다른 것만 질문한다.
+리포 운영은 AGENTS.md·CONTRIBUTING.md가 우선이다(차이표: docs/inputs/README.md 2절). 계약(ID·S3 경로·스키마·도구 이름·API 경로·CSV 18칸)을 바꿔야 하면 멈춘다.
+AWS 호출·배포는 하지 않는다.
+```
