@@ -837,7 +837,7 @@ date_rules:
 | 이력 | — | [3차] R03(S3 Tables `crawl_history`) |
 
 - 주기가 안 됐거나 건수 상한을 넘어 이번에 받지 않은 문서도 결과 행은 만든다(입력 행 1개 = 결과 행 1개). 직전 실행의 값을 복사하고 `status = UNCHANGED`, `reason`은 `not_due`·`deferred`.
-- 출처 묶음을 Distributed Map 항목으로 넘기는 모양(`ItemBatcher`로 출처 1개 = 배치 1개가 되는지, FDA처럼 60초 간격인 출처의 자식 실행이 Standard여야 하는지)은 Q04의 `cdk synth`와 배포 시험으로 확인한다(확인 필요). 안 되면 항목을 출처 단위로 만들고 `ItemBatcher`를 뺀다. 어느 쪽이든 "한 호스트에 동시 요청 1, 간격은 `Wait`"는 바뀌지 않는다.
+- 출처 묶음을 Distributed Map 항목으로 넘기는 모양(`ItemBatcher`로 출처 1개 = 배치 1개가 되는지, 60초 간격인 FDA의 자식 실행이 Standard여야 하는지)은 확인 필요다. 안 되면 항목을 출처 단위로 만들고 `ItemBatcher`를 뺀다. 어느 쪽이든 "한 호스트에 동시 요청 1, 간격은 `Wait`"는 지킨다.
 - CDK assertions로 Scheduler가 꺼진 상태(`DISABLED`)로 합성되는지 검사한다.
 - 증거: 247행 결과 CSV · 기관별 추출률 · `check_needed` 분포 · 걸린 시간 · 1회 실행 비용을 `docs/worklog.md`에(사람, H-43).
 
@@ -850,16 +850,14 @@ date_rules:
 | 차단·점검 페이지 | `block_patterns`(1차)에 더해, 이전 본문이 2,000자 이상(`collect.shrink_prev_min_chars`)인데 새 본문이 그 20% 미만(`collect.shrink_ratio`)이면 새 판을 만들지 않는다. 형식이 바뀐 첫 실행만 `content_verified` 예외(받은 06 §15) | `BLOCKED`(`shrink`) + `crawl_suspect`. 재시도·새 판 없음 |
 | 목록·허브에서 하루 빠졌다 돌아옴 | `LATEST`와 해시가 다르면 같은 `PK`의 과거 판 중 같은 `content_hash`를 먼저 찾는다(`Query begins_with(SK, 'VER#')`, 받은 03 §2.3). 있으면 새 판을 만들지 않고 `LATEST`를 그 판으로 되돌린다 | `UNCHANGED`(`reverted`), 알림 없음 |
 | 판 날짜·표기는 같고 본문만 바뀜 | `same_label_policy`(아래 표, D-072) | 아래 표 |
-| 매일 바뀌는 목록 | `kind: list_page`는 판·KB·그래프·알림 대상이 아니다(1차와 같음) | 결과 행만 |
 | 공식판 ≠ 현행본(eCFR 연간판) | 현행 시행일이 더 늦으면 검토 항목으로(실행 묶음에 CFR 문서가 있을 때만) | 검토 |
 | 해시 흔들림 | `hash.mode: rows`(표 화면: 행을 정렬한 텍스트로 해시). `wait_for`가 필요한 화면은 Q03. PDF는 `file_sha`가 달라도 정규화 텍스트가 같으면 `UNCHANGED`(1차와 같음) | — |
 | 같은 호스트 연속 실패 | 한 실행에서 같은 호스트가 연속 2회(`collect.host_fail_streak`) 실패하면(차단 페이지·429·연결 실패. 403은 세지 않음) 그 실행의 남은 요청을 생략하고 기록한다. 호스트 상태는 레지스트리 `PK=HOST#{host}`, `SK=STATE`(→ `04-data-model.md`). 본문이 200자 미만(`collect.browser_retry_min_chars`)일 때 브라우저로 다시 받는 것은 Q03에서 잇는다 | `BLOCKED`(`host_skipped`) |
 | robots 예외 | 기본은 따른다. 다른 길이 없을 때만 문서 행 `robots_override: true` + `reason`을 PR로(판단은 사람, H-28). `scripts/check-policy.sh`의 검사를 "Q02 전 금지"에서 "`reason` 없는 예외 금지"로 바꾼다. 예외 건수를 실행 요약·결과에 남긴다 | — |
 | 허브·검색 매칭 | 아래 "허브 매칭" | 자동 수집 또는 `BLOCKED`(`hub_mapping_missing`) |
 | 첨부 | 첨부 키 `{doc_id}#{기관 파일 ID}` → 레지스트리 `SK=ATT#{기관 파일 ID}`. 받은 첨부는 다시 받지 않는다 | — |
-| 파일 크기 급감 | 파일 크기가 이전 판의 `size.drop_ratio`(0.5) 미만이면 실행 요약 경고에 적는다(판정은 본문 길이 규칙이 한다) | 경고 |
+| 파일 크기 급감 | 이전 판의 `size.drop_ratio`(0.5) 미만이면 실행 요약에 경고만(판정은 본문 길이 규칙) | 경고 |
 | 폐지 | 목록에서 3회 연속(`collect.withdrawn_missing_runs`) 사라지면 `WITHDRAWN` 후보 → 검토 항목. 확정은 사람 | 검토 |
-| 막힌 호스트 재시도 | 6 → 12 → 24 → 48 → 72시간 뒤 1건씩 | [3차] R04 |
 | 출처별 | 법령: 판 주소(`admRulSeq`)가 아닌 현행 주소(`admRulId`), `[별표 N]`만 받고 `[별지 서식]` 제외 · 식약처 게시판: 같은 문서가 법령 API에 있으면 API 먼저, 첨부 중 "이전 이력" 제외 · FDA: "내보내기" 버튼 화면을 피하고 JS가 필요한 화면은 Q03 · EMA: 판 날짜는 서버 `Last-Modified` · WHO: `/sorry` 패턴, IRIS는 REST 또는 Q03 | — |
 
 | `same_label_policy` | 동작 | 결과 행 |
@@ -870,7 +868,7 @@ date_rules:
 - Q02는 두 방식을 모두 구현하고 분기 테스트를 둔다. 값은 `sources.yaml` `defaults.same_label_policy`(출처 행에서 덮어쓸 수 있음, Q02 덧붙임)이고 기본은 `auto_r2`다. 검토함(WB-12)이 생기는 Q15 PR에서 기본을 `review`로 바꾼다(D-072).
 - `review`에서 같은 본문이 다음 실행에 다시 오면 다시 보관하지 않는다(`DOC` 항목에 `pending_review{file_sha, content_hash, s3_key, run_id}` 덧붙임).
 - 수집 Lambda는 Aurora에 쓰지 않는다. 수집 쪽 검토 항목(`same_label_changed` · `hub_mapping_missing` · eCFR 현행본 · 폐지 후보)은 `review.item` 줄 형식(→ `04-data-model.md`)으로 `staging/crawl/run_id={run_id}/review.jsonl`에 쓰고 실행 요약에 목록으로 낸다. `review.item`에 싣는 것은 검토함이 생기는 Q15에서 잇는다.
-- 승인 반영은 사람이 보관된 파일을 `manual_put.py`로 넣는 것이다(같은 함수 → `.rN` 판 → 매니페스트 → 적재). `manual_put.py`는 정책과 상관없이 `.rN`을 붙인다 — 사람이 넣는 것이 곧 승인이다. 검토함 버튼으로 바로 실행하는 것은 [3차] R19.
+- 승인 반영은 사람이 보관된 파일을 `manual_put.py`로 넣는 것이다(같은 함수 → `.rN` 판 → 매니페스트 → 적재. 사람이 넣는 것이 승인이므로 정책과 상관없이 `.rN`을 붙인다). 검토함 버튼으로 바로 실행하는 것은 [3차] R19.
 
 허브 매칭(1차에 `skip: manual_required`였던 `hub_match`·`hub_search` 행):
 
@@ -883,8 +881,7 @@ date_rules:
 | 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 Q02에서 `contracts/sources.schema.json`에 덧붙이고, `REPLACES` 간선은 Q10(→ `08-graph.md`) |
 | `hub` 칸 | 출처 행 `hub` 객체(3.2절)의 칸 이름은 화면 구조를 확인한 뒤(H-29) Q02 설계 단계에서 정해 스키마에 덧붙인다. 위 동작은 바뀌지 않는다 |
 
-- 증거: 규칙별 단위 테스트 · 같은 픽스처로 두 번 실행해 가짜 새 판 0 · `same_label_policy` 두 값의 분기 테스트(받은 P10 Q02). 변경 골든 C01은 직접 쓴 짧은 글 픽스처로(D-036).
-- 허브 매칭으로 자동이 된 행 수는 사람이 표본 재실행으로 확인해 `docs/worklog.md`에 적는다.
+- 증거: 규칙별 단위 테스트 · 같은 픽스처로 두 번 실행해 가짜 새 판 0 · `same_label_policy` 두 값의 분기 테스트(받은 P10 Q02). 허브 매칭으로 자동이 된 행 수는 사람이 다시 실행해 `docs/worklog.md`에 적는다.
 
 ### 14.3 브라우저 수집 (Q03 · CL-13)
 
@@ -989,9 +986,7 @@ date_rules:
 | CL-17 | 사유 요약 + 인용 대조 + 검증 호출(14.5절) | P03 | Q01 |
 
 - 패턴 승인 화면(Q19)은 조각 WB-14다(→ `11-web.md`).
-- P02에서 하지 않는 것: Playwright · Harness · Scheduler · 247건 전체 · 가짜 개정·차단 대응 전부 · 허브 매칭 · 후보 탐색 · A2A · SQS·Pipes·SNS 알림 · S3 Tables 이력 · 날짜 식별·결과 CSV(P03) · 파싱(P04) · 적재 SF(P05)(받은 P02).
-- P03에서 하지 않는 것: 사유 요약 · 패턴 승인 화면 · 개정 중요도 · 247건 전체 실행 설정 · `GET /api/collect/results.csv`(P07) · `date_rules`의 실제 패턴을 지어내 `approved: true`로 넣기(받은 P03).
-- 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것)의 "다음에 넘길 것"에 P02는 "P03이 읽을 레지스트리 속성 · P05가 읽을 매니페스트", P03은 "P07이 부를 함수 이름·인자 · P08 날짜 평가가 읽을 칸"을 적는다(받은 P02 · 받은 P03).
+- 작업마다 "하지 않을 것"과 "다음에 넘길 것"은 `14-delivery-plan.md`의 카드가 정본이다. `date_rules`의 실제 패턴을 지어내 `approved: true`로 넣지 않는다(받은 P03).
 
 ### 16.2 골든셋과의 관계
 
@@ -1048,8 +1043,7 @@ date_rules:
 | --- | --- | --- | --- |
 | 입력 목록 | 원본 247행 CSV(옛 코드), 입력을 저장소에 커밋 금지(받은 06 §2-2) | `config/targets_public.csv` 247행, `site_code = PUB-{출처}-{nnn}`. 표본은 `config/s1_sample.csv` | 받은 13 §3 · D-016 |
 | `site_code` 패턴 | `site_code_pattern` 예 `^FDA` | `^PUB-FDA-` 꼴. 출처의 정본은 입력 `source` 칸이고 패턴은 검증용 | `site_code`가 `PUB-…`로 바뀜(받은 13 §3) |
-| 표본 알고리즘 | 등간격 수식만(받은 06 §2) | `dup_of` 행 제외 · must 교체 규칙 · 출력 순서·형식까지 정함. must 키는 `site_code` | 적힌 수식만으로는 커밋된 표본이 다시 나오지 않는다(D-033) |
-| 표본 인자·출력 칸 | `--in`(받은 P02) / `--input`(받은 06), `kind`·`doc_id` 칸을 비워 둠 | `--input` + 별칭 `--in`. 입력의 `kind`를 그대로 옮기고 `doc_id` 칸은 없음 | D-033 · 입력 CSV에 `kind`가 이미 있음 |
+| 표본 스크립트 | 등간격 수식만(받은 06 §2). 인자 `--in`(받은 P02) / `--input`(받은 06). `kind`·`doc_id` 칸을 비워 둠 | `dup_of` 행 제외 · must 교체 규칙(키 `site_code`) · 출력 순서·형식까지 정함. `--input` + 별칭 `--in`. 입력의 `kind`를 그대로 옮기고 `doc_id` 칸은 없음 | 적힌 수식만으로는 커밋된 표본이 다시 나오지 않는다(D-033) |
 | 첫 실행 입력 | 표본 50건 | 표본 50 ∪ 골든 정답 문서 24 = 64행 | 골든 정답 문서가 표본 밖에 있으면 평가를 못 한다(D-031) |
 | 입력 행 ↔ 문서 행 | 주소로 결합 | `site_code`로 결합 | 66행이 주소를 함께 쓴다(실측) |
 | 허브·브라우저 행 | 1차 처리 규칙 없음(허브 처리는 받은 06 §15의 2차 칸) | 1차는 `BLOCKED`(`manual_required`), 직접 주소가 있으면 `http` | D-029 |
@@ -1060,12 +1054,9 @@ date_rules:
 | `UNCHANGED` 판정 | `LATEST`하고만 비교 | 같은 `PK`의 같은 해시 판 · `DOC` 항목의 직전 해시도 본다 | 과거판·비규정 행이 두 번째 실행에서 다시 `NEW`·`CHANGED`가 되지 않게 |
 | 레지스트리 쓰기 | 조건 2개를 한 트랜잭션에 | 먼저 읽고 판정한 뒤 쓴다. 조건은 경합 방지용, 취소되면 1회 다시 | 조건 실패가 결과 행까지 취소하지 않게(D-095) |
 | 요청 간격 | Lambda 안에서 호스트별로 쉼 | SF `Wait`(출처마다 한 줄) | 컨테이너가 바뀌어도 지켜지고 대기 시간에 Lambda 요금이 들지 않는다 |
-| User-Agent | `<팀 메일>` 표기 | 틀만 커밋, 연락처는 배포 때 context로 | 공개 리포(`AGENTS.md` 3절) · D-028 |
-| `sources.schema.json` | "04에 추가 요청" | `contracts/`에 MINOR 덧붙임으로 둔다 | D-022 |
-| `target_account` | "04에 칸 추가" 요청 | 받은 04 §1에 선택 필드로 이미 있음 | 받은 04 §1 |
+| 계약에 더해 달라던 것 | `sources.schema.json` · `target_account` 칸을 "04에 추가 요청" | 스키마는 `contracts/`에 MINOR 덧붙임. `target_account`는 받은 04 §1에 선택 필드로 이미 있음 | D-022 |
 | `check_needed` 여러 코드 | `;`로 잇기(받은 06 §10-1) | 한 값(우선순위) + 레지스트리 `check_codes` | 받은 04 §5의 enum 한 값을 지킨다(D-038) |
-| `published_at`의 CSV 자리 | 없음 | 7칸 `revised_date`가 비면 `published_at` | 받은 골든셋의 `revised_or_published`와 같은 뜻 |
-| `date_snippet` 길이 | 200자·300자가 섞임 | 300자 | D-035 |
+| 결과 CSV 세부 | `published_at`의 자리 없음 · `date_snippet` 200자·300자가 섞임 | 7칸 `revised_date`가 비면 `published_at` · 300자 | 받은 골든셋의 `revised_or_published`와 같은 뜻 · D-035 |
 | 수용 기준(단계 S1·S2) | 8개 층 모두 자동 수집 · 모든 행에 날짜 또는 `check_needed` | 자동 대상 + 직접 주소·`manual_put.py`로 8개 층 · `NEW`·`CHANGED`·`UNCHANGED` 행만 | MFDS·ICH 층은 전부 수동 대상이다(실측, D-094) |
 | 조용한 정정 | 검토 승인 뒤에만 `.r2`(받은 06 §8·§15) | 1차는 자동 `.r2` + `same_date_review`. Q02는 두 방식, 기본 `auto_r2` | 검토함이 Q15에 생긴다(D-072) |
 | `review/` 접두사 | 받은 06 §15에만 있고 받은 03 §1 목록에 없음 | `review/same_label/…` 덧붙임 | D-073 |
@@ -1074,7 +1065,7 @@ date_rules:
 | `date_rules` 승인 | 사람이 PR로(받은 06 §9-4) | 1인(동률)이 PR로 승인, 에이전트는 초안만. 승인 화면은 패치 글까지 | 받은 13 §1·§7 · D-090 |
 | 날짜 골든셋 건수 | 20건(받은 12 · 받은 13 §7) | 받은 v0.1 파일은 19건. 1건은 사람이 더함 | 받은 골든셋 v0.1 |
 | Q05 조건 · 일정 표기 | 날짜가 붙은 배포 성공 조건·확인 표기 | "CDK로 한 번 배포해 보고 되면" · "해당 작업에서 확인" | 받은 13 §1·§4, 날짜 없음 |
-| 사람·팀 표기 | "누가·언제" 기록 | 사람 이름 없이 날짜·주소·`run_id` | 공개 리포(`AGENTS.md` 3절) |
+| 사람·팀 표기 | User-Agent에 `<팀 메일>`, "누가·언제" 기록 | User-Agent는 틀만 커밋하고 연락처는 배포 때 context로. 기록은 사람 이름 없이 날짜·주소·`run_id` | 공개 리포(`AGENTS.md` 3절) · D-028 |
 | 실행 시작 | `aws s3 cp`·`start-execution` 예 | 사람이 로컬(WSL)에서 실행 CLI로. 에이전트는 코드·단위 테스트·`cdk synth`까지 | `AGENTS.md` 7절 |
 
 ## 확인 필요
@@ -1107,7 +1098,7 @@ date_rules:
 
 - [ ] `sample_s1.py`를 두 번 돌리면 같은 파일(바이트 동일)이 나오고 층별 건수가 4.1절과 같다(50 · `--per-site 3`에 `--must` 없이 29).
 - [ ] `targets_public.csv` + `s1_must.csv`의 출력이 `config/s1_sample.csv`와 바이트까지 같다(대조 테스트).
-- [ ] `config/golden_docs.csv`(24행)가 결정적으로 만들어지고, 실행 CLI `plan`이 64행 입력과 자동 34 · 수동 대상 30을 낸다.
+- [ ] `config/golden_docs.csv`(24행)가 결정적으로 만들어지고, 실행 CLI `plan`이 64행(자동 34 · 수동 대상 30)을 낸다.
 - [ ] 판정·해시·키·매니페스트 단위 테스트가 통과하고 네트워크 호출이 0이다.
 - [ ] 수동 대상 행이 `BLOCKED`(`manual_required`)가 되고, 같은 `site_code`의 문서 행에 직접 주소가 있으면 `http`로 수집된다.
 - [ ] 링크 한 단계 픽스처 3종이 본체 수집 · `NOT_FOUND`(`link_not_found`) · `BLOCKED`(`link_rule_missing`)가 된다.
