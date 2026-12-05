@@ -42,7 +42,7 @@
 - [ ] **H-20 로그인(첫 배포 전)** — IAM Identity Center · `aws configure sso --profile rqa` → ✔ `aws sts get-caller-identity`가 계정 반환(계정 값은 리포에 쓰지 않음)
 - [ ] **H-21 모델·한도(첫 배포 전)** — Bedrock 모델(Haiku·Sonnet·Opus 5.5, Titan V2) · 도쿄 Rerank 접근 · 서비스 한도(Lambda 동시 실행·Bedrock·Textract) → ✔ `list-inference-profiles`에 claude 프로파일 · `converse` ping 성공, 한도 값을 `docs/worklog.md`에, 모델 ID는 `config/models.yaml`에만
 - [ ] **H-22 WSL 도구(첫 배포 전)** — AWS CLI v2 · Node 24.22.2 · `aws-cdk@2` · `uv` · Docker buildx arm64 · `cdk bootstrap` 1회 → ✔ 버전 명령이 모두 나오고 buildx에 arm64, 부트스트랩 스택 생성
-- [ ] **H-23 계정 수준 가드(첫 배포 전)** — `13-infra-security-ops.md`의 계정 수준 가드 목록대로 설정 → ✔ 목록의 확인 명령이 예상대로
+- [ ] **H-23 계정 수준 가드(첫 배포 전)** — S3 계정 퍼블릭 액세스 차단 켜기 · Bedrock 모델 호출 로깅이 꺼져 있는지 확인(질문 원문이 따로 쌓이지 않게) → ✔ 설정 화면에서 둘 다 확인 (`13-infra-security-ops.md` 사람이 할 일 표)
 - [ ] **H-24 법령 Open API 키(P02 배포 전)** — 키 신청 → ✔ 승인 메일, `RqaData` 배포 뒤 시크릿 `rqa/law-api`에 값 존재
 - [ ] **H-25 수집기 연락처 값(P02 배포 전)** — CDK context `collector_contact`에 연락 수단을 넣음(커밋하지 않음, D-028) → ✔ 수집 실행 요약에 "연락처 없음" 경고가 없음(비워 두면 이름·버전만 보냄)
 - [ ] **H-26 표본 쏠림 확인(P02 전)** — `config/s1_sample.csv` 50건의 쏠림을 손으로 확인 → ✔ 그대로 써도 됨(표본 대조 테스트의 기준. 골든 정답 문서는 `config/golden_docs.csv`로 따로 더해 64행을 수집한다, D-031)
