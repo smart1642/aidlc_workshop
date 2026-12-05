@@ -874,7 +874,7 @@ arm64 빌드 준비 명령은 받은 `aws_setup.md` §6(`tonistiigi/binfmt`, `do
 | CD·평가 트리거 | "main 머지 시 배포·평가"(받은 11 §12) | 수동 실행만. 배포 잡만 승인 환경 | D-088 |
 | CI 게이트 값 | r@5 0.1 하락 · 인용 정확도 0.85 · 적절성 0.8 | D-087의 5개. 0.85·0.8은 기록만 | D-087 |
 | Budgets | 알람 3개(실제 + 예측) | 같은 금액 + 크레딧·환불 제외 + Cost Anomaly Detection | 크레딧이 있으면 알림이 안 온다(D-019) |
-| 산출물·규칙 위치 | `aidlc-docs/`, `memory/rqa-project-rules.md` | `aidlc/`, `aidlc/spaces/default/memory/project.md`·`AGENTS.md` | `docs/inputs/README.md` 2절 |
+| 산출물·규칙 위치 | `aidlc-docs/`, `memory/rqa-project-rules.md` | `aidlc/`, `aidlc/spaces/default/memory/project.md`·`AGENTS.md` | `inputs/README.md` 2절 |
 | 계정·연락처 값 | 예: `alarm_email`·`github_repo` 값 | `-c`·환경 변수로만 넘기고 어떤 파일에도 쓰지 않음 | 공개 리포(받은 13 §2) |
 
 ## 확인 필요

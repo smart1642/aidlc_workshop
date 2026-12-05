@@ -26,4 +26,6 @@
 | Secret scanning · Push protection · Dependabot alerts | GitHub 설정([가이드 4절](docs/guide/github-settings.md#4-보안actions)) |
 
 - 클라우드·모델 인증은 PC의 CLI 프로파일·SSO·Claude Code 로그인으로만. 키를 파일·코드·문서에 두지 않는다.
+- GitHub Actions에는 장기 키를 넣지 않는다. 배포·평가는 OIDC 역할 + 수동 승인 환경만(2차 Q17).
+- 계정 값이 든 `cdk.context.json` · `cdk-outputs.json` · `*.local.json` · `.env`는 커밋하지 않는다(`cdk.context.json`·`cdk-outputs.json`·`.env`는 이미 `.gitignore`에, 나머지는 P00에서 더함). 실제 계정 ID·ARN·버킷 이름·이메일도 문서에 쓰지 않는다.
 - 예시 데이터는 모두 가짜. 회사 내부 정보·실데이터 금지. AWS 계정 ID는 예시 `111111111111`·`123456789012`만(`check-policy.sh`가 검사).

@@ -7,7 +7,7 @@
 | --- | --- |
 | 판정 순서(사슬)와 읽는 법 · 받은 13의 모든 항목이 기준선에서 갖는 최종 값 · 받은 12의 21개 판정과 반영 문서 · 받은 판단 A~E의 최종 상태 · 1차 임시 예외 → 2차 해소 작업(Qnn) · 리포 정책과 다른 곳·공개용 치환 · 읽지 않는 전제 · 받은 문서 표기를 읽는 법 · 받은 문서끼리 어긋난 곳과 푼 값 | ID·이름 규칙(→ `00-conventions.md`) · 요구·범위 본문(→ `01-requirements.md`) · 구성·스택·폴더(→ `03-architecture.md`) · ID·S3·테이블·KB 메타데이터(→ `04-data-model.md`) · JSON 계약·CSV 18칸·SSE·도구·API(→ `05-contracts.md`) · 수집·날짜(→ `06-collect-dates.md`) · 파싱·적재(→ `07-parse-ingest-kb.md`) · 그래프(→ `08-graph.md`) · 검색·에이전트(→ `09-retrieval-agent.md`) · 웹(→ `11-web.md`) · 평가(→ `12-eval.md`) · 인프라·보안·운영(→ `13-infra-security-ops.md`) · 작업 단위 카드(→ `14-delivery-plan.md`) |
 
-근거: 받은 00 §1·§4·§5·§7 · 받은 `_brief.md` §3~§6 · 받은 12 #1~#21 · 받은 13 §1~§8 · 받은 14 §0·§1·§3 · 받은 판단(`DECISIONS_FOR_DONGRYUL.md`) 0절·A~E절 · 받은 P00·P09·P10 · 받은 prompts/README §2·§3·§6 · 받은 01 §3 · 받은 05 §2.2·§3.1·§3.4·§5.3·§6.1·§7 · 받은 06 §8·§13·§15 · 받은 07 §8·§13·§17 · 받은 09 §12 · 받은 10 §4·§8·§9 · 받은 11 §1·§3·§12 · 받은 kickoff(`CLAUDE_draft.md`·`START_PROMPT.md`) · 받은 aidlc-v1 README · `docs/inputs/README.md` 2·3절 · `AGENTS.md` · `CONTRIBUTING.md` · D-013~D-021
+근거: 받은 00 §1·§4·§5·§7 · 받은 `_brief.md` §3~§6 · 받은 12 #1~#21 · 받은 13 §1~§8 · 받은 14 §0·§1·§3 · 받은 판단(`DECISIONS_FOR_DONGRYUL.md`) 0절·A~E절 · 받은 P00·P09·P10 · 받은 prompts/README §2·§3·§6 · 받은 01 §3 · 받은 05 §2.2·§3.1·§3.4·§5.3·§6.1·§7 · 받은 06 §8·§13·§15 · 받은 07 §8·§13·§17 · 받은 09 §12 · 받은 10 §4·§8·§9 · 받은 11 §1·§3·§12 · 받은 kickoff(`CLAUDE_draft.md`·`START_PROMPT.md`) · 받은 aidlc-v1 README · `inputs/README.md` 2·3절 · `AGENTS.md` · `CONTRIBUTING.md` · D-013~D-021
 
 이 문서에서 "받은 판단"은 `DECISIONS_FOR_DONGRYUL.md`, "받은 12"는 `12_rulings.md`, "받은 13"은 `13_personal_overrides.md`, "받은 14"는 `14_phase3_and_experiments.md`를 뜻한다. "동률"은 이 리포의 사람(1인)이다. "0절 답"은 받은 판단 0절의 답이다.
 
@@ -33,7 +33,7 @@
 
 | 순위 | 문서 | 정하는 것 | 비고 |
 | --- | --- | --- | --- |
-| 1 | 리포 정책: `AGENTS.md` · `CONTRIBUTING.md` · `docs/inputs/README.md` 2·3절 · `agent-docs/DECISIONS.md` | 위치·브랜치·커밋·PR·머지·공개 리포·승인 장치·보고 4칸 · 확정한 결정(D-nnn) | 6절에 차이표 |
+| 1 | 리포 정책: `AGENTS.md` · `CONTRIBUTING.md` · `inputs/README.md` 2·3절 · `agent-docs/DECISIONS.md` | 위치·브랜치·커밋·PR·머지·공개 리포·승인 장치·보고 4칸 · 확정한 결정(D-nnn) | 6절에 차이표 |
 | 2 | 받은 13 개인 프로젝트 덮어쓰기 | 범위·사람·일정·도구·계정·저장소·입력 목록·AI-DLC v2·정책 답·비용 | 이 문서 2절. 단 §5의 설치·파일 이름·브랜치는 1순위로 다시 바뀜 |
 | 3 | 받은 14 3차와 실험 | 3차 R01~R18, 실험 X01~X40, 3차 순서 | 받은 14는 스스로 "13 바로 다음"이라 적음. R19·X41~X44와 순서 조정은 1순위(D-091·D-092·D-098) |
 | 4 | 받은 판단 0절 | A~E의 최종 답 | 0절 아래의 A~E 본문 표는 원래 질문·추천이라 0절에 진다 |
@@ -50,7 +50,7 @@
 | 코드가 생기면 | `contracts/*.schema.json`·`db/migrations/*.sql`이 생긴 뒤에는 그 코드가 정본(받은 문서는 참고) |
 | 기준선끼리 어긋나면 | ID·S3 경로·레지스트리 속성·테이블·`clause_key` 문법은 `04-data-model.md`(받은 03·04를 옮긴 것), 오류 코드 표(HTTP·SSE)는 `05-contracts.md`가 정본이고 영역 문서는 그 이름을 쓴다(D-102) |
 | intent 산출물 | `aidlc/`의 intent 설계 산출물이 그 intent의 정본. 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
-| 받은 문서 | `docs/inputs/`는 고치지 않는다. 바뀐 판을 받으면 `_MMDD`를 붙여 새로 넣고 옛 판은 `archive/docs/inputs/…`로 `git mv` |
+| 받은 문서 | `inputs/`는 고치지 않는다. 바뀐 판을 받으면 `_MMDD`를 붙여 새로 넣고 옛 판은 `archive/inputs/…`로 `git mv` |
 | 계약 변경 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 않고 멈춘다 → `DECISIONS-NEEDED.md`에 `DN-nn` |
 | 문서끼리 어긋남 | 사슬로 정해지면 사슬대로 쓰고 보고의 "설계와 다르게 한 곳"에 적는다. 사슬로 안 정해지면 근거와 추천으로 정해 `D-nnn`을 받고 9절에 한 줄 남긴다. 돈·법적 판단·개인 값·계약을 바꾸는 선택만 `DN-nn`으로 올린다(`00-conventions.md` 9절, D-019) |
 | ID·이름 | 결정·요구·작업·조각·받은 번호를 부르는 법은 `00-conventions.md`(D-020) |
@@ -79,7 +79,7 @@
 | 사람 | 동률 + DB·ETL 담당 + 기획자 | 전부 동률(1인). 역할·담당 배정은 쓰지 않음 | `01-requirements.md` · `14-delivery-plan.md` |
 | 일정 | 날짜가 붙은 일정 | 날짜 없음. 날짜 붙은 확인은 "그 작업 단계에서 확인" | 모든 문서 |
 | 개발 도구 | 리허설 Claude Code, 현장 AI-DLC v1 + Kiro | Claude Code + AI-DLC v2(2.11.3). `/aidlc`는 사람이 VS Code에서(클라우드 세션은 대신하지 않음). Kiro 안 씀 | `03-architecture.md` · `14-delivery-plan.md` |
-| 계정 | 리허설 계정 → 해커톤 계정 | 개인 AWS 계정 1개(크레딧). 설정은 `docs/inputs/setup/aws_setup.md`. 에이전트는 AWS 호출·배포 안 함 | `13-infra-security-ops.md` |
+| 계정 | 리허설 계정 → 해커톤 계정 | 개인 AWS 계정 1개(크레딧). 설정은 `inputs/setup/aws_setup.md`. 에이전트는 AWS 호출·배포 안 함 | `13-infra-security-ops.md` |
 | 저장소 | 비공개 추천 | 공개(public) — 2.2절 | `03-architecture.md` · `13-infra-security-ops.md` |
 | 입력 목록 | 원본 247행 CSV, `site_code = REF…` | `config/targets_public.csv` 247행, `site_code = PUB-{출처}-{nnn}` — 2.3절 | `06-collect-dates.md` |
 | 결과 CSV `ref_enfc`·`diff_vs_ref` | 평가 때 참조 목록으로 채움 | 18칸 계약은 그대로, 항상 빈 값(17·18칸) | `05-contracts.md` · `06-collect-dates.md` · `12-eval.md` |
@@ -125,7 +125,7 @@
 | 항목 | 받은 13 값 | 기준선 최종 값(이유) |
 | --- | --- | --- |
 | 버전 | v2(`awslabs/aidlc-workflows` main, 최신 릴리스) | v2 **2.11.3**, copy-runtime(D-013). v1·Kiro 문서는 참고만 |
-| 설치 3줄(설치 스크립트 → `aidlc config --harness claude --mcp none --yes` → `aidlc doctor`) | 첫 세션이 한다 | 하지 않는다. 이미 설치됨(D-013·D-014, `docs/inputs/README.md` 2절). 버전 올리기는 `docs/guide/aidlc-setup.md`, `chore/aidlc-<버전>` PR로만 |
+| 설치 3줄(설치 스크립트 → `aidlc config --harness claude --mcp none --yes` → `aidlc doctor`) | 첫 세션이 한다 | 하지 않는다. 이미 설치됨(D-013·D-014, `inputs/README.md` 2절). 버전 올리기는 `docs/guide/aidlc-setup.md`, `chore/aidlc-<버전>` PR로만 |
 | 만드는 것 | `.claude/` · `aidlc/` · `aidlc.settings.json` · `.gitignore` 블록. `*.local.json` 제외하고 커밋 | `aidlc.settings.json`은 이 설치본에 없다. 나머지는 이미 커밋됨. `.claude/` 런타임은 공식 릴리스 그대로 두고 고치지 않는다 |
 | `/aidlc` 시작 시점 | 설치 다음 세션부터 | 이미 쓸 수 있다. 해당 없음 |
 | 세션 = intent = 브랜치 = PR | 시작 문구 틀 + 브랜치 `{p0n-이름}` | 같다. 브랜치는 `<종류>/<이름>`(예 `feat/p02-collect`), PR 대상 `develop`. 시작 문구 틀은 `14-delivery-plan.md` 9절 |
@@ -144,7 +144,7 @@
 
 | 할 일 | 받은 13 시점 | 기준선 최종 값 |
 | --- | --- | --- |
-| AWS 계정·SSO·Bedrock·법령 API 키 | P09 배포 전 | P01 머지 뒤, 첫 배포(단계 S0) 전. Budgets도 이때(D-102). `docs/inputs/setup/aws_setup.md`(H-19~H-22 · H-24) |
+| AWS 계정·SSO·Bedrock·법령 API 키 | P09 배포 전 | P01 머지 뒤, 첫 배포(단계 S0) 전. Budgets도 이때(D-102). `inputs/setup/aws_setup.md`(H-19~H-22 · H-24) |
 | `date_rules` 승인 | P03 PR 리뷰 때. Claude가 출처별 초안(`approved: false`)을 만들고 결과 CSV를 보고 동률이 PR로 `true`. API 필드는 승인 없이 사용 | 같다(H-30) |
 | Q&A 골든셋 10~20문항 · 날짜 골든셋 20건 | P08 실행 전. P08은 형식·검사·스크립트만 만들고 수치는 골든셋이 생긴 뒤 | 같다(H-36). 답 없음 문항은 최소 3 · 목표 6~8개(D-070) |
 | 손으로 받는 파일 | P02 배포 뒤. 없으면 그 행은 `BLOCKED`로 남음 | 같다. MFDS·ICH 층과 골든 정답 문서를 먼저 받는다(H-27) |
@@ -238,7 +238,7 @@
 
 ### 4.3 C절 확인할 사실 (10개)
 
-0절: 받은 판단 C7은 해당 없음. 받은 판단 C8의 "SA"와 받은 판단 C10(주최 시간표)도 해당 없음. 나머지는 `docs/inputs/setup/aws_setup.md` 8절 표대로 해당 단계에서 사람이 확인한다. 작업 ID는 이 표가 정본이다.
+0절: 받은 판단 C7은 해당 없음. 받은 판단 C8의 "SA"와 받은 판단 C10(주최 시간표)도 해당 없음. 나머지는 `inputs/setup/aws_setup.md` 8절 표대로 해당 단계에서 사람이 확인한다. 작업 ID는 이 표가 정본이다.
 
 | 받은 판단 | 확인할 것 | 어느 작업에서 | 상태 |
 | --- | --- | --- | --- |
@@ -305,12 +305,12 @@
 
 ## 6. 리포 정책과 다른 곳
 
-### 6.1 받은 문서와 리포 정책의 차이 (`docs/inputs/README.md` 2절 10행)
+### 6.1 받은 문서와 리포 정책의 차이 (`inputs/README.md` 2절 10행)
 
 | 받은 문서 | 이 리포 | 근거 | 영향 받는 기준선 문서 |
 | --- | --- | --- | --- |
 | 리포 이름 `rqa` | 이 리포(`aidlc_workshop`)에서 개발 | D-015 | `03-architecture.md` |
-| 설계 문서 `docs/design/`·`docs/setup/` 등 | `docs/inputs/` 아래 | `AGENTS.md` 1 | 모든 문서 |
+| 설계 문서 `docs/design/`·`docs/setup/` 등 | `inputs/` 아래 | `AGENTS.md` 1 | 모든 문서 |
 | AI-DLC 설치 스크립트 → `aidlc config` | 2.11.3이 이미 설치됨(copy-runtime). 버전 올리기는 `docs/guide/aidlc-setup.md` | D-013·D-014 | `14-delivery-plan.md` |
 | 규칙 파일 `memory/rqa-project-rules.md`·`aidlc.settings.json` | `memory/project.md`. `aidlc.settings.json`은 이 설치본에 없음 | `.claude/CLAUDE.md` | `14-delivery-plan.md` |
 | 브랜치 `p00-kickoff` 등 `p0n-이름` | `<종류>/<이름>`(예 `feat/p00-kickoff`), PR은 `develop` 대상 | `CONTRIBUTING.md` 2 | `14-delivery-plan.md` |
@@ -320,7 +320,7 @@
 | P00이 만드는 PR 검사 워크플로·gitleaks | CI `policy`에 gitleaks 이미 있음. P00은 기존 `ci.yml`에 빌드·테스트 잡만 더함(D-025) | D-017 | `13-infra-security-ops.md` · `15-test-strategy.md` |
 | 문서 속 날짜·일정 | 날짜 없음. "그 단계에서 확인"으로 읽음 | 받은 13 §1, `AGENTS.md` 4 | 모든 문서 |
 
-### 6.2 공개용 치환 (`docs/inputs/README.md` 3절, D-016)
+### 6.2 공개용 치환 (`inputs/README.md` 3절, D-016)
 
 | 항목 | 이 리포에서 쓰는 값 |
 | --- | --- |
@@ -336,7 +336,7 @@
 | 일정·날짜(리허설·현장 날짜, 날짜가 붙은 "확인"·"마무리") | 그 작업(P·Q·R) 단계에서 확인. 문서 기준일 2026-12-04와 지난 조사 날짜는 써도 된다 |
 | 팀·역할(동률 리드, DB·ETL 담당, 기획자, 받은 판단 A5~A8, "동률이 정할 것") | 전부 동률(1인). 역할·담당 배정 없음 |
 | 해커톤·리허설·현장 구분, 발표·녹화·준비물·주최 시간표·SA 미팅·반입 허용 범위 | 구분 없음. 1차·2차는 만드는 순서. 받은 P09 S9의 "녹화본 1개"는 증거에서 뺀다 |
-| Kiro·AI-DLC v1(`docs/inputs/aidlc-v1/`, `.kiro/steering`, "Using AI-DLC", 받은 12 #17, 받은 판단 B14, 받은 판단 C7) | AI-DLC v2 + Claude Code. v1 문서는 참고만 |
+| Kiro·AI-DLC v1(`inputs/aidlc-v1/`, `.kiro/steering`, "Using AI-DLC", 받은 12 #17, 받은 판단 B14, 받은 판단 C7) | AI-DLC v2 + Claude Code. v1 문서는 참고만 |
 | 계정 3단계(리허설 계정 → 해커톤 계정 → 이후, 받은 결정 운영-R18) | 개인 AWS 계정 1개. context 키 이름(`allowed_accounts` 등)은 계약이라 바꾸지 않는다 |
 | 비공개 저장소 가정(받은 prompts/README §2 1·4번, 받은 판단 A9 추천) | 공개. 원본 247행·참조 목록·기존 시스템 코드를 넣지 않는다 |
 | 옛 코드 `REF…`, 참조 값 | `PUB-{출처}-{nnn}`. 결과 CSV 17·18칸은 항상 빈 값 |
@@ -358,11 +358,11 @@
 | `(확인 필요)` · `(배포 때 문서 확인)` | 배포·문서로 확인해야 하는 것 | 코드는 설정값으로 빼고 `TODO(확인 필요)` 주석. 문서는 "확인 필요" 표에 |
 | `(확인)` · `(추정)` | 받은 문서가 원문에서 확인했다고 적은 사실 / 추정 | 이 세션에서 직접 확인한 것이 아니다 |
 | 숫자 기준 | 모두 시작값 | `config/thresholds.yaml`에 두고, 바꾸면 값과 이유를 `docs/worklog.md`에 |
-| `영역-R번호` | 원문 결정 기록 109개의 번호. 영역: 인프라·수집·적재·그래프·검색·에이전트·웹·권한·운영·이후 | `받은 결정 수집-R6` 꼴로만 쓴다. 정본은 아키텍처 v10 HTML(`docs/inputs/reference/`)의 "결정 기록" 탭 |
+| `영역-R번호` | 원문 결정 기록 109개의 번호. 영역: 인프라·수집·적재·그래프·검색·에이전트·웹·권한·운영·이후 | `받은 결정 수집-R6` 꼴로만 쓴다. 정본은 아키텍처 v10 HTML(`inputs/reference/`)의 "결정 기록" 탭 |
 | `원문 a9_XX` | 아키텍처 v10 HTML의 탭(받은 `_brief.md` §6): a9_01 전체 구성도 · a9_02 인프라·네트워크 · a9_03 데이터 수집 · a9_04 파싱·적재 · a9_05 에이전트 흐름 · a9_06 웹 · a9_07 권한·정책 · a9_08 그 외 · a9_09 구현 시나리오·대응 · a9_10 결정 기록 · a9_11 변경 이력 · c8·p8 = 09·10 문서(v10) | 그대로 읽는다 |
 | 받은 영역 문서의 PR 번호(문자 + 숫자) | 영역 문서의 PR 단위 | 구현 조각 ID `CL`·`PI`·`KG`·`AG`·`WB`·`EV` + 2자리 번호(번호는 같다) |
 | 작업 ID | P00~P08(1차) · P09(사람이 WSL에서 도는 배포 체크리스트) · P10(2차 목록 문서 이름) · Q01~Q19(2차) · R01~R18(3차) · X01~X40(실험) | 같다. R19·X41~X44를 더했다 |
-| 인용 꼴 | — | `받은 06 §4-3` = `docs/inputs/design/06_collect.md` 4-3절 · `받은 P02` = `prompts/P02_collect.md` · `D-015` = `agent-docs/DECISIONS.md` |
+| 인용 꼴 | — | `받은 06 §4-3` = `inputs/design/06_collect.md` 4-3절 · `받은 P02` = `prompts/P02_collect.md` · `D-015` = `agent-docs/DECISIONS.md` |
 
 ## 9. 받은 문서끼리 어긋난 곳과 푼 방법
 
@@ -450,7 +450,7 @@
 | 항목 | 받은 문서 | 기준선 | 이유 |
 | --- | --- | --- | --- |
 | 예시 계정 ID | 받은 13 §2: `111111111111`만 | `111111111111`·`123456789012` | 리포 정책(`AGENTS.md` 3, D-017) |
-| AI-DLC 설치·규칙 파일·브랜치 이름 | 받은 13 §5: 설치 3줄, `rqa-project-rules.md`, `{p0n-이름}` | 설치 생략, `project.md`, `<종류>/<이름>` | `docs/inputs/README.md` 2절 |
+| AI-DLC 설치·규칙 파일·브랜치 이름 | 받은 13 §5: 설치 3줄, `rqa-project-rules.md`, `{p0n-이름}` | 설치 생략, `project.md`, `<종류>/<이름>` | `inputs/README.md` 2절 |
 | 계획 크기 | 받은 13 §5: AI-DLC가 고르게 두되 `express` 권장 | 사람이 `--scope`로 고르고 작업별 추천표를 둔다 | AI-DLC 2.11.3은 scope를 사람이 적는다(D-097) |
 | 머지 주체 | 받은 prompts/README §3: 머지는 사람만 | 같다(사람이 머지). 리뷰 승인은 요구하지 않고 CI 초록이 머지 조건 | `CONTRIBUTING.md` 3·4절 |
 | P09 S9 증거 | "녹화본 1개" | 증거에서 뺌 | 녹화·발표 전제 무효(7절) |
@@ -465,7 +465,7 @@
 | 무엇 | 언제(작업 ID) | 어떻게 |
 | --- | --- | --- |
 | 받은 12 #16의 MCP SDK 2.0 이전 안내·`MCPServer` 클래스 이름, `mcp` 버전 | P06 | 설치할 버전의 공식 문서로 확인. 이 세션에서는 확인하지 않았다 |
-| 글로벌 추론 프로파일(Claude 5.5) 프리 플랜 호출·서울 단가 | 계정 준비 때 | `docs/inputs/setup/aws_setup.md` 3절, 사람이 콘솔로(H-19 · H-21) |
+| 글로벌 추론 프로파일(Claude 5.5) 프리 플랜 호출·서울 단가 | 계정 준비 때 | `inputs/setup/aws_setup.md` 3절, 사람이 콘솔로(H-19 · H-21) |
 | KB 숫자 필터 + HYBRID·사이드카 이름 · Glue Python 버전 · arm64 빌드 시간 · 법령 API 제·개정 이유 필드·EMA 날짜 칸·FDA Docket | P05 · P05 · P04 · P02·P03 | 사람이 WSL에서 확인(4.3절). 20분 넘으면 Actions arm64 runner. Glue 3.9 문법 규칙은 그때까지 유지(H-29 · H-31 · H-32) |
 | AgentCore Gateway·Policy·Memory·Harness의 CDK 지원 | Q05·Q13·Q14 | `cdk synth`까지 에이전트, 배포는 사람이 한 번 해 보고 안 되면 제외(H-42) |
 | 쉬는 동안 상시 비용(Aurora·KB·KMS·Secrets·CloudTrail 버킷, 월 4~8 USD 추정) | 첫 `make pause` 다음 날 | Cost Explorer(데이터는 하루 뒤부터)(H-41) |
@@ -474,12 +474,12 @@
 
 ## 수용 기준
 
-- [ ] 사슬 7순위와 읽는 법(1절)이 받은 `docs/inputs/README.md`·받은 13 머리의 우선순위와 같은 순서다.
+- [ ] 사슬 7순위와 읽는 법(1절)이 받은 `inputs/README.md`·받은 13 머리의 우선순위와 같은 순서다.
 - [ ] 받은 13 §1~§8의 모든 항목(§1 8행, §2 6개, §3 입력·fetch 값, §4 순서·예외·Q05·Q17, §5, §6 정책 답 2개, §7 4행, §8 4항목)이 2절에 최종 값과 반영 문서로 있다.
 - [ ] 받은 12 #1~#21이 3절에 한 줄씩 있고, #17은 "대체됨", #20·#21은 "확정"으로 표시되어 있다.
 - [ ] 받은 판단 A·B·C·D·E절의 모든 항목이 4절에 0절 답과 상태 값(확정·해당 없음·배포해서 확인·사람 작업)으로 있다.
 - [ ] 1차 임시 예외(받은 12 #6·#12·#13·#14·#15, 받은 판단 B4~B7·B10·B12·B18)가 5절에 "먼저 만드는 형태 → 2차 형태 → 작업"으로 있고 작업 칸이 비어 있지 않다.
-- [ ] `docs/inputs/README.md` 2절 10행과 3절 4행이 6절에 모두 있다.
+- [ ] `inputs/README.md` 2절 10행과 3절 4행이 6절에 모두 있다.
 - [ ] 9절의 모든 행에 푼 값과 근거(사슬 또는 `D-nnn`)가 있고, 남은 사람 결정(DN)이 없다.
 - [ ] 본문의 계약 이름(`clause_key` 꼴, `RES#{run_id}#{site_code}`, `PUB-{출처}-{nnn}`, `ref_enfc`·`diff_vs_ref`, `rqa_common.schemas`, `/api/admin/models`)이 받은 문서와 글자까지 같다.
 - [ ] 일정·날짜 약속, 실제 계정 ID·ARN·버킷 이름, `REF…` 코드가 문서에 없고(문서 기준일 2026-12-04 제외), 이 세션에서 직접 확인하지 않은 AWS·라이브러리 사실을 "확인함"으로 쓰지 않았다.

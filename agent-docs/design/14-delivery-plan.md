@@ -7,7 +7,7 @@
 | --- | --- |
 | 작업 단위 전체 표(ID·목표·브랜치·scope·의존·Unit·증거·사람이 할 일) · 1차 카드 P00~P08 · 배포 확인 P09와 작업 → 단계 S 대응 · 2차 카드 Q01~Q19 · 3차 R01~R19 표와 순서 · 보강안 GR을 반영하는 작업 · 의존 그래프와 병렬 규칙 · AI-DLC scope 추천·시작 문구·`memory/project.md` 추천값 · 검증 명령과 막혔을 때 규칙 · 사람이 할 일의 시점 | 요구·범위 본문(→ `01-requirements.md`) · 판정 통합(→ `02-resolutions.md`) · 스택·폴더·`make` 대상 정본(→ `03-architecture.md`) · 계약(→ `04-data-model.md` · `05-contracts.md`) · 영역별 설계와 구현 조각(→ `06-collect-dates.md` ~ `09-retrieval-agent.md` · `11-web.md` · `12-eval.md`) · 보강안 상세(→ `10-graphrag-review.md`) · 배포 명령·보안·비용(→ `13-infra-security-ops.md`) · 테스트 층(→ `15-test-strategy.md`) · 추적표·위험(→ `16-traceability.md`) · 실험 X 전수 판단(→ `17-experiments.md`) · ID 규칙(→ `00-conventions.md`) |
 
-근거: 받은 prompts/README §1·§3~§6 · 받은 P00~P10 · 받은 13 §4·§5·§7 · 받은 14 §0·§1·§3·§4 · 받은 판단 B17 · `AGENTS.md` 1·6·7 · `CONTRIBUTING.md` 0·1.2·2·3·4 · `docs/guide/aidlc-setup.md` 5절 · AI-DLC 2.11.3 설치본(`.claude/scopes/` · `.claude/tools/data/scope-grid.json` · `.claude/skills/aidlc/SKILL.md`) · D-013~D-098
+근거: 받은 prompts/README §1·§3~§6 · 받은 P00~P10 · 받은 13 §4·§5·§7 · 받은 14 §0·§1·§3·§4 · 받은 판단 B17 · `AGENTS.md` 1·6·7 · `CONTRIBUTING.md` 0·1.2·2·3·4 · `docs/guide/aidlc-setup.md` 3절 · AI-DLC 2.11.3 설치본(`.claude/scopes/` · `.claude/tools/data/scope-grid.json` · `.claude/skills/aidlc/SKILL.md`) · D-013~D-098
 
 ## 0. 한눈에
 
@@ -331,7 +331,7 @@ graph LR
 | Unit | EV-01(골든셋 형식 + `check_gold.py`) · EV-02(`eval/run_qa.py` 검색 평가) · EV-03(답 평가·인용 정확도·적절성) · EV-04(LLM 채점) · EV-05(결과 저장) · EV-06(`eval/run_dates.py`) · EV-07(`config/thresholds.yaml`의 평가 키·기록 틀. 파일·로더는 P00) · EV-08(`eval/invariants.py`) |
 | 할 것 | Q&A 골든셋은 JSONL `tests/golden/qa/qa_gold.jsonl`(한 줄 한 문항, 로더는 확장자로 YAML도 읽음, D-068) + 스키마 `tests/golden/schema/` + 빈 틀 · v0.1 변환 `eval/convert_v01.py`와 `type` 대응(D-069) · 골든 선택 칸 `expected_tools`·`expected_reason`·`expected_facts`·`skip_fields`(D-070) · `tests/golden/check_gold.py`(정답 인용문이 원문에 있는지, 통과 문항만 점수, 신선도 `stale[]`) · `eval/run_qa.py`(엄격·관대(`alt_gold`) 두 점수, dev/test 분할, `--target local`, `--replay`, `golden_sha`, 직전 실행 대비 `summary.delta`) · r@5 분모 = 정답 문서가 적재된 검증 문항, 분모 수를 함께 적고 10 미만이면 참고값(D-094) · 거절 재현율과 거짓 거절률을 따로 잼 · 결정적 사실 일치 채점(`expected_facts`) · `eval/judge.py`(모델 ID는 설정, 프롬프트 `eval/prompts/grader.md`, 구조화 JSON, 실패는 1회 재시도 뒤 제외, 10% 넘으면 실행 실패) · `eval/run_dates.py` · 파싱 골든셋 형식·대조 함수 · 결과 저장(`eval/out/`(git 제외) + Aurora 어댑터) · 평가 기준선: 사람이 `run_qa.py --split all` 결과를 `eval/baselines/qa_all.json`으로 커밋한다(Q17 게이트가 이 파일과 견줌, D-087 보정 · D-102) · 측정 항목: SEMANTIC 대 HYBRID의 r@5와 상위 30 겹침률(GR-17) · 기관 필터 손실률(GR-14) · 평가기 메타 테스트(가짜 에이전트 4종: 항상 답함·항상 거절 등이 지표에서 구별됨) · `make check-gold`·`eval-qa`·`eval-dates` · 조합 모델 Haiku 대 Sonnet 1회 비교 절차(D-057, 실행은 사람). 결과로 기본을 바꾸면 `config/models.yaml`을 PR로 고친다(H-38, D-100) |
 | 하지 않을 것 | 언어별·유형별 지표 전부·MRR·후보 재현율·Wilson 구간·promptfoo·CI 게이트·그래프 사용률(Q16·Q17) · 파싱 골든셋 문서·parse-ci(Q07) · 온라인 평가(R12) · 평가 대시보드(Q15) · 골든셋 문항·정답 지어내기 · 이용 조건을 확인하지 못한 출처의 긴 원문 커밋(D-067) |
-| 먼저 읽을 것 | `12-eval.md`(EV-01~EV-08) · `15-test-strategy.md` · `05-contracts.md`(`compose_output`·결과 CSV) · `04-data-model.md`(`app.eval_run`) · P06의 `agent.cli` · P03 results 모듈 · P04 `report.json` · `docs/inputs/golden/v0.1/` · 받은 P08 |
+| 먼저 읽을 것 | `12-eval.md`(EV-01~EV-08) · `15-test-strategy.md` · `05-contracts.md`(`compose_output`·결과 CSV) · `04-data-model.md`(`app.eval_run`) · P06의 `agent.cli` · P03 results 모듈 · P04 `report.json` · `inputs/golden/v0.1/` · 받은 P08 |
 | 산출물 | `tests/golden/{qa,dates,parse}/`·`tests/golden/schema/` · `tests/golden/check_gold.py` · `eval/` · `config/thresholds.yaml`의 `eval.*` 키 |
 | 수용 기준·증거 명령 | `make check` 통과(지표가 손 계산 예와 일치·`check_gold`·채점 파싱·날짜 대조·메타 테스트) · `make check-gold GOLD=tests/unit/fixtures/qa_sample.jsonl`이 통과·탈락 목록 출력 · `make eval-qa GOLD=… FAKE=1`이 r@5·인용 정확도(엄격·관대)·거절 지표 결과 JSON · `make eval-dates CSV=… GOLD=…`이 행별 일치표 |
 | 다음에 넘길 것 | WSL에서 실제로 돌릴 명령 · 채점 비용 주의(실행 전 호출 수 표시 + `--yes`, H-37) · 골든셋 검수·답 없음 문항 보완(최소 3 · 목표 6~8, H-36) · 기준선 `eval/baselines/qa_all.json` 커밋 · GR-17·GR-14 측정값 · 단계 S9 확인 명령 |
@@ -686,7 +686,7 @@ AI-DLC 2.11.3 설치본을 읽고 정한 진행 방식이다. scope 선택·질�
 ```text
 /aidlc --scope {classic 또는 express} {express면 --plan-approval on} 저장소 rqa의 {작업 ID} {이름}을 구현한다. intent 라벨은 {브랜치의 / 뒤}.
 입력: agent-docs/design/README.md → 00-conventions.md → 14-delivery-plan.md의 {작업 ID} 카드 → 카드가 가리키는 기준선 문서를 읽는다.
-설계는 끝났고 결정은 agent-docs/DECISIONS.md의 D-번호로 확정돼 있다. 근거 순서는 리포 정책(AGENTS.md, CONTRIBUTING.md) → agent-docs/design/ → docs/inputs/design/(참고 자료)이다.
+설계는 끝났고 결정은 agent-docs/DECISIONS.md의 D-번호로 확정돼 있다. 근거 순서는 리포 정책(AGENTS.md, CONTRIBUTING.md) → agent-docs/design/ → inputs/design/(참고 자료)이다.
 설계 단계는 이 문서들을 근거로 짧게 하고, 문서에 없거나 서로 다른 것만 나에게 묻는다. 계약(ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸)은 덧붙이기만 하고, 바꿔야 하면 멈춘다.
 Unit은 카드의 구현 조각({조각 ID})을 그대로 쓴다(express면 조각은 계획 안 순서 표시일 뿐 Unit이 아니다). requirements의 요구마다 기준선 ID(F·NFR·GR)를 단다.
 AWS 호출·배포·규제 사이트 호출은 하지 않는다(코드·단위 테스트·cdk synth까지). 배포·관찰 단계는 "배포는 사람이 한다"를 사유로 건너뛴다. Construction은 직렬로 한다.
@@ -698,7 +698,7 @@ AWS 호출·배포·규제 사이트 호출은 하지 않는다(코드·단위 �
 
 ```text
 /aidlc --scope classic 저장소 rqa의 P00 kickoff를 구현한다. intent 라벨은 p00-kickoff. 새 프로젝트(greenfield)다.
-입력: agent-docs/design/README.md → 00-conventions.md → 14-delivery-plan.md의 P00 카드 → 01-requirements.md·03-architecture.md·04-data-model.md·05-contracts.md·15-test-strategy.md를 읽는다. 받은 프롬프트는 docs/inputs/design/prompts/P00_kickoff.md이고, AI-DLC 설치·CLAUDE.md 작성·gitleaks 워크플로는 이미 되어 있으니 뺀다.
+입력: agent-docs/design/README.md → 00-conventions.md → 14-delivery-plan.md의 P00 카드 → 01-requirements.md·03-architecture.md·04-data-model.md·05-contracts.md·15-test-strategy.md를 읽는다. 받은 프롬프트는 inputs/design/prompts/P00_kickoff.md이고, AI-DLC 설치·CLAUDE.md 작성·gitleaks 워크플로는 이미 되어 있으니 뺀다.
 설계는 끝났고 기술 스택은 D-021로 확정돼 있다. 스택은 다시 묻지 않고, 설계 단계는 확정값 확인과 버전 핀만 한다. practices-discovery에서는 14-delivery-plan.md 9.5절의 추천값을 내게 보여 주고 확정받는다.
 계약은 덧붙이기만 하고, 바꿔야 하면 멈춘다. Unit은 카드의 U1~U4를 그대로 쓴다. requirements의 요구마다 기준선 ID를 단다.
 AWS 호출·배포는 하지 않는다. Construction은 직렬로 한다.
@@ -757,7 +757,7 @@ AWS 호출·배포·규제 사이트 호출은 하지 않는다. 자동 테스�
 - NEVER 계정 ID·리전·ARN·모델 ID·시크릿을 코드에 적는다.
 - NEVER LLM이 날짜·ID·SQL을 만들게 한다.
 - NEVER date_rules를 approved: true로 넣거나 골든셋 정답·URL을 지어낸다.
-- NEVER .claude/ 런타임과 docs/inputs/를 고친다.
+- NEVER .claude/ 런타임과 inputs/를 고친다.
 - NEVER 사람 대신 질문에 답하거나 게이트를 승인한다.
 - NEVER 사람이 요청하지 않았는데 Guard Policy를 바꾼다.
 - NEVER Construction에서 워크트리·swarm을 쓴다(직렬).
@@ -773,7 +773,7 @@ AWS 호출·배포·규제 사이트 호출은 하지 않는다. 자동 테스�
 - ALWAYS 같은 원인의 수정이 3회 실패하면 멈추고 "못 한 일"로 넘긴다.
 ```
 
-- practices-discovery가 승인되면 엔진이 `team.md`의 다섯 절을 쓰고 `project.md`의 Mandated·Forbidden에 덧붙인다. 그 전에 사람이 `project.md`를 직접 고쳐도 된다(`docs/guide/aidlc-setup.md` 4절).
+- practices-discovery가 승인되면 엔진이 `team.md`의 다섯 절을 쓰고 `project.md`의 Mandated·Forbidden에 덧붙인다. 그 전에 사람이 `project.md`를 직접 고쳐도 된다(`docs/guide/aidlc-setup.md` 2절).
 - scope 고르기·배포 단계 건너뛰기·Unit = 구현 조각·intent 라벨은 `project.md`의 Way of Working·Deployment·Scope Overrides에 이미 있어 다시 넣지 않는다.
 - 대화 언어는 한국어 시작 문구가 정한다. 언어 규칙을 memory에 직접 적지 않는다(`org.md`).
 

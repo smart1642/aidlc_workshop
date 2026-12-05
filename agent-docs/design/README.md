@@ -1,7 +1,7 @@
 # rqa 설계 기준선
 
-> rqa(외부 규제 문서 Q&A) **전체 코드 개발을 위한 설계**. 받은 설계 묶음 v10([`docs/inputs/`](../../docs/inputs/README.md))을 이 리포 전제에 맞춰 풀고(D-018), 처음부터 다시 검토해 사람이 꼭 정할 것만 빼고 확정했다(D-019). 2차 재검토로 정합성을 맞추고 과도한 장치를 줄였다(D-102 · D-103).
-> 기준일 2026-12-04 · 에이전트용 문서(표·목록). 사람이 볼 것은 [`HANDOFF.md`](../../HANDOFF.md)(확인) · [`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md)(결정, 지금 없음).
+> rqa(외부 규제 문서 Q&A) **전체 코드 개발을 위한 설계**. 받은 설계 묶음 v10([`inputs/`](../../inputs/README.md))을 이 리포 전제에 맞춰 풀고(D-018), 처음부터 다시 검토해 사람이 꼭 정할 것만 빼고 확정했다(D-019). 2차 재검토로 정합성을 맞추고 과도한 장치를 줄였다(D-102 · D-103).
+> 기준일 2026-12-04 · 에이전트용 문서(표·목록). 사람용 요약은 [`docs/overview.md`](../../docs/overview.md)(범위·순서·구성·운영 명령이 바뀌면 함께 고침). 사람이 볼 것은 [`HANDOFF.md`](../../HANDOFF.md)(확인) · [`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md)(결정, 지금 없음).
 
 ## 1. 한눈에
 
@@ -23,7 +23,7 @@
 | 쓰임 | 작업 단위의 intent를 시작할 때 **첫 입력**. 받은 문서보다 먼저 읽는다. 기준선이 답한 것은 다시 묻지 않는다 |
 | 계약 본문 | DDL·JSON Schema 전문은 받은 `03_data_model.md`·`04_contracts.md` 그대로이고, 바뀐 곳은 `05-contracts.md` 덧붙이기 장부에 적은 덧붙임과 값 규칙 변경 1건(D-099)뿐. 코드(`contracts/`·`db/migrations/`)가 생기면 그 코드가 정본 |
 | intent와의 관계 | intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본. 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
-| 근거 순서 | 리포 정책(`AGENTS.md`·`CONTRIBUTING.md`·`docs/inputs/README.md` 2·3절) → 결정 기록(`agent-docs/DECISIONS.md`) → 이 기준선 → 받은 13 → 14 → 판단 목록 0절 → 12 → 03·04·05 → 나머지 |
+| 근거 순서 | 리포 정책(`AGENTS.md`·`CONTRIBUTING.md`·`inputs/README.md` 2·3절) → 결정 기록(`agent-docs/DECISIONS.md`) → 이 기준선 → 받은 13 → 14 → 판단 목록 0절 → 12 → 03·04·05 → 나머지 |
 | ID·이름·순서 | [`00-conventions.md`](00-conventions.md) 하나가 정본(D-020) |
 
 ## 3. 문서
@@ -59,7 +59,7 @@
 | 받은 문서와 왜 다른지 | `02-resolutions.md` · 각 문서의 "받은 설계와 다른 곳" |
 | 그래프·검색·에이전트 판단 근거 | `08-graph.md` → `09-retrieval-agent.md` → `10-graphrag-review.md` |
 | 2차 뒤에 무엇을 할지 | `14-delivery-plan.md`의 3차 표 → `17-experiments.md` |
-| 계약 전문(DDL·JSON Schema) | 받은 `docs/inputs/design/03_data_model.md` · `04_contracts.md` |
+| 계약 전문(DDL·JSON Schema) | 받은 `inputs/design/03_data_model.md` · `04_contracts.md` |
 
 ## 5. 표기 (요약 — 정본은 `00-conventions.md`)
 
@@ -78,4 +78,4 @@
 - 계약을 바꿔야 하는 변경: 코드를 쓰지 않고 멈춘다 → [`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md)에 `DN`.
 - 정해진 값을 바꾸는 변경: 새 `D-nnn`을 받고 옛 결정의 상태 칸에 `대체(D-nnn)`, 영역 문서 본문을 고친다.
 - 새 항목(결정·확인·작업·위험)의 번호는 `00-conventions.md` 9절대로.
-- 받은 문서(`docs/inputs/`)는 고치지 않는다.
+- 받은 문서(`inputs/`)는 고치지 않는다.

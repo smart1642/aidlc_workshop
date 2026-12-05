@@ -10,7 +10,7 @@
 | 상시 브랜치 | `main`(릴리즈) · `develop`(통합, 기본 브랜치) |
 | 작업 | 기능·여러 파일 → 작업 브랜치 → PR → `develop`. 문서만·작은 수정 → `develop` 직접 push 가능 |
 | AI-DLC | intent 하나 = 작업 브랜치 하나 = PR 하나. 게이트 승인마다 1커밋 |
-| 커밋 | Conventional Commits, 요약은 **한글** — `feat(order): 주문 생성 API 추가` |
+| 커밋 | Conventional Commits, 요약은 **한글** — `feat(p02-collect): 수집 Lambda 추가` |
 | 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
 | 버전 | SemVer 태그 `vX.Y.Z`, `CHANGELOG.md` |
 
@@ -29,7 +29,7 @@
 
 | 종류 | 용도 | 따는 곳 → PR 대상 | 예 |
 | --- | --- | --- | --- |
-| `feat/` | 기능·AI-DLC intent | develop → develop | `feat/order-dashboard` |
+| `feat/` | 기능·AI-DLC intent(rqa 작업 단위) | develop → develop | `feat/p02-collect` |
 | `fix/` | 버그 수정 | develop → develop | `fix/login-timeout` |
 | `design/` | 기능 변화 없는 화면·디자인(PR에 "기능 변화 없음") | develop → develop | `design/list-layout` |
 | `refactor/` · `test/` | 동작 변화 없는 코드 개선 · 테스트만 | develop → develop | `refactor/order-repo` |
@@ -56,7 +56,7 @@
 ```
 
 - 요약: **한글**, 50자 안팎, 마침표 없음. Dependabot·GitHub가 만든 제목은 그대로.
-- `scope`(선택): 영역·intent 이름 — `order`, `aidlc`, `ci`, `deps`.
+- `scope`(선택): 작업 라벨(브랜치 `/` 뒤, 예 `p02-collect`) 또는 영역 — `aidlc`, `ci`, `deps`, `design`.
 - 호환이 깨지는 변경: `type!:` 또는 꼬리에 `BREAKING CHANGE:`.
 
 | type | 용도 |
@@ -69,8 +69,8 @@
 | `revert` · `release` | 되돌리기 · 릴리즈 PR(`release: v0.1.0`) |
 
 ```text
-aidlc(order-dashboard): requirements 승인
-feat(order-dashboard): 주문 목록 API 구현
+aidlc(p02-collect): requirements 승인
+feat(p02-collect): 수집 Lambda와 판정 추가
 chore(aidlc): AI-DLC 2.11.3 설치
 ```
 
@@ -108,7 +108,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 | `develop` → `main` | **Merge commit** | Squash하면 두 브랜치 기록이 갈라져 다음 릴리즈 때 충돌 |
 | `hotfix/…` → `main`, `main` → `develop` | **Merge commit** | 같음 |
 
-- ruleset이 `main`은 Merge commit만 허용([GitHub 설정](docs/guide/github-settings.md) 4절). `develop`은 버튼을 보고 Squash.
+- ruleset이 `main`은 Merge commit만 허용([GitHub 설정](docs/guide/github-settings.md) 3절). `develop`은 버튼을 보고 Squash.
 
 ## 5. 버전·릴리즈
 
@@ -141,7 +141,8 @@ chore(aidlc): AI-DLC 2.11.3 설치
 | --- | --- |
 | `policy` | `scripts/check-policy.sh`(비밀·`.env`·AWS 계정 ID·Action SHA 고정·AI-DLC 승인 우회 변수) + gitleaks(전체 git 기록, v8.30.1 — 버전은 손으로 올림) + Markdown 검사 |
 | `pr-rules` | 브랜치 이름·PR 대상, PR 제목 (PR만) |
-| 빌드·테스트 | **P00 PR에서 추가**: `build-test` · `py39`, 그 뒤 `pg`(P01) · `web`(P07). 워크플로 `parse-ci.yml`(Q07) · `eval.yml` · `cd.yml`(Q17) (D-025) |
+| 빌드·테스트 | **P00 PR에서 추가**: `build-test`(`make check`) · `py39`, 그 뒤 `pg`(P01) · `web`(P07). 필수 체크에 넣는 것은 사람(H-18) (D-025) |
+| 다른 워크플로 | `parse-ci.yml`(Q07, 경로 조건이라 필수 체크 아님) · `eval.yml`·`cd.yml`(Q17, **수동 실행만**, OIDC 역할, 머지 자동 배포 없음) (D-088) |
 
 - Action은 전체 커밋 SHA로 고정(`uses: owner/action@<40자> # vN`), 권한은 `contents: read`만. Dependabot이 SHA를 올린다.
 - `develop` CI가 빨가면 다른 일보다 먼저 `fix/`로 고친다.

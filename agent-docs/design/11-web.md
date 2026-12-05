@@ -504,7 +504,7 @@ web/
 
 | 항목 | 받은 문서 | 기준선 | 이유 |
 | --- | --- | --- | --- |
-| Node·npm | 받은 02 §3 SPA Node 20 LTS · 받은 `docs/inputs/setup/aws_setup.md` 6절 WSL Node 22 | Node 24.22.2 고정 · npm 12.2.1 이상 · 떠다니는 태그 금지 · `allowScripts` 사람 확인 | `AGENTS.md` 2.1(리포 정책 우선) |
+| Node·npm | 받은 02 §3 SPA Node 20 LTS · 받은 `inputs/setup/aws_setup.md` 6절 WSL Node 22 | Node 24.22.2 고정 · npm 12.2.1 이상 · 떠다니는 태그 금지 · `allowScripts` 사람 확인 | `AGENTS.md` 2.1(리포 정책 우선) |
 | 일정 표기 | 받은 10 §5·§9의 날짜 | "배포 확인(단계 S0)"·"Q13에서 확인" | 날짜를 쓰지 않는다(받은 13 §1) |
 | 조항 조회 경로 | 받은 P07 1차 `GET /api/clauses?key=…&as_of=…` | 1차 `?ver=`만, `?key=&as_of=`는 Q15. 구현은 필수 | D-063 |
 | 웹 계층 오류 코드 | 받은 10 §3-3: `UNAUTHORIZED` · `RUNTIME_UNAVAILABLE` · `RUNTIME_REJECTED` · `STREAM_CLOSED` · `INTERNAL`을 더함 | 8종으로 옮기고 세부는 `detail`. 끊김은 SPA가 `UNAVAILABLE` + `detail: "stream_closed"`로 만든다 | D-054 |
@@ -523,7 +523,7 @@ web/
 | 추가 | 없음 | `X-Query-Id` · SSE 픽스처 공유 · 접근성 자동 검사. 재검토에서 더했던 답변 피드백은 뺐다(D-103) | D-019(재검토에서 채택) |
 | Cognito 리소스 스택 | 받은 05 §3.4 `RqaAgent` | `RqaData`(유지 스택) | 사용자·`sub`가 배포 수명과 무관하게 남는다(D-100) |
 | 패턴 승인 보기 경로 | 받은 10 §8 관리 화면(`/api/admin/sources`) 안 | `GET /api/admin/sources/date-rules`(reviewer+)로 분리, `/api/admin/sources`는 admin만 | 역할이 다르다(D-102) |
-| AI-DLC·산출물 | "이 표를 화면 명세(steering)에 한 줄씩" | intent의 설계 단계 입력으로 읽는다(`aidlc/`) | `docs/inputs/README.md` 2절 |
+| AI-DLC·산출물 | "이 표를 화면 명세(steering)에 한 줄씩" | intent의 설계 단계 입력으로 읽는다(`aidlc/`) | `inputs/README.md` 2절 |
 
 ## 확인 필요
 

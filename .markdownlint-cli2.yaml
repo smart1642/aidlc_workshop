@@ -1,5 +1,5 @@
 # Project documents only (scripts/lint-md.sh). Excluded: the AI-DLC runtime (.claude/), its outputs (aidlc/) and the
-# received design inputs under docs/inputs/<folder>/ (kept as received, AGENTS.md 1); docs/inputs/README.md is checked.
+# received design inputs under inputs/<folder>/ (kept as received, AGENTS.md 1); inputs/README.md is checked.
 config:
   default: true
   MD013: false # no line length limit (Korean tables)
@@ -12,5 +12,5 @@ config:
 ignores:
   - ".claude/**"
   - "aidlc/**"
-  - "docs/inputs/*/**"
+  - "inputs/*/**"
   - "node_modules/**"

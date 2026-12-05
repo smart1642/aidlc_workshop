@@ -399,7 +399,7 @@
 | promptfoo 설정 형식·`rqa_test` 전용 KB 소스 구성 | Q16 | 형식은 단위 테스트, 실행은 사람(H-47) | `12-eval.md` |
 | M2M 토큰 경로 `rqa/ci-cognito`로 Runtime 호출·M2M 클라이언트 요금 · 계정에 GitHub OIDC 공급자가 이미 있는지·승인 환경·마스킹 동작 · `profile = prodlike`의 removal 정책·`deletion_protection`·`down-all` 거부 | Q17 | `--target runtime` 1회(H-49) · 콘솔·`cd.yml` 1회(H-48) · `cdk synth` 결과 | `12-eval.md` · `13-infra-security-ops.md` |
 | 서울 제공·요금·한국어 품질·라이선스(프리뷰 기능·AgentCore Evaluations·S3 Tables·Strands Evals·실험 도구) | 각 R·X 시작 전 | 공식 페이지를 다시 본다(받은 14는 2026-12-03·04 조사 기준). 서울에 없으면 도쿄에서 실험만(H-51) | `01-requirements.md` · `14-delivery-plan.md` |
-| 관리형 대안의 사실(Neptune 최소 과금·Bedrock KB GraphRAG 서울 제공·Aurora Apache AGE·`pg_bigm`·`pg_trgm` 지원) · 전문가가 근거로 든 받은 원문의 결정 기록 | `10-graphrag-review.md` 6.1절 조건을 넘을 때 · 해당 작업 설계 단계 | 공식 문서 · `docs/inputs/reference/`(이 세션은 읽지 않았음) | `10-graphrag-review.md` |
+| 관리형 대안의 사실(Neptune 최소 과금·Bedrock KB GraphRAG 서울 제공·Aurora Apache AGE·`pg_bigm`·`pg_trgm` 지원) · 전문가가 근거로 든 받은 원문의 결정 기록 | `10-graphrag-review.md` 6.1절 조건을 넘을 때 · 해당 작업 설계 단계 | 공식 문서 · `inputs/reference/`(이 세션은 읽지 않았음) | `10-graphrag-review.md` |
 | 시작값 수치(문턱값 전부·`size.drop_ratio` 0.5·차단 20%·0.8·0.5·70%·19/20·20%·`revision_chain` 깊이 20·τ·게이트 기준 등) | 해당 측정 작업 | 실측 뒤 `config/thresholds.yaml`을 고치고 값과 이유를 `docs/worklog.md`에 | `01-requirements.md` · 영역 문서 |
 
 ## 6. 결정 통합 (D · DN)

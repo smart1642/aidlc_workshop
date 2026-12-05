@@ -31,7 +31,7 @@ __pycache__/
 *.pyc
 target/
 cdk.out/
-# CDK account values and personal settings (docs/inputs/design/13_personal_overrides.md 2)
+# CDK account values and personal settings (inputs/design/13_personal_overrides.md 2)
 cdk.context.json
 cdk-outputs.json
 aidlc.settings.local.json

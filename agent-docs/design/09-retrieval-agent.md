@@ -649,7 +649,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | 로그 필드 보강 | 받은 09 구현 순서(AG-17): 2차, 맡을 작업 없음 | 칸은 P06, 값 채움·지표는 Q18 | 받은 P10 Q11~Q14 문구에 없다 |
 | 배포·점검 | 받은 09 구현 순서(AG-08) · 받은 P06 메모: Runtime 배포 + 질문 5개 점검 | 에이전트는 `cdk synth`까지. 배포·점검은 사람 | `AGENTS.md` 7절 |
 | 도구 일일 한도 · 도구 검색 | 받은 09 §11-1·§12: 도구 Lambda `budget_guard` · Gateway semantic tool search 켬 | 둘 다 두지 않는다. 일일 한도는 웹 하나, 의미 기반 도구 검색은 X44 | 1인 사용이라 장치가 겹친다(D-103) |
-| 브랜치·PR | 받은 P06: 브랜치 `p06-agent` | `feat/p06-agent`, PR 대상 `develop` | `docs/inputs/README.md` 2절 |
+| 브랜치·PR | 받은 P06: 브랜치 `p06-agent` | `feat/p06-agent`, PR 대상 `develop` | `inputs/README.md` 2절 |
 | 3차 | 받은 09 "3차": 이름만 | R02 · R11 · R12 작업과 실험 X | 받은 14 §1·§2 |
 
 ## 확인 필요

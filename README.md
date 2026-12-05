@@ -1,51 +1,50 @@
 # aidlc_workshop
 
-**rqa — 외부 규제 문서 Q&A.** 공개 규제 사이트를 수집해 날짜·개정 이력을 정리하고, 조항을 검색·그래프로 묶어 에이전트가 근거와 함께 답하는 개인 프로젝트.
-AI-DLC(AI-Driven Development Life Cycle) **v2**를 VS Code + Claude Code로 돌려 개발한다.
+**rqa — 외부 규제 문서 Q&A.** 공개 규제 사이트의 문서를 모아 날짜·개정 이력을 정리하고, 근거 조항과 함께 답하는 1인 개인 프로젝트. AI-DLC **v2**(2.11.3)를 VS Code + Claude Code로 돌려 개발한다.
 
-> **다음에 할 일 → [`HANDOFF.md`](HANDOFF.md)** · 정할 것 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)
+> **다음에 할 일 → [`HANDOFF.md`](HANDOFF.md)** · 정할 것 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)(지금 없음) · 무엇을 만드나 → [`docs/overview.md`](docs/overview.md)
+
+## 지금 상태
+
+| 항목 | 상태 |
+| --- | --- |
+| 설계 | **끝.** 설계 기준선 18개 문서([`agent-docs/design/`](agent-docs/design/README.md)), 설계 결정 D-022~D-103 확정, 남은 결정 없음 |
+| 코드 | 아직 없음. 첫 작업 P00에서 만든다 |
+| 리포·도구 | 규칙·CI(`policy`·`pr-rules`, gitleaks 포함)·AI-DLC 2.11.3 설치 끝 |
+| 다음 | 내 PC 준비 → `/aidlc --scope classic`으로 P00 시작 ([`HANDOFF.md`](HANDOFF.md) 0절) |
 
 ## 한눈에
 
 | 항목 | 값 |
 | --- | --- |
-| 방법론 | AI-DLC 2.11.3 (copy-runtime, Claude Code용), MCP 끔 |
-| 도구 | VS Code + Claude Code 확장, bun |
-| 브랜치 | `main`(릴리즈) · `develop`(통합, 기본) + 작업 브랜치 `<종류>/<이름>` |
-| 흐름 | AI-DLC intent 하나 = 작업 브랜치 하나 = PR 하나, 게이트 승인마다 1커밋 |
-| 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
-| 커밋 | Conventional Commits + 한글 요약 |
-| 기술 스택 | 첫 작업(P00)에서 확정 (설계 기준선 추천: Python·uv·AWS CDK·서울 리전 서버리스) |
-
-## 지금 상태
-
-- 초기 세팅 끝: 리포 규칙·CI(gitleaks 포함)·AI-DLC 2.11.3 런타임, rqa 설계 묶음·골든셋(`docs/inputs/`)·수집 대상(`config/`).
-- **설계 기준선 끝·결정 확정**: [`agent-docs/design/`](agent-docs/design/README.md) — 규칙·요구사항·아키텍처·데이터·계약·수집·파싱·그래프·에이전트·웹·평가·인프라·구현 계획·실험(문서 18개). 설계 결정 D-022~D-098 확정, 남은 결정 3건. 소스는 아직 없음.
-- 다음: 내 PC에서 clone·훅 켜기 → VS Code에서 훅 승인 → [`HANDOFF.md`](HANDOFF.md) 0절 순서대로 → [`14-delivery-plan.md`](agent-docs/design/14-delivery-plan.md) 9절 문구로 `/aidlc --scope classic` 첫 작업(P00) 시작. 만드는 순서는 1차 P00~P09 → 2차 Q01~Q19 → 3차 R01~R19 → 실험 X.
+| 기술 스택 | Python 3.12 · uv · AWS CDK(Python) · 서울 리전 서버리스(확정, D-021) |
+| 만드는 순서 | 1차 P00~P09(`v0.1.0`) → 2차 Q01~Q19(`v0.2.0`) → 3차 R01~R19 → 실험 X(선택) |
+| 진행 방식 | 작업 하나 = AI-DLC intent 하나 = 브랜치 `feat/<작업 ID>-<이름>` 하나 = PR 하나. 게이트 승인마다 1커밋 |
+| 브랜치·머지 | `main`(릴리즈) · `develop`(통합, 기본). 작업 브랜치 → `develop` **Squash**, `develop` → `main` **Merge commit** |
+| 커밋 | Conventional Commits + 한글 요약 — `feat(p02-collect): 수집 Lambda 추가` |
+| 배포 | 내 PC(WSL)에서만. 매일 끝나면 `make pause` |
 
 ## 자주 쓰는 명령
 
 ```bash
 git config core.hooksPath .githooks   # clone마다 한 번: 커밋 전 검사 훅
-bash scripts/check-policy.sh          # 비밀·.env·Action SHA 고정·승인 우회 변수
-bash scripts/lint-md.sh               # 문서 Markdown 검사 (Node 필요, --fix 로 자동 수정)
-bun .claude/tools/aidlc.ts --doctor   # AI-DLC 설치 상태 (설치 뒤)
+bash scripts/check-policy.sh          # 비밀·.env·계정 ID·Action SHA 고정·승인 우회 변수
+bash scripts/lint-md.sh               # Markdown 검사 (Node 필요, --fix로 자동 수정)
+bun .claude/tools/aidlc.ts --doctor   # AI-DLC 설치 상태
 ```
 
 ## 문서
 
 | 문서 | 내용 |
 | --- | --- |
-| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | 확인할 것(H-번호) · 정할 것(DN-번호, 지금 없음) |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·push·PR·머지·릴리즈·CI 규칙 |
-| [`docs/guide/aidlc-setup.md`](docs/guide/aidlc-setup.md) | AI-DLC v2 설치·사용·버전 올리기 |
-| [`docs/guide/github-settings.md`](docs/guide/github-settings.md) | GitHub 리포 설정 |
-| [`docs/guide/git-commands.md`](docs/guide/git-commands.md) | 따라 치는 git 명령 |
-| [`agent-docs/design/`](agent-docs/design/README.md) | **rqa 설계 기준선** — 요구사항부터 구현 계획·실험까지(받은 묶음을 이 리포 전제로 정리 + 전문가 검토 + 재검토). 번호 규칙은 [`00-conventions.md`](agent-docs/design/00-conventions.md) |
-| [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) | 정해진 것(D-번호) — 주제별·작업별 색인 |
-| [`docs/inputs/`](docs/inputs/README.md) | 받은 rqa 설계 묶음·골든셋(참고 자료), 리포 정책과 다른 곳, 설계 시작 문구 |
+| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | **매번 보는 2개**: 확인할 것(H-번호) · 정할 것(DN-번호, 지금 없음) |
+| [`docs/overview.md`](docs/overview.md) | rqa 한눈에: 무엇을·어떻게·순서·내가 할 일·비용 |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·PR·머지·릴리즈·CI 규칙 |
+| [`docs/guide/`](docs/guide/aidlc-setup.md) | 따라하기: [AI-DLC](docs/guide/aidlc-setup.md) · [GitHub 설정](docs/guide/github-settings.md) · [git 명령](docs/guide/git-commands.md) |
+| [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 바뀐 것 |
+| [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | 폴더·문서 지도 |
+| [`agent-docs/design/`](agent-docs/design/README.md) · [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) | 설계 기준선(에이전트용, 자세함) · 정해진 것(D-번호) |
+| [`inputs/`](inputs/README.md) | 처음 받은 설계 묶음·골든셋 원본(보존, 고치지 않음) |
 | [`config/`](config/targets_notes.md) | 수집 대상 247행 · 첫 실행 표본 50행 · 근거 |
-| [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 릴리즈별 변경 |
-| [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | 문서·폴더 지도 |
-| [`archive/`](archive/README.md) | 지난 안(4인 협업·AI-DLC v1·Kiro 운영안 등) |
-| [`AGENTS.md`](AGENTS.md) · [`agent-docs/`](agent-docs/INDEX.md) | AI 에이전트 지침·상태·결정 (사람은 안 봐도 됨) |
+| [`archive/`](archive/README.md) | 지난 안(4인 협업·AI-DLC v1·Kiro) |
+| [`AGENTS.md`](AGENTS.md) · [`agent-docs/`](agent-docs/INDEX.md) | AI 에이전트 지침·상태·지도 (사람은 안 봐도 됨) |
