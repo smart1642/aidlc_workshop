@@ -1,7 +1,7 @@
 # rqa 설계 기준선
 
-> rqa(외부 규제 문서 Q&A) **전체 코드 개발을 위한 설계**. 받은 설계 묶음 v10([`docs/inputs/`](../../docs/inputs/README.md))을 이 리포 전제에 맞춰 풀고(D-018), 처음부터 다시 검토해 사람이 꼭 정할 것만 빼고 확정했다(D-019).
-> 기준일 2026-12-04 · 에이전트용 문서(표·목록). 사람이 볼 것은 [`HANDOFF.md`](../../HANDOFF.md)(확인) · [`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md)(결정 3건).
+> rqa(외부 규제 문서 Q&A) **전체 코드 개발을 위한 설계**. 받은 설계 묶음 v10([`docs/inputs/`](../../docs/inputs/README.md))을 이 리포 전제에 맞춰 풀고(D-018), 처음부터 다시 검토해 사람이 꼭 정할 것만 빼고 확정했다(D-019). 2차 재검토로 정합성을 맞추고 과도한 장치를 줄였다(D-102 · D-103).
+> 기준일 2026-12-04 · 에이전트용 문서(표·목록). 사람이 볼 것은 [`HANDOFF.md`](../../HANDOFF.md)(확인) · [`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md)(결정, 지금 없음).
 
 ## 1. 한눈에
 
@@ -13,7 +13,7 @@
 | GraphRAG | 규칙으로 만든 구조 그래프(규정 → 판 → 조항, 개정 사슬·인용·주제)를 Aurora에 두고, 조항 단위 벡터 검색과 그래프 도구를 에이전트가 골라 쓴다. 답의 인용은 코드가 원문과 대조해 검증한다 |
 | 계약 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 **덧붙이기만**. 바꿔야 하면 멈추고 묻는다 |
 | 하지 않는 것 | 에이전트의 AWS 호출·배포(코드·단위 테스트·`cdk synth`까지), 자동 테스트에서 규제 사이트 호출 |
-| 결정 상태 | 설계 결정 D-022~D-098 확정. 남은 사람 결정 3건(DN-14 · DN-71 · DN-72) — 정하지 않아도 "정해지기 전 동작"으로 개발이 시작된다 |
+| 결정 상태 | 설계 결정 D-022~D-103 확정. 남은 사람 결정 없음(DN-14 · DN-71 · DN-72 → D-099 · D-100 · D-101) |
 
 ## 2. 위상
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | 무엇 | 설계 기준선. `/aidlc` 워크플로 산출물이 아니다(intent·게이트·audit 없음) |
 | 쓰임 | 작업 단위의 intent를 시작할 때 **첫 입력**. 받은 문서보다 먼저 읽는다. 기준선이 답한 것은 다시 묻지 않는다 |
-| 계약 본문 | DDL·JSON Schema 전문은 받은 `03_data_model.md`·`04_contracts.md` 글자 그대로. 코드(`contracts/`·`db/migrations/`)가 생기면 그 코드가 정본 |
+| 계약 본문 | DDL·JSON Schema 전문은 받은 `03_data_model.md`·`04_contracts.md` 그대로이고, 바뀐 곳은 `05-contracts.md` 덧붙이기 장부에 적은 덧붙임과 값 규칙 변경 1건(D-099)뿐. 코드(`contracts/`·`db/migrations/`)가 생기면 그 코드가 정본 |
 | intent와의 관계 | intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본. 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
 | 근거 순서 | 리포 정책(`AGENTS.md`·`CONTRIBUTING.md`·`docs/inputs/README.md` 2·3절) → 결정 기록(`agent-docs/DECISIONS.md`) → 이 기준선 → 받은 13 → 14 → 판단 목록 0절 → 12 → 03·04·05 → 나머지 |
 | ID·이름·순서 | [`00-conventions.md`](00-conventions.md) 하나가 정본(D-020) |
@@ -43,7 +43,7 @@
 | | [`10-graphrag-review.md`](10-graphrag-review.md) | 전문가 검토: 지킬 강점, 위험, 보강안 GR-01~38과 판정(채택·실험·미룸·유지) |
 | 웹·평가·인프라 | [`11-web.md`](11-web.md) | 화면·API·SSE·인증, 2차 화면 |
 | | [`12-eval.md`](12-eval.md) | 골든셋, 평가 스크립트, 지표, CI 게이트 |
-| | [`13-infra-security-ops.md`](13-infra-security-ops.md) | CDK 스택·IAM, 배포 수명(`make deploy`·`down`), 보안, 관찰, CI/CD, 비용 |
+| | [`13-infra-security-ops.md`](13-infra-security-ops.md) | CDK 스택·IAM, 배포 수명(`make deploy`·`pause`·`down`·`down-all`), 보안, 관찰, CI/CD, 비용 |
 | 구현 계획 | [`14-delivery-plan.md`](14-delivery-plan.md) | 작업 단위 전체 표·카드(P·Q·R), 의존·순서, AI-DLC 진행(scope·시작 문구), 사람이 할 일의 시점 |
 | | [`15-test-strategy.md`](15-test-strategy.md) | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 |
 | | [`16-traceability.md`](16-traceability.md) | 요구 → 설계 → 작업 → 증거 추적표, 위험(`RISK`), 확인 필요 통합 |

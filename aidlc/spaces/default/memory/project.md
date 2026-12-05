@@ -16,7 +16,7 @@
 - 리포 운영(브랜치·커밋·PR·폴더·CI·문서)은 `AGENTS.md`·`CONTRIBUTING.md`를 따른다. 받은 설계 문서(`docs/inputs/`)와 다르면 리포 정책이 우선이다(차이표: `docs/inputs/README.md` 2절).
 - 설계 근거 우선순위: `agent-docs/design/`(설계 기준선 — 받은 묶음을 이 리포 전제로 정리한 것, 먼저 읽는다. 목록은 `agent-docs/design/README.md`) → `docs/inputs/design/13_personal_overrides.md` → `14_phase3_and_experiments.md` → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → `03`·`04`·`05` → 나머지. 문서가 이미 답한 것은 다시 묻지 않고, 문서에 없는 결정만 묻는다.
 - 받은 문서는 다른 곳에서 만든 참고 자료다. 설계 단계 산출물(`aidlc/`)이 이 프로젝트의 정본 설계가 된다.
-- 정해진 설계 값은 `agent-docs/DECISIONS.md`의 D-번호(D-019~D-098)와 기준선 문서가 정본이다. 다시 묻지 않고, 기준선과 다르게 정해지면 같은 PR에서 기준선 문서와 결정 기록을 고친다. 사람에게 남은 결정은 `DECISIONS-NEEDED.md`의 DN뿐이다(정해지기 전에는 거기 적힌 "정해지기 전 동작"대로).
+- 정해진 설계 값은 `agent-docs/DECISIONS.md`의 D-번호(D-019~D-103)와 기준선 문서가 정본이다. 다시 묻지 않고, 기준선과 다르게 정해지면 같은 PR에서 기준선 문서와 결정 기록을 고친다. 사람에게 남은 결정은 `DECISIONS-NEEDED.md`의 DN뿐이다(지금은 없음. 새로 생기면 거기 적힌 "정해지기 전 동작"대로).
 - 번호·이름 규칙은 `agent-docs/design/00-conventions.md`를 따른다. requirements의 요구마다 기준선 ID(`F…`·`NFR-…`·`GR-…`)를 함께 적고, Unit은 기준선의 구현 조각(`CL-`·`PI-`·`KG-`·`AG-`·`WB-`·`EV-`)을 그대로 쓴다. intent 라벨은 브랜치 이름의 `/` 뒤와 같게 한다(예 `p02-collect`).
 - 만드는 순서는 P00~P09(1차) → Q01~Q19(2차) → R01~R19(3차), 실험 X는 그 뒤다. 작업 카드와 의존은 `agent-docs/design/14-delivery-plan.md`.
 - 계약(ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸)은 덧붙이기만 한다. 바꿔야 하면 멈추고 묻는다.
@@ -41,7 +41,7 @@
 
 ## Deployment
 
-- 배포는 사람이 로컬에서, 쓰는 날만(`make deploy`). 끝나면 `make down`(웹·에이전트·수집 스택 삭제) 또는 `make down-all`(데이터까지) — 어느 쪽을 기본으로 할지는 `DECISIONS-NEEDED.md` DN-71. AWS Budgets 알람을 먼저 건다(`agent-docs/design/13-infra-security-ops.md`).
+- 배포는 사람이 로컬에서, 쓰는 날만(`make deploy`). 끝나면 `make pause`(스택은 남기고 Scheduler·웹·실행 중 SF만 멈춤, D-100). 오래 안 쓰면 반출 뒤 `make down-all`, `make down`은 고장·재설치용. AWS Budgets 알람을 먼저 건다(`agent-docs/design/13-infra-security-ops.md`).
 - staging 환경은 없고 머지 때 자동 배포하지 않는다. AI-DLC의 배포·관찰 단계는 "배포는 사람이 한다"를 사유로 건너뛴다.
 - GitHub Actions에는 장기 키를 넣지 않는다. 배포 워크플로는 OIDC 역할 + 수동 승인 환경.
 
@@ -68,7 +68,7 @@
 - DECIDED: 범위와 순서는 1차 P00~P09 → 2차 Q01~Q19 → 3차 R01~R19, 실험 X는 선택 (D-015 · D-098)
 - DECIDED: 기술 스택은 위 Tech Stack 절 (D-021)
 - DECIDED: 사용자·승인자는 1인이다. 사용자 시나리오·화면은 `agent-docs/design/01-requirements.md`·`11-web.md`가 답한다 (D-013 · D-018)
-- DECIDED: 그 밖의 설계 값은 `agent-docs/DECISIONS.md` D-022~D-098 (D-019)
+- DECIDED: 그 밖의 설계 값은 `agent-docs/DECISIONS.md` D-022~D-103 (D-019)
 
 ## Scope Overrides
 
