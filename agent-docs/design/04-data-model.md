@@ -577,7 +577,7 @@ num        = 출처별 번호 | "h." 순번 | "r." 표 "." 행    ; 번호 없�
 
 받은 03 §7, 받은 14 §1. [3차]는 이름만 있다.
 
-| 저장소 | [1차] P00~P08 | [2차] Q01~Q19에 더하는 것 | [3차] R01~R18에 더하는 것 |
+| 저장소 | [1차] P00~P08 | [2차] Q01~Q19에 더하는 것 | [3차] R01~R19에 더하는 것 |
 | --- | --- | --- | --- |
 | S3 | `raw/`·`manifests/`·`parsed/`(blocks·clauses·report)·`staging/`(parse·review·crawl·load)·`curated/kb/`·`kg/presence.json`·`eval/`·`glue-assets/` | `_ocr/`(Q06), `staging/change/`(Q08), `kg/staging/`·`kg/proposals/`(Q08·Q10), `review/`(Q02), `kg/judgement/`·`kg/export/`(Q10), `export/`(Q18) | `upload/`(R13), `staging/athena/`(R03), S3 Tables `crawl_history`·`parse_snapshot`(R03) |
 | 레지스트리 | `VER`·`LATEST`·`DOC`·`RES`·`RUN`(수집·적재)·`LOCK` 항목, 날짜·근거 속성, `version_ord`·`check_codes`, GSI1·GSI2 | `ATT`·`HOST` 항목(Q02), `reason_summary`·`reason_quote`·`reason_verdict`(Q01), `revision_counts`(Q08), `notified_at`(Q09), `last_checked_at`(Q04) | 호스트 상태의 재시도 시각(R04) |
