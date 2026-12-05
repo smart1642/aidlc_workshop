@@ -5,7 +5,7 @@
 
 | 정하는 것 | 정하지 않는 것(→ 문서) |
 | --- | --- |
-| 1차 화면(로그인·채팅·결과 CSV)과 상태·오류·고정 문구 · 웹 API 목록(경로·메서드·권한·요청 검증) · SSE 중계와 클라이언트 처리 · 웹 계층 오류를 8종으로 옮기는 표 · 인증 흐름·헤더·역할 판정·토큰 보관 · CloudFront·Function URL 설정 요약 · SPA 설정 주입·로컬 인증 · 프런트 기술·폴더·Node 기준 · 접근성·보안 규칙 · 2차 화면 8개와 API · 답변 피드백(`app.feedback` 칸) · 3차 R13~R15·R19 · 구현 조각 WB-01~WB-15 · 테스트 포인트 | SSE·API 스키마 본문과 오류 코드 8종(→ `05-contracts.md`) · CDK `RqaWeb`·IAM·Cognito 리소스·커스텀 리소스 본문(→ `13-infra-security-ops.md`) · 에이전트 이벤트를 만드는 쪽과 경우별 순서(→ `09-retrieval-agent.md`) · 결과 CSV 칸과 만드는 규칙(→ `06-collect-dates.md`) · 조항·판·검토 테이블 칸(→ `04-data-model.md`) · 작업 단위 카드 전체(→ `14-delivery-plan.md`) · 테스트 층 전체(→ `15-test-strategy.md`) |
+| 1차 화면(로그인·채팅·결과 CSV)과 상태·오류·고정 문구 · 웹 API 목록(경로·메서드·권한·요청 검증) · SSE 중계와 클라이언트 처리 · 웹 계층 오류를 옮기는 곳 · 인증 흐름·헤더·역할 판정·토큰 보관 · CloudFront·Function URL 설정 요약 · SPA 설정 주입·로컬 인증 · 프런트 기술·폴더·Node 기준 · 접근성·보안 규칙 · 2차 화면 8개와 API · 3차 R13~R15·R19 · 구현 조각 WB-01~WB-15 · 테스트 포인트 | SSE·API 스키마 본문과 오류 코드 8종·웹 계층 오류 → 8종 표(→ `05-contracts.md`) · CDK `RqaWeb`·IAM·Cognito 리소스·커스텀 리소스 본문(→ `13-infra-security-ops.md`) · 에이전트 이벤트를 만드는 쪽과 경우별 순서(→ `09-retrieval-agent.md`) · 결과 CSV 칸과 만드는 규칙(→ `06-collect-dates.md`) · 조항·판·검토 테이블 칸(→ `04-data-model.md`) · 작업 단위 카드 전체(→ `14-delivery-plan.md`) · 테스트 층 전체(→ `15-test-strategy.md`) |
 
 근거: 받은 10 §0~§9·3차 · 받은 12 #10·#12 · 받은 13 §1·§4 · 받은 14 §1(R13~R15) · 받은 04 §6 · 받은 05 §3.4·§3.6·§5.1 · 받은 09 §2-4·§5·§6 · 받은 06 §10 · 받은 11 §8·§9·§14 · 받은 P07 · 받은 P10(Q15·Q19) · 받은 판단 A2·B5·B18 · 받은 `_brief.md` §3 · `AGENTS.md` 2.1 · `10-graphrag-review.md` GR-29·GR-33·GR-37 · D-015 · D-016 · D-018 · D-019
 
@@ -19,7 +19,7 @@
                     → AgentCore Runtime(HTTPS + Bearer 액세스 토큰, SSE)
                     → Aurora(Data API) · DynamoDB 레지스트리(읽기)
 [1차] P07  로그인 → 채팅(단계 표시 + 인용 카드 + 원문 패널) · 결과 CSV 내려받기
-[2차] Q15  조항 뷰어·개정 비교 · 검토함 · 평가 대시보드 · 수집 결과 · 개정 현황 · 관리(보기만) · 답변 피드백
+[2차] Q15  조항 뷰어·개정 비교 · 검토함 · 평가 대시보드 · 수집 결과 · 개정 현황 · 관리(보기만)
 [2차] Q19  패턴 승인 보기(패치 글·링크·결정 기록)
 [3차] R13~R15 · R19  업로드 · 모델 관리(허용 목록 검증) · 날짜 선택·비교 보기 · 검토함 버튼 실행
 ```
@@ -31,7 +31,7 @@
 | 1차 API | 6개 — `/api/health` · `/api/auth/me` · `/api/chat` · `/api/chat/{session_id}/stop` · `/api/clauses?ver=` · `/api/collect/results.csv` |
 | 답 표시 | `final` 이벤트 1번에만 그린다. 토큰 단위 표시 없음 |
 | 인증 | SPA가 `X-Auth-Token`(Cognito 액세스 토큰)을 보내고 FastAPI가 검증한 뒤 같은 토큰을 Runtime에 Bearer로 넘긴다. 역할은 `require_role()` 한 곳(`rqa_role` claim이 있으면 그것, 없으면 `cognito:groups`) |
-| 재검토 확정 | 토큰은 `sessionStorage`, access·id 30분·refresh 8시간(D-064) · SSE `error.code`는 8종만 쓰고 웹 계층 오류는 4.3절 표로 옮김(D-054) · Runtime 세션 헤더 값 = `sha256(sub + ":" + session_id)` hex(D-065) |
+| 재검토 확정 | 토큰은 `sessionStorage`, access·id 30분·refresh 8시간(D-064) · SSE `error.code`는 8종만 쓰고 웹 계층 오류는 `05-contracts.md` 7.3절 표로 옮김(D-054) · Runtime 세션 헤더 값 = `sha256(sub + ":" + session_id)` hex(D-065) |
 | 안 쓰는 것 | WAF · 커스텀 도메인 · 토큰 단위 스트리밍 · `EventSource` · `dangerouslySetInnerHTML` · `localStorage` 토큰. AWS 호출·배포는 사람이 로컬에서(에이전트는 `cdk synth`까지) |
 
 ## 1. 구성 요소와 이름 [1차] P07
@@ -44,9 +44,9 @@
 | FastAPI Lambda | `rqa-web-api` | 컨테이너(arm64, LWA), 제한 시간 120초, 예약 동시성 `web_reserved_concurrency`(기본 10) |
 | Function URL | — | `AuthType=AWS_IAM`, `InvokeMode=RESPONSE_STREAM` |
 | CloudFront | — | 기본 동작 S3, `/api/*`는 Function URL |
-| Cognito | User Pool `rqa-users` · 앱 클라이언트 `rqa-spa`(시크릿 없음) | 그룹 `user` · `reviewer` · `admin` · `dev`. 리소스는 `RqaAgent`가 만든다 |
-| 스택 | `RqaWeb` | 받는 값 `runtime_arn` · `user_pool_id` · `spa_client_id` · `cognito_domain` · `spa_client_config_hash`(`RqaAgent`에서 props로) |
-| Cognito 콜백 | 커스텀 리소스 `CognitoCallback` | `RqaAgent`는 `http://localhost:5173/`만 두고, `RqaWeb`의 커스텀 리소스가 `UpdateUserPoolClient`(전체 속성 재전송)로 `https://{CloudFront 도메인}/`을 콜백·로그아웃 URL에 더한다. 폴백은 context `web_origin` 2회 통과(D-096) |
+| Cognito | User Pool `rqa-users` · 앱 클라이언트 `rqa-spa`(시크릿 없음) | 그룹 `user` · `reviewer` · `admin` · `dev`. 리소스는 유지 스택 `RqaData`가 만든다. 그래서 `make pause`·`make down` 뒤에도 사용자·`sub`가 그대로다(D-100) |
+| 스택 | `RqaWeb` | 받는 값 `runtime_arn`(`RqaAgent`) · `user_pool_id` · `spa_client_id` · `cognito_domain` · `spa_client_config_hash`(`RqaData`, props로) |
+| Cognito 콜백 | 커스텀 리소스 `CognitoCallback` | `RqaData`의 클라이언트는 `http://localhost:5173/`만 두고, `RqaWeb`의 커스텀 리소스가 `UpdateUserPoolClient`(전체 속성 재전송)로 `https://{CloudFront 도메인}/`을 콜백·로그아웃 URL에 더한다. 폴백은 context `web_origin` 2회 통과(D-096) |
 | SPA 설정 | `/config.json` | `BucketDeployment`의 `Source.jsonData`가 배포 때 만든다: `region` · `userPoolId` · `clientId` · `cognitoDomain`. 리포에는 가짜 값의 `web/spa/config.example.json`만 둔다(D-096) |
 | 경로 접두 | `/api/...` | CloudFront가 접두를 떼지 않는다 |
 | 문서 경로 | `docs_url="/api/docs"` · `openapi_url="/api/openapi.json"` | 웹 화면이 막혀도 API만으로 확인할 수 있게 둔다 |
@@ -86,7 +86,7 @@
 | 카드 칸 | 만드는 법 |
 | --- | --- |
 | `title` · `number` | `section_path[0]` · `section_path[-1]`. `section_path`가 없으면 `clause_key`를 한 줄로 |
-| 현행·과거판 | `valid_to == "9999-12-31"`이고 `doc_status = final`이면 "현행". 아니면 "과거판", 끝 날짜는 `valid_to − 1일`(D-055) |
+| 현행·과거판 | `valid_to == "9999-12-31"`이고 `doc_status = final`이면 "현행". 아니면 "과거판", 끝 날짜는 `valid_to − 1일`(D-055). 폐지된 문서의 판은 `doc_status = final`이고 `valid_to = 폐지일`이라 "과거판"으로 그린다. 폐지 안내는 `notices[]`(D-099) |
 | 시작일 | `valid_from == "1000-01-01"`이면 "시작일 모름"(D-043) |
 | 출처 링크 | `citations[].source_url`만 링크로 만든다. 스킴이 `https`가 아니면 글자로 둔다 |
 | 확신도 문턱 | 0.8 · 0.5는 시작값(`web.confidence_high` · `web.confidence_mid`). SPA는 `src/constants.ts` 한 곳에 같은 값을 둔다 |
@@ -138,11 +138,11 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | "수집한 규제 문서를 근거로 한 참고 정보이며 법률 자문이 아닙니다. 원문과 시행일은 출처에서 확인하세요." | 고정 |
 | "수집 기준일: {YYYY-MM-DD}" | `GET /api/auth/me`의 선택 칸 `collected_at`. null이면 "수집 기준일: 확인되지 않음" |
 
-- `collected_at` = 가장 최근에 끝난 적재 실행(레지스트리 `RUN` / `LATEST_INGEST`)이 실은 수집 실행(`manifest_run_id`)의 `finished_at`을 Asia/Seoul 날짜로 바꾼 값. 읽기는 GetItem 2번이고 Lambda 안에서 60초 캐시한다. 읽지 못하면 null(로그인은 막지 않는다).
+- `collected_at` = 가장 최근에 끝난 적재 실행(레지스트리 `RUN` / `LATEST_INGEST`)이 실은 수집 실행(`manifest_run_id`, `LATEST_INGEST`의 덧붙임 칸 — D-102)의 `finished_at`을 Asia/Seoul 날짜로 바꾼 값. 읽기는 GetItem 2번(`LATEST_INGEST` → 그 수집 실행의 `RUN`)이고 Lambda 안에서 60초 캐시한다. 읽지 못하면 null(로그인은 막지 않는다).
 
 ## 3. 1차 웹 API [1차] P07
 
-받은 10 §2 · 받은 04 §6. **정본은 `05-contracts.md` 9.1절이며 같아야 한다.** 공통: 헤더 `X-Auth-Token: <Cognito 액세스 토큰>`. HTTP 오류 본문은 `{"error": {"code", "message", "detail"?}}`이고 도구 봉투와 다른 모양이다. `code`는 오류 코드 8종만 쓴다(4.3절).
+받은 10 §2 · 받은 04 §6. **정본은 `05-contracts.md` 9.1절이며 같아야 한다.** 공통: 헤더 `X-Auth-Token: <Cognito 액세스 토큰>`. HTTP 오류 본문은 `{"error": {"code", "message", "detail"?}}`이고 도구 봉투와 다른 모양이다. `code`는 오류 코드 8종만 쓴다(`05-contracts.md` 7.2·7.3절).
 
 | 메서드 | 경로 | 요청 | 응답 | 권한 |
 | --- | --- | --- | --- | --- |
@@ -169,6 +169,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 - `/api/clauses?ver=`는 `tools`의 `get_clause` 구현을 `clause_ver_id` 경로로 부른다(구간 조건 없이 `doc_status IN ('final', 'draft')`, 자르기 없음). 조항 ID에 `/`·`@`·한글이 들어가 경로 변수 대신 쿼리 문자열로 받는다.
 - 결과 CSV는 `rqa_common.collect_result`(받은 06 §10-2)로 만든다: 레지스트리 GSI2(`res_run_id`) Query 1번. 새 Lambda·역할 없음. 실행 자체가 없으면 204, 실행은 있고 행이 0이면 머리 행만 보낸다.
 - `rqa-web-api`의 DB 계정은 `rqa/aurora-app`(읽기). 1차 역할 권한: `rds-data` · 레지스트리 `dynamodb:Query/GetItem` · `ssm:GetParameter` · `kms:Decrypt`. `InvokeAgentRuntime` 권한은 없다(Bearer 호출).
+- 웹은 S3를 읽지 않는다. 출처 링크(`source_url`)는 Aurora(`meta.clause`의 칸·도구 출력)에 있는 값만 쓴다. Aurora에 원문 URL이 없으면 `meta.clause`에 덧붙임 칸으로 넣는다(`04-data-model.md`·`05-contracts.md` 장부, D-102).
 
 ## 4. SSE 처리 [1차] P07
 
@@ -183,7 +184,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | 3 | `httpx` 스트림으로 Runtime 호출: `Authorization: Bearer <같은 액세스 토큰>` · `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id: <sha256(sub + ":" + session_id) hex>` · `Content-Type: application/json` · `Accept: text/event-stream` |
 | 4 | Runtime 이벤트(`meta` · `stage` · `final` · `abort` · `error`)를 그대로 중계한다. 모르는 이벤트 타입도 그대로 넘긴다 |
 | 5 | 마지막으로 보낸 뒤 10초 동안 아무것도 없으면 `: ping\n\n`(시작값 `web.ping_interval_s: 10`) |
-| 6 | Runtime 연결 실패·4xx·5xx·제한 시간 → `event: error {code, retryable, detail}`(4.3절) 후 닫기 |
+| 6 | Runtime 연결 실패·4xx·5xx·제한 시간 → `event: error {code, retryable, detail}`(`05-contracts.md` 7.3절) 후 닫기 |
 | 7 | 자동 재시도 없음(같은 요청이 두 번 돌지 않게). 재시도는 사용자가 누를 때만 |
 
 | 항목 | 값 |
@@ -194,7 +195,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | Lambda Web Adapter | `AWS_LWA_INVOKE_MODE=response_stream`, 포트 8080 |
 | 제한 시간 | `httpx` 연결 5초 · 읽기 75초 · 전체 100초(시작값 `web.runtime_connect_timeout_s` · `web.runtime_read_timeout_s` · `web.runtime_total_timeout_s`). 전체 100초는 FastAPI Lambda 120초보다 짧고 에이전트 요청 상한 60초보다 길다 |
 | 가짜 모드 | `RQA_RUNTIME_PROFILE=fake`면 `runtime.py`가 `contracts/examples/sse/`의 파일(`ok.txt` · `out_of_scope.txt` · `no_evidence.txt` · `abort.txt` · `error.txt`)을 재생한다. P06이 만든 파일을 그대로 쓴다 |
-| 로그 | `final` 뒤 `app.query_log` INSERT는 Runtime이 한다. 웹 API는 요청 로그(`query_id` · 경로 · 상태 코드 · 지연)와 질문 수 지표(2차 11절)만 남긴다. 토큰·질문 원문은 로그에 남기지 않는다 |
+| 로그 | `app.query_log` INSERT는 Runtime이 한다. 끝 이벤트 종류(`final`·`abort`·`error`)와 무관하게 요청당 1행이다(`09-retrieval-agent.md` 8.3절). 웹 API는 요청 로그(`query_id` · 경로 · 상태 코드 · 지연)와 질문 수 지표(2차 11절)만 남긴다. 토큰·질문 원문은 로그에 남기지 않는다 |
 
 ### 4.2 클라이언트(`web/spa/src/api/sse.ts`)
 
@@ -207,28 +208,14 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | 중단 | `AbortController`로 화면을 멈추고 `POST /api/chat/{session_id}/stop`을 같이 호출 |
 | 401 | 5절 재시도 규칙 |
 
-### 4.3 웹 계층 오류를 8종으로 옮기는 표
+### 4.3 웹 계층 오류를 8종으로 옮기기
 
-D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7절의 8종만 쓴다. 세부 사유는 선택 칸 `detail`(문자열)에 싣는다. 옮기는 함수는 `web/api/app/errors.py` 하나다.
+D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7.2절의 8종만 쓴다. 상황별 HTTP·`code`·`retryable`·`detail` 표의 정본은 `05-contracts.md` 7.3절이다(D-102). 웹은 그 표를 `web/api/app/errors.py` 한 곳에서 구현한다.
 
-| 상황 | 내는 곳 | HTTP | `code` | `retryable` | `detail` |
-| --- | --- | --- | --- | --- | --- |
-| 토큰 없음·서명·만료·`client_id` 불일치 | SSE 전 | 401 | `FORBIDDEN` | — | `unauthorized` |
-| 역할 부족 | SSE 전 | 403 | `FORBIDDEN` | — | `role` |
-| 본문·쿼리 검증 실패, `kb = compare` | SSE 전 | 400 | `INVALID` | — | 칸 이름 |
-| 조항 없음(`/api/clauses`) | — | 404 | `NOT_FOUND` | — | — |
-| 설정 누락(Runtime ARN·SSM·환경 변수) | SSE 전 | 500 | `CONFIG_ERROR` | — | 키 이름 |
-| Runtime 연결 실패·제한 시간·5xx | SSE `error` | 200 | `UNAVAILABLE` | true | `runtime_unavailable` |
-| Runtime 401·403(인바운드 설정 문제) | SSE `error` | 200 | `FORBIDDEN` | false | `runtime_rejected` |
-| Runtime 400 | SSE `error` | 200 | `INVALID` | false | `runtime_invalid` |
-| Runtime 429 | SSE `error` | 200 | `THROTTLED` | true | `runtime_throttled` |
-| 그 밖(FastAPI 안 예외) | SSE `error` 또는 500 | 200 / 500 | `UNAVAILABLE` | false | `internal` |
-| 일일 요청 상한 초과([2차] Q18, 11절) | SSE 전 | 429 | `QUOTA_EXCEEDED_DAILY` | — | — |
-| Runtime이 보낸 `error` | 중계 | 200 | 값 그대로 | 값 그대로 | 값 그대로 |
-| 끝 이벤트 전에 끊김 | SPA 안(서버가 보내지 않음) | — | `UNAVAILABLE` | true | `stream_closed` |
-
-- `message`는 사용자용 짧은 문장이다. 원문 예외·토큰·URL은 본문에 넣지 않고 CloudWatch 로그에만 남긴다.
+- 웹이 직접 쓰는 HTTP 오류: 401 `FORBIDDEN`(로그인 없음·토큰 문제) · 403 `FORBIDDEN`(역할 부족) · 400 `INVALID` · 404 `NOT_FOUND` · 500 `CONFIG_ERROR` · 429 `QUOTA_EXCEEDED_DAILY`([2차] Q18, 11절). 값의 정본은 05다.
+- 세부 사유는 선택 칸 `detail`(문자열)에 싣는다. `message`는 사용자용 짧은 문장이다. 원문 예외·토큰·URL은 본문에 넣지 않고 CloudWatch 로그에만 남긴다.
 - `BUDGET`은 웹 계층이 만들지 않는다(Runtime이 `abort` 이벤트로 보낸다).
+- 끝 이벤트 전에 끊기면 SPA가 `UNAVAILABLE` + `detail: "stream_closed"`를 스스로 만든다(4.2절). 서버가 보내는 이벤트가 아니다.
 
 ## 5. 인증 흐름 [1차] P07
 
@@ -263,7 +250,7 @@ D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7�
 
 ## 6. CloudFront·Function URL 설정 요약 [1차] P07
 
-받은 10 §5 · 받은 05 §3.6. 값은 받은 문서 기준이고 이 세션에서 AWS에 대해 확인하지 않았다. 동작은 P07 머지 뒤 배포해 단계 S0(POST·SSE)·S8로 확인한다(D-037).
+받은 10 §5 · 받은 05 §3.6. 값은 받은 문서 기준이고 이 세션에서 AWS에 대해 확인하지 않았다. 동작은 P07 머지 뒤 다음 배포일에 단계 S0(POST·SSE)·S8로 확인한다(D-037을 D-102로 보정).
 
 | 대상 | 설정 |
 | --- | --- |
@@ -274,8 +261,8 @@ D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7�
 | Lambda `rqa-web-api` | 컨테이너(ARM64, LWA) · 제한 시간 120초 · 예약 동시성 `web_reserved_concurrency` · 역할 최소 권한(Aurora `rqa/aurora-app` 읽기, DynamoDB 레지스트리 읽기, SSM 읽기) · 환경 변수에 `RQA_AUTH_MODE` 없음 |
 | 스트리밍 | 첫 바이트 즉시 + 10초 ping → 오리진 응답 시간 제한(30초, 첫 바이트·패킷 사이 기준)을 늘리지 않는다 |
 | WAF | 쓰지 않는다(전부 Cognito 사용자). 비용 폭주는 Budgets와 일일 요청 상한(11절) |
-| SPA 배포 | [1차] `BucketDeployment`(빌드 산출물 + `/config.json`). 빌드 산출물 폴더가 없으면 `/config.json`만 올린다(synth가 SPA 빌드에 기대지 않게). [2차] `cd.yml` 수동 실행(Q17, 11절). 백엔드는 CDK 이미지 자산 |
-| SPA 설정·콜백 | `/config.json`은 캐시하지 않고(`Cache-Control: no-cache`) SPA가 시작할 때 한 번 읽는다. 계정 ID·리전·도메인·User Pool ID·클라이언트 ID를 코드·빌드 산출물에 박지 않는다. 콜백 주소는 `CognitoCallback`이 더하고 `make deploy`는 `RqaAgent` 뒤에 `RqaWeb`을 배포한다(1절) |
+| SPA 배포 | 1차·2차 모두 `BucketDeployment` 하나(빌드 산출물 + `/config.json`, CloudFront 무효화 포함). 빌드 산출물 폴더가 없으면 `/config.json`만 올린다(synth가 SPA 빌드에 기대지 않게). [2차] `cd.yml`은 `cdk deploy`만 하고 `aws s3 sync`는 쓰지 않는다(Q17, 11절, D-102). 백엔드는 CDK 이미지 자산 |
+| SPA 설정·콜백 | `/config.json`은 캐시하지 않고(`Cache-Control: no-cache`) SPA가 시작할 때 한 번 읽는다. 계정 ID·리전·도메인·User Pool ID·클라이언트 ID를 코드·빌드 산출물에 박지 않는다. 콜백 주소는 `CognitoCallback`이 더하고 `make deploy`는 `RqaData` 뒤에 `RqaWeb`을 배포한다(1절) |
 
 POST 본문이 있는 OAC 호출은 `x-amz-content-sha256`이 없으면 403이 난다는 점과 리소스 정책 2개가 WB-01 왕복 검증 항목이다(받은 11 §9 단계 S0).
 
@@ -309,7 +296,7 @@ web/
 │  ├─ app/main.py               # APIRouter(prefix="/api"), docs_url="/api/docs", openapi_url="/api/openapi.json"
 │  ├─ app/auth.py               # X-Auth-Token 검증, require_role(), 로컬 가짜 JWKS
 │  ├─ app/errors.py             # 웹 계층 오류 → 8종(4.3절)
-│  ├─ app/routers/              # auth.py chat.py clauses.py collect.py  (2차: documents revisions reviews eval admin_* feedback)
+│  ├─ app/routers/              # auth.py chat.py clauses.py collect.py  (2차: documents revisions reviews eval admin_*)
 │  ├─ app/services/             # runtime.py sse.py aurora.py registry.py (2차: eval_repo.py models_cfg.py)
 │  ├─ app/schemas.py            # 웹 요청·응답 Pydantic 모델(contracts/sse_events.schema.json과 맞춤)
 │  ├─ Dockerfile                # LWA, 8080, AWS_LWA_INVOKE_MODE=response_stream
@@ -328,6 +315,7 @@ web/
 
 - Pydantic 계약 모델은 `rqa_common.schemas`에 있고 `web/api/app/schemas.py`는 이를 맞춘다(받은 12 #9).
 - `web/api`는 `rqa_common`과 `tools`의 구현(`impl`)만 import한다(D-026).
+- 웹 컨테이너 번들 = `web/api` + `tools`(impl) + `kg/` + `rqa_common` + `config/`(D-102). 이미지 안에서도 리포 구조를 그대로 두고 번들 루트는 `RQA_BUNDLE_ROOT=/var/task`(Dockerfile `ENV`, `03-architecture.md` 4.3절 기본값)다. `config/*.yaml`·`kg/*.yaml`은 `bundle_path()`로만 연다.
 
 ## 8. 접근성·보안 메모 [1차] P07
 
@@ -360,14 +348,14 @@ web/
 | 4 | 검토함 | 검토 항목 목록(`kind` 필터), 승인·반려·메모(결정 기록만), TBox·topics는 PR 링크, 재처리·무효화 매니페스트 JSON 내려받기(실행은 사람이 CLI, 버튼 실행은 R19), 키보드만으로 승인·반려 | reviewer+ | `GET /api/reviews` · `POST /api/reviews/{id}/decision` | Q15 |
 | 5 | 개정 현황 | 최근 수집·개정, 출처별 상태(성공·실패·구조 변경) | user+ | `GET /api/revisions` | Q15 |
 | 6 | 평가 대시보드 | 실행 목록, 유형별 점수, 실패 문항 trace, 두 실행 비교, 프롬프트·parser 버전 | user+(읽기) | `GET /api/eval/runs` · `/runs/{id}` · `/compare?a=&b=` | Q15 |
-| 7 | 관리 | 노드별 모델·제공자 **보기만**(SSM `/rqa/models/*`), 수집 대상 보기(읽기만), 사용자 역할 보기(변경은 Cognito 콘솔) | admin | `GET /api/admin/models[/{node}]` · `GET /api/admin/sources` | Q15 |
-| 8 | 패턴 승인 보기 | 출처별 `date_rules` 초안·승인 상태·추출률. 승인하면 사람이 올릴 패치 글·링크와 결정 기록을 만든다(9.1절) | reviewer+ | `GET /api/admin/sources` 확장 · `POST /api/admin/sources/{site_code}/date-rules/decision` | Q19 |
+| 7 | 관리 | 노드별 모델·제공자 **보기만**(SSM `/rqa/models/*`. 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다 — D-100), 수집 대상 보기(읽기만), 사용자 역할 보기(변경은 Cognito 콘솔) | admin | `GET /api/admin/models[/{node}]` · `GET /api/admin/sources` | Q15 |
+| 8 | 패턴 승인 보기 | 출처별 `date_rules` 초안·승인 상태·추출률. 승인하면 사람이 올릴 패치 글·링크와 결정 기록을 만든다(9.1절) | reviewer+ | `GET /api/admin/sources/date-rules` · `POST /api/admin/sources/{site_code}/date-rules/decision` | Q19 |
 
 - 검토 항목의 `kind` 값 목록은 `04-data-model.md` 4.3절이 정본이다. 화면은 모르는 `kind`도 목록에 그린다(D-074).
 - 검토 결정은 `review.decision`에만 쌓고 `review.item`·kg·레지스트리에 직접 쓰지 않는다. 검토 "틀림"은 지우기가 아니라 닫기로 적는다(D-078, 반영은 적재 쪽).
 - 관리 화면의 모델은 2차에 **보기만**이다(받은 판단 B18, D-066). 바꾸기(`PUT /api/admin/models/{node}`)는 3차 R14(12절). 그래서 2차 `rqa-web-api` 역할에 `ssm:PutParameter`를 더하지 않는다.
 - 평가 대시보드 화면(`app.eval_run`·`app.eval_item` 읽기)은 CloudWatch 대시보드(Q18, 받은 11 §14)와 다른 것이다.
-- 답변 피드백(Q15): 채팅 화면의 답 아래에 좋음·나쁨 버튼을 더한다(10절 `POST /api/feedback`). 화면 수에는 넣지 않는다.
+- 답변 피드백 버튼·`app.feedback` 테이블·API는 만들지 않는다(조회 화면이 없고 받은 문서에 없음). 답 품질 메모는 `docs/worklog.md`에 적고, 피드백 기능은 3차 후보로 둔다(D-103).
 
 ### 9.1 Q19 패턴 승인 화면
 
@@ -397,9 +385,9 @@ web/
 | GET | `/api/eval/runs/{id}` | 문항별 결과·trace 링크 | `app.eval_item` | user+ |
 | GET | `/api/eval/compare?a=&b=` | 두 실행의 문항별 차이 | `app.eval_item` | user+ |
 | GET | `/api/admin/models[/{node}]` | 노드별 모델 보기. 바꾸기 `PUT`은 R14(D-066) | SSM `/rqa/models/*` | admin |
-| GET | `/api/admin/sources` | 배포된 `sources.yaml` + 레지스트리 상태·신선도(켜고 끄기는 Git PR). Q19에 `date_rules` 초안·승인 상태·추출률을 덧붙인다 | 번들, 레지스트리 | admin(Q19의 `date_rules` 보기는 reviewer+) |
+| GET | `/api/admin/sources` | 배포된 `sources.yaml` + 레지스트리 상태·신선도(켜고 끄기는 Git PR) | 번들, 레지스트리 | admin |
+| GET | `/api/admin/sources/date-rules` | 출처별 `date_rules` 초안·승인 상태·추출률·표본 행 3개(9.1절). 덧붙임 경로(`05-contracts.md` 장부, D-102) | 번들, 레지스트리 | reviewer+ (Q19) |
 | GET | `/api/collect/results?agency=&status=&check=&run_id=` | 결과 행 목록 + 판 이력 | 레지스트리, `meta.clause_change` | user+ |
-| POST | `/api/feedback` | 답변 피드백 기록. 본문 `{"query_id", "rating": "up" 또는 "down", "reason"?, "comment"?}` → `{"ok": true}` | `app.feedback`(INSERT) | user+ |
 | POST | `/api/admin/sources/{site_code}/date-rules/decision` | 패턴 승인 결정 기록(9.1절). 본문 `{"rule_hash", "decision", "memo"?, "pr_url"?}` → `{"patch", "pr_body"}` | `app.pattern_decision`(INSERT) | reviewer+ (Q19) |
 
 공통 규칙:
@@ -407,22 +395,13 @@ web/
 | 항목 | 규칙 |
 | --- | --- |
 | 목록 응답 | `?limit=50&cursor=` → `{"items": [...], "next_cursor"}`. `limit`은 1~200, 정렬은 최신순. `next_cursor`가 null이면 끝 |
-| 결정 | `review.decision`·`app.pattern_decision`·`app.feedback`은 덧붙이기만(INSERT). 고치거나 지우는 API는 없다. `user_sub`는 토큰에서만 |
+| 결정 | `review.decision`·`app.pattern_decision`은 덧붙이기만(INSERT). 고치거나 지우는 API는 없다. `user_sub`는 토큰에서만 |
 | 스키마 | 응답 필드의 JSON Schema는 Q15 설계 단계에서 `contracts/api/*.schema.json`으로 만든다(덧붙임, `05-contracts.md` 장부에 한 줄씩) |
 | 오류 | 1차와 같은 본문 꼴·8종 코드(4.3절). 역할 부족은 403 `FORBIDDEN` |
 
-`app.feedback`(Q15 마이그레이션. `04-data-model.md`는 이름만 두고 칸은 여기서 정한다):
-
-| 칸 | 내용 |
-| --- | --- |
-| PK | (`query_id`, `user_sub`, `ts`). `query_id`는 `meta.query_id`(= `X-Query-Id`), `user_sub`는 토큰의 `sub`. 질문·답 본문은 넣지 않고 `app.query_log`와 `query_id`로 잇는다 |
-| `rating` · `reason` | `up`·`down` · 선택 `wrong_citation`·`wrong_answer`·`false_refusal`·`outdated`·`other`(값 추가는 덧붙임) |
-| `comment` | 선택. 500자 이하. 화면에 "개인 정보를 적지 마세요" 안내 |
-| 쓰기·쓰임 | `rqa_app`에 INSERT GRANT 1건. 같은 요청에 여러 번 누르면 마지막 행을 본다. 골든셋 후보·거짓 거절 사례를 모으는 데 쓰고(`12-eval.md`) 조회 화면은 만들지 않는다 |
-
 - `POST /api/chat`의 `kb = compare`는 2차에도 `400 INVALID`다(D-059). `Cedar P5`는 배포해 두되 도구 Lambda가 claim과 무관하게 거부한다(`09-retrieval-agent.md` 10절). 웹 토글은 R07.
 - 재처리·무효화 매니페스트는 SPA가 JSON 파일로 만들어 주기만 한다 → API 없음 → 웹 역할에 `states:StartExecution` 불필요(실행 버튼은 R19).
-- DB 계정 `rqa/aurora-app`: `meta`·`kg`·`app`·`review` 읽기 + `review.decision`·`app.feedback`(Q15)·`app.pattern_decision`(Q19) INSERT.
+- DB 계정 `rqa/aurora-app`: `meta`·`kg`·`app`·`review` 읽기 + `review.decision`(Q15)·`app.pattern_decision`(Q19) INSERT.
 
 ## 11. 2차 운영 메모 [2차] Q13 · Q15 · Q17 · Q18
 
@@ -431,10 +410,10 @@ web/
 | 항목 | 내용 |
 | --- | --- |
 | 역할 claim | Pre-token Lambda가 `rqa_role`을 넣는다(Q13). `cognito:groups`로 Cedar 비교가 되면 생략한다(확인 필요). 어느 쪽이든 `require_role()`은 바뀌지 않는다(5절) |
-| 배포 자동화 | `cd.yml` 수동 실행(`workflow_dispatch`, `main` ref, 승인 환경)이 CDK 배포 → 이미지(arm64 runner) → SPA 빌드·업로드·무효화를 한다. OIDC 역할 `rqa-cd-github`, 장기 키 없음. 머지 자동 배포는 없다(D-088, Q17) |
+| 배포 자동화 | `cd.yml` 수동 실행(`workflow_dispatch`, `main` ref, 승인 환경)이 arm64 runner에서 SPA를 빌드하고 `cdk deploy`만 한다. 이미지 자산·SPA 업로드(`BucketDeployment`)·무효화가 그 안에서 돈다(D-102). OIDC 역할 `rqa-cd-github`, 장기 키 없음. 머지 자동 배포는 없다(D-088, Q17) |
 | 지표 | 질문 수(FastAPI 커스텀 지표) · API 오류 알람 `Errors > 0`(5분, Q18) |
-| 일일 요청 상한 | `sub`당 하루(Asia/Seoul) `POST /api/chat` 200회(시작값 `web.daily_requests_per_sub`, D-057). FastAPI가 `app.query_log`의 그날 `user_sub` 행 수로 세고, 넘으면 429 `QUOTA_EXCEEDED_DAILY`(Q18) |
-| 단계 표시 버퍼링 | 첫 `stage`까지 5초가 넘으면 응답 스트리밍·압축 설정을 확인하고, 안 되면 진행 표시를 빼고 `final`만 그린다(단계 S8 대응) |
+| 일일 요청 상한 | `sub`당 하루(Asia/Seoul) `POST /api/chat` 200회(시작값 `web.daily_requests_per_sub`, D-057). 일일 한도는 이것 하나다(D-103). FastAPI가 `app.query_log`의 그날 `user_sub` 행 수로 센다. Runtime이 끝 이벤트 종류와 무관하게 요청당 1행을 쓰므로(`09-retrieval-agent.md` 8.3절) 행 수 = 요청 수다. 넘으면 429 `QUOTA_EXCEEDED_DAILY`(Q18) |
+| 단계 표시 버퍼링 | 웜 기준(직전 질문 뒤 5분 안, NFR-PERF-02)으로 첫 `stage`까지 5초가 넘으면 응답 스트리밍·압축 설정을 확인하고, 안 되면 진행 표시를 빼고 `final`만 그린다(단계 S8 대응, D-102). 콜드(Aurora 깨어남)는 이 기준에서 뺀다 |
 
 ## 12. 3차 확장 [3차] R13 · R14 · R15 · R19
 
@@ -443,7 +422,7 @@ web/
 | ID | 웹에서 하는 일 | 의존 | 끝났다는 증거 |
 | --- | --- | --- | --- |
 | R13 업로드 | 웹에서 PDF·HWPX를 올림 → presigned API `POST /api/uploads`(GuardDuty for S3) → `upload/` → `trust = untrusted` → 같은 파이프라인. 카드에 "출처 미확인" 배지 | Q14 · Q15 | 업로드 1건이 검색·인용까지 |
-| R14 모델 관리 | 관리 화면에서 모델 바꾸기: 허용 목록 검증(`config/models.yaml`의 `allowed[]`) · SSM 쓰기 · 변경 이력. `PUT /api/admin/models/{node}`, `ssm:PutParameter` 권한 추가(D-066) | Q15 | 허용 목록 밖 모델 거부, 변경 기록 남음 |
+| R14 모델 관리 | 관리 화면에서 모델 바꾸기: 허용 목록 검증(`config/models.yaml`의 `allowed[]`) · SSM 쓰기 · 변경 이력. `PUT /api/admin/models/{node}`, `ssm:PutParameter` 권한 추가(D-066). 바꾼 값은 그날만이고 다음 배포에서 `config/models.yaml` 값으로 돌아간다. 유지하려면 `models.yaml`을 PR로 고친다(D-100). 화면에 이 안내를 둔다 | Q15 | 허용 목록 밖 모델 거부, 변경 기록 남음 |
 | R15 날짜 선택·비교 보기 | 기준 시점(`as_of`) 직접 고르기, 두 시점 답을 나란히. 요청의 `as_of`는 처음부터 있어 계약 변경이 없다 | Q15 | 같은 질문을 두 시점으로 물어 다른 인용이 나옴 |
 | R19 검토함 버튼 실행 | 검토함에서 재수집·재적재 SF를 시작한다. `rqa-web-api`에 수집·적재 상태 머신 2개로 한정한 `states:StartExecution`(D-091) | Q09 · Q15 | 검토 항목에서 실행 1회, 허용된 상태 머신 밖 실행은 거부 |
 
@@ -456,7 +435,7 @@ web/
 
 | 조각 | 만드는 것 | 의존 | 작업 |
 | --- | --- | --- | --- |
-| WB-01 | FastAPI 골격(`/api/health`·prefix·docs 경로·`errors.py`) + Dockerfile(LWA) + `RqaWeb`(CloudFront·Function URL·`BucketDeployment`·`/config.json`·`CognitoCallback`) synth. OAC POST·SSE 왕복 검증(`x-amz-content-sha256`, 리소스 정책 2개, ping)은 배포 뒤 | P01 · P06(`RqaAgent` 출력) | P07(로컬·synth까지) · 왕복은 단계 S0 |
+| WB-01 | FastAPI 골격(`/api/health`·prefix·docs 경로·`errors.py`) + Dockerfile(LWA) + `RqaWeb`(CloudFront·Function URL·`BucketDeployment`·`/config.json`·`CognitoCallback`) synth. OAC POST·SSE 왕복 검증(`x-amz-content-sha256`, 리소스 정책 2개, ping)은 배포 뒤 | P01 · P06(`RqaAgent`·Cognito 출력) | P07(로컬·synth까지) · 왕복은 단계 S0 |
 | WB-02 | `auth.py` 토큰 검증 + `require_role()`(`rqa_role` → `cognito:groups`) + `/api/auth/me`(`collected_at` 포함) + 가짜 JWKS·로컬 인증(`RQA_AUTH_MODE=fake`) | WB-01 | P07 |
 | WB-03 | `runtime.py`(세션 헤더 해시·가짜 모드)·`sse.py` + `/api/chat`·`/stop` + `X-Query-Id` + 오류 옮김 표 + 픽스처 재생 테스트 | WB-02 · P06(`contracts/examples/sse/`) | P07 |
 | WB-04 | `/api/collect/results.csv` | WB-02 · P03 | P07 |
@@ -468,12 +447,12 @@ web/
 | WB-10 | 수집 결과 화면 + `/api/collect/results` | WB-09 | Q15 |
 | WB-11 | 조항 뷰어·DIFF + `/api/documents`·`/api/clauses?key=&as_of=`·`/api/clauses/diff` | WB-09 · Q08 | Q15 |
 | WB-12 | 검토함(키보드 조작, 매니페스트 JSON 만들기) + `/api/reviews`·결정 기록. 수집 쪽 검토 줄(`staging/crawl/run_id=…/review.jsonl`, Q02)이 `review.item`에 실리는 경로를 같은 작업에서 잇는다(웹은 `review.item`에 쓰지 않는다 — `06-collect-dates.md` 14.2절) | WB-09 | Q15 |
-| WB-13 | 평가 대시보드 + `/api/eval/*` · 답변 피드백(`POST /api/feedback`·`app.feedback`·버튼) | WB-09 · P08 | Q15 |
-| WB-14 | 관리(모델 보기, 수집 대상 보기) / 패턴 승인 보기(패치 글·결정 기록) | WB-09 | Q15 / Q19 |
+| WB-13 | 평가 대시보드 + `/api/eval/*` | WB-09 · P08 | Q15 |
+| WB-14 | 관리(모델 보기, 수집 대상 보기) / 패턴 승인 보기(`/api/admin/sources/date-rules`, 패치 글·결정 기록) | WB-09 | Q15 / Q19 |
 | WB-15 | 개정 현황 + `/api/revisions` | WB-09 | Q15 |
 
 - P07은 P03(결과 CSV 함수)·P06(Runtime 호출·`sse_events`·SSE 픽스처)에 의존하고 P08과 병렬 가능(받은 P07).
-- P07은 설정을 문서대로 넣고 로컬 테스트·`cdk synth`까지만 한다. OAC + Function URL의 POST·SSE 동작은 P07 머지 뒤 사람이 배포해 확인한다(단계 S0·S8, H-35).
+- P07은 설정을 문서대로 넣고 로컬 테스트·`cdk synth`까지만 한다. OAC + Function URL의 POST·SSE 동작은 P07 머지 뒤 다음 배포일에 사람이 확인한다(단계 S0·S8, H-35, D-102).
 - Q15는 Q13에 의존한다(WB-09가 Q13의 claim을 본다). WB-14의 패턴 승인 보기만 Q19다.
 - P07이 P06에 되돌려 줄 것이 생기면(이벤트 칸·순서) 코드를 고치지 않고 보고한다(계약은 덧붙이기만).
 
@@ -489,14 +468,14 @@ web/
 | `infra/cdk/tests/` | `RqaWeb` 합성: Function URL 리소스 정책 2개 · `AuthType=AWS_IAM` · `RESPONSE_STREAM` · `/api/*` 동작 · 응답 헤더 정책(CSP `connect-src`에 `cognito-idp`) · 사용자 지정 오류 응답 없음 · 배포 Lambda에 `RQA_AUTH_MODE` 없음 · `CognitoCallback` 있음 · `/config.json` 배포 | CDK assertions, `cdk synth` |
 | E2E | [1차] 질문 1개 → 단계 → 답 + 카드 · CSV 열림(단계 S8, 배포 뒤 사람이) · [2차] 화면별 1회(Q15) | 가짜 Runtime으로 로컬, 실제는 사람이 배포 뒤 |
 | 주입 시험 | HTML·스크립트·링크·이미지를 심은 가짜 조항·답이 화면에서 실행·요청되지 않음 | SPA 컴포넌트 테스트(P07) + promptfoo(Q16) |
-| 2차 | 역할별 403(검토함·관리·패턴 승인) · 목록 `limit`·`cursor` · 결정·피드백이 INSERT만 · 패치 글 생성(입력 규칙 → 기대 diff) · 수집 결과 필터 = CSV 행 | `TestClient` + PostgreSQL 서비스 컨테이너(마커 `pg`) · `vitest` |
+| 2차 | 역할별 403(검토함·관리·패턴 승인. `/api/admin/sources`는 admin만, `/api/admin/sources/date-rules`는 reviewer+) · 목록 `limit`·`cursor` · 결정이 INSERT만 · 패치 글 생성(입력 규칙 → 기대 diff) · 수집 결과 필터 = CSV 행 | `TestClient` + PostgreSQL 서비스 컨테이너(마커 `pg`) · `vitest` |
 
 ## 15. 결정 반영
 
 | D | 무엇 | 확정값 | 반영한 절 |
 | --- | --- | --- | --- |
 | D-026 | `query_id` 전파 | FastAPI가 만들어 Runtime 본문과 응답 헤더 `X-Query-Id`로 넘긴다 | 3 · 4.1 |
-| D-037 | 작업 뒤 배포 확인 | P07 머지 뒤 단계 S8과 S0의 POST·SSE | 6 · 13 |
+| D-037 | 작업 뒤 배포 확인 | P07 머지 뒤 다음 배포일에 단계 S8과 S0의 POST·SSE(D-102 보정) | 6 · 13 |
 | D-043 | 시작일 모름 | `valid_from = "1000-01-01"`은 "시작일 모름"으로 표시 | 2.2 |
 | D-054 | 웹 계층 오류 | `error.code` 8종 유지 + 옮기는 표 + 선택 칸 `detail` | 3 · 4.3 |
 | D-055 | 현행 판 `valid_to` | `"9999-12-31"` + `final`이면 "현행" | 2.2 · 9 |
@@ -514,6 +493,10 @@ web/
 | D-091 | 검토함 버튼 실행 | R19(의존 Q09·Q15) | 9 · 10 · 12 |
 | D-092 | 채택한 보강안 | GR-29(모르는 값 무시) · GR-33(`sub`는 토큰에서만) · GR-37(일일 상한) | 3 · 4.2 · 8 · 11 |
 | D-096 | 웹 세부 | 역할 판정 `require_role()` · Cognito 콜백은 `RqaWeb` 커스텀 리소스 · `/config.json` · 로컬 인증 · 화면 고정 문구 | 1 · 2.6 · 5 · 6 |
+| D-099 | 폐지 문서의 판 | 판·조항은 `doc_status = final` + `valid_to = 폐지일` → 카드는 "과거판", 안내는 `notices[]` | 2.2 |
+| D-100 | 일과 뒤 기본·Cognito·모델 정본 | Cognito는 `RqaData`(사용자·`sub` 유지) · 모델 ID 정본은 `config/models.yaml`, R14 변경은 다음 배포에서 되돌아감 | 1 · 6 · 9 · 12 |
+| D-102 | 정합성 보정 | 오류 옮김 표 정본은 05 7.3절 · 웹은 S3를 읽지 않음 · 웹 번들 · `collected_at`의 `manifest_run_id` · `GET /api/admin/sources/date-rules`(reviewer+)와 `/api/admin/sources`(admin) 분리 · SSE 시간은 웜 기준 · `query_log` 요청당 1행 · SPA는 `BucketDeployment`만 · 배포 확인은 다음 배포일 | 2.6 · 3 · 4 · 6 · 7 · 9 · 10 · 11 · 13 |
+| D-103 | 과도 정리 | `app.feedback` 테이블·API·버튼 삭제(3차 후보, 메모는 `docs/worklog.md`) · 일일 한도는 웹 하나 | 9 · 10 · 11 · 13 |
 
 - 남은 사람 결정: 없음.
 
@@ -535,9 +518,11 @@ web/
 | 2차 화면 수 | 받은 10 §8 표 7행 · 받은 P10 6묶음 | 8개(개정 비교를 뷰어와 따로 셈 + Q19) | D-085 |
 | `kb = compare` | 받은 10 §9는 2차에 dev·admin·기계 클라이언트 허용 | R07 전까지 `400 INVALID` | D-059 |
 | 검토함 버튼 실행 · 배포 자동화 | 받은 10 3차에 이름만(받은 14에 작업 없음) · main 머지 때 자동 배포 | R19 · `cd.yml` 수동 실행만 | D-091 · D-088 |
-| `query_log` 기록 | 받은 P07 "로그는 query_log 최소 칸"(웹 API가 쓰는 듯 읽힘) | `final` 뒤 INSERT는 Runtime이 한다. 웹 API는 쓰지 않음 | 받은 09 §8이 프롬프트보다 우선 |
+| `query_log` 기록 | 받은 P07 "로그는 query_log 최소 칸"(웹 API가 쓰는 듯 읽힘) | Runtime이 요청당 1행 INSERT(끝 이벤트 종류와 무관). 웹 API는 쓰지 않음 | 받은 09 §8이 프롬프트보다 우선 · D-102 |
 | 구현 단위 이름 | 받은 10의 PR 단위 번호 | 구현 조각 WB-01~WB-15, 작업은 P07·Q15·Q19 | D-020 |
-| 추가 | 없음 | `X-Query-Id` · 답변 피드백 · SSE 픽스처 공유 · 접근성 자동 검사 | D-019(재검토에서 채택) |
+| 추가 | 없음 | `X-Query-Id` · SSE 픽스처 공유 · 접근성 자동 검사. 재검토에서 더했던 답변 피드백은 뺐다(D-103) | D-019(재검토에서 채택) |
+| Cognito 리소스 스택 | 받은 05 §3.4 `RqaAgent` | `RqaData`(유지 스택) | 사용자·`sub`가 배포 수명과 무관하게 남는다(D-100) |
+| 패턴 승인 보기 경로 | 받은 10 §8 관리 화면(`/api/admin/sources`) 안 | `GET /api/admin/sources/date-rules`(reviewer+)로 분리, `/api/admin/sources`는 admin만 | 역할이 다르다(D-102) |
 | AI-DLC·산출물 | "이 표를 화면 명세(steering)에 한 줄씩" | intent의 설계 단계 입력으로 읽는다(`aidlc/`) | `docs/inputs/README.md` 2절 |
 
 ## 확인 필요
@@ -546,7 +531,7 @@ web/
 
 | 무엇 | 언제(작업 ID) | 어떻게 |
 | --- | --- | --- |
-| OAC + Function URL의 POST·SSE 왕복(`x-amz-content-sha256`, 리소스 정책 2개, ping)(H-35) | P07 배포 뒤(단계 S0) | 사람이 `curl`: 403 없이 SSE, 첫 바이트 1초 안, `meta`·첫 `stage` 5초 안 |
+| OAC + Function URL의 POST·SSE 왕복(`x-amz-content-sha256`, 리소스 정책 2개, ping)(H-35) | P07 배포 뒤(단계 S0) | 사람이 `curl`: 403 없이 SSE, 웜 기준(직전 질문 뒤 5분 안, NFR-PERF-02)으로 첫 바이트 1초 안, `meta`·첫 `stage` 5초 안(D-102) |
 | `/api/*`의 `AllViewerExceptHostHeader` 필요 여부, 첫 `stage`가 한꺼번에 오는지(버퍼링), LWA 설정 값(`AWS_LWA_INVOKE_MODE`) 등 받은 문서 기준으로 적은 AWS 사실(H-35) | P07 배포 뒤(단계 S0·S8) | 정책 있음·없음으로 각 1회 · 브라우저 질문 1개. 버퍼링이면 압축·스트리밍 설정 확인 → 안 되면 `final`만 |
 | Amplify v6에서 토큰 저장소를 `sessionStorage`로 바꾸는 API 이름, 토큰 갱신이 부르는 호스트(`cognito-idp.{region}.amazonaws.com`), 이 CSP에서 로그인·갱신이 되는지(H-35) | P07(설치) · 배포 뒤(단계 S8) | 설치한 버전 문서로 확인. 배포 뒤 30분 넘겨 질문 1개(갱신 뒤 성공). 막히면 `connect-src`를 고친다 |
 | `CognitoCallback`이 전체 속성을 보존하고 콜백을 더하는지, `Source.jsonData`가 다른 스택의 값을 풀어 쓰는지(H-35) | P07(synth) · 배포 뒤 | 로그인 왕복 1회 · `/config.json` 내용 확인. 안 되면 context `web_origin` 폴백 |
@@ -560,7 +545,7 @@ web/
 - [ ] [1차] P07: 웹 API 6개가 `05-contracts.md` 9.1절 경로와 같고 `/api/docs`가 뜬다. `kb = compare`는 `400 INVALID`다(D-059).
 - [ ] [1차] P07: 가짜 Runtime으로 SSE 순서(`: ping` → `stage`(`query`, `start`) → `meta` → `stage`… → `final`)·ping·401·결과 CSV(머리 18칸·BOM·17·18칸 빈 값) 테스트가 통과하고, `contracts/examples/sse/`의 다섯 경우가 API 테스트와 SPA 파서 테스트에서 같은 파일로 재생된다.
 - [ ] [1차] P07: 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat` 결과가 `event: stage`(`query`), `meta`, `stage`…, `final` 순서로 나오고 응답 헤더에 `X-Query-Id`가 있다.
-- [ ] [1차] P07: 웹 계층 오류가 4.3절 표대로 8종 코드로만 나간다(행마다 테스트 1개). 역할 순위 테스트가 통과한다(`dev`는 `reviewer+` 통과, `rqa_role` claim이 그룹보다 우선, 그룹 없음은 `user`).
+- [ ] [1차] P07: 웹 계층 오류가 `05-contracts.md` 7.3절 표대로 8종 코드로만 나간다(행마다 테스트 1개). 역할 순위 테스트가 통과한다(`dev`는 `reviewer+` 통과, `rqa_role` claim이 그룹보다 우선, 그룹 없음은 `user`).
 - [ ] [1차] P07: `/stop`이 `sub`와 묶은 세션 헤더 값을 쓰고(다른 `sub`는 다른 값), 중단 버튼이 `/stop`을 부르며 화면이 `stopped`가 된다(가짜 Runtime).
 - [ ] [1차] P07: SPA 빌드가 성공하고 산출물에 `dangerouslySetInnerHTML`이 없으며(grep), 토큰이 `sessionStorage`에만 있고, Node 24.22.2 고정(`.nvmrc`·Dockerfile·CI)이다.
 - [ ] [1차] P07: 401 뒤 토큰 갱신·본문 해시 재계산·1회 재시도가 테스트로 돈다. 없는 `[n]`은 글자로 남고, 고정 문구가 보이며, 접근성 자동 검사 위반이 0이다.
@@ -569,7 +554,7 @@ web/
 - [ ] [1차] P07 배포 뒤(사람, H-35): CloudFront 경유 POST 1회가 403 없이 SSE를 받고 Function URL 직접 호출은 거부된다. 브라우저 로그인 → 질문 1개 → 단계 표시 → 답 + 카드, `[n]`을 누르면 카드로 포커스가 간다. 결과 CSV가 엑셀에서 한글 깨짐 없이 열린다.
 - [ ] [2차] Q15: 화면별 E2E 1회가 돌고 접근성 자동 검사가 통과한다. `reviewer+`가 아닌 사용자는 검토함 API가 403이다(H-46).
 - [ ] [2차] Q15: 수집 결과 화면의 필터 결과와 CSV 행이 같다. DIFF가 `[-]`·`[+]` 기호와 색을 같이 쓰고 "현행" 칩이 규칙대로만 붙는다.
-- [ ] [2차] Q15: 검토 결정이 `review.decision`에만 쌓이고 kg·레지스트리는 그대로다. 관리 화면은 모델을 보기만 하고 `PUT` 경로가 없다(D-066). 답변 피드백이 `app.feedback`에 쌓인다.
-- [ ] [2차] Q19: 패턴 승인 화면이 `date_rules` 초안·승인 상태·추출률을 보여주고, 승인하면 패치 글·PR 설명 글·결정 기록이 나온다. 웹은 Git에 쓰지 않는다(D-090).
+- [ ] [2차] Q15: 검토 결정이 `review.decision`에만 쌓이고 kg·레지스트리는 그대로다. 관리 화면은 모델을 보기만 하고 `PUT` 경로가 없다(D-066). `/api/feedback` 경로와 `app.feedback` 테이블이 없다(D-103).
+- [ ] [2차] Q19: 패턴 승인 화면이 `GET /api/admin/sources/date-rules`(reviewer+)로 `date_rules` 초안·승인 상태·추출률을 보여주고(`/api/admin/sources`는 admin만), 승인하면 패치 글·PR 설명 글·결정 기록이 나온다. 웹은 Git에 쓰지 않는다(D-090).
 - [ ] [3차] R13~R15 · R19: 각각 12절 표의 "끝났다는 증거"를 만족하고, 더한 경로가 `05-contracts.md` 장부에 있다.
 - [ ] `bash scripts/lint-md.sh` 통과(오류 0).

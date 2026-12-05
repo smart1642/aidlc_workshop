@@ -36,7 +36,7 @@ bun .claude/tools/aidlc.ts --doctor   # AI-DLC 설치 상태 (설치 뒤)
 
 | 문서 | 내용 |
 | --- | --- |
-| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | 확인할 것(H-번호) · 정할 것(DN-번호, 3건) |
+| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | 확인할 것(H-번호) · 정할 것(DN-번호, 지금 없음) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·push·PR·머지·릴리즈·CI 규칙 |
 | [`docs/guide/aidlc-setup.md`](docs/guide/aidlc-setup.md) | AI-DLC v2 설치·사용·버전 올리기 |
 | [`docs/guide/github-settings.md`](docs/guide/github-settings.md) | GitHub 리포 설정 |

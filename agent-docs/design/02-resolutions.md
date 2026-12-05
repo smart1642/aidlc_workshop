@@ -17,13 +17,13 @@
 | --- | --- |
 | 사슬 | 리포 정책 → 받은 13 → 받은 14 → 받은 판단 0절 → 받은 12 → 받은 03·04·05 → 나머지(06~11·prompts) |
 | 기준선과 받은 문서 | 기준선이 먼저. DDL·JSON Schema 전문은 받은 03·04 글자 그대로. `contracts/`·`db/migrations/` 코드가 생기면 그 코드가 정본 |
-| 범위 | 1차(P00~P08) + 2차(Q01~Q19) 전부, 그다음 3차(R01~R19). 1차·2차는 만드는 순서이고 최종 상태는 2차. 실험 X01~X44는 선택 |
+| 범위 | 1차(P00~P09) + 2차(Q01~Q19) 전부, 그다음 3차(R01~R19). 1차·2차는 만드는 순서이고 최종 상태는 2차. 실험 X01~X44는 선택 |
 | 사람·일정 | 전부 동률(1인). 날짜 없음(받은 문서의 날짜 붙은 확인 = 그 작업 단계에서 확인) |
 | 판정 21개 | 모두 반영. 받은 12 #17(AI-DLC 버전)은 v2로 대체. 받은 12 #20·#21은 받은 판단 B11·B12(추천대로)로 확정 |
 | 받은 판단 A~E | 확정: 받은 판단 A1~A5·A9~A11, 받은 판단 B1~B13·B15~B18, D절 일부 · 해당 없음: 받은 판단 A6~A8·A12, 받은 판단 B14, 받은 판단 C7·C10, D절의 미팅 질문 · 배포해서 확인: 받은 판단 C1~C6·C8·C9(4절) |
 | 1차 임시 예외 | 받은 12 #6·#12~#15와 받은 판단 B4~B7·B10·B12·B18의 해소 작업이 모두 정해졌다(5절). Trail 버킷 SSE-S3만 2차 최종에도 그대로 둔다(D-086) |
-| 어긋난 곳 | 받은 문서끼리 어긋나 사슬만으로 안 풀리던 것 40건을 풀었다(9절). 반영한 결정은 10절 |
-| 남은 사람 결정 | DN-14 · DN-71 · DN-72(10절 아래) |
+| 어긋난 곳 | 받은 문서끼리 어긋나 사슬만으로 안 풀리던 것 42건을 풀었다(9절). 반영한 결정은 10절 |
+| 남은 사람 결정 | 없음. DN-14 · DN-71 · DN-72는 D-099 · D-100 · D-101로 닫혔다(10절) |
 
 ## 1. 우선순위 사슬과 읽는 법
 
@@ -48,6 +48,7 @@
 | 먼저 읽는 것 | 작업 단위(P0N·Qnn·Rnn)의 intent를 시작할 때 기준선이 첫 입력이다. 받은 문서보다 먼저 읽는다(D-018) |
 | 계약 본문 | DDL·JSON Schema 전문은 기준선에 옮기지 않는다. 기준선은 이름 + 핵심 필드 표 + 받은 문서 절 포인터만 쓴다. 전문은 받은 03·04 글자 그대로 |
 | 코드가 생기면 | `contracts/*.schema.json`·`db/migrations/*.sql`이 생긴 뒤에는 그 코드가 정본(받은 문서는 참고) |
+| 기준선끼리 어긋나면 | ID·S3 경로·레지스트리 속성·테이블·`clause_key` 문법은 `04-data-model.md`(받은 03·04를 옮긴 것), 오류 코드 표(HTTP·SSE)는 `05-contracts.md`가 정본이고 영역 문서는 그 이름을 쓴다(D-102) |
 | intent 산출물 | `aidlc/`의 intent 설계 산출물이 그 intent의 정본. 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
 | 받은 문서 | `docs/inputs/`는 고치지 않는다. 바뀐 판을 받으면 `_MMDD`를 붙여 새로 넣고 옛 판은 `archive/docs/inputs/…`로 `git mv` |
 | 계약 변경 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 않고 멈춘다 → `DECISIONS-NEEDED.md`에 `DN-nn` |
@@ -111,13 +112,13 @@
 
 | 항목 | 받은 13 값 | 기준선 최종 값 |
 | --- | --- | --- |
-| 순서 1 | P00 → P01 → (P02 → P03) ∥ P04 → P05 → P06 → P07 · P08 | 같다. 병렬은 다른 폴더만 건드리는 작업끼리(P02∥P04, P07∥P08, 받은 prompts/README §1). 기본은 직렬 |
+| 순서 1 | P00 → P01 → (P02 → P03) ∥ P04 → P05 → P06 → P07 · P08 | P00 → P01 → P02 → (P03 ∥ P04) → P05 → P06 → P07 · P08 → P09. P04는 P02의 `raw/`·`.meta.json`·`sources.yaml`·레지스트리 판 항목을 읽는다(D-102). 병렬은 다른 폴더만 건드리는 작업끼리(P03∥P04, P07∥P08, 받은 prompts/README §1). 기본은 직렬 |
 | 순서 2 | Q01 → Q19 (의존 순서) | 같다. 의존이 우선이고 의존을 어기지 않는 재배열은 결정 없이 가능(D-071) |
 | 1차·2차 구분 | 만드는 순서로만 씀. 최종 목표는 2차까지 다 들어간 상태 | 같다 |
-| CDK `phase` context | P01~P08 동안 `1`, Q 항목을 시작하면 `2`. 기능 스위치는 받은 05 §2.2 그대로 | 같다. 3차는 `2`를 유지 |
+| CDK `phase` context | P01~P08 동안 `1`, Q 항목을 시작하면 `2`. 기능 스위치는 받은 05 §2.2 그대로 | 같다. 기본을 `2`로 올리는 것은 처음 시작하는 Q PR(D-102). 3차는 `2`를 유지 |
 | 1차 임시 예외 | 받은 12 #6·#12·#13·#14·#15, 받은 판단 B4~B7은 해당 Q 항목에서 2차 형태로. 계약은 덧붙이기만 | 5절에 작업별로 풀었다 |
 | Q05(Harness) | 날짜가 붙은 "배포 성공 시에만"은 "CDK 배포를 한 번 해 보고 되면"으로 읽음 | 같다. 안 되면 Harness 제외(받은 05 §8, 받은 결정 수집-R3) |
-| Q17 CI/CD | 공개 저장소라 Actions 무료. 배포 워크플로는 OIDC 역할 + 수동 승인 환경 | 같다. `cd.yml`·`eval.yml`은 수동 실행만(D-088) |
+| Q17 CI/CD | 공개 저장소라 Actions 무료. 배포 워크플로는 OIDC 역할 + 수동 승인 환경 | 같다. `cd.yml`·`eval.yml`은 수동 실행만(D-088). OIDC 역할은 배포·평가 2개 + `sub` 고정까지이고 권한 경계 묶음은 만들지 않는다(D-103). `cd.yml` 배포는 `main`에서만, 사람의 로컬 확인 배포는 `develop`에서도(D-102) |
 
 ### 2.5 §5 AI-DLC v2 + Claude Code
 
@@ -143,19 +144,19 @@
 
 | 할 일 | 받은 13 시점 | 기준선 최종 값 |
 | --- | --- | --- |
-| AWS 계정·SSO·Bedrock·법령 API 키 | P09 배포 전 | 같다. `docs/inputs/setup/aws_setup.md`(H-19~H-22 · H-24) |
+| AWS 계정·SSO·Bedrock·법령 API 키 | P09 배포 전 | P01 머지 뒤, 첫 배포(단계 S0) 전. Budgets도 이때(D-102). `docs/inputs/setup/aws_setup.md`(H-19~H-22 · H-24) |
 | `date_rules` 승인 | P03 PR 리뷰 때. Claude가 출처별 초안(`approved: false`)을 만들고 결과 CSV를 보고 동률이 PR로 `true`. API 필드는 승인 없이 사용 | 같다(H-30) |
-| Q&A 골든셋 10~20문항 · 날짜 골든셋 20건 | P08 실행 전. P08은 형식·검사·스크립트만 만들고 수치는 골든셋이 생긴 뒤 | 같다(H-36). 답 없음 문항은 목표 6~8개(D-070) |
+| Q&A 골든셋 10~20문항 · 날짜 골든셋 20건 | P08 실행 전. P08은 형식·검사·스크립트만 만들고 수치는 골든셋이 생긴 뒤 | 같다(H-36). 답 없음 문항은 최소 3 · 목표 6~8개(D-070) |
 | 손으로 받는 파일 | P02 배포 뒤. 없으면 그 행은 `BLOCKED`로 남음 | 같다. MFDS·ICH 층과 골든 정답 문서를 먼저 받는다(H-27) |
 
 ### 2.8 §8 비용
 
 | 항목 | 받은 13 값 | 기준선 최종 값 |
 | --- | --- | --- |
-| 배포 | 쓰는 날만 배포, 끝나면 `cdk destroy`(받은 05 §6.3). Budgets 알람 먼저 | 쓰는 날만 `make deploy`. 일과 뒤 기본은 `make down`(`RqaWeb`·`RqaIngest`·`RqaAgent`만 삭제, `RqaData`는 유지)이고 전체 삭제는 반출 뒤 `make down-all`(D-093). 기본을 어느 쪽으로 할지는 DN-71. Budgets는 월 20·50·100 USD 알람 3개(받은 aws_setup §1) |
+| 배포 | 쓰는 날만 배포, 끝나면 `cdk destroy`(받은 05 §6.3). Budgets 알람 먼저 | 쓰는 날만 `make deploy`. 일과 뒤 기본은 `make pause`(Scheduler 끔·웹 Lambda 동시성 0·실행 중 SF 중지, 스택은 전부 남김). 오래 안 쓸 때는 반출 뒤 `make down-all`, `make down`(`RqaWeb`·`RqaIngest`·`RqaAgent`·`RqaObservability` 삭제)은 고장·재설치용(D-093 · D-100). Cognito User Pool·그룹·앱 클라이언트는 `RqaData`에 둔다(D-100). Budgets는 월 20·50·100 USD 알람 3개(받은 aws_setup §1) |
 | 모델 | Haiku 위주. Sonnet은 조합 확인 때만, Opus 채점은 골든셋 실행 때만 | 같다. 조합 노드도 Haiku 5.5로 시작해 P08에서 Sonnet 5.5와 한 번 견준다(D-057) |
 | Q04·Scheduler | 247건 전체 수집과 Scheduler는 비용을 잰 뒤 켠다. Scheduler 기본은 꺼짐 | 같다(H-43) |
-| 상시 비용 후보 | Aurora 저장소·KB, KMS 키, Secrets, CloudTrail 버킷. 배포 뒤 Cost Explorer로 확인 | 같다. 확인 필요 표에 올림(H-41) |
+| 상시 비용 후보 | Aurora 저장소·KB, KMS 키, Secrets, CloudTrail 버킷. 배포 뒤 Cost Explorer로 확인 | 같다. 쉬는 동안(`make pause`) 월 4~8 USD 추정, 확인 필요 표에 올림(H-41, D-100) |
 
 ## 3. 검토 판정 21개 (받은 12)
 
@@ -165,7 +166,7 @@
 | --- | --- | --- | --- | --- |
 | 받은 12 #1 | `clause_key` 꼴 | `{source}/{doc_id}/{조항 경로}`. 조항 경로는 원문 표기 꼴(`211.100(a)`, `제12조의2`, `부칙/제1조`, `별표1`). 점 문법(`211.100.a`)은 ID가 아니라 검색·평가용 정규화 값 `codes`에만 | 없음(받은 판단 B1 추천대로) | `04-data-model.md` · `05-contracts.md` · `07-parse-ingest-kb.md` |
 | 받은 12 #2 | `agency`·`source` 값 | `LAW · MFDS · FDA · EMA · ICH · WHO · EC · OTH-{국가}`. 표본 층은 기타 8곳을 `OTHER` 하나로 | 13 §3이 국가 값을 `AU,CA,PH,SA,MX,MY,CN,ASEAN`으로 적음(받은 판단 B2 추천대로) | `04-data-model.md` · `06-collect-dates.md` |
-| 받은 12 #3 | 과거 판의 `doc_status` | KB·`meta.clause`·그래프에서 과거 판도 `final`, 유효 구간으로만 가름. `superseded`는 레지스트리 표시용 | 없음(받은 판단 B3) | `04-data-model.md` · `07-parse-ingest-kb.md` · `08-graph.md` |
+| 받은 12 #3 | 과거 판의 `doc_status` | KB·`meta.clause`·그래프에서 과거 판도 `final`, 유효 구간으로만 가름. `superseded`는 레지스트리 표시용 | 받은 판단 B3. 폐지된 문서의 판도 `final` + `valid_to = 폐지일`(D-099). `superseded`는 값만 예약하고 레지스트리도 쓰지 않는다(D-102) | `04-data-model.md` · `07-parse-ingest-kb.md` · `08-graph.md` |
 | 받은 12 #4 | 결과 행 키 | `RES#{run_id}#{site_code}`. `site_code`는 행마다 다른 코드 | 13 §3: `PUB-{출처}-{nnn}` 꼴 | `04-data-model.md` · `06-collect-dates.md` |
 | 받은 12 #5 | 표본 건수 | 기관당 6건 7×6+8 = 50건, 3건 7×3+8 = 29건(이전 "26건"은 계산 실수) | 13 §3: `s1_sample.csv` 50행(국내 12·해외 38). 받은 판단 E절: 29건 그대로 | `06-collect-dates.md` |
 | 받은 12 #6 | 건수 게이트(10% 감소 시 KB 수집 보류) | 2차. 1차는 KB 적재 후 스모크만. 받은 05 §3.5·받은 01 F4-04의 "1차" 표시는 이 판정으로 대체 | 받은 판단 B4: 먼저 스모크만 만들고 Q09에서 2차 형태로 | `07-parse-ingest-kb.md` · `13-infra-security-ops.md` |
@@ -177,7 +178,7 @@
 | 받은 12 #12 | 1차 역할 판정 | FastAPI가 `cognito:groups`를 직접 확인. Pre-token Lambda(`rqa_role`)는 Cedar를 쓰는 2차부터 | 받은 판단 B5: 먼저 직접 확인, Q13에서 2차 형태로 | `13-infra-security-ops.md` · `11-web.md` · `09-retrieval-agent.md` |
 | 받은 12 #13 | 1차 Runtime의 Aurora 시크릿 | 1차만 `logwriter` + `readonly` 2개 허용. 2차에 도구 Lambda로 옮기며 해소 | 받은 판단 B6: 먼저 2개 허용, Q13에서 해소 | `13-infra-security-ops.md` · `09-retrieval-agent.md` |
 | 받은 12 #14 | KMS·CloudTrail 순서 | 1차는 Trail 버킷 SSE-S3. production에서 키를 Security 스택으로 | 받은 판단 B7. 2차 최종에도 SSE-S3로 두고 키 이동은 `profile = prodlike`일 때만(D-086) | `13-infra-security-ops.md` |
-| 받은 12 #15 | 부트스트랩 | 1차 기본 부트스트랩, 권한 경계는 2차 | 받은 판단 B7: Q17에서 2차 형태로 | `13-infra-security-ops.md` |
+| 받은 12 #15 | 부트스트랩 | 1차 기본 부트스트랩, 권한 경계는 2차 | 받은 판단 B7: Q17에서 2차 형태로 → 권한 경계 묶음은 만들지 않는다(D-103) | `13-infra-security-ops.md` |
 | 받은 12 #16 | MCP 서버 클래스 | MCP Python SDK 2.0에서 `FastMCP`가 `MCPServer`로 바뀜(받은 문서 기준: 공식 이전 안내 확인). 문서의 "FastMCP"는 그 클래스. `mcp` 버전을 고정하고 2.x면 `from mcp.server.mcpserver import MCPServer` | 받은 판단 E절: 그대로. 버전 고정은 P06에서 확인(받은 판단 C6) | `03-architecture.md` · `09-retrieval-agent.md` |
 | 받은 12 #17 | AI-DLC 버전 | 현장은 v1(`v1` 브랜치 또는 v1.0.1 태그에서 받음) | **대체됨**: 13 §5·받은 판단 B14 취소 → AI-DLC v2(2.11.3) + Claude Code(D-013). 이 판정은 읽지 않는다 | `03-architecture.md` · `14-delivery-plan.md` |
 | 받은 12 #18 | 리랭크 | 2차(브리프). 원문 v9 "현장 필수"의 리랭크 표기는 v10에서 고침 | 없음. 도쿄 Cohere 리랭크는 Q11 | `09-retrieval-agent.md` |
@@ -189,7 +190,7 @@
 
 | 받은 12 항목 | 최종 상태 |
 | --- | --- |
-| 날짜 골든셋 20건 · Q&A 골든셋 10~20문항 · 파싱 골든셋 기대값 | 사람이 원문으로 확인한다(H-36 · H-44). 없는 동안 P08은 형식·스크립트만. 공개 문서 원문으로만 만든 값만 `tests/golden/{qa,dates,parse}/`에 커밋한다(D-067). 파싱 골든셋 원문을 넣는 범위는 DN-72 |
+| 날짜 골든셋 20건 · Q&A 골든셋 10~20문항 · 파싱 골든셋 기대값 | 사람이 원문으로 확인한다(H-36 · H-44). 없는 동안 P08은 형식·스크립트만. 공개 문서 원문으로만 만든 값만 `tests/golden/{qa,dates,parse}/`에 커밋한다(D-067). 파싱 골든셋 원문은 H-28에서 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖(확인 전 포함)은 직접 쓴 합성 글(D-101, Q07부터) |
 | `sources.yaml`의 `date_rules` 승인(`approved: true`) | Claude 초안(`approved: false`) → 결과 CSV를 보고 동률이 PR로 승인. API 필드는 승인 없이(H-30) |
 | 출처별 이용 조건·robots 예외·손으로 받는 파일의 범위 | 받은 판단 A10·A11의 0절 답 → 2.6절. 출처별 이용 조건을 확인 못 한 사이트는 원문을 S3에만 둔다(H-28) |
 
@@ -218,11 +219,11 @@
 | --- | --- | --- | --- |
 | 받은 판단 B1 | `clause_key` 원문 표기 꼴, 점 문법은 검색용에만 | 추천대로 | 확정 |
 | 받은 판단 B2 | 기관 값 `LAW·MFDS·FDA·EMA·ICH·WHO·EC·OTH-{국가}` | 추천대로 | 확정 |
-| 받은 판단 B3 | 과거 판도 `doc_status = final`, 유효 구간으로만 가름 | 추천대로 | 확정 |
+| 받은 판단 B3 | 과거 판도 `doc_status = final`, 유효 구간으로만 가름 | 추천대로 | 확정. 폐지된 문서의 판도 같은 규칙(D-099) |
 | 받은 판단 B4 | 건수 게이트는 2차, 1차는 KB 적재 후 스모크만 | 먼저 이렇게 → Q09에서 2차 형태(5절) | 확정 |
 | 받은 판단 B5 | 1차 역할 판정은 `cognito:groups`, Pre-token Lambda는 2차 | 먼저 이렇게 → Q13(5절) | 확정 |
 | 받은 판단 B6 | 1차 Runtime의 Aurora 시크릿 2개 예외 | 먼저 이렇게 → Q13(5절) | 확정 |
-| 받은 판단 B7 | 1차 기본 부트스트랩, 권한 경계는 2차. CloudTrail 버킷 1차 SSE-S3 | 먼저 이렇게 → Q17(5절) | 확정. Trail 버킷은 2차 최종에도 SSE-S3(D-086) |
+| 받은 판단 B7 | 1차 기본 부트스트랩, 권한 경계는 2차. CloudTrail 버킷 1차 SSE-S3 | 먼저 이렇게 → Q17(5절) | 확정. Trail 버킷은 2차 최종에도 SSE-S3(D-086). 권한 경계는 구현하지 않고 `profile = prodlike` 문서 표로만(D-103) |
 | 받은 판단 B8 | 1차 번역 질의 = `search_clauses` 한·영 두 번 호출 | 추천대로 | 확정 |
 | 받은 판단 B9 | SSE 첫 바이트 `: ping`, `meta`는 질의 처리 뒤 1번 | 추천대로 | 확정 |
 | 받은 판단 B10 | 같은 날짜·다른 해시는 1차에 `.r2` 자동 + `same_date_review` | 먼저 이렇게 → Q02(5절) | 확정. Q02가 두 동작을 다 만들고 Q15에서 기본을 바꾼다(D-072) |
@@ -247,7 +248,7 @@
 | 받은 판단 C4 | WSL arm64 빌드 시간(20분 넘으면 Q17에서 Actions arm64 runner) | P04 머지 뒤(H-31) | 배포해서 확인 |
 | 받은 판단 C5 | 법령 API 제·개정 이유 필드·EMA 날짜 칸·FDA Docket | P02·P03(H-29) | 배포해서 확인 |
 | 받은 판단 C6 | Strands·`mcp` 버전 고정(MCP Python SDK 2.x는 `MCPServer`) | P06 · Q13 | 배포해서 확인 |
-| 받은 판단 C8 | AgentCore Gateway·Policy·Memory·Harness의 CDK 지원 범위. OIDC·경계 부트스트랩은 Q17 | Q05·Q13·Q14(H-42) · Q17(H-48) | 배포해서 확인 |
+| 받은 판단 C8 | AgentCore Gateway·Policy·Memory·Harness의 CDK 지원 범위. OIDC는 Q17(경계 부트스트랩은 만들지 않음, D-103) | Q05·Q13·Q14(H-42) · Q17(H-48) | 배포해서 확인 |
 | 받은 판단 C7·C10 | Kiro steering 추가 파일·v1.0.1 zip 파일 이름 · 주최 시간표 | — | 해당 없음 |
 
 ### 4.4 D절 사람만 할 수 있는 일 (4개)
@@ -278,7 +279,7 @@
 | 받은 12 #12 · 받은 판단 B5 역할 판정 | FastAPI가 액세스 토큰의 `cognito:groups`를 직접 확인(없으면 `user`) | Pre-token Lambda가 `rqa_role` 문자열 claim을 넣고 Cedar가 비교. Cedar가 `cognito:groups`를 바로 비교할 수 있으면 Lambda 생략 | claim 발급은 Q13, 웹 라우트 가드(WB-09)는 Q15. `require_role()`이 `rqa_role`이 있으면 그것, 없으면 `cognito:groups`를 읽으므로 두 작업 사이에 코드 전환이 없다 | 받은 05 §2.2 `pretoken_lambda`·§3.4, 받은 09 §12, 받은 10 §1·§4·§9 |
 | 받은 12 #13 · 받은 판단 B6 Runtime 시크릿 | `rqa-qa-runtime`이 Aurora 시크릿 2개(`logwriter` + `readonly`)와 `bedrock:Retrieve`를 가짐(도구 3개가 Runtime 안 함수) | 도구가 Lambda 2개로 옮겨가 Runtime에서 `Retrieve`·`readonly` 시크릿을 뺀다(역할당 시크릿 1개 복귀) | Q13(AG-11: Runtime이 MCP 클라이언트로 전환) | 받은 05 §5.1·§5.3, 받은 09 §2·§11 |
 | 받은 12 #14 · 받은 판단 B7 일부 KMS·CloudTrail | Trail 버킷 SSE-S3, 키는 Data 스택 | 2차 최종에도 SSE-S3. 키를 `RqaSecurity`로 옮기는 것은 `profile = prodlike`일 때만. Q17 cdk-nag 예외에 사유 주석(D-086) | 없음(2차 범위 밖) | 받은 05 §3.1 메모·§7. 받은 P10에 이 전환을 맡은 Q가 없다 |
-| 받은 12 #15 · 받은 판단 B7 일부 부트스트랩 | 기본 부트스트랩. 권한 경계 정책 `rqa-boundary`도 1차에는 만들지 않는다 | 경계 부트스트랩(`rqa-deploy-policy`로 `--custom-permissions-boundary`), `oidc_ci`·`boundary_bootstrap` 켬 | Q17 | 받은 05 §2.2·§3.1·§6.1, 받은 P10 Q17 |
+| 받은 12 #15 · 받은 판단 B7 일부 부트스트랩 | 기본 부트스트랩. 권한 경계 정책 `rqa-boundary`도 1차에는 만들지 않는다 | 기본 부트스트랩 그대로. 권한 경계 묶음(`rqa-boundary`·`rqa-deploy-policy`·경계 부트스트랩·`CliCredentialsStackSynthesizer`·자기 보호)은 만들지 않고 `profile = prodlike` 문서 표로만 둔다. Q17은 OIDC 역할 2개(배포·평가) + `sub` 고정까지(D-103) | Q17(OIDC만) | 받은 05 §2.2·§3.1·§6.1, 받은 P10 Q17 |
 | 받은 판단 B10 같은 날짜·다른 해시 | `.r2`를 자동으로 붙이고 결과 행 `check_needed=same_date_review`(1차엔 검토함이 없음) | 새 판을 만들지 않고 새 본문을 `review/`에 보관 → 검토함 `same_label_changed` → 승인되면 `.r2` | Q02가 `same_label_policy`(`auto_r2`·`review`)를 둘 다 만들고 기본은 `auto_r2`. 검토함(WB-12)이 생기는 Q15 PR에서 기본을 `review`로 바꾼다(D-072). `review/` 접두사는 D-073 | 받은 06 §8·§15, 받은 10 §8 |
 | 받은 12 #21 · 받은 판단 B12 평가 | `--target local`(개발자 자격 증명으로 `agent/` 코드를 프로세스 안에서), LLM 채점 정확성·근거성 각 0~2 | `--target runtime`(Cognito M2M 토큰 `rqa/ci-cognito`), `eval.yml` 수동 실행(D-088). 채점 척도는 0~2 유지(D-069) | `--target runtime`·`eval.yml`은 Q17(EV-11), 지표 전부는 Q16 | 받은 11 §3·§10·§12, 받은 05 §3.4 `rqa-ci-m2m` |
 | 받은 판단 B18 관리 화면 모델 | 1차 화면은 채팅·결과 CSV 2개뿐이라 관리 화면 없음 | Q15는 보기만(노드별 모델·수집 대상·사용자 역할 보기. 패턴 승인 화면은 Q19). 바꾸기(`PUT /api/admin/models/{node}`, allowlist 검증, 변경 이력)는 R14. 받은 10 §9의 `GET·PUT` 행과 "30초 안에 `model_cfg`" 수용 기준은 R14로 읽는다(D-066) | Q15 → R14 | 받은 10 §8·§9, 받은 14 R14 |
@@ -287,11 +288,12 @@
 
 | 항목 | 1차 | 2차 | 작업 |
 | --- | --- | --- | --- |
-| 수집 다운로드 Map | inline Map, 수동 시작, 입력 64행 | Distributed Map + `ResultWriter`, Scheduler(기본 꺼짐), 247건 전체 | Q04(CL-11·CL-15, 받은 06 §13) |
+| 수집 다운로드 Map | inline Map, 수동 시작, 입력 64행 | Distributed Map + `ResultWriter`, Scheduler(기본 꺼짐), 247건 전체, 조건부 요청(ETag·`If-Modified-Since`)·`hash_norm_version` 변경 때 옛 raw 재정규화(D-103) | Q04(CL-11·CL-15, 받은 06 §13) |
+| 같은 호스트 연속 실패 | 문서 단위 `BLOCKED`·`ERROR` 기록만 | 호스트 상태 표 + 연속 2회 실패면 남은 요청 생략 | Q02(D-102) |
 | 허브·검색 행 | `hub_match`·`hub_search`는 `BLOCKED` → 손으로 받는 파일(D-029) | 허브 매칭 자동화 | Q02(CL-12) |
 | 브라우저 행 | `BLOCKED` → 손으로 받는 파일 | Playwright Lambda | Q03(CL-13) |
 | 파싱 Map A | inline Map | Distributed Map + Textract 분기 + `_ocr/` 재사용. `parser_version`에 마디를 더하지 않고 `parse-{semver}`를 올린다(D-039) | Q06(PI-10, 받은 07 §7·§8·§14) |
-| 조항 수 급감 | 재분할 없이 싣지 않고 `summary.json`의 `held[]`에 적는다(D-040) | 일반 규칙 대체 경로(`method: baseline`) | Q07(PI-17) |
+| 조항 수 급감 | 재분할 없이 싣지 않고 `summary.json`의 `held[]`에 적는다(D-040) | 일반 규칙 대체 경로(`method: baseline`) | Q07(PI-18, D-102) |
 | Glue `rqa-load` | 1개(코드는 `abox_load`·`curated_build` 함수를 차례로 부름) | kg-propose·abox-load·curated-build 3종, 코드 그대로 | Q08(PI-13, 받은 07 §9·§16) |
 | 무효화 | 없음. 매니페스트에 `invalidate`가 오면 `LOAD_FAILED`. 복구는 재적재 또는 Data 재배포(D-042) | `action: invalidate` + 무효화 뒤 다시 잇기·구간 닫기(D-076) | Q09(PI-16) |
 | TBox | `kg/ids.py` 라벨 상수 + 최소 검사 4항목(D-046) | YAML TBox 4종 + `tbox.py` | Q10(KG-05~) |
@@ -299,6 +301,7 @@
 | 번역 질의·기관 필터 | `search_clauses`를 한·영으로 두 번 부름(받은 12 #11). 기관 필터는 관할 묶음으로 넓힘(D-030) | 번역 질의 튜닝·기관 필터 완화 재검색·도쿄 리랭크·중복 접기·`codes` 필터(D-052) | Q11(AG-13, 받은 09 §15, 받은 12 #18) |
 | 에이전트 흐름 | 에이전트 1개, `abort`는 `time_limit`만(D-058) | Graph 6노드. 영향도 답의 증거는 Q13(D-083) | Q12(AG-12) → Q13(AG-09~AG-11) |
 | 반출 | 최소 반출·복원 스크립트(P05 뒤) | 전체형 | Q18 |
+| 위치 번호형 키의 짝 확정(GR-03) | `key_stability` 표시만 | Jaccard 유사도 검사 | Q08(D-048 보정, D-103) |
 
 ## 6. 리포 정책과 다른 곳
 
@@ -338,9 +341,9 @@
 | 비공개 저장소 가정(받은 prompts/README §2 1·4번, 받은 판단 A9 추천) | 공개. 원본 247행·참조 목록·기존 시스템 코드를 넣지 않는다 |
 | 옛 코드 `REF…`, 참조 값 | `PUB-{출처}-{nnn}`. 결과 CSV 17·18칸은 항상 빈 값 |
 | 정본 폴더 목록의 `aidlc-docs/`, 받은 aidlc-v1의 `aidlc-docs/` | `aidlc/`로 읽는다. 폴더 정본에서 `aidlc-docs/`는 뺀다 |
-| "머지는 사람만"(받은 prompts/README §3 5번), "동률이 PR을 리뷰하고 머지" | 머지 조건은 CI 초록이고 리뷰 승인은 요구하지 않는다. 사람이 요청하면 에이전트가 Squash 머지한다(`CONTRIBUTING.md` 3·4절, `AGENTS.md` 6절). 리뷰어가 없으므로 PR 올리기 전에 스스로 diff를 읽는다 |
+| "머지는 사람만"(받은 prompts/README §3 5번), "동률이 PR을 리뷰하고 머지" | 머지는 사람이 한다(작업 브랜치 → `develop`은 Squash). 머지 조건은 CI 초록이고 리뷰 승인은 요구하지 않는다(`CONTRIBUTING.md` 3·4절). 리뷰어가 없으므로 PR 올리기 전에 스스로 diff를 읽는다 |
 | "세션 1개 = Claude Code 클라우드 세션 1개", 코드 블록을 새 세션에 붙여 넣기 | intent 1개 = 브랜치 1개 = PR 1개. `/aidlc`는 사람이 VS Code에서 시작한다 |
-| P09 체크리스트의 날짜·계정(날짜 칸, 마무리 날짜, 리허설 계정) | 단계 S0~S9와 증거는 유지, 날짜 칸은 "그 단계에서"로. 작업을 머지하면 그 단계를 바로 확인하고 P09에서 전체를 다시 확인한다(D-037) |
+| P09 체크리스트의 날짜·계정(날짜 칸, 마무리 날짜, 리허설 계정) | 단계 S0~S9와 증거는 유지, 날짜 칸은 "그 단계에서"로. 머지한 작업의 단계 S는 다음 배포일에 확인하고(배포일 묶음 추천 P03·P05·P08 뒤) P09에서 전체를 다시 확인한다(D-037 · D-102) |
 | 시간 한도("리허설 2시간·현장 30분 넘게 막히면", 클라우드 세션 30분) | 쓰지 않는다. 막히면 "못 한 일"로 보고하고(`AGENTS.md` 7 보고 4칸), 같은 원인의 수정이 3회 실패하면 멈춘다(D-097) |
 | 받은 `CLAUDE.md` 초안·`kickoff/` | 이 리포 정책으로 대체됨. 규칙은 `AGENTS.md` 7절 |
 
@@ -380,11 +383,13 @@
 | `parser_version` 꼴 | 받은 03 `parse-{코드}+kordoc-{버전}+rules-{h8}` / 받은 07·받은 02는 pdfplumber 마디 포함 | 받은 03 꼴. Python 의존성은 `parse-{semver}`에 귀속 | D-039 | `04-data-model.md` |
 | 조항 수 급감 때 재분할 | 받은 P04는 1차 / 받은 07 §6·§15는 1차에 싣지 않음 | 1차는 재분할 없이 싣지 않음, 대체 경로는 Q07 | D-040 | `07-parse-ingest-kb.md` |
 | 시작일 모르는 판의 `valid_from` | `NOT NULL` · 수집일은 안 씀 · 오늘 기준 유효가 서로 어긋남 | 센티널 `10000101` | D-043 | `04-data-model.md` |
+| 폐지 문서 판의 `doc_status` | 받은 03은 폐지 문서를 `withdrawn` / 받은 12 #3·받은 판단 B3은 과거 판도 `final`이고 시점 질의는 유효 구간으로 가름 | 판·조항은 `final` + `valid_to = 폐지일`, `withdrawn`은 문서 상태(레지스트리 DOC·LATEST, Regulation `props.lifecycle`)에만 | D-099(사람 결정) | `04-data-model.md` |
 | KB 사이드카 2차 칸 | 받은 03·받은 01은 `codes`·`dup_group` / 받은 07 §11-4는 `rules_reviewed`도 | `codes`·`dup_group`만 | D-075 | `04-data-model.md` |
 | enum 값 추가의 등급 | 받은 04 §0은 삭제만 MAJOR로 적고 추가는 답 없음 | MINOR 덧붙임 | D-074 | `05-contracts.md` |
+| P04의 의존 | 받은 13 §4는 `(P02 → P03) ∥ P04` / 받은 P04·받은 07은 P02가 만든 `raw/`·`.meta.json`·`sources.yaml`·레지스트리 판 항목을 읽음 | P02 → (P03 ∥ P04) | D-102 | `14-delivery-plan.md` |
 | 1차 TBox 범위 | 받은 01 F5-02·F5-21(게이트 4항목·YAML 최소본) / 받은 08 §1·§3·받은 P05(라벨 상수·최소 검사, YAML은 2차) | 라벨 상수 + 최소 검사 4항목, YAML은 Q10 | D-046 | `08-graph.md` |
 | `presence.json`의 `run_id` | 받은 08 예는 `collect-…` / 받은 07 §8-1은 적재 실행 ID | 적재 실행 ID | D-047 | `08-graph.md` |
-| `ABOUT` 검증 모델 | 받은 08 §8은 Opus / 받은 13 §8은 Opus를 채점 때만 | Haiku 제안·Sonnet 검증·Opus 감사 1회 | D-077 | `08-graph.md` |
+| `ABOUT` 검증 모델 | 받은 08 §8은 Opus / 받은 13 §8은 Opus를 채점 때만 | Haiku 제안·Sonnet 검증·사람 표본 확인(H-45), 샘플 범위만. Opus 감사·재판정은 X41로 | D-077(D-103 보정) | `08-graph.md` |
 | 1차 S7 질문 유형 수 | 받은 01 §2·받은 aidlc-v1 05·받은 P06은 3종 / 받은 09 1차 수용 기준은 2종 | 3종 + `as_of` 질의 1건 | D-051(범위는 받은 01, 1.3절) | `01-requirements.md` |
 | 기관 필터 완화 재검색 | 받은 P06은 1차 / 받은 01 F6-21·받은 09 §15는 2차 | Q11 | D-052 | `09-retrieval-agent.md` |
 | 조합 노드 모델 | 받은 09 §7은 Sonnet / 받은 13 §8은 Haiku 위주 | Haiku 5.5로 시작해 P08에서 비교 | D-057 | `09-retrieval-agent.md` |
@@ -400,10 +405,10 @@
 | "검토함 버튼 실행" | 받은 10 3차에는 있음 / 받은 14 R01~R18에는 없음 | 새 작업 R19 | D-091 | `14-delivery-plan.md` |
 | Q&A 골든셋 형식 | 받은 11은 YAML 경로 / v0.1·받은 P08 증거 명령은 JSONL | JSONL | D-068 | `12-eval.md` |
 | 골든셋 값의 커밋 범위 | 받은 11 §1·§1-3(Q&A는 커밋, 날짜는 참조 목록에서 출발) / 0절은 만드는 주체만 답함 | 공개 문서 원문으로만 만든 값만 커밋 | D-067 | `12-eval.md` |
-| CI 게이트 기준값 | 받은 11 §12 "값은 동률 확인" / 0절에 답 없음 | 시작값 `eval.gate.*` | D-087 | `12-eval.md` |
+| CI 게이트 기준값 | 받은 11 §12 "값은 동률 확인" / 0절에 답 없음 | 시작값 `eval.gate.*`, 커밋한 기준선 `eval/baselines/qa_all.json` 대비 | D-087(D-102 보정) | `12-eval.md` |
 | 배포·평가 트리거 | 받은 11 §12·받은 P10 Q17은 main 머지 때 / 받은 13 §8은 쓰는 날만 배포 | 수동 실행만 + 승인 환경 | D-088 | `13-infra-security-ops.md` |
 | Trail 버킷 키 이동 | 받은 12 #14·받은 05 §3.1은 production에서 이동 / 받은 P10에 맡은 Q 없음 | 2차 최종도 SSE-S3 | D-086 | `13-infra-security-ops.md` |
-| 일과 뒤 삭제 범위 | 받은 13 §8 "끝나면 `cdk destroy`" / 같은 절의 상시 비용 후보(Aurora 저장소 등)와 판 이력 요구 | 기본은 계산 계층만 내림. 기본값 선택은 DN-71 | D-093 | `13-infra-security-ops.md` |
+| 일과 뒤 삭제 범위 | 받은 13 §8 "끝나면 `cdk destroy`" / 같은 절의 상시 비용 후보(Aurora 저장소 등)와 판 이력 요구 | 기본은 `make pause`(스택 전부 남김). 오래 안 쓰면 반출 뒤 `make down-all`, `make down`은 고장·재설치용 | D-093 · D-100 | `13-infra-security-ops.md` |
 | `export/` 수명 | 받은 03은 행사 날짜 뒤 삭제 / 이 리포에는 날짜 없음 | 30일 만료 | D-089 | `04-data-model.md` |
 | 운영 기록 파일 | 받은 문서는 `docs/worklog.md`·`metrics.md`·`playbook.md` / `AGENTS.md` 4절 문서 규칙 | `docs/worklog.md` 하나 | D-024 | `03-architecture.md` |
 | Q 작업 순서 | 받은 판단 B17(평가 먼저) / 받은 13 §4·받은 P10(Q01 → Q19) | Q01 → Q19, 의존 우선 | D-071 | `14-delivery-plan.md` |
@@ -420,20 +425,23 @@
 | D-025 · D-026 | CI 잡·3.9 런타임 테스트 | 기존 `ci.yml`에 잡 추가 · `py39` 잡 | 4.2 · 6.1 |
 | D-029 · D-031 | 1차 수동 대상·첫 실행 입력 | 허브·브라우저·수동 행은 `BLOCKED` · 입력 64행 | 2.3 · 2.6 · 5 |
 | D-030 · D-032 · D-033 · D-034 | 입력 칸 읽는 법 | 관할 묶음 설정 · `fetch_route` · `sample_s1.py` 인자 · `kind`는 입력값 그대로 | 2.3 |
-| D-037 | 단계 S 확인 시점 | 작업 머지 뒤 바로, P09는 전체 재확인 | 7 |
+| D-037 | 단계 S 확인 시점 | 머지한 작업의 단계 S를 다음 배포일에(D-102 보정), P09는 전체 재확인 | 7 |
 | D-057 | 조합 모델 | Haiku 5.5로 시작 | 2.8 |
 | D-066 · D-072 · D-086 | 임시 예외의 남은 틈 | 모델 바꾸기는 R14 · `.r2`는 정책 스위치 · Trail은 SSE-S3 유지 | 3 · 4.2 · 5 |
 | D-067 · D-070 | 골든셋 | 공개 원문으로 만든 값만 커밋 · 답 없음 목표 6~8 | 2.7 · 3 · 4.1 |
 | D-071 | 2차 순서 | Q01 → Q19, 의존 우선 | 2.4 · 4.2 |
 | D-088 | 배포·평가 트리거 | 수동 실행만 | 2.2 · 2.4 · 5 |
 | D-091 · D-092 · D-098 | 3차·실험 추가 | R19 · X41~X44 · 순서 조정 | 0 · 1.1 · 2.1 · 8 |
-| D-093 | 배포 수명 | `make deploy`·`down`·`down-all` | 2.8 |
+| D-093 | 배포 수명 | `make deploy`·`pause`·`resume`·`down`·`down-all` | 2.8 |
 | D-095 | 받은 문서의 제안값 | 기준선 값으로 확정해 만든다 | 4.5 |
 | D-097 | AI-DLC 진행 방식 | scope는 사람이 고르고 추천은 `14-delivery-plan.md` · 3회 실패하면 멈춤 | 2.5 · 7 |
+| D-099 | 폐지 문서의 판(DN-14, 사람 결정) | 판·조항은 `final` + `valid_to = 폐지일`, `withdrawn`은 문서 상태에만. 받은 03 값 규칙의 뜻 변경이라 `05-contracts.md` 장부에 "값 규칙 변경(사람 승인)" 행 | 3 · 4.2 · 9 |
+| D-100 | 일과 뒤 기본(DN-71) | `make pause`(스택 전부 남김) · 오래 안 쓰면 반출 뒤 `down-all` · `down`은 고장·재설치용 · Cognito User Pool은 `RqaData` · 쉬는 동안 월 4~8 USD 추정 | 2.8 · 9 |
+| D-101 | 파싱 골든셋 원문(DN-72) | `license`를 확인한 출처만 짧은 발췌, 그 밖은 합성 글 | 3 |
+| D-102 | 정합성 보정(재검토 2) | 계약은 `04-data-model.md`, 오류 코드 표는 `05-contracts.md`가 정본 · P04 의존 P02 · 단계 S는 다음 배포일에 · 로컬 확인 배포는 `develop`, `cd.yml`은 `main`만 · 첫 Q PR에서 `phase` 기본 2 · 계정 준비는 P01 머지 뒤 첫 배포 전 · CI 게이트는 커밋한 기준선 대비 · 연속 실패 생략은 Q02 · 대체 경로 조각은 PI-18 | 0 · 1.2 · 2.4 · 2.7 · 3 · 5 · 7 · 9 |
+| D-103 | 과도 정리(재검토 2) | 권한 경계 묶음 안 만듦(Q17은 OIDC 역할 2개 + `sub` 고정) · `ABOUT`은 샘플 범위만(Opus 감사는 X41) · 조건부 요청은 Q04 · GR-03 Jaccard는 Q08 | 2.4 · 3 · 4.2 · 4.3 · 5 · 9 |
 
-- 남은 사람 결정: DN-14(폐지된 규정을 폐지 전 시점 질의로 답하게 하나 — 받은 03의 `withdrawn` 값 규칙을 바꾸는 선택이라 사람 몫. 정해지기 전에는 안내만, D-045)
-- 남은 사람 결정: DN-71(일과 뒤 Data 스택을 남기나 — 돈. 정해지기 전에는 `make down`)
-- 남은 사람 결정: DN-72(파싱 골든셋 원문을 공개 리포에 넣는 범위 — 출처별 이용 조건. 정해지기 전에는 직접 쓴 합성 글만)
+- 남은 사람 결정: 없음(DN-14 → D-099 · DN-71 → D-100 · DN-72 → D-101)
 
 ## 받은 설계와 다른 곳
 
@@ -444,10 +452,11 @@
 | 예시 계정 ID | 받은 13 §2: `111111111111`만 | `111111111111`·`123456789012` | 리포 정책(`AGENTS.md` 3, D-017) |
 | AI-DLC 설치·규칙 파일·브랜치 이름 | 받은 13 §5: 설치 3줄, `rqa-project-rules.md`, `{p0n-이름}` | 설치 생략, `project.md`, `<종류>/<이름>` | `docs/inputs/README.md` 2절 |
 | 계획 크기 | 받은 13 §5: AI-DLC가 고르게 두되 `express` 권장 | 사람이 `--scope`로 고르고 작업별 추천표를 둔다 | AI-DLC 2.11.3은 scope를 사람이 적는다(D-097) |
-| 머지 주체 | 받은 prompts/README §3: 머지는 사람만 | 사람이 요청하면 에이전트가 Squash 머지 | `CONTRIBUTING.md` 3·4절 · `AGENTS.md` 6절 |
+| 머지 주체 | 받은 prompts/README §3: 머지는 사람만 | 같다(사람이 머지). 리뷰 승인은 요구하지 않고 CI 초록이 머지 조건 | `CONTRIBUTING.md` 3·4절 |
 | P09 S9 증거 | "녹화본 1개" | 증거에서 뺌 | 녹화·발표 전제 무효(7절) |
-| P09의 확인 시점 | P00~P08 머지 뒤 S0~S9를 한 번에 | 작업 머지 뒤 그 단계를 바로 확인, P09는 전체 재확인 | 어긋남이 늦게 드러나는 것을 줄인다(D-037) |
-| 일과 뒤 삭제 | 받은 13 §8: 끝나면 `cdk destroy` | 기본은 `make down`(계산 계층만) | 판 이력·손으로 받은 파일·평가 기록 보존(D-093) |
+| P09의 확인 시점 | P00~P08 머지 뒤 S0~S9를 한 번에 | 머지한 작업의 단계 S를 다음 배포일에 확인(묶음 추천 P03·P05·P08 뒤), P09는 전체 재확인 | 어긋남이 늦게 드러나는 것을 줄인다(D-037 · D-102) |
+| 일과 뒤 삭제 | 받은 13 §8: 끝나면 `cdk destroy` | 기본은 `make pause`(스택 전부 남김). 오래 안 쓰면 반출 뒤 `make down-all` | 서버리스라 쉬는 동안 과금이 거의 없고, 지우면 Cognito 사용자·`sub`·CloudFront 도메인·판 이력이 바뀌거나 사라진다(D-093 · D-100) |
+| 권한 경계 | 받은 12 #15 · 받은 P10 Q17: 2차에 경계 부트스트랩 | 만들지 않음. Q17은 OIDC 역할 2개 + `sub` 고정, 경계는 `profile = prodlike` 문서 표로만 | 1인 개인 계정에 장치가 과함(D-103) |
 | 3차 범위 | 받은 13 §1: 3차는 "다 끝난 뒤 새로 정한다" / 받은 14: R01~R18 + X01~X40 | R01~R19 + X01~X44, 순서는 `14-delivery-plan.md` | 받은 14 + D-091·D-092·D-098 |
 | 기술 스택 | 받은 문서의 제안값, 설계 단계에서 확정 | 확정. P00은 다시 묻지 않는다 | D-021 |
 
@@ -459,7 +468,7 @@
 | 글로벌 추론 프로파일(Claude 5.5) 프리 플랜 호출·서울 단가 | 계정 준비 때 | `docs/inputs/setup/aws_setup.md` 3절, 사람이 콘솔로(H-19 · H-21) |
 | KB 숫자 필터 + HYBRID·사이드카 이름 · Glue Python 버전 · arm64 빌드 시간 · 법령 API 제·개정 이유 필드·EMA 날짜 칸·FDA Docket | P05 · P05 · P04 · P02·P03 | 사람이 WSL에서 확인(4.3절). 20분 넘으면 Actions arm64 runner. Glue 3.9 문법 규칙은 그때까지 유지(H-29 · H-31 · H-32) |
 | AgentCore Gateway·Policy·Memory·Harness의 CDK 지원 | Q05·Q13·Q14 | `cdk synth`까지 에이전트, 배포는 사람이 한 번 해 보고 안 되면 제외(H-42) |
-| 내린 뒤 상시 비용(Aurora·KB·KMS·Secrets·CloudTrail 버킷) | 첫 `make down` 뒤 | Cost Explorer(데이터는 하루 뒤부터)(H-41) |
+| 쉬는 동안 상시 비용(Aurora·KB·KMS·Secrets·CloudTrail 버킷, 월 4~8 USD 추정) | 첫 `make pause` 다음 날 | Cost Explorer(데이터는 하루 뒤부터)(H-41) |
 | 트렌드 조사(실험 X)의 버전·날짜·서울 리전 여부 | 각 실험 시작 전 | 설치 전에 다시 확인. 서울에 없으면 도쿄에서 실험만(H-51) |
 | 받은 문서의 제안값(Aurora 추가 컬럼, GSI2, CDK context 키, SF 상태 정의)이 배포에서 그대로 되는지 | 해당 영역 작업 | 배포에서 고쳐지면 같은 PR에서 기준선을 고친다 |
 
@@ -471,7 +480,7 @@
 - [ ] 받은 판단 A·B·C·D·E절의 모든 항목이 4절에 0절 답과 상태 값(확정·해당 없음·배포해서 확인·사람 작업)으로 있다.
 - [ ] 1차 임시 예외(받은 12 #6·#12·#13·#14·#15, 받은 판단 B4~B7·B10·B12·B18)가 5절에 "먼저 만드는 형태 → 2차 형태 → 작업"으로 있고 작업 칸이 비어 있지 않다.
 - [ ] `docs/inputs/README.md` 2절 10행과 3절 4행이 6절에 모두 있다.
-- [ ] 9절의 모든 행에 푼 값과 근거(사슬 또는 `D-nnn`)가 있고, 남은 사람 결정은 DN-14·DN-71·DN-72뿐이다.
+- [ ] 9절의 모든 행에 푼 값과 근거(사슬 또는 `D-nnn`)가 있고, 남은 사람 결정(DN)이 없다.
 - [ ] 본문의 계약 이름(`clause_key` 꼴, `RES#{run_id}#{site_code}`, `PUB-{출처}-{nnn}`, `ref_enfc`·`diff_vs_ref`, `rqa_common.schemas`, `/api/admin/models`)이 받은 문서와 글자까지 같다.
 - [ ] 일정·날짜 약속, 실제 계정 ID·ARN·버킷 이름, `REF…` 코드가 문서에 없고(문서 기준일 2026-12-04 제외), 이 세션에서 직접 확인하지 않은 AWS·라이브러리 사실을 "확인함"으로 쓰지 않았다.
 - [ ] `bash scripts/lint-md.sh` 통과(오류 0).

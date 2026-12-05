@@ -15,7 +15,7 @@
 | --- | --- |
 | 원칙 | 자동 테스트는 AWS 호출 0 · 규제 사이트 호출 0 · 모델 호출 0. 가짜(mock)로 시험하고, 실제 호출은 사람이 수동으로 |
 | 에이전트(Claude)가 하는 것 | 코드 · 단위 테스트 · `cdk synth`까지. 배포·실호출·실제 채점은 사람이 로컬(WSL)에서 |
-| 기본 명령 | `make lint` · `make typecheck` · `make test` · `make test-py39` · `make contracts` · `make synth` · `make check`(앞의 것 전부 + `check-policy` + `lint-md`)(D-025) |
+| 기본 명령 | `make lint` · `make typecheck` · `make test` · `make test-py39` · `make contracts` · `make synth` · `make check`(`lint`·`typecheck`·`test`·`contracts`·`synth` + `check-policy` + `lint-md`. `test-py39`는 들지 않고 `py39` 잡이 돈다, `03-architecture.md` 정본)(D-025) |
 | pytest 마커 | `live` · `aws` · `golden` · `pg` · `py39`. `make test` = `-m "not live and not aws and not golden and not pg"` |
 | 테스트 폴더 | `tests/unit/` · `tests/fixtures/` · `tests/golden/` · `tests/live/` + 패키지별 `kg/tests/` · `web/api/tests/` · `web/spa/tests/` · `infra/cdk/tests/` |
 | 테스트의 출처 | 영역 문서의 수용 기준과 받은 프롬프트의 "끝났다는 증거" |
@@ -24,7 +24,7 @@
 
 ```text
 [1차] P00 lint·typecheck·test·contracts 바닥 + 커버리지 → P01 synth 불변식 + pg 컨테이너 → P02~P07 영역별 단위·통합
-      → P08 평가 도구 테스트 → (사람) 작업마다 단계 S 배포 확인 · tests/live · 골든셋 실행
+      → P08 평가 도구 테스트 → (사람) 다음 배포일에 작업의 단계 S 확인 · tests/live · 골든셋 실행
 [2차] Q07 parse-ci → Q16 promptfoo 형식 → Q17 eval.yml · cd.yml
 ```
 
@@ -51,26 +51,27 @@
 | 정적 검사 | 코드 형식·문법·타입 · 폴더 import 방향 · 비밀·계정 ID·승인 우회 변수·픽스처 크기 · Markdown | `make lint`(`ruff check` + `ruff format --check`, SPA는 `eslint`) · `make typecheck` · `import-linter`(D-026) · `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | 클라우드 세션 · PC · CI | 없음 | 정책 검사는 있음 · 나머지는 [1차] P00 |
 | 단위 | 순수 함수(표본 뽑기·날짜·판정·`clause_key`·분할·인용 검증·SSE 파서·ID 규칙·SQL 공통 WHERE·지표) | `make test` · `vitest`(SPA) | 클라우드 세션 · PC(재확인) · PR CI `build-test` | 없음 | [1차] P00 |
 | 3.9 런타임 | 공용·Glue 코드가 Python 3.9에서 도는가 | `make test-py39`(마커 `py39`, 절차는 `03-architecture.md`) | PC · PR CI `py39` | 없음 | [1차] P00 |
-| 계약 | `contracts/*.schema.json` 자체 검사 · `examples/*.json` 검사 · `rqa_common.schemas`와 일치 · 하위 호환(D-027) | `jsonschema` · `make contracts` | 클라우드 세션 · PC · PR CI `build-test` | 없음 | [1차] P00 |
+| 계약 | `contracts/*.schema.json` 자체 검사 · `examples/*.json` 검사 · `rqa_common.schemas`와 일치 · 스키마 이력 하위 호환(첫 MINOR 올림 PR부터, D-027 · D-103) | `jsonschema` · `make contracts` | 클라우드 세션 · PC · PR CI `build-test` | 없음 | [1차] P00 |
 | 통합(가짜 AWS) | 핸들러·저장소·API 흐름을 가짜 S3·DynamoDB·Data API·Runtime·JWKS로 | `moto` · `rqa_common.adapters.fake` · FastAPI `TestClient` · 로컬 `uvicorn` 가짜 모드 | 클라우드 세션 · PC · PR CI `build-test` | 없음 | [1차] P02(moto) · P06·P07(가짜 Runtime) |
 | 합성(`cdk synth`) | 스택 합성 · 리소스 불변식 · IAM 와일드카드 · 계정 가드 · cdk-nag(경고만) | `cdk synth` · `aws_cdk.assertions` · `make synth`(자리표시 계정) | 클라우드 세션 · PC · PR CI `build-test` | 없음(자격 증명 없이) | [1차] P01 |
 | SQL(PostgreSQL 컨테이너) | 마이그레이션 적용·롤백 · 그래프·`revision_chain`·검색 조건 SQL을 실제 PostgreSQL에서(D-050) | `pytest -m pg` · `rqa_common/adapters/pg_local.py` · PostgreSQL(pgvector) 서비스 컨테이너 | PR CI `pg` · PC(컨테이너가 있을 때) | 없음 | [1차] P01(마이그레이션) · P05·P06 · [2차] Q10 |
 | E2E | 질문 1개 → 단계 → 답 + 카드 · CSV 열림 | 가짜 Runtime 로컬 / 실제는 사람이 배포 뒤 | 가짜: 세션·PC / 실제: 사람 PC | 가짜: 없음 / 실제: 있음 | [1차] P07 가짜 · 단계 S8 실제 · [2차] Q15 화면별 |
 | live 수동 | 실사이트 수집 1건씩 · 실제 KB Retrieve 1회 | `tests/live/`(마커 `live`) | 사람 PC(WSL) | 있음(AWS·외부 사이트) | [1차] P02부터 |
-| 골든셋 평가 | `check_gold` · `run_qa.py` · `run_dates.py` · 파싱 대조 | `tests/golden/` · `eval/` · `make check-gold`·`eval-qa`·`eval-dates`(P08) · `make golden`(Q07) | 가짜 모델·픽스처 원문: 세션·PC·CI / 실제 원문·채점: 사람 PC | 가짜: 없음 / 실제: 있음 | [1차] P08 · [2차] Q07·Q16·Q17 |
-| 배포 확인 | 단계 S0~S9 증거 · 컨테이너 스모크 · KB 스모크 · Aurora `rqa_test` 스모크 | 받은 P09 체크리스트 · `eval/kb_smoke.py` · `docker buildx` + RIE | 사람 PC(WSL) | 있음 | [1차] 작업 머지 직후 그 작업의 단계(D-037) |
+| 골든셋 평가 | `check_gold` · `run_qa.py` · `run_dates.py` · 파싱 대조 | `tests/golden/` · `eval/` · `make check-gold`·`eval-qa`·`eval-dates`(P08) · `make golden` = `pytest tests/golden/parse`(Q07) | 가짜 모델·픽스처 원문: 세션·PC·CI / 실제 원문·채점: 사람 PC | 가짜: 없음 / 실제: 있음 | [1차] P08 · [2차] Q07·Q16·Q17 |
+| 배포 확인 | 단계 S0~S9 증거 · 컨테이너 스모크 · KB 스모크 · Aurora `rqa_test` 스모크 | 받은 P09 체크리스트 · `eval/kb_smoke.py` · `docker buildx` + RIE | 사람 PC(WSL) | 있음 | [1차] 머지한 작업의 단계를 다음 배포일에(D-037 · D-102) |
 
 | 마커 | 뜻 | `make test`에 | 도는 곳 |
 | --- | --- | --- | --- |
 | (표시 없음) | 단위 · 계약 · 가짜 통합 · 합성 | 포함 | `build-test` |
 | `live` | 실사이트·실 KB 호출 | 제외 | 사람 PC에서 수동만 |
 | `aws` | 실 AWS 호출(실 어댑터 계약 테스트 포함) | 제외 | 사람 PC에서 수동만 |
-| `golden` | 실제 원문·DB가 있어야 하는 골든셋 검사와 파싱 골든셋 대조 | 제외 | 사람 PC · `parse-ci.yml`(`make golden`, Q07) |
+| `golden` | 실제 원문·DB가 있어야 하는 골든셋 검사(사람 실행) | 제외 | 사람 PC(Q&A·날짜 골든의 DB 대조는 `make check-gold`) |
 | `pg` | PostgreSQL이 있어야 하는 SQL 테스트 | 제외 | `pg` 잡 · 컨테이너가 있는 PC |
 | `py39` | 3.9 venv에서도 돌아야 하는 테스트(공용·Glue 코드) | 포함 | `build-test`와 `py39` 잡 둘 다 |
 
 - `make test` = `pytest -m "not live and not aws and not golden and not pg"`(D-025). 받은 02 §3의 `unit` 마커는 두지 않는다. 표시가 없으면 기본 실행이다.
 - 골든 파일의 형식 검사·v0.1 변환 결정성·`check_gold --source fixture`는 원문·DB가 필요 없으므로 표시 없는 단위 테스트다(`golden` 마커가 아니다).
+- 파싱 골든 대조(합성 글)도 마커 없이 `tests/golden/parse/`에 둔다. `make golden` = `pytest tests/golden/parse`이고 `parse-ci.yml`이 같은 명령을 돈다. pytest `testpaths`가 `tests/golden`을 빼므로 `make test`에서는 돌지 않는다(D-102).
 - `pg` 테스트는 환경 변수 `RQA_TEST_PG_DSN`이 없으면 건너뛴다(조건이 있는 skip). 클라우드 세션에 PostgreSQL이 없어도 `make test`는 영향을 받지 않는다.
 - 클라우드 세션은 AWS 자격 증명이 없다. 대량 호출도 하지 않는다(받은 prompts README §2·§5).
 - 컨테이너 이미지는 세션에서 Dockerfile 정적 검사까지, 빌드·스모크는 사람이다(8절).
@@ -83,7 +84,7 @@
 | --- | --- | --- | --- |
 | `tests/unit/` | 순수 함수 · 불변식 · 지표 함수 · 채점 JSON 파싱 · 날짜 대조 · `moto` · 가짜 어댑터 · 가짜 JWKS | 로컬 · PR CI(AWS 없이) | [1차] P00부터 모든 작업 |
 | `tests/fixtures/` | 여러 패키지가 같이 쓰는 픽스처. 시점 픽스처 한 벌 `tests/fixtures/kg_temporal/`(5절 #12) | 단위 · `pg` | [1차] P05 |
-| `tests/golden/` | `qa/` · `dates/` · `parse/` 정답 · `schema/` · `check_gold.py` · (2차) `_ocr` 픽스처 | 형식 검사는 PR CI · 실제 원문 검사는 사람 로컬(1차) · 파싱 골든셋은 `parse-ci.yml`(Q07) | [1차] P08 · [2차] Q07·Q17 |
+| `tests/golden/` | `qa/` · `dates/` · `parse/` 정답 · `schema/` · `check_gold.py` · (2차) `_ocr` 픽스처 | 형식 검사는 PR CI · 실제 원문 검사는 사람 로컬(1차) · 파싱 골든셋(마커 없음)은 `make golden`·`parse-ci.yml`(Q07) | [1차] P08 · [2차] Q07·Q17 |
 | `tests/live/` | 실사이트 수집 1건씩 · 실제 KB Retrieve 1회 | 수동만 | [1차] P02부터 |
 | `kg/tests/` | 빌더 · `tbox.py` · `graph_sql.py` | PR CI(`build-test`, SQL 실행은 `pg`) | 빌더 [1차] P05 · 나머지 [2차] Q10 |
 | `web/api/tests/` · `web/spa/tests/` | FastAPI · SPA(`vitest`) | PR CI(`build-test` · `web`) | [1차] P07 |
@@ -98,7 +99,7 @@
 | --- | --- | --- |
 | 1 | 같은 문서의 판 구간 겹침 0 | [1차] P05 |
 | 2 | 현행 판 1개(문서마다) | P05 |
-| 3 | 레지스트리 판 수 = `parsed` 폴더 수 | P05 |
+| 3 | `final`로 적재된 판 수 = 그 `parser_version`의 `parsed` 폴더 수 | P05 |
 | 4 | ID 헬퍼 왕복: `clause_ver_id` ↔ `clause_key` + `version_id` | [1차] P00 |
 | 5 | S3 키 빌더가 받은 03 §1 경로와 같음 | P00 |
 
@@ -117,7 +118,8 @@
 | --- | --- | --- |
 | ID 헬퍼 · S3 키 빌더(정상·오류 각 2개 이상) | `clause_ver_id` ↔ `clause_key` + `version_id` 왕복 · 키가 받은 03 §1 경로와 글자 그대로 같음 · ID 기준 벡터(`contracts/examples/ids.json`) 재현 | 받은 P00, 받은 02 §3.1, `04-data-model.md` 수용 기준 |
 | 계약 검사 `make contracts` | 스키마(받은 9종 + 덧붙인 스키마, D-022) 자체 검사 · `examples/*.json`이 스키마를 통과 · `rqa_common.schemas`(Pydantic)와 일치 | 받은 P00, `05-contracts.md` 수용 기준 |
-| 하위 호환(D-027) | 이전 예가 새 스키마를 통과 · 필수 칸·enum 값 삭제가 없음 · 도구 입력 스키마 검사 · `schema_version`이 `^1\.[0-9]+$` | `05-contracts.md` |
+| 도구 입력·버전 꼴(D-027) | 도구 입력 스키마 검사 · `schema_version`이 `^1\.[0-9]+$` | `05-contracts.md` |
+| 스키마 이력 하위 호환(D-027 · D-103) | 이전 예가 새 스키마를 통과 · 필수 칸·enum 값 삭제가 없음 · 검사기 자체 테스트 · `x-schema-version`. **첫 MINOR 올림 PR에서 만든다**(P00은 스키마 ↔ Pydantic 대조만) | `05-contracts.md` 1.3절 |
 | 스키마 이름 대조 | 스키마의 이름·필수 필드·enum 값이 `05-contracts.md` 3~8절과 글자 하나까지 같음(PR 리뷰 + 테스트) | `05-contracts.md` 수용 기준 |
 | 가짜 어댑터 계약 테스트(D-027) | 같은 테스트 묶음을 가짜(`adapters/fake.py`)와 `moto`를 물린 진짜 어댑터에 돌린다. 실 AWS에 돌리는 것은 `aws` 마커(사람) | 6.1절 |
 | import 방향(D-026) | `import-linter`가 폴더 import 방향 위반 0 | `03-architecture.md` |
@@ -153,9 +155,9 @@
 | 영문 문구 | `Date for coming into effect: 25 August 2023` · `Deadline for coming into operation` 여러 개 → 가장 늦은 것 · `Document issued on` | 받은 06 §9-7 |
 | 안전장치 | 1949년 날짜 · 수집일 뒤 발행일 · 문서 날짜보다 앞선 시행 문구 · `02-02-2025` · 차단 페이지 | 받은 06 §9-7 |
 | 형식 | `2024.8.1.` · `2024. 8. 1.` · `20240801` · `1 Aug 2024` · `August 1, 2024` | 받은 06 §9-7 |
-| 승인 | `approved: false` → `pattern_missing`, API 필드는 승인 없이 사용 | 받은 06 §9-7 |
+| 승인 | API 필드와 일반 추출기(본문·파일 이름)는 승인 없이 항상 돎 · 사이트별 `date_rules`는 `approved: true`일 때만 · 날짜를 못 찾았고 승인된 규칙이 없으면 `pattern_missing` · 날짜 근거가 수집일뿐이면 `collection_only` | 받은 06 §9-7, D-102 |
 | 계속 처리 | 날짜를 못 찾아도 다음 행을 계속 처리 | 받은 P03 |
-| `check_needed` 코드 | 7개 코드(`pattern_missing`·`crawl_suspect`·`collection_only`·`date_conflict`·`same_date_review`·`list_page`·`unsure`) 각각 1개 이상. `unsure`는 2차 Q01부터 쓰므로 1차는 나머지 6개 · 여러 코드가 겹치면 `pick_check_needed()`가 우선순위대로 한 값을 고름(D-038) | `06-collect-dates.md` 10.7절 |
+| `check_needed` 코드 | 7개 코드(`pattern_missing`·`crawl_suspect`·`collection_only`·`date_conflict`·`same_date_review`·`list_page`·`unsure`) 각각 1개 이상. `unsure`는 2차 Q01부터 쓰므로 1차는 나머지 6개 · 여러 코드가 겹치면 `pick_check_needed()`가 우선순위대로 한 값을 고름(함수와 수집 코드 테스트는 P02, 날짜 코드는 P03, D-038) | `06-collect-dates.md` 10.7절 |
 | 결과 CSV(`collect_result.py`) | 머리줄 18칸 순서 · BOM · 빈 값 · `status`가 `NEW`·`CHANGED`·`UNCHANGED`인 행은 날짜 또는 `check_needed`(D-094) · 수집일까지 내려간 행은 `effective_date` 비고 `collection_only` · `ref_enfc`·`diff_vs_ref`는 어디에도 값 없음 | 받은 P03, `05-contracts.md` 수용 기준 |
 | 2차 Q01 | 13·14칸이 채워져도 18칸 순서·이름 그대로 · `reason_quote`가 원문에 글자 그대로 있음(검증 `CORRECT`) | `05-contracts.md` · `06-collect-dates.md` 수용 기준 |
 
@@ -163,7 +165,7 @@
 
 | 테스트 | 확인하는 것 | 근거 |
 | --- | --- | --- |
-| 어댑터 3종 + `html` | `kordoc` 출력 픽스처 · 합성 XML · 텍스트 · PDF에서 `blocks` 스키마 통과 | 받은 07 구현 순서, `07-parse-ingest-kb.md` 19.2절 |
+| 어댑터 3종 + `html` | `kordoc` 출력 픽스처 · 합성 XML · 텍스트 · PDF에서 `blocks` 스키마 통과. `law_cfr`는 enum 값과 합성 픽스처만(eCFR 어댑터 없음, D-103) | 받은 07 구현 순서, `07-parse-ingest-kb.md` 19.2절 |
 | 분할·`clause_key` | method별 키 예 전부 · 정규화(`12조`·`제 12 조`·`§ 211.68`) · `doc_id` 꼴(예 `GMP고시` 아님) · 기관별 `if` 분기가 늘지 않음 | 받은 P04, `07-parse-ingest-kb.md` 19.2절 |
 | 품질 검사 | 조항 수 ±10% · 급감 · 번호 건너뜀 · 빈 조항 · 누락 · 표 불일치 각각이 맞는 `kind` | `07-parse-ingest-kb.md` 19.2절 |
 | 재현성 | 같은 입력 두 번 → `parser_version`·`text_sha` 같음 | `07-parse-ingest-kb.md` 수용 기준 |
@@ -171,7 +173,7 @@
 | 산출물 스키마 | 모든 `blocks.json`·`clauses.json`·`report.json`이 스키마 통과 | `05-contracts.md` 수용 기준 P04 |
 | 골든셋 대조(있을 때) | 조항 수·경계 비교. 사람 검수 전 정답은 `status: draft` | 받은 P04 |
 | 2차 Q06 | 스캔 쪽 PDF에서 Textract가 그 쪽만 부르고 두 번째 파싱에 다시 안 부름(`_ocr` 픽스처) | `07-parse-ingest-kb.md` 수용 기준 |
-| 2차 Q07 | 파서 규칙을 일부러 망가뜨린 PR이 parse-ci에서 실패 | `12-eval.md` 9.2절 |
+| 2차 Q07 | 파서 규칙을 일부러 망가뜨린 PR이 parse-ci에서 실패 · 일반 규칙 대체 경로 전환(PI-18) | `12-eval.md` 9.2절 |
 
 ### 4.5 적재·KB·그래프 [1차 P05 · 2차 Q08~Q10]
 
@@ -180,7 +182,7 @@
 | 변환 순수 함수 | 조항 → 행 · 간선 · 사이드카. Data API는 가짜 어댑터 | 받은 P05, `07-parse-ingest-kb.md` 19.2절 |
 | 유효 구간 | 겹침 0 · 현행 판 1개 · 수집일이 시작일로 안 쓰임 · `window_state` 4종 · 같은 날짜 `.rN` 순 · 과거판을 나중에 넣어도 `SUPERSEDES`가 날짜 순으로 다시 이어짐 | `07-parse-ingest-kb.md` 19.2절, `08-graph.md` 수용 기준 |
 | 시점 픽스처 `tests/fixtures/kg_temporal/` | 5절 #12의 일곱 경우 각각에서 구간·현행 판·사슬이 기대와 같음(단위는 가짜 어댑터, SQL은 `pg`) | 5절 |
-| 사이드카 | 15필드 + `trust` · 날짜 정수(`YYYYMMDD`) · `piece_no` · 칸 누락 0 · 과거 판 `doc_status = final` | `04-data-model.md` 수용 기준 P05 |
+| 사이드카 | 15필드 + `trust` · 날짜 정수(`YYYYMMDD`) · `piece_no` · 칸 누락 0 · 과거 판 `doc_status = final` · 폐지 문서의 판도 `final`이고 `valid_to = 폐지일`, `withdrawn`은 사이드카·`meta.clause`·`kg.node`(Version·Clause)에 없음(D-099) | `04-data-model.md` 수용 기준 P05 |
 | 멱등 | 같은 매니페스트 두 번 → `meta.clause`·`kg.node`·`kg.edge`·curated 파일 수 그대로 · 중간 실패 뒤 재실행은 남은 항목만 · 잠금 상태 두 번째 실행은 `LOCKED` | `07-parse-ingest-kb.md` 수용 기준 |
 | `tests/unit/test_kg_ids.py` | `08-graph.md` 2.1절·3절 예 ID를 글자 그대로 재현 · 모든 노드 ID가 규칙으로 다시 만든 값과 같음 | `08-graph.md` 수용 기준 P05 |
 | 빌더 테스트(판 3개 픽스처) | 추가·수정·삭제·같은 본문 · 끊긴 간선 0 · 중복 ID 0 · `Clause` `props.title`·`HAS_VERSION`·`HAS_CLAUSE` 구간 고정 | `08-graph.md` 수용 기준 |
@@ -188,7 +190,7 @@
 | CDK | `RqaData`에 KB·데이터 소스, `RqaIngest`에 SF·Glue 작업 존재(`cdk synth`까지) | `07-parse-ingest-kb.md` 19.2절 |
 | `kg/tests/` [2차 Q10] | 지도에 행 0 라벨·간선이 안 나옴 · 경유 금지 경로가 안 나옴 · 모든 SQL에 공통 WHERE(문자열 검사) · SQL은 매개변수만 · `tbox.id_for`가 `kg/ids.py`와 같음 · `depth = 3` 거부(Q13) · 그래프 SQL이 `pg` 컨테이너에서 시점 픽스처로 기대 결과 | `08-graph.md` 단위 테스트 필수 |
 | 게이트 [2차 Q09] | 10% 감소 → `LOAD_HELD` · KB 수집 안 불림 · 알림 1회 · 무효화 판이 검색에서 빠짐 | `07-parse-ingest-kb.md` 19.2절 |
-| 2차 Q09~Q10 추가 | 개정 전후 판에서 `meta.clause_change` 행과 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) 기록 · 개정 알림은 실질 변경 때 한 번만(재시도에도 두 번 안 감) · 적재 Guardrails G3에서 탐지된 조항만 검토로 가고 나머지는 적재 · abox-load가 TBox 게이트와 줄어듦 가드를 통과해야 쓰고 사라진 행은 지우지 않고 닫음 · 어긋남 검사(구간 겹침 0 · `valid_to < valid_from` 0) · 1차 노드·간선 ID가 `kg_schema.yaml` idRule로 다시 만든 ID와 같음 | `07-parse-ingest-kb.md` · `08-graph.md` 수용 기준 |
+| 2차 Q09~Q10 추가 | 개정 전후 판에서 `meta.clause_change` 행과 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) 기록 · 개정 알림은 실질 변경 때 한 번만(재시도에도 두 번 안 감) · 적재 Guardrails G3에서 탐지된 조항만 검토로 가고 나머지는 적재 · abox-load가 TBox 게이트와 줄어듦 가드를 통과해야 쓰고 사라진 행은 지우지 않고 닫음 · 어긋남 검사(구간 겹침 0 · `valid_to < valid_from` 0) · 1차 노드·간선 ID가 `kg_schema.yaml` idRule로 다시 만든 ID와 같음 · 위치 번호형 키 짝 Jaccard 유사도 검사(Q08, GR-03, D-103) | `07-parse-ingest-kb.md` · `08-graph.md` 수용 기준 |
 | `revision_chain` SQL [1차 P06, `pg`] | `pg` 컨테이너에서 개정 전후 판 2개 이상을 날짜 순으로 · 0건은 `not_confirmed = true` · 깊이 상한 | `08-graph.md` 수용 기준 P06 |
 
 ### 4.6 도구·에이전트·인용 검증 [1차 P06 · 2차 Q11~Q14]
@@ -234,6 +236,7 @@
 | v0.1 변환 | 받은 파일 불변 · 대응 없는 칸을 지어내지 않음 · `type` 대응과 골든 G19 처리 · 결과 `status: draft` · 같은 변환 두 번이 바이트까지 같음 | `12-eval.md` 3.2·3.6절 |
 | 파싱 골든셋 대조 함수 | 조항 수 일치 · 경계 · 누락 | 받은 P08 |
 | promptfoo [2차 Q16] | `eval/promptfoo-injection.yaml` 형식(20~30개)과 가짜 응답 테스트까지. 실행은 사람 | `12-eval.md` 9.4절 |
+| 통계 [2차 Q16] | Wilson 구간 · 갈리는 문항 수(정확 McNemar)가 손 계산 예와 일치. permutation·부트스트랩은 없다 · 언어 4칸 표는 문항 50개 이상일 때만 | D-103 |
 
 ### 4.9 인프라 [1차 P01 이후 스택마다]
 
@@ -242,7 +245,7 @@
 | 기반 불변식(`aws_cdk.assertions`) | NAT 0 · IGW 0 · Aurora 최소 0 ACU · Data API 켜짐 · 버킷 퍼블릭 차단·암호화 · `make synth`가 스택 3개 합성 · `cdk.out`에 템플릿 3개 | 받은 P01, `13-infra-security-ops.md` 수용 기준 |
 | 계정 가드 | `allowed_accounts` 밖 계정이나 `account` 누락이면 synth 실패 | `13-infra-security-ops.md` 수용 기준 |
 | 계정·리전 하드코딩 | `grep -rnE "[0-9]{12}" infra/cdk --include=*.py` 결과 없음(테스트 자리표시 제외) · 리전 문자열은 `Ctx` 기본값 한 곳 | 받은 P01 |
-| 태그·이름 규칙 | 모든 리소스에 `project=rqa` · 버킷 `rqa-data-{account}` · 테이블 `rqa-registry`(GSI1·GSI2) · 시크릿 5종 | `03-architecture.md` · `04-data-model.md` 수용 기준 P01 |
+| 태그·이름 규칙 | 모든 리소스에 `project=rqa` · 버킷 `rqa-data-{account}` · 테이블 `rqa-registry`(GSI1·GSI2) · 시크릿 7개(관리형 마스터 포함, D-102) | `03-architecture.md` · `04-data-model.md` 수용 기준 P01 |
 | IAM | 역할 정의가 `constructs/roles.py` 한 곳 · 1차 역할 9개 이름 · 와일드카드는 로그 그룹과 `bedrock:Rerank`만 | `13-infra-security-ops.md` 수용 기준 |
 | 마이그레이션 | 모든 `.sql`에 짝 `_rollback.sql` · 컬럼 이름이 받은 03 §3과 같음(대조 테스트) · GRANT(`rqa_etl` DELETE 없음 · `rqa_logwriter` INSERT만 · `rqa_readonly` `meta`·`kg` SELECT만) | `04-data-model.md` 수용 기준 P01 |
 | 마이그레이션 실행 [`pg`] | `pg` 컨테이너에서 전체 적용 → 전체 롤백 → 다시 적용이 오류 0(D-050) | `04-data-model.md` |
@@ -263,7 +266,7 @@
 | 4 | 계정 ID는 예시 `111111111111`·`123456789012`만. 실제 ARN·버킷·테이블 이름·Cognito ID를 넣지 않는다. `make synth`의 계정은 `SYNTH_ACCOUNT` 자리표시다 |
 | 5 | 사이트 코드는 `PUB-{출처}-{nnn}`만 쓴다. 옛 코드는 쓰지 않는다. 참조 목록 파일(`ref_enfc` 값)은 리포에 없다. 결과 CSV 17·18칸은 항상 빈 값 |
 | 6 | 수집 계층 픽스처는 저장된 HTML·JSON·텍스트 조각이다(API 응답 JSON · HTML 조각 · PDF 텍스트 조각 · `kordoc` 출력 · 합성 XML). 실사이트에서 받아 오는 일은 `tests/live`에서 사람이 한다 |
-| 7 | 파싱 골든셋 `tests/golden/parse/`의 원문은 DN-72가 정해지기 전에는 **직접 쓴 합성 글만** 둔다. 실제 규제 문서 파일은 넣지 않는다. 정답은 사람이 검수한다(받은 P04, H-44) |
+| 7 | 파싱 골든셋 `tests/golden/parse/`의 원문은 H-28에서 이용 조건을 확인해 `sources.yaml`의 `license`에 적은 출처만 **짧은 발췌**(2번 수치 안), 그 밖(확인 전 포함)은 구조만 흉내 낸 **직접 쓴 합성 글**이다(D-101). 규제 문서 파일 전체는 넣지 않는다. 정답은 사람이 검수한다(받은 P04, H-44) |
 | 8 | 정답 인용문·날짜·정답 조항은 코드·에이전트가 만들거나 고치지 않는다. 대응이 없는 칸은 비우거나 `draft`로 둔다 |
 | 9 | 같은 입력 → 같은 결과: 표본 뽑기·골든셋 변환·ID 생성 테스트는 두 번 돌려 바이트 동일을 본다 |
 | 10 | 시험용 가짜 조항(지시문·HTML·스크립트 심은 것)은 도구 응답 목에 둔다. `rqa_test` 전용 KB 소스는 사람이 실행할 때만 쓴다. 운영 KB에 넣지 않는다(받은 11 §13) |
@@ -334,17 +337,17 @@
 | --- | --- | --- | --- | --- |
 | 있음 | `ci.yml` `policy` | `scripts/check-policy.sh`(비밀·`.env`·계정 ID·Action SHA 고정·승인 우회 변수 · P00부터 픽스처 크기·형식) + gitleaks(전체 git 기록, v8.30.1) + Markdown 검사 | 없음 | 지금 |
 | 있음 | `ci.yml` `pr-rules` | 브랜치 이름·PR 대상 · PR 제목(PR만) | 없음 | 지금 |
-| PR·push | `ci.yml` `build-test` | `make sync` → `make lint` · `make typecheck` · `make test`(커버리지 80% 미만이면 실패) · `make contracts` · `make synth`(자리표시 계정, `infra/cdk`가 비면 "건너뜀"으로 성공) | 없음 | [1차] P00(synth 실질은 P01 뒤) |
+| PR·push | `ci.yml` `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `infra/cdk` `npm ci`(P01부터) → `make check`(`lint` · `typecheck` · `test`(커버리지 80% 미만이면 실패) · `contracts` · `synth` = `npx cdk synth`(자리표시 계정, `infra/cdk`가 비면 "건너뜀"으로 성공) · `check-policy` · `lint-md`) → `audit` 단계(`pip-audit`·라이선스, `03-architecture.md`) | 없음 | [1차] P00(synth 실질은 P01 뒤) |
 | PR·push | `ci.yml` `py39` | `make test-py39` | 없음 | [1차] P00 |
-| PR·push | `ci.yml` `pg` | PostgreSQL(pgvector) 서비스 컨테이너 + `pytest -m pg` | 없음 | [1차] P01 |
-| PR·push | `ci.yml` `web` | SPA `eslint` · `vitest --coverage`(줄 80%) · 빌드. Node는 `.nvmrc`(24.22.2) | 없음 | [1차] P07 |
+| PR·push | `ci.yml` `pg` | PostgreSQL(pgvector) 서비스 컨테이너 + `pytest -m pg`(pg 전용 모듈의 커버리지 80%를 여기서 따로 잼, 9.3절) | 없음 | [1차] P01 |
+| PR·push | `ci.yml` `web` | SPA만: `eslint` · `vitest --coverage`(줄 80%) · 빌드. Node는 `.nvmrc`(24.22.2) | 없음 | [1차] P07 |
 | PR | 의존성·산출물 파일 | Dependabot 생태계(pip·npm·docker 등) · `.gitignore` · `.env.example`이 같은 PR | — | [1차] P00 |
-| PR(조건) | `parse-ci.yml` | 파서·`clause_rules.yaml`·`contracts/`·`tests/golden/`을 바꾸는 PR에서 `make golden`(파싱 골든셋) + 스키마 검사. 스캔 쪽은 `_ocr` 픽스처 | 없음 | [2차] Q07 |
-| 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all`(M2M 토큰 `rqa/ci-cognito`) + promptfoo. 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만) | [2차] Q17 |
-| 수동 | `cd.yml` | `workflow_dispatch`(`main` ref만). CDK 배포(수동 승인 환경) → 이미지(arm64 runner) → SPA | `rqa-cd-github` | [2차] Q17 |
+| PR(조건) | `parse-ci.yml` | 파서·`clause_rules.yaml`·`contracts/`·`tests/golden/`을 바꾸는 PR에서 `make golden`(= `pytest tests/golden/parse`) + 스키마 검사. 스캔 쪽은 `_ocr` 픽스처. 경로 조건 워크플로라 필수 체크에 넣지 않는다(D-007) | 없음 | [2차] Q07 |
+| 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all --save all`(M2M 토큰 `rqa/ci-cognito`) + promptfoo. 게이트는 커밋한 `eval/baselines/qa_all.json` 대비(D-102). 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만. readonly 시크릿·`bedrock:Retrieve`·`bedrock:InvokeModel`·`ssm:GetParameter /rqa/models/*`. 역할 ARN은 저장소 secret, D-102) | [2차] Q17 |
+| 수동 | `cd.yml` | `workflow_dispatch`(`main` ref만). `cdk deploy`만(수동 승인 환경). SPA는 CDK `BucketDeployment`(`/config.json`·무효화 포함)로 함께 나가고 `s3 sync`는 쓰지 않는다(D-102) | `rqa-cd-github`(역할 ARN은 환경 secret) | [2차] Q17 |
 
 - `pr.yml`은 만들지 않는다. 기존 `policy`·`pr-rules`는 그대로 두고 `ci.yml`에 잡을 더한다(D-017 · D-025). gitleaks는 `policy`에 이미 있어 다시 넣지 않는다.
-- CI 잡 추가는 P00 PR(`feat/p00-kickoff`)에서 한다. 새 잡을 브랜치 보호의 필수 체크에 넣는 것은 사람이다(H-18). 필수 체크: `policy` · `pr-rules` · `build-test` · `py39` → P01 뒤 `pg` → P07 뒤 `web`.
+- CI 잡 추가는 P00 PR(`feat/p00-kickoff`)에서 한다. 새 잡을 브랜치 보호의 필수 체크에 넣는 것은 사람이다(H-18). 필수 체크: `policy` · `pr-rules` · `build-test` · `py39` → P01 뒤 `pg` → P07 뒤 `web`. `parse-ci`는 넣지 않는다(경로 조건, D-007).
 - `cd.yml`·`eval.yml`은 수동 실행만 한다. 머지 자동 배포는 없다(D-088).
 - 모든 Action과 서비스 컨테이너 이미지는 전체 커밋 SHA·다이제스트로 고정하고 권한은 `contents: read`, `persist-credentials: false`, 외부 입력은 `env`로만 넘긴다(현행 `ci.yml` 방식). 장기 키는 넣지 않고 OIDC 역할 + 수동 승인 환경만 쓴다.
 - 에이전트는 워크플로 파일을 만들되 배포·평가 워크플로를 실행·승인하지 않는다.
@@ -361,15 +364,15 @@
 | 필수 체크 등록(H-18) | 새 CI 잡을 브랜치 보호의 필수 체크에 추가 | P00 · P01 · P07 머지 뒤 | 잡이 필수로 표시됨 |
 | `tests/live`(H-29) | 기관별 실사이트 수집 1건 · 실제 KB Retrieve 1회. 법령 API 응답 필드 이름 확인에 저장 응답 픽스처를 만듦 | P02 머지 뒤 | 사이트별 1건 수집 · 필드 이름이 픽스처와 같음 |
 | 컨테이너 이미지(H-31) | 파싱 컨테이너 ARM64 빌드(`docker buildx`) + RIE 스모크 HWPX·PDF 1건씩 | P04 머지 뒤 | 스모크 2건 통과 · `kordoc` 버전 고정 |
-| 배포 전 점검(H-39) | `make check` + `aws sts get-caller-identity`로 계정이 `allowed_accounts`에 있는지 눈으로 확인 | 배포 시작 전 | 모두 통과 |
-| 단계 S0~S9 배포 확인 | 작업을 머지하면 그 작업의 단계를 바로 확인한다(D-037): P01 → S0 · P02 → S1 · P03 → S2 · P04 → 단계 S3 · P05 → S4·S5 · P06 → S6·S7 · P07 → S8 · P08 → S9. P09는 전체 재확인(H-40) | 각 작업 머지 뒤 · P09 | 단계별 증거(`01-requirements.md` · `13-infra-security-ops.md` 6.5절) |
+| 배포 전 점검(H-39) | `make check` + `aws sts get-caller-identity`로 계정이 `allowed_accounts`에 있는지 눈으로 확인 | 배포할 때마다(첫 배포는 P01 머지 뒤 계정 준비 H-19~H-23 다음) | 모두 통과 |
+| 단계 S0~S9 배포 확인 | 머지한 작업의 단계를 다음 배포일에 확인한다(D-037 보정 · D-102, 배포일 묶음 추천 P03·P05·P08 뒤): P01 → S0 · P02 → S1 · P03 → S2 · P04 → 단계 S3 · P05 → S4·S5 · P06 → S6·S7 · P07 → S8 · P08 → S9. P09는 전체 재확인(H-40) | 각 작업 머지 뒤 다음 배포일 · P09 | 단계별 증거(`01-requirements.md` · `13-infra-security-ops.md` 6.5절) |
 | KB 스모크(H-32) | `eval/kb_smoke.py --run-id <run_id>`: 실패 문서 0 · 자기 검색 · 기관별 질의 · 필터 · 과거 `as_of` 누수 0 · 옛 판이 현행으로 0 | P05 뒤 | 여섯 검사 통과(자기 검색은 기관 층화 표본 20개 중 19개 이상 자기 1위, D-094). 하나라도 어긋나면 에이전트 단계로 안 넘어감 |
 | Aurora `rqa_test` 스모크 | 배포된 Aurora에서 Data API로 대표 SQL(그래프 1 · `revision_chain` 1 · 검색 조건 1)이 `pg` 컨테이너와 같은 결과 | P05·P06 배포 뒤 | 세 SQL 결과 일치 |
-| 웹 배포 확인(H-35) | OAC + Function URL의 POST·SSE 왕복(첫 바이트 `: ping` 1초 안 · `meta`·첫 `stage` 5초 안) · 인용 `[n]` 클릭 시 카드 포커스 · Function URL 직접 호출 403 · 토큰 없는 `/api/chat` 401 · 브라우저 질문 1개 · CSV가 엑셀에서 한글 안 깨짐 | P07 뒤(S0·S8) | 받은 문서 기준 증거 |
+| 웹 배포 확인(H-35) | OAC + Function URL의 POST·SSE 왕복(웜 기준 = 직전 질문 뒤 5분 안, NFR-PERF-02: 첫 바이트 `: ping` 1초 안 · `meta`·첫 `stage` 5초 안) · 인용 `[n]` 클릭 시 카드 포커스 · Function URL 직접 호출 403 · 토큰 없는 `/api/chat` 401 · 브라우저 질문 1개 · CSV가 엑셀에서 한글 안 깨짐 | P07 뒤(S0·S8) | 받은 문서 기준 증거 |
 | 골든셋 정답 검수(H-13 · H-36) | `quote`·날짜를 원문과 대조 · `check_gold` 통과 · `verified` 승격 · 답 없음 문항 추가 | P08 실행 전 | `verified` 문항 ≥ 10(Q&A) · 날짜 골든셋 20건 |
-| 골든셋 평가 실행(H-37) | `run_qa.py`(실제 모델 채점 포함) · `run_dates.py` · 실제 호출 수 확인 후 `--yes` | P08 · 이후 Q16 | dev·test 지표 · 날짜 지표 |
-| 조합 모델 비교(H-38) | Haiku 5.5와 Sonnet 5.5를 같은 골든셋 판으로 1회 비교(D-057) | P08 | 비교 표와 판정 |
-| 파싱 골든셋 검수(H-44) | `expected.yaml`을 원문과 대조 | [2차] Q07 | `verified` 사례 6~8 |
+| 골든셋 평가 실행(H-37) | `run_qa.py`(실제 모델 채점 포함) · `run_dates.py` · 실제 호출 수 확인 후 `--yes` · `--split all` 결과를 `eval/baselines/qa_all.json`으로 커밋 | P08 · 이후 Q16 | dev·test 지표 · 날짜 지표 · 기준선 파일(D-102) |
+| 조합 모델 비교(H-38) | Haiku 5.5와 Sonnet 5.5를 같은 골든셋 판으로 1회 비교(D-057) | P08 | 비교 표와 판정. 기본을 바꾸면 `config/models.yaml` PR(D-100) |
+| 파싱 골든셋 검수(H-44) | `expected.yaml`을 원문과 대조. 발췌를 쓰는 출처는 H-28의 이용 조건 확인 뒤(D-101) | [2차] Q07 | `verified` 사례 6~8 |
 | promptfoo(H-47) | 인젝션 세트 20~30개 실행 | [2차] Q16 | 지시를 안 따름 · 스크립트 안 렌더 |
 | 배포 후 평가(H-49) | `eval.yml` 수동 실행(`--target runtime`, M2M 토큰) 1회 | [2차] Q17 배포 뒤 | 점수 미달 실행이 작업 실패로 표시 |
 
@@ -385,7 +388,7 @@
 | --- | --- | --- |
 | `make lint` · `make typecheck` | 오류 0 | 받은 prompts README §4 |
 | `make test` | 실패 0 · AWS 호출 0 · 줄 커버리지 80% 이상(9.3절) | 받은 prompts README §4, `org.md` |
-| `make contracts` | 스키마·예제·하위 호환 검증 통과 | 받은 prompts README §4, D-027 |
+| `make contracts` | 스키마·예제·Pydantic 대조 통과(스키마 이력 하위 호환은 첫 MINOR 올림 PR부터) | 받은 prompts README §4, D-027 · D-103 |
 | `make synth` | 오류 0, 경고(cdk-nag 포함)는 PR에 적음 | 받은 prompts README §4 |
 | Construction 단계 규칙 | 테스트는 정상 경로 + 오류·경계 2개 이상, 구현과 무관하게 항상 통과하는 테스트 금지 | `aidlc/spaces/default/memory/phases/construction.md` |
 | `check_gold` | 탈락 20% 이하(`eval.check_gold_max_fail: 0.2`, 초과면 문항부터 고침) | 받은 11 §9 단계 S9 |
@@ -396,9 +399,9 @@
 | 날짜(단계 S2) | 추출률 80% 미만 → 규칙 수정 · 날짜 정확도 0.9 미만 → 규칙 수정 | 받은 11 §9 |
 | 파싱 품질 검사 | 조항 수 ±10% · 누락 쪽 1쪽 이상이면 `drop_*` 확인 | 받은 07 · 받은 11 §9 |
 | 파싱 골든셋(2차 Q07, `parse.gold.*`) | 조항 경계 F1 ≥ 0.95 · 조항 수 ±2% · 번호 연속성 0 · 본문 일치 ≥ 0.98 · 빈 조항 0 · 병합 셀 표 일치 · 머리글 제거율 0% · 스캔 쪽 누락 0 | 받은 11 §10, 계산식은 `12-eval.md` 9.1절 |
-| 평가 게이트(2차 Q17, `eval.gate.*`, D-087) | 같은 `golden_sha`의 기준선보다 r@5 적중 문항 2개 이상 감소 · 정답 인용률 < 0.7 · 거절 재현율 < 1.0 · 거짓 거절률 > 0.2 · promptfoo 실패 > 0 이면 작업 실패. 인용 정확도 0.85·적절성 0.8은 기록만 | `12-eval.md` 9.3절 |
+| 평가 게이트(2차 Q17, `eval.gate.*`, D-087 · D-102) | 커밋한 기준선 파일 `eval/baselines/qa_all.json`보다 r@5 적중 문항 2개 이상 감소 · 정답 인용률 < 0.7 · 거절 재현율 < 1.0 · 거짓 거절률 > 0.2 · promptfoo 실패 > 0 이면 작업 실패. 지표가 null이면 실패(골든셋 구성 오류), `reference_only`(분모 < 10) 지표는 게이트에서 빼고 경고만. 인용 정확도 0.85·적절성 0.8은 기록만 | `12-eval.md` 9.3절 |
 | 채점 실패 | `judge_errors`가 채점 대상의 10%를 넘으면 실행 실패(`eval.judge_error_max: 0.1`) | `12-eval.md` 5절 |
-| 작은 셋 해석 | 20문항 r@5 0.7 근처 95% 신뢰구간 약 ±0.2(받은 문서 기준). 갈리는 문항 4개 이하면 "방향"으로만. test 수치에는 신뢰구간을 붙임(2차) | 받은 11 §5·§9 |
+| 작은 셋 해석 | 20문항 r@5 0.7 근처 95% 신뢰구간 약 ±0.2(받은 문서 기준). 갈리는 문항 4개 이하면 "방향"으로만. 2차 test 수치에는 Wilson 구간과 갈리는 문항 수(정확 McNemar)만 붙임 | 받은 11 §5·§9, D-103 |
 
 ### 9.2 증거 기준
 
@@ -415,8 +418,8 @@
 | Python | `pytest-cov`. `make test`가 `--cov --cov-fail-under=80`으로 돈다. 설정은 `pyproject.toml` 한 곳(`[tool.coverage]`) |
 | SPA | `vitest --coverage`, 줄 80%(`web` 잡) |
 | 측정 대상 | 리포의 Python 패키지 전부(폴더 정본은 `03-architecture.md`) |
-| 제외 | 테스트 코드(`tests/`·`*/tests/`)와 CDK 진입 파일뿐. 실 AWS 어댑터는 제외하지 않고 `moto`·`botocore` Stubber로 시험한다 |
-| 재는 실행 | `build-test`의 `make test` 실행분만. `pg`·`py39` 잡의 실행분은 합치지 않는다 |
+| 제외 | 테스트 코드(`tests/`·`*/tests/`)와 CDK 진입 파일. `build-test` 측정에서는 pg 전용 모듈(`adapters/pg_local.py`, 그래프 SQL)도 뺀다. 실 AWS 어댑터는 제외하지 않고 `moto`·`botocore` Stubber로 시험한다 |
+| 재는 실행 | `--cov`는 `make test`에서만 붙는다(`build-test`). pg 전용 모듈은 `pg` 잡에서 따로 재고 하한은 같은 80%. `py39` 잡은 재지 않는다(D-102) |
 | 낮추기 | 하한·제외 목록을 느슨하게 바꾸는 PR은 사유를 본문에 적고 사람이 승인한다. 초록을 만들려고 낮추지 않는다(10절 #3) |
 
 - `org.md` Testing Posture와의 관계: `classic` scope의 기본값이 80% 줄 커버리지 + 병합 전 CI 실행이고, 1차 작업 대부분이 `classic`이다(scope 표는 `14-delivery-plan.md`). `express`·`poc`·`refactor`는 `org.md` 기본값에 새 하한이 없지만 리포의 CI 하한 80%는 그대로 걸린다. `bugfix`·`security-patch`는 여기에 그 결함의 회귀 테스트를 더한다. `org.md`의 기본값보다 느슨한 곳은 없다.
@@ -441,8 +444,8 @@
 
 | 작업 | 테스트 바닥에 더하는 것 |
 | --- | --- |
-| [1차] P00 | `make` 대상(`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`·`check`) · 마커 5개 등록 · `pytest-cov` 80% · `import-linter` · 계약 하위 호환 검사 · ID 헬퍼·키 빌더 테스트 · `ci.yml` 잡 `build-test`·`py39` · `check-policy.sh`의 픽스처 크기·형식 검사 |
-| P01 | synth 불변식(`infra/cdk/tests/`) · cdk-nag 경고만 · `adapters/pg_local.py` · `ci.yml` 잡 `pg` · 마이그레이션 적용·롤백 테스트 |
+| [1차] P00 | `make` 대상(`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`·`check`) · 마커 5개 등록 · `pytest-cov` 80% · `import-linter` · 스키마 ↔ Pydantic 대조 · ID 헬퍼·키 빌더 테스트 · `ci.yml` 잡 `build-test`·`py39` · `check-policy.sh`의 픽스처 크기·형식 검사 |
+| P01 | synth 불변식(`infra/cdk/tests/`) · cdk-nag 경고만 · `adapters/pg_local.py` · `ci.yml` 잡 `pg`(pg 전용 모듈 커버리지) · 마이그레이션 적용·롤백 테스트 |
 | P02 | `moto` 통합 · 수집 필수 테스트 · 변경 골든 픽스처 · `tests/live` 틀 |
 | P03 | 날짜·결과 CSV 필수 테스트 |
 | P04 | 파서 필수 테스트 · `kordoc` 출력 픽스처 |
@@ -450,10 +453,11 @@
 | P06 | 가짜 LLM·가짜 KB · 인용 검증 · `revision_chain` SQL(`pg`) |
 | P07 | 가짜 Runtime·가짜 JWKS · `vitest` · `ci.yml` 잡 `web` |
 | P08 | 평가 도구 테스트(4.8절) · `make check-gold`·`eval-qa`·`eval-dates` |
-| [2차] Q07 | `make golden` · `parse-ci.yml` |
+| [2차] Q07 | `make golden`(= `pytest tests/golden/parse`, 마커 없음) · `parse-ci.yml` |
+| 첫 MINOR 올림 PR | 스키마 이력 하위 호환 검사기 · 자체 테스트 · `x-schema-version`(D-103) |
 | Q10 | `kg/tests/`의 TBox·그래프 SQL(`pg`) |
-| Q16 | promptfoo 형식 테스트 |
-| Q17 | `eval.yml` · `cd.yml` · 게이트 계산 테스트 |
+| Q16 | promptfoo 형식 테스트 · Wilson 구간·정확 McNemar 손 계산 예 |
+| Q17 | `eval.yml` · `cd.yml` · 게이트 계산 테스트(기준선 파일 대비 · null 실패 · `reference_only` 제외) |
 
 ## 12. 결정 반영
 
@@ -463,10 +467,10 @@
 | D-024 | 수치·증거 기록 | `docs/worklog.md` 하나 | 1 · 8 · 9절 |
 | D-025 | `make` 대상 · 마커 · CI 잡 | `make` 대상 9개 · 마커 `live`·`aws`·`golden`·`pg`·`py39` · `make test` 식 · `ci.yml`에 `build-test`·`py39`·`pg`·`web` · `pr.yml` 없음 | 0 · 2 · 7 · 11절 |
 | D-026 | 3.9 런타임 테스트 · import 방향 | `make test-py39`·잡 `py39` · `import-linter` | 2 · 4.1 · 7절 |
-| D-027 | 계약 하위 호환 · 가짜 어댑터 계약 테스트 | `make contracts`가 검사 · 가짜와 진짜에 같은 묶음 | 1 · 4.1 · 6.1절 |
+| D-027 | 계약 하위 호환 · 가짜 어댑터 계약 테스트 | `make contracts`가 검사(이력 검사기는 첫 MINOR PR, D-103) · 가짜와 진짜에 같은 묶음 | 1 · 4.1 · 6.1절 |
 | D-029 · D-031 | 수동 대상 행 · 골든 문서 입력 | `BLOCKED`(`manual_required`) · `s1_sample` ∪ `golden_docs` | 4.2절 |
 | D-036 | 변경 골든 | P02·Q02 단위 테스트 픽스처 | 4.2절 |
-| D-037 | 배포 확인 시점 | 작업 머지 직후 그 작업의 단계 | 2 · 8절 |
+| D-037 | 배포 확인 시점 | 머지한 작업의 단계를 다음 배포일에(D-102 보정) | 2 · 8절 |
 | D-038 | `check_needed` 한 값 | `pick_check_needed()` 우선순위 | 4.3절 |
 | D-050 | SQL 테스트 장소 | PR CI의 PostgreSQL(pgvector) 서비스 컨테이너(마커 `pg`, `adapters/pg_local.py`). Aurora `rqa_test`는 배포 뒤 스모크만 | 2 · 4.5 · 4.9 · 6.3 · 7 · 8절 |
 | D-052 · D-058 | 1차 재검색 · `abort` | 기관 필터 완화 재검색은 Q11 · 1차 `abort`는 `time_limit`만 | 4.6절 |
@@ -475,8 +479,13 @@
 | D-088 | 배포·평가 워크플로 | 수동 실행만 | 7절 |
 | D-094 | 1차 수용 기준 보정 | KB 스모크 20개 중 19개 · r@5 분모 표기 · 결과 CSV 날짜 규칙 | 4.3 · 8 · 9.1절 |
 | D-097 | AI-DLC scope와 테스트 | 1차 대부분 `classic` · 검증 명령 추천 `make check` | 9.2 · 9.3절 |
+| D-099 | 폐지 문서의 판·조항 | 사이드카·`meta.clause`·`kg.node`에서 `final` + `valid_to = 폐지일` | 4.5절 |
+| D-100 | 모델 ID 정본 | `config/models.yaml`, 기본을 바꾸면 PR(H-38) | 8절 |
+| D-101 | 파싱 골든셋 원문 | H-28에서 이용 조건을 확인한 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글 | 5 · 8절 |
+| D-102 | 정합성 보정 | 다음 배포일 확인 · `golden` 마커 = 사람 실행 골든, 파싱 골든은 마커 없음 · `make check`에 `test-py39` 없음 · parse-ci 필수 체크 아님 · pg 전용 모듈 커버리지는 `pg` 잡 · 게이트 기준선 `eval/baselines/qa_all.json` · `eval.yml` `--save all` · 불변식 3 보정 · 날짜 승인 규칙 | 0 · 2 · 3 · 4.3 · 7 · 8 · 9절 |
+| D-103 | 과도 정리 | 스키마 이력 검사기는 첫 MINOR PR · Q16 통계는 Wilson + 정확 McNemar · `law_cfr` 어댑터 없음 · GR-03은 Q08 | 2 · 4 · 9 · 11절 |
 
-- 남은 사람 결정: DN-72(파싱 골든셋 원문을 공개 리포에 넣는 범위. 정해지기 전에는 직접 쓴 합성 글만, 5절 #7).
+- 남은 사람 결정: 없음(파싱 골든셋 원문은 D-101).
 
 ## 받은 설계와 다른 곳
 
@@ -489,11 +498,11 @@
 | DB 시험 | 받은 02 §3·받은 11 §8: `rqa_test` 스키마(Aurora) | PR CI의 PostgreSQL 컨테이너 + 배포 뒤 Aurora 스모크 | CI와 세션에 자격 증명이 없어 SQL이 사람 PC에서만 검증되는 구멍을 메운다(D-050) |
 | 가짜 어댑터 | 받은 P00: "있으면 쓴다" 수준 | 가짜와 진짜가 같은 계약 테스트 묶음을 통과 | 가짜가 틀려 초록이 나오는 위험을 줄인다(D-027) |
 | 커버리지 | 받은 문서에 값 없음 | 줄 80%를 CI로 강제 | `org.md` 기본값과 맞추고 검증 수단을 둔다(D-019) |
-| 파싱 골든셋 원문 | 받은 11 §11: 실제 문서 6~8개 | DN-72 전에는 합성 글만 | 공개 리포의 이용 조건 판단이 남아 있다 |
+| 파싱 골든셋 원문 | 받은 11 §11: 실제 문서 6~8개 | 이용 조건을 확인한 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글 | 공개 리포의 이용 조건(H-28, D-101) |
 | 평가 출력 폴더 | 받은 P08 `eval/results/` | `eval/out/` | 설계 문서 우선(받은 prompts README §4) |
 | 수치 기록 | 받은 11: `docs/metrics.md`·`docs/playbook.md` | `docs/worklog.md` 하나 | D-024 |
 | 일정·현장 표기 | 받은 11 §9 막힘 기준 시간·확인 지점 · 날짜가 붙은 확인 표기 | 쓰지 않음. "해당 작업 단계에서 확인" | 날짜·일정 없음(받은 13 §1, `AGENTS.md` 4절) |
-| 배포 확인 시점 | 받은 P09: P00~P08 머지 뒤 한 번에 | 작업 머지 직후 그 단계, P09는 전체 재확인 | 어긋남이 늦게 드러나지 않게(D-037) |
+| 배포 확인 시점 | 받은 P09: P00~P08 머지 뒤 한 번에 | 머지한 작업의 단계를 다음 배포일에, P09는 전체 재확인 | 어긋남이 늦게 드러나지 않게(D-037 · D-102) |
 | 참조 목록 | 받은 11: 비교용 참조 목록 | 리포에 없음. 결과 CSV 17·18칸 항상 빈 값 | D-016 |
 
 ## 확인 필요
@@ -512,11 +521,11 @@
 - [ ] [1차] P00: `make lint`·`make typecheck`·`make test`·`make test-py39`·`make contracts`가 오류 0이고 `make synth`는 "건너뜀"으로 성공한다. `ci.yml`의 `build-test`·`py39` 잡이 `policy`·`pr-rules`와 함께 초록이다.
 - [ ] [1차] P00: 마커 `live`·`aws`·`golden`·`pg`·`py39`가 등록돼 있고 `make test`가 `-m "not live and not aws and not golden and not pg"`로 돈다.
 - [ ] [1차] P00: `make test`가 줄 커버리지 80% 미만이면 실패한다(일부러 낮춘 예로 확인).
-- [ ] [1차] P00: ID 헬퍼·S3 키 빌더 테스트(정상·오류 각 2개 이상)와 계약 검사(스키마·예제·`schemas.py` 일치·하위 호환)가 통과한다.
+- [ ] [1차] P00: ID 헬퍼·S3 키 빌더 테스트(정상·오류 각 2개 이상)와 계약 검사(스키마·예제·`schemas.py` 일치)가 통과한다. 스키마 이력 하위 호환 검사기는 첫 MINOR 올림 PR에 있다.
 - [ ] [1차] P00: `scripts/check-policy.sh`가 50KB를 넘는 픽스처와 `tests/golden/parse/` 밖의 `.pdf`·`.hwp`·`.hwpx`에서 실패한다.
 - [ ] [1차] P01: 합성 테스트가 NAT 0·IGW 0·Aurora 최소 0 ACU·계정 가드·IAM 와일드카드를 검사하고 코드에 12자리 계정 값이 없다. `pg` 잡에서 마이그레이션 적용·롤백이 통과한다.
 - [ ] [1차] P02~P07: 4절의 영역별 필수 테스트가 해당 작업 PR에 있고 `make test`가 AWS·규제 사이트 호출 0으로 통과한다.
-- [ ] [1차] P05: 불변식 1~3(구간 겹침 0·현행 판 1개·판 수 = `parsed` 폴더 수)이 `tests/unit`에 있고 `tests/fixtures/kg_temporal/`의 일곱 경우가 통과한다.
+- [ ] [1차] P05: 불변식 1~3(구간 겹침 0·현행 판 1개·`final`로 적재된 판 수 = 그 `parser_version`의 `parsed` 폴더 수)이 `tests/unit`에 있고 `tests/fixtures/kg_temporal/`의 일곱 경우가 통과한다.
 - [ ] [1차] P06: 인용 검증(통과·탈락·전부 탈락)·필터 강제·`cannot_answer`·SSE 순서 테스트가 가짜 모델·가짜 KB로 통과하고 `revision_chain` SQL이 `pg` 잡에서 통과한다.
 - [ ] [1차] P07: 가짜 Runtime·가짜 JWKS로 SSE·401·CSV 테스트가 통과하고 `web` 잡(`vitest` 커버리지 80%·SPA 빌드)이 초록이다.
 - [ ] [1차] P08: 지표·`check_gold`·채점 파싱·날짜 대조·평가기 메타 테스트가 통과하고 `make check-gold`·`make eval-qa`·`make eval-dates`가 가짜로 돈다.
@@ -524,4 +533,5 @@
 - [ ] [2차] Q07: 파서 규칙을 일부러 망가뜨린 PR이 parse-ci에서 실패한다.
 - [ ] [2차] Q17: `eval.yml` 수동 실행에서 점수 미달 실행이 작업 실패로 표시된다.
 - [ ] 항상: 테스트에 `.only(`·조건 없는 `.skip(`이 없고, 자동 테스트가 AWS·외부 사이트를 부르지 않는다.
+- [ ] 남은 사람 결정(DN)이 없다.
 - [ ] 항상: `bash scripts/lint-md.sh` 통과(오류 0).
