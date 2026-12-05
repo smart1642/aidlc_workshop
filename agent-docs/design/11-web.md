@@ -202,7 +202,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | --- | --- |
 | 방식 | `fetch` + `ReadableStream`. `EventSource`는 헤더를 못 붙여 안 쓴다 |
 | 파서 | 줄 단위. `event:`·`data:`를 모아 빈 줄에서 이벤트 1개. `:`로 시작하는 줄은 무시. 청크 경계가 줄·UTF-8 글자 중간이어도 된다 |
-| 끝 | `final` · `abort` · `error` 중 하나를 받으면 끝. 그 전에 스트림이 끊기면 SPA 내부 상태 `STREAM_CLOSED`(다시 시도 가능)로 처리한다. 서버가 보내는 값이 아니고 `error.code` 값도 아니다 |
+| 끝 | `final` · `abort` · `error` 중 하나를 받으면 끝. 그 전에 스트림이 끊기면 SPA가 `error{code: UNAVAILABLE, retryable: true, detail: "stream_closed"}`를 스스로 만들어 처리한다(`05-contracts.md` 5.1절 · 7.3절). 서버가 보내는 이벤트가 아니고 새 `error.code`도 아니다 |
 | 모르는 것 | 모르는 이벤트 타입·`stage.node`·`error.code`는 무시하거나 일반 오류로 그린다(실패하지 않는다) |
 | 중단 | `AbortController`로 화면을 멈추고 `POST /api/chat/{session_id}/stop`을 같이 호출 |
 | 401 | 5절 재시도 규칙 |
@@ -213,18 +213,19 @@ D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7�
 
 | 상황 | 내는 곳 | HTTP | `code` | `retryable` | `detail` |
 | --- | --- | --- | --- | --- | --- |
-| 토큰 없음·서명·만료·`client_id` 불일치 | SSE 전 | 401 | `FORBIDDEN` | — | `token_missing` · `token_invalid` · `token_expired` |
+| 토큰 없음·서명·만료·`client_id` 불일치 | SSE 전 | 401 | `FORBIDDEN` | — | `unauthorized` |
 | 역할 부족 | SSE 전 | 403 | `FORBIDDEN` | — | `role` |
 | 본문·쿼리 검증 실패, `kb = compare` | SSE 전 | 400 | `INVALID` | — | 칸 이름 |
 | 조항 없음(`/api/clauses`) | — | 404 | `NOT_FOUND` | — | — |
 | 설정 누락(Runtime ARN·SSM·환경 변수) | SSE 전 | 500 | `CONFIG_ERROR` | — | 키 이름 |
-| Runtime 연결 실패·제한 시간·5xx | SSE `error` | 200 | `UNAVAILABLE` | true | `runtime_connect` · `runtime_timeout` · `runtime_5xx` |
+| Runtime 연결 실패·제한 시간·5xx | SSE `error` | 200 | `UNAVAILABLE` | true | `runtime_unavailable` |
 | Runtime 401·403(인바운드 설정 문제) | SSE `error` | 200 | `FORBIDDEN` | false | `runtime_rejected` |
+| Runtime 400 | SSE `error` | 200 | `INVALID` | false | `runtime_invalid` |
 | Runtime 429 | SSE `error` | 200 | `THROTTLED` | true | `runtime_throttled` |
-| 그 밖(Runtime 4xx, FastAPI 안 예외) | SSE `error` 또는 500 | 200 / 500 | `UNAVAILABLE` | false | `internal` |
+| 그 밖(FastAPI 안 예외) | SSE `error` 또는 500 | 200 / 500 | `UNAVAILABLE` | false | `internal` |
 | 일일 요청 상한 초과([2차] Q18, 11절) | SSE 전 | 429 | `QUOTA_EXCEEDED_DAILY` | — | — |
 | Runtime이 보낸 `error` | 중계 | 200 | 값 그대로 | 값 그대로 | 값 그대로 |
-| 끝 이벤트 전에 끊김 | SPA 안 | — | (없음: 내부 상태 `STREAM_CLOSED`) | 다시 시도 가능 | — |
+| 끝 이벤트 전에 끊김 | SPA 안(서버가 보내지 않음) | — | `UNAVAILABLE` | true | `stream_closed` |
 
 - `message`는 사용자용 짧은 문장이다. 원문 예외·토큰·URL은 본문에 넣지 않고 CloudWatch 로그에만 남긴다.
 - `BUDGET`은 웹 계층이 만들지 않는다(Runtime이 `abort` 이벤트로 보낸다).
@@ -483,7 +484,7 @@ web/
 | 층 | 대상 | 방법 |
 | --- | --- | --- |
 | `web/api/tests/` | SSE 순서(`: ping` → `stage`(`query`, `start`) → `meta` → `stage`… → `final`) · `contracts/examples/sse/` 다섯 경우 중계 · ping 간격 · 401(HTTP)·403 · 오류 옮김 표 전 행 · `kb = compare` → 400 · 요청 검증 경계 · `X-Query-Id` · `/stop` 세션 헤더가 `sub`마다 다름 · 역할 순위 · `/api/clauses?ver=` 404 · CSV 머리 18칸 · BOM · 17·18칸 빈 값 · 204 · `RQA_AUTH_MODE=fake` + `RQA_ENV≠local`이면 시작 실패 | FastAPI `TestClient`, 가짜 Runtime(픽스처 재생), 가짜 JWKS. 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat` |
-| `web/spa/tests/` | SSE 파서(같은 픽스처 재생·청크 경계·ping·끝 이벤트·`STREAM_CLOSED`·모르는 이벤트 무시) · fetch 래퍼(401 재시도·본문 해시 재계산) · `CitationCard` · 없는 `[n]`은 글자 · 고정 문구 · 접근성(axe 위반 0) | `vitest` + `vitest-axe` |
+| `web/spa/tests/` | SSE 파서(같은 픽스처 재생·청크 경계·ping·끝 이벤트·끝 이벤트 전 끊김(`UNAVAILABLE` + `detail: "stream_closed"`)·모르는 이벤트 무시) · fetch 래퍼(401 재시도·본문 해시 재계산) · `CitationCard` · 없는 `[n]`은 글자 · 고정 문구 · 접근성(axe 위반 0) | `vitest` + `vitest-axe` |
 | 빌드 | SPA 빌드 통과 · 산출물에 `dangerouslySetInnerHTML`·`/api/dev/token`·User Pool ID 꼴 문자열 없음(grep) · 리포에 `config.json` 없음(`config.example.json`만) | CI 잡 `web` |
 | `infra/cdk/tests/` | `RqaWeb` 합성: Function URL 리소스 정책 2개 · `AuthType=AWS_IAM` · `RESPONSE_STREAM` · `/api/*` 동작 · 응답 헤더 정책(CSP `connect-src`에 `cognito-idp`) · 사용자 지정 오류 응답 없음 · 배포 Lambda에 `RQA_AUTH_MODE` 없음 · `CognitoCallback` 있음 · `/config.json` 배포 | CDK assertions, `cdk synth` |
 | E2E | [1차] 질문 1개 → 단계 → 답 + 카드 · CSV 열림(단계 S8, 배포 뒤 사람이) · [2차] 화면별 1회(Q15) | 가짜 Runtime으로 로컬, 실제는 사람이 배포 뒤 |
@@ -523,7 +524,7 @@ web/
 | Node·npm | 받은 02 §3 SPA Node 20 LTS · 받은 `docs/inputs/setup/aws_setup.md` 6절 WSL Node 22 | Node 24.22.2 고정 · npm 12.2.1 이상 · 떠다니는 태그 금지 · `allowScripts` 사람 확인 | `AGENTS.md` 2.1(리포 정책 우선) |
 | 일정 표기 | 받은 10 §5·§9의 날짜 | "배포 확인(단계 S0)"·"Q13에서 확인" | 날짜를 쓰지 않는다(받은 13 §1) |
 | 조항 조회 경로 | 받은 P07 1차 `GET /api/clauses?key=…&as_of=…` | 1차 `?ver=`만, `?key=&as_of=`는 Q15. 구현은 필수 | D-063 |
-| 웹 계층 오류 코드 | 받은 10 §3-3: `UNAUTHORIZED` · `RUNTIME_UNAVAILABLE` · `RUNTIME_REJECTED` · `STREAM_CLOSED` · `INTERNAL`을 더함 | 8종으로 옮기고 세부는 `detail`. 끊김은 SPA 내부 상태 | D-054 |
+| 웹 계층 오류 코드 | 받은 10 §3-3: `UNAUTHORIZED` · `RUNTIME_UNAVAILABLE` · `RUNTIME_REJECTED` · `STREAM_CLOSED` · `INTERNAL`을 더함 | 8종으로 옮기고 세부는 `detail`. 끊김은 SPA가 `UNAVAILABLE` + `detail: "stream_closed"`로 만든다 | D-054 |
 | `/stop` 소유 확인 | 받은 10 §2: 세션과 `sub` 확인은 2차 | 1차부터. Runtime 세션 헤더 값을 `sub`와 묶은 해시로 | D-065 |
 | `[n]` 연결 | 본문의 `[n]`을 버튼으로 | `final.citations[].n`에 없는 번호는 글자로 | D-065 |
 | 토큰 보관·CSP | Amplify 기본 `localStorage` · `connect-src`는 `'self'`와 Cognito 도메인 | `sessionStorage` + 30분·8시간 · `cognito-idp.{region}.amazonaws.com` 추가 | D-064 |

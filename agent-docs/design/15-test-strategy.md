@@ -213,7 +213,7 @@
 | `web/api/tests/` | SSE 순서 · ping · 401 · 오류 코드 매핑 · `kb = compare` → `400 INVALID` · CSV 머리 18칸·BOM·17·18칸 빈 값 · 204 · API 6개 경로 · `/api/docs` | 받은 10 · 받은 P07, `11-web.md` 14절 |
 | 가짜 모드 `curl` | 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat`이 `event: meta`, `stage`…, `final` 순서 | `11-web.md` 수용 기준 |
 | 빌드 | SPA 빌드 통과 · 산출물에 `dangerouslySetInnerHTML` 없음(grep) · Node 24.22.2 고정 | `11-web.md` 수용 기준 |
-| `web/spa/tests/`(`vitest`) | SSE 파서(청크 경계·ping·끝 이벤트·`STREAM_CLOSED`) · fetch 래퍼(401 뒤 갱신·본문 해시 재계산·1회 재시도) · `CitationCard` | `11-web.md` 14절 |
+| `web/spa/tests/`(`vitest`) | SSE 파서(청크 경계·ping·끝 이벤트·끝 이벤트 전 끊김 → `UNAVAILABLE` + `detail: "stream_closed"`) · fetch 래퍼(401 뒤 갱신·본문 해시 재계산·1회 재시도) · `CitationCard` | `11-web.md` 14절 |
 | 중단 | 중단 버튼이 `/stop`을 부르고 `stopped`(가짜 Runtime) | `11-web.md` 수용 기준 |
 | CDK `RqaWeb` | Function URL 리소스 정책 2개 · `AuthType=AWS_IAM` · `RESPONSE_STREAM` · `/api/*` 동작 · 응답 헤더 정책 · 사용자 지정 오류 응답 없음 · 배포 Lambda에 `RQA_AUTH_MODE=fake`가 없음 | `11-web.md` 14절 |
 | 2차 Q15 | 화면별 E2E 1회 · reviewer 아닌 사용자는 검토함 API 403 · 수집 결과 화면 필터 결과 = CSV 행 · DIFF `[-]`·`[+]` 기호와 색 · "현행" 칩 규칙 · 검토 결정이 `review`에만 기록 | `11-web.md` 수용 기준 |

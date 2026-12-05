@@ -390,10 +390,10 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 메서드 | 경로 | 요청 | 응답 | 권한 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/health` | — | `{"ok": true, "version"}` | 없음(배포 확인용) |
-| GET | `/api/auth/me` | — | `{"sub", "username", "groups": ["user"], "rqa_role": "user"}`. `rqa_role`은 그룹 중 가장 높은 것 | 로그인 |
+| GET | `/api/auth/me` | — | `{"sub", "username", "groups": ["user"], "rqa_role": "user", "collected_at"?}`. `rqa_role`은 그룹 중 가장 높은 것. 선택 칸 `collected_at`(수집 기준일 `YYYY-MM-DD` 또는 null)의 계산은 `11-web.md` 2.6절 | 로그인 |
 | POST | `/api/chat` | `{"question", "session_id", "as_of"?, "kb"?}` | SSE(5절) + 응답 헤더 `X-Query-Id` | user+ |
 | POST | `/api/chat/{session_id}/stop` | `{}` | `{"stopped": true}` → `StopRuntimeSession`(Bearer) | user+(본인 세션만 — 9.3절 세션 헤더 값, D-065) |
-| GET | `/api/clauses?ver=…` | `ver`는 `clause_ver_id` | `meta.clause` 한 행(`text` · `text_html` · 표시 칸) | user+ |
+| GET | `/api/clauses?ver=…` | `ver`는 `clause_ver_id` | `get_clause` 출력의 `clause{}` 객체(8.2절 — `meta.clause` 한 행의 `text` · `text_html` · 표시 칸) | user+ |
 | GET | `/api/collect/results.csv?run_id=` | `run_id`가 없으면 최근 실행 | 4절 | user+ |
 
 - 요청 본문: `question` string(1~2,000자) · `session_id` string(UUID, 33자 이상 — 웹은 UUID v4 36자) · `as_of?` `YYYY-MM-DD` · `kb?` `main` 또는 `compare`(R07 전까지 `compare`는 `400 INVALID`, D-059).
@@ -422,7 +422,8 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | GET | `/api/admin/models[/{node}]` | 노드별 모델 보기(SSM `/rqa/models/*`). 2차는 보기만이고 바꾸기(PUT)는 [3차] R14다(D-066) | admin |
 | GET | `/api/admin/sources` | 배포된 `sources.yaml` + 레지스트리 상태·신선도. [2차] Q19의 패턴 승인 보기는 이 경로를 넓힌다(웹은 Git에 쓰지 않는다) | admin(패턴 승인 보기는 reviewer+) |
 | GET | `/api/collect/results?agency=&status=&check=&run_id=` | 결과 행 목록 + 판 이력(`history`) | user+ |
-| POST | `/api/feedback` | 답변 피드백 → `app.feedback`(덧붙임). 요청 칸과 테이블 컬럼은 `11-web.md` | user+ |
+| POST | `/api/feedback` | 답변 피드백 → `app.feedback`(덧붙임). 요청 칸과 테이블 컬럼은 `11-web.md` 10절 | user+ |
+| POST | `/api/admin/sources/{site_code}/date-rules/decision` | [2차] Q19 패턴 승인 결정 기록 → `app.pattern_decision`(덧붙임, D-090). 응답은 사람이 PR로 올릴 패치 글·PR 설명 글. 요청 칸과 테이블 컬럼은 `11-web.md` 9.1절·10절 | reviewer+ |
 
 - 재처리·무효화 매니페스트는 SPA가 JSON 파일로 만들어 주기만 한다. API가 없다.
 - [3차] 이름만(받은 10 3차 · 받은 14 §1): `PUT /api/admin/source-candidates/{id}`(R01) · `kb = compare` 웹 토글(R07) · `POST /api/uploads`(R13) · `PUT /api/admin/models/{node}`(R14) · 기준 시점 직접 선택(R15, 요청의 `as_of`는 처음부터 있다) · 검토함에서 재수집·재적재 실행(R19, 경로 이름은 R19에서 정해 덧붙인다 — D-091).
@@ -437,7 +438,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | SPA → FastAPI(POST·PUT) | `x-amz-content-sha256: <본문 SHA-256 hex>` | 401이면 토큰 갱신 → 본문 해시 다시 계산 → 1회 재시도 |
 | FastAPI 검증 | — | JWKS 서명 · 만료 · `token_use = access` · `client_id`가 SPA 클라이언트(`rqa-spa`). `aud`로 검증하지 않는다. 역할은 [1차] `cognito:groups`(`user` · `reviewer` · `admin` · `dev`, 없으면 `user`) → [2차] `rqa_role` claim. `sub`는 토큰에서만 읽는다(요청 본문 값은 믿지 않는다) |
 | FastAPI → Runtime | `Authorization: Bearer <같은 액세스 토큰>` · `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id: <sha256(sub + ":" + session_id) hex>` · `Content-Type: application/json` · `Accept: text/event-stream` | Runtime은 JWT 인바운드(허용 client_id = SPA 클라이언트). `rqa-web-api`에는 `InvokeAgentRuntime` 권한이 없다. 세션 헤더 값을 `sub`로 묶어 남의 `session_id`로 같은 세션에 닿지 못하게 한다(`/stop`도 같은 값, D-065) |
-| Runtime 호출 | `POST https://bedrock-agentcore.ap-northeast-2.amazonaws.com/runtimes/{url-encoded ARN}/invocations` | 본문 `{"question", "session_id", "as_of"?, "kb"?, "query_id"}`. `query_id`는 FastAPI가 만든 UUID |
+| Runtime 호출 | `POST https://bedrock-agentcore.{region}.amazonaws.com/runtimes/{url-encoded ARN}/invocations`(리전은 설정값) | 본문 `{"question", "session_id", "as_of"?, "kb"?, "query_id"}`. `query_id`는 FastAPI가 만든 UUID |
 | Runtime → Gateway | 같은 액세스 토큰 | [2차] Q13 |
 | SSE 응답 | `Content-Type: text/event-stream` · `Cache-Control: no-cache` · `X-Accel-Buffering: no` · `X-Query-Id` | 압축을 끈다 |
 
@@ -501,12 +502,12 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | P06 | tool_outputs · 도구 입력 | 3종 선택 입력 `offset` · `search_clauses.notices[]` · `revision_chain.steps[]`의 `pair_method` · `skipped` | D-019 · D-045 |
 | P06 | 날짜 값 | 도구 출력·`final.citations`의 현행 `valid_to`는 `"9999-12-31"` | D-055 |
 | P06 | SSM · 설정 | `/rqa/models/{node}` 값의 선택 키 `effort` · `max_tokens` · `config/models.yaml`의 `allowed[]` | D-096 · D-060 |
-| P07 | 웹 API | 응답 헤더 `X-Query-Id` · HTTP 오류 본문의 선택 칸 `detail` · 웹 계층 오류 → 8종 표 | D-026 · D-054 |
+| P07 | 웹 API | 응답 헤더 `X-Query-Id` · HTTP 오류 본문의 선택 칸 `detail` · 웹 계층 오류 → 8종 표 · `/api/auth/me` 응답 선택 칸 `collected_at` | D-026 · D-054 · D-019 |
 | P07 | 헤더 | Runtime 세션 헤더 값 `sha256(sub + ":" + session_id)` hex | D-065 |
 | Q01 | collect_result · 레지스트리 · SSM | CSV 13·14칸 값 · `check_needed = unsure` 쓰기 시작 · 속성 `reason_verdict` · SSM 키 `/rqa/models/reason` | — |
-| Q02 | 레지스트리 | 항목 `HOST#{host}`/`STATE` · `ATT#{기관 파일 ID}` · 판 `status = WITHDRAWN` 쓰기 시작 | D-095 |
-| Q02 | S3 | 접두사 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(결정 뒤 90일 삭제) | D-073 |
-| Q02 | `sources.yaml` · 검토 | 칸 `same_label_policy`(`auto_r2` · `review`) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · `review.item.kind` `same_label_changed` · `hub_mapping_missing` | D-072 |
+| Q02 | 레지스트리 | 항목 `HOST#{host}`/`STATE` · `ATT#{기관 파일 ID}` · 판 `status = WITHDRAWN` 쓰기 시작 · `DOC` 속성 `pending_review{file_sha, content_hash, s3_key, run_id}` | D-095 · D-072 |
+| Q02 | S3 | 접두사 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(결정 뒤 90일 삭제) · 수집 쪽 검토 항목 파일 `staging/crawl/run_id={run_id}/review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15) | D-073 · D-019 |
+| Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · `review.item.kind` `same_label_changed` · `hub_mapping_missing` | D-072 |
 | Q03 | `sources.yaml` · raw_meta | 칸 `fetch.wait_for` · `fetch.main_link` · `fetch.version` · `match.link_pattern` · `match.attach_pattern` · `collector.stage = playwright` | — |
 | Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 속성 `last_checked_at` | — |
 | Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작 | — |
@@ -525,10 +526,11 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate` 읽기 시작(파라미터는 [1차] P06에 만든다) | D-053 |
 | Q13 | tool_outputs · Gateway | 도구 7종과 `contracts/tool_outputs/` 스키마 7개 · `tools/gateway_tools.json` 10종 · Gateway 타깃 2개 · `rqa_role` claim · 오류 코드 `FORBIDDEN` · `BUDGET` · `QUOTA_EXCEEDED_DAILY`를 도구에서 쓰기 시작 · Runtime에서 readonly 시크릿 읽기를 뺀다(받은 12 #13) | — |
 | Q14 | sse_events | `cannot_answer_reason = guardrail` · `meta.as_of_source = memory` 쓰기 시작 | D-056 |
-| Q15 | 웹 API · Aurora | 웹 API 13행(9.2절) · `collect_result.history`(API JSON) · `review.decision` 행 · 테이블 `app.feedback` | D-063 · D-066 |
+| Q15 | 웹 API · Aurora | 웹 API 13행(9.2절의 Q15분) · `collect_result.history`(API JSON) · `review.decision` 행 · 테이블 `app.feedback` + `rqa_app` INSERT GRANT 1건 | D-063 · D-066 · D-019 |
+| Q15 | `contracts/` | 2차 웹 API 응답 스키마 `contracts/api/*.schema.json`(Q15 설계 단계에서 만든다, 파일마다 한 줄) | D-019 |
 | Q16·Q17 | — | JSON 계약은 그대로. `app.eval_run` · `app.eval_item` 값, 지표, CI 잡만 더한다 | — |
 | Q18 | S3 | 접두사 `export/{export_id}/…`(30일 만료, context `s3_export_expire_days`) | D-089 |
-| Q19 | 웹 API | `GET /api/admin/sources` 확장(패턴 승인 보기) | D-090 |
+| Q19 | 웹 API · Aurora | `GET /api/admin/sources` 확장(패턴 승인 보기) · `POST /api/admin/sources/{site_code}/date-rules/decision` · 테이블 `app.pattern_decision` + `rqa_app` INSERT GRANT 1건 | D-090 |
 | R01 | `sources.yaml` · Aurora · 웹 API | 칸 `discovery` · 테이블 `meta.source_candidate` · `PUT /api/admin/source-candidates/{id}` | — |
 | R03 | S3 · Aurora | S3 Tables `crawl_history` · `parse_snapshot` · S3 `staging/athena/` · 적재 지문 `fingerprint`(저장 위치는 R03에서 정한다) | — |
 | R04 | 레지스트리 | 호스트 상태 `HOST#{host}`/`STATE`에 재시도 시각 속성(이름은 R04에서 정한다) | — |

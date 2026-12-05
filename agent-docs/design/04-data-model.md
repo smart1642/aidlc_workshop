@@ -69,7 +69,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `staging/parse/run_id={run_id}/` | Map A 결과. 1차 파일은 `results.json`(받은 07 §8-2) | 적재 SF(`rqa-sfn-ingest`) | Glue | 7일 뒤 삭제 | [1차] P05 |
 | `staging/review/run_id={run_id}/*.jsonl` | 검토함 항목. 파일은 `{doc_id}.jsonl`(받은 07 §2) | 파싱 Lambda(Map A·B) | Glue → `review.item` INSERT | 7일 | [1차] P04·P05 |
 | `staging/change/run_id={run_id}/` | Map B 조항 비교 결과 | Map B Lambda(파싱 역할) | Glue abox-load | 7일 | [2차] Q08 |
-| `staging/crawl/run_id={run_id}/` | 수집 Map 결과, 대상 목록 `targets.json`, 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
+| `staging/crawl/run_id={run_id}/` | 수집 Map 결과, 대상 목록 `targets.json`, 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
 | `staging/load/run_id={run_id}/summary.json` | Glue 적재 요약. 싣지 않은 판은 `n_held`·`held[]`에 적는다(D-040) | Glue | 적재 SF(건수 게이트) | 7일 | [1차] P05 |
 | `staging/athena/` | Athena 결과 | 수집·적재 SF | — | 7일 | [3차] R03 |
 | `curated/kb/{doc_id}/{file_stem}.txt` + `.txt.metadata.json` | KB 입력: 맥락 헤더 + 조각 본문 + 사이드카 | Glue(`rqa-load`, 2차 `curated-build`) — 삭제 포함 | KB 데이터 소스(`rqa-kb-main`) | 무효화 판은 삭제 | [1차] P05 |
@@ -167,7 +167,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | 항목 | 속성 | 메모 |
 | --- | --- | --- |
 | `RES#{run_id}#{site_code}` | `site_code`·`url`·`kind`·`version_name`·`enacted_date`·`effective_date`·`revised_date`·`date_basis`·`date_snippet`·`confidence`·`row_status`·`reason_summary`·`reason_quote`·`source_url`·`check_needed` + `check_codes`·`linked_sk`·`res_run_id`·`fetched_at` | 결과 CSV 18칸에서 `is_current`·`ref_*`를 뺀 값. `row_status` = CSV `status` 칸 값(GSI1에 안 들어가게 이름만 다름). `linked_sk` = 그 행이 가리키는 판 SK(없으면 빈 값) |
-| `DOC` | `title`·`kind`·`trust`·`source_keys`·`last_status`·`last_checked_at`·`last_run_id` + `content_hash`·`etag`·`last_modified` | 뒤 세 개는 판을 만들지 않는 `kind`(`list_page` 등)의 변경 비교용이다 |
+| `DOC` | `title`·`kind`·`trust`·`source_keys`·`last_status`·`last_checked_at`·`last_run_id` + `content_hash`·`etag`·`last_modified` + [2차] Q02 `pending_review{file_sha, content_hash, s3_key, run_id}` | 뒤 세 개는 판을 만들지 않는 `kind`(`list_page` 등)의 변경 비교용이다. `pending_review`는 `same_label_policy = review`에서 보관한 본문을 다시 보관하지 않게 하는 표시다(`06-collect-dates.md` 14.2절, D-072) |
 | `LATEST` | `ver_sk`·`version_id`·`version_ord`·`content_hash`·`file_sha`·`etag`·`last_modified`·`url`·`valid_from`·`doc_status`·`run_id`·`updated_at` | `ver_sk` = 가리키는 판의 SK(SK는 임시값으로 고정이라 `version_id`로는 못 찾는다). `version_ord`(N) = `version_id` 날짜 8자리 × 1000 + rN(접미사가 없으면 1). 예 `2024-08-01` → `20240801001`, `2024-08-01.r2` → `20240801002`(D-035) |
 | `RUN#{run_id}` / `META` (수집) | `counts{discovered,new,changed,unchanged,quarantined,blocked,not_found,error}`·`result_code`·`started_at`·`finished_at`·`trigger` | 부분 실패는 `counts.partial = true`(받은 06 §3-2) |
 | `RUN#{ingest_run_id}` / `META` (적재) | `result_code`·`started_at`·`finished_at`·`trigger`·`manifest_run_id`·`counts{items,loaded,held,failed,clauses,nodes,edges,kb_files,review}` | 적재 SF가 SDK 통합으로 쓴다. 잠금을 못 얻으면 `LOCKED`(D-095) |
@@ -259,7 +259,8 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `app.eval_item` | PK (`run_id`, `q_id`)(제안) · `run_id` → `app.eval_run(run_id)` · `q_type`·`expected`·`actual`·`scores`·`router_ok`·`all_agencies_cited`·`passed` | `rqa_logwriter` / `rqa_app` | [1차] P08 | §3.7 |
 | `bedrock_integration.bedrock_kb` (테이블 이름 제안) | PK `id`(uuid) · `embedding` vector(1024) · `chunks` · `metadata`(json) · `custom_metadata`(jsonb). 인덱스: HNSW(`embedding vector_cosine_ops`) · GIN(`to_tsvector('simple', chunks)`) · GIN(`custom_metadata`) | `rqa_kb`(KB 서비스) / `rqa_kb` | [1차] P01(생성)·P05(채움) | §3.8 |
 | `meta.schema_migration` | PK `version` · `name`·`checksum`·`applied_at`. 마이그레이션 적용 장부(4.1절, D-095) | 마스터(커스텀 리소스) / — | [1차] P01 | — |
-| `app.feedback` | 이름만. 답변 피드백(`POST /api/feedback`). 컬럼은 `11-web.md` | `rqa_app` / `rqa_app` | [2차] Q15 | — |
+| `app.feedback` | 이름만. 답변 피드백(`POST /api/feedback`). 컬럼은 `11-web.md` 10절 | `rqa_app` / `rqa_app` | [2차] Q15 | — |
+| `app.pattern_decision` | PK (`site_code`, `rule_hash`, `ts`) · `decision`·`memo`·`pr_url`·`user_sub`. 패턴 승인 결정 기록(INSERT만, D-090). 컬럼 정본은 `11-web.md` 9.1절 | `rqa_app` / `rqa_app` | [2차] Q19 | — |
 | `meta.source_candidate` | 이름만 | — | [3차] R01 | §3.1 |
 
 ```text
@@ -306,7 +307,7 @@ target_key     = clause_ver_id → {doc_id}@{version_id} → doc_id 중 처음 �
 | --- | --- | --- | --- | --- |
 | `rqa_kb` | `rqa/aurora-kb` | `rqa-kb-main` | `bedrock_integration` 스키마만: USAGE + 모든 테이블 SELECT·INSERT·UPDATE·DELETE | [1차] |
 | `rqa_etl` | `rqa/aurora-etl` | `rqa-glue` | `meta.*`·`kg.*` SELECT·INSERT·UPDATE(DELETE 없음) + `review.item` SELECT·INSERT(SELECT는 멱등 확인용) + `review.decision` SELECT + `rqa_test` ALL | [1차] |
-| `rqa_app` | `rqa/aurora-app` | `rqa-web-api` | `meta`·`kg`·`app`·`review` SELECT + `review.decision` INSERT | [1차] |
+| `rqa_app` | `rqa/aurora-app` | `rqa-web-api` | `meta`·`kg`·`app`·`review` SELECT + `review.decision` INSERT. [2차]에 INSERT 2건을 더한다: Q15 `app.feedback`(D-019) · Q19 `app.pattern_decision`(D-090) | [1차] |
 | `rqa_logwriter` | `rqa/aurora-logwriter` | `rqa-qa-runtime`, `rqa-ci-github`(2차) | `app.query_log`·`app.eval_run`·`app.eval_item` INSERT만. [2차] Q12에 `review.item` INSERT 1건을 더한다(D-053) | [1차] |
 | `rqa_readonly` | `rqa/aurora-readonly` | `rqa-tool-lambda`(2차), 1차는 `rqa-qa-runtime` | `meta`·`kg` SELECT만 | [1차] |
 
@@ -492,9 +493,9 @@ num        = 출처별 번호 | "h." 순번 | "r." 표 "." 행    ; 번호 없�
 | `change_class` | `substantive`·`editorial` | `meta.clause_change`, `revision_counts` | 받은 03 §3.4 |
 | `kg.node.label` | `Agency`·`Regulation`·`RegulationVersion`·`Clause`·`Topic`·`ExternalRef` | `kg.node` | 받은 03 §3.5 |
 | `kg.edge.label` | `HAS_VERSION`·`HAS_CLAUSE`·`SUPERSEDES` · [2차] `REPLACES`·`ISSUED_BY`·`REFERENCES`·`ABOUT` · [3차] `EQUIVALENT_TO` | `kg.edge` | 받은 08 §5 |
-| `how` · 간선 `source` | `rule`·`llm` · `registry`·`clauses`·`cite_patterns`·`llm` | `kg.edge` | 받은 03 §3.5 |
+| `how` · 간선 `source` | `rule`·`llm` · `registry`·`clauses`·`cite_patterns`·`llm`. [2차] Q10부터 둘 다 `human`을 더한다(D-078, 정본 `08-graph.md` 4.1절) | `kg.edge` | 받은 03 §3.5 |
 | `l3_status` | `auto_verified` · [2차] Q10 `human_verified`·`human_rejected`(D-078) | `kg.edge` | 받은 03 §3.5 |
-| `decision` | `approve`·`reject`·`memo` | `review.decision` | 받은 03 §3.6 |
+| `decision` | `approve`·`reject`·`memo` | `review.decision` · `app.pattern_decision`(Q19) | 받은 03 §3.6 |
 | `impact` | `high`·`medium`(`kind=impact`일 때) | `review.item` | 받은 03 §3.6 |
 | `abort_reason` | `time_limit`·`token_budget`·`llm_calls` | `app.query_log` | 받은 03 §3.7 |
 | `app.eval_run.kind` · `profile` | `qa`·`dates`·`parse` · `aws`·`hybrid-kb`·`local` | `app.eval_run` | 받은 03 §3.7 |
@@ -580,8 +581,8 @@ num        = 출처별 번호 | "h." 순번 | "r." 표 "." 행    ; 번호 없�
 | 저장소 | [1차] P00~P08 | [2차] Q01~Q19에 더하는 것 | [3차] R01~R19에 더하는 것 |
 | --- | --- | --- | --- |
 | S3 | `raw/`·`manifests/`·`parsed/`(blocks·clauses·report)·`staging/`(parse·review·crawl·load)·`curated/kb/`·`kg/presence.json`·`eval/`·`glue-assets/` | `_ocr/`(Q06), `staging/change/`(Q08), `kg/staging/`·`kg/proposals/`(Q08·Q10), `review/`(Q02), `kg/judgement/`·`kg/export/`(Q10), `export/`(Q18) | `upload/`(R13), `staging/athena/`(R03), S3 Tables `crawl_history`·`parse_snapshot`(R03) |
-| 레지스트리 | `VER`·`LATEST`·`DOC`·`RES`·`RUN`(수집·적재)·`LOCK` 항목, 날짜·근거 속성, `version_ord`·`check_codes`, GSI1·GSI2 | `ATT`·`HOST` 항목(Q02), `reason_summary`·`reason_quote`·`reason_verdict`(Q01), `revision_counts`(Q08), `notified_at`(Q09), `last_checked_at`(Q04) | 호스트 상태의 재시도 시각(R04) |
-| Aurora | 모든 테이블 + 장부 `meta.schema_migration` 생성. 채움: `meta.clause`, `kg.node`, `kg.edge`(3종), `review.item`, `app.query_log`, `app.eval_run`·`app.eval_item`, `bedrock_kb` | 채움: `meta.clause_change`(Q08), `kg.judgement`(Q01·Q10), `review.decision`(Q15), `kg.edge` 나머지(Q08·Q10), `rqa_logwriter` GRANT 1건(Q12), `app.feedback`(Q15) | `meta.source_candidate`(R01), `EQUIVALENT_TO` 간선(R09), 적재 지문 `fingerprint`(R03, 저장 위치는 R03에서 정함) |
+| 레지스트리 | `VER`·`LATEST`·`DOC`·`RES`·`RUN`(수집·적재)·`LOCK` 항목, 날짜·근거 속성, `version_ord`·`check_codes`, GSI1·GSI2 | `ATT`·`HOST` 항목·`DOC`의 `pending_review`(Q02), `reason_summary`·`reason_quote`·`reason_verdict`(Q01), `revision_counts`(Q08), `notified_at`(Q09), `last_checked_at`(Q04) | 호스트 상태의 재시도 시각(R04) |
+| Aurora | 모든 테이블 + 장부 `meta.schema_migration` 생성. 채움: `meta.clause`, `kg.node`, `kg.edge`(3종), `review.item`, `app.query_log`, `app.eval_run`·`app.eval_item`, `bedrock_kb` | 채움: `meta.clause_change`(Q08), `kg.judgement`(Q01·Q10), `review.decision`(Q15), `kg.edge` 나머지(Q08·Q10), `rqa_logwriter` GRANT 1건(Q12), `app.feedback`(Q15), `app.pattern_decision`(Q19), `rqa_app` INSERT GRANT 2건(Q15·Q19) | `meta.source_candidate`(R01), `EQUIVALENT_TO` 간선(R09), 적재 지문 `fingerprint`(R03, 저장 위치는 R03에서 정함) |
 | KB | 메인 1개, 사이드카 15필드 + `trust` | `codes`·`dup_group`(Q11) | 비교 KB `rqa-kb-compare`(S3 Vectors, R07) |
 | Git | `config/sources.yaml`·`config/clause_rules.yaml`·`contracts/`(+ `examples/ids.json`)·`kg/ids.py` | `kg/kg_schema.yaml`·`kg/reg_vocab.yaml`·`kg/topics.yaml`·`kg/cite_patterns.yaml`(Q10) | `sources.yaml`의 `discovery` 칸(R01) |
 
