@@ -69,4 +69,4 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: bash scripts/check-commit-msg.sh --text "$PR_TITLE"
 
-  # Build and test: add when the stack is decided in the AI-DLC workflow (CONTRIBUTING.md 7, branch chore/ci-build-test).
+  # Build and test jobs (build-test, py39) are added in the P00 PR (CONTRIBUTING.md 7, D-025).

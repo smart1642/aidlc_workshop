@@ -38,6 +38,7 @@
 | `docs/` · `chore/` | 문서만 · 설정·CI·의존성·AI-DLC 버전·릴리즈 준비 | develop → develop | `chore/aidlc-2.11.3` |
 | `hotfix/` | `main` 긴급 수정 | main → main, 이어서 `main` → `develop` PR | `hotfix/api-500` |
 
+- rqa 작업 단위의 브랜치는 이름 앞에 작업 ID를 붙인다: `feat/p02-collect` · `feat/q10-graph-tbox`. AI-DLC intent 라벨과 커밋 scope는 `/` 뒤와 같게(`p02-collect`) (D-020).
 - 클라우드 세션이 정해 주는 `claude/…`, Dependabot의 `dependabot/…`는 이름 그대로(대상 `develop`). 종류는 PR 제목 접두사로.
 - `main`으로 PR할 수 있는 것: `develop`(릴리즈), `hotfix/…`.
 - 여러 날·여러 대화에 걸치는 일은 같은 브랜치에서 잇는다.
@@ -87,7 +88,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 
 1. 세션·작업 브랜치에서 커밋
 2. `git fetch origin develop && git merge origin/develop`
-3. `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (스택이 정해지면 빌드·테스트도)
+3. `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (P00 뒤에는 `make check` 하나로)
 4. `git push origin HEAD:develop` (작업 브랜치에도 push)
 
 - force push 금지(모든 공유 브랜치). 거절되면 멈추고 원인부터 본다.
@@ -120,7 +121,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 | PATCH | `fix`·`hotfix`·`design`·`docs`만 든 릴리즈 |
 
 - 작업 브랜치는 버전을 올리지 않고 `CHANGELOG.md` "미배포"에 한 줄(Added·Changed·Fixed·Removed + 결정 번호).
-- 릴리즈: ① `chore/release-vX.Y.Z` — "미배포" → `## [X.Y.Z] - YYYY-MM-DD`(스택이 정해지면 매니페스트 버전도) → `develop` ② `develop` → `main` PR `release: vX.Y.Z`, Merge commit ③ `main` 머지 커밋에 태그 `vX.Y.Z` push → GitHub Release(자동 노트).
+- 릴리즈: ① `chore/release-vX.Y.Z` — "미배포" → `## [X.Y.Z] - YYYY-MM-DD`(P00 뒤에는 매니페스트 버전도) → `develop` ② `develop` → `main` PR `release: vX.Y.Z`, Merge commit ③ `main` 머지 커밋에 태그 `vX.Y.Z` push → GitHub Release(자동 노트).
 - 태그는 옮기거나 지우지 않는다(잘못 낸 릴리즈는 다음 PATCH). 사전 배포는 `X.Y.Z-rc.N`.
 - 플랫폼 버전은 AI-DLC 버전(2.11.3, [AI-DLC 설치](docs/guide/aidlc-setup.md))과 따로.
 
@@ -140,7 +141,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 | --- | --- |
 | `policy` | `scripts/check-policy.sh`(비밀·`.env`·AWS 계정 ID·Action SHA 고정·AI-DLC 승인 우회 변수) + gitleaks(전체 git 기록, v8.30.1 — 버전은 손으로 올림) + Markdown 검사 |
 | `pr-rules` | 브랜치 이름·PR 대상, PR 제목 (PR만) |
-| 빌드·테스트 | **스택이 정해지면 추가**(`chore/ci-build-test`) |
+| 빌드·테스트 | **P00 PR에서 추가**: `build-test` · `py39`, 그 뒤 `pg`(P01) · `web`(P07). 워크플로 `parse-ci.yml`(Q07) · `eval.yml` · `cd.yml`(Q17) (D-025) |
 
 - Action은 전체 커밋 SHA로 고정(`uses: owner/action@<40자> # vN`), 권한은 `contents: read`만. Dependabot이 SHA를 올린다.
 - `develop` CI가 빨가면 다른 일보다 먼저 `fix/`로 고친다.

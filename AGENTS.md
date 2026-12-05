@@ -5,7 +5,7 @@
 - 무엇: 동률의 **1인 개인 프로젝트**. AI-DLC **v2(2.11.3)**를 **VS Code + Claude Code**로 돌려 개발한다. 협업자 없음, Kiro 안 씀.
 - 제품: **rqa — 외부 규제 문서 Q&A**(규제 사이트 수집 → 날짜·개정 이력 → 조항 파싱 → 검색·그래프 → 에이전트 → 웹 채팅 → 평가). 받은 설계 묶음은 `docs/inputs/`(참고 자료), 규칙은 7절 (D-015).
 - **작업 규칙(브랜치·커밋·PR·머지·릴리즈)의 원천은 [`CONTRIBUTING.md`](CONTRIBUTING.md)**. 여기에 다시 쓰지 않는다.
-- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018), 받은 원문은 [`docs/inputs/README.md`](docs/inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
+- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018 · D-019)와 [`00-conventions.md`](agent-docs/design/00-conventions.md)(ID·이름 규칙, D-020), 받은 원문은 [`docs/inputs/README.md`](docs/inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
 - AI-DLC 설치가 `.gitignore`에 `BEGIN AI-DLC` 블록을 붙인다. 표시(marker) 블록 안은 AI-DLC 것이라 고치지 않는다.
 
 ## 1. AI-DLC와 이 지침의 관계
@@ -23,7 +23,8 @@
 
 ## 2. 원칙
 
-- 기술 스택은 **AI-DLC 워크플로(설계 단계)에서 확정한다**(받은 설계의 제안: Python·uv·AWS CDK(Python)·서울 리전 서버리스, 기준선 추천은 `agent-docs/design/03-architecture.md`). 정해지기 전에는 스택 전용 파일(매니페스트·빌드 설정)을 만들지 않는다. 정해지면 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
+- 기술 스택은 **확정됐다**(D-021: Python·uv·AWS CDK(Python)·서울 리전 서버리스, 값은 `agent-docs/design/03-architecture.md` 2절). 스택 전용 파일(매니페스트·빌드 설정)은 **P00 intent에서 만든다** — 그 전에는 만들지 않는다. P00에서 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
+- 정해진 설계 값은 `agent-docs/DECISIONS.md`(D-022~)와 기준선 문서에 있다. 문서가 답한 것은 다시 묻지 않고, 바꾸려면 새 D-번호로.
 - 사용자 식별·권한·비밀 처리처럼 안전에 걸리는 규칙은 코드 한 곳에만(모듈·어댑터 하나).
 - 파일 경로를 입력으로 받는 코드는 작업 폴더 안인지 검증한다.
 
@@ -50,6 +51,7 @@
 
 - **사람이 매번 보는 문서는 루트 2개**: `HANDOFF.md`(확인할 것)·`DECISIONS-NEEDED.md`(정할 것: 선택지·추천·이유·결정 칸). 다른 문서에서 생긴 확인·결정은 이 둘에 올리고 원래 문서는 가리키기만. 정해지면 `agent-docs/DECISIONS.md`에 D-번호로 기록하고 행을 지운다.
 - 사람이 채울 칸이 있는 문서는 맨 위에 "✍️ 직접 채울 항목".
+- 번호 규칙은 [`agent-docs/design/00-conventions.md`](agent-docs/design/00-conventions.md) 하나: 결정 `D-nnn` · 사람이 정할 것 `DN-nn` · 사람이 확인할 것 `H-nn` · 위험 `RISK-nn` · 작업 `P·Q·R·X`. 문서별 번호(`OQ-1` 등)를 새로 만들지 않고, 새 항목은 그 문서 9절대로 번호를 받는다.
 - 문서를 추가·삭제·이동하면 `docs/STRUCTURE.md`(사람용) 또는 `agent-docs/INDEX.md`(에이전트용)와 README "문서" 절을 함께 고친다.
 - 끝난·대체된 문서는 지우지 않고 **옛 경로 앞에 `archive/`를 붙인 자리로 `git mv`**, `archive/README.md`에 한 줄.
 - 한 일은 `CHANGELOG.md` "미배포"(사람용)와 `agent-docs/PROGRESS.md`("최근 변경" 10줄만 유지)에.
@@ -61,7 +63,7 @@
 | 시점 | 명령 |
 | --- | --- |
 | 커밋 | `pre-commit`(비밀·금지 파일)·`commit-msg`(형식) 훅 — clone마다 `git config core.hooksPath .githooks` |
-| push 전 | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (+ 스택이 정해지면 빌드·테스트, AI-DLC 설치 뒤 `bun .claude/tools/aidlc.ts --doctor`) |
+| push 전 | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (+ P00 뒤에는 `make check`, AI-DLC는 `bun .claude/tools/aidlc.ts --doctor`) |
 | PR | CI `policy`·`pr-rules` 초록 |
 
 - 안전 규칙(비밀 패턴·승인 우회 변수·브랜치 규칙)을 바꾸면 `scripts/` 검사도 함께 고치고, 일부러 어긴 예로 실패하는지 확인한다.
@@ -82,10 +84,10 @@
 | 주제 | 규칙 |
 | --- | --- |
 | 설계 근거 | `agent-docs/design/`(설계 기준선, D-018) → `docs/inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본이고, 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
-| 범위 | 1차 + 2차 전부(P00~P08 → Q01~Q19), 그다음 3차(R01~R18). 1차·2차는 만드는 순서 |
+| 범위 | 1차 + 2차 전부(P00~P09 → Q01~Q19), 그다음 3차(R01~R19), 실험 X는 Q19 뒤 선택(`agent-docs/design/17-experiments.md`). 1차·2차는 만드는 순서 |
 | 계약 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 말고 묻는다 |
 | 공개 리포 | 계정 ID·ARN·실제 버킷/테이블 이름·Cognito ID·도메인·이메일·비밀값·조직 이름·비공개 데이터 금지. `cdk.context.json`·`cdk-outputs.json`·`*.local.json` 커밋 금지. 수집 원문은 S3에만, 픽스처는 짧은 발췌 |
 | AWS | 에이전트는 호출·배포하지 않음(코드·단위 테스트·`cdk synth`까지). 배포는 사람이 로컬(WSL). Actions에는 OIDC만 |
 | 외부 사이트 | 규제 사이트는 자동 테스트에서 부르지 않음(`tests/live`는 수동). robots Disallow는 막음(예외는 Q02 이후 사유를 적어 PR로만) |
-| 진행 | intent 하나 = `<종류>/<이름>` 브랜치 하나 = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 |
+| 진행 | intent 하나 = `<종류>/<작업 ID 소문자>-<이름>` 브랜치 하나(예 `feat/p02-collect`) = PR 하나(`develop` 대상). `/aidlc --scope …`는 사람이 VS Code에서(scope 추천·시작 문구는 `agent-docs/design/14-delivery-plan.md` 9절) |
 | 보고 | 답·PR 본문은 한국어, 결론 먼저, 확인한 사실과 추정을 나눠 적는다. 보고 4칸: 한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것 |

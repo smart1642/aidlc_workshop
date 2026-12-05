@@ -12,7 +12,7 @@
 ## 확인
 
 - [ ] 최신 `develop`을 머지했다, diff 전체를 한 번 읽었다(범위 밖 파일 없음)
-- [ ] `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` 통과 (스택이 정해진 뒤에는 빌드·테스트, AI-DLC 설치 뒤에는 `--doctor`도)
+- [ ] `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` 통과 (P00 뒤에는 `make check`, AI-DLC는 `--doctor`도)
 - [ ] `CHANGELOG.md` "미배포"에 한 줄 (사람이 볼 변경일 때)
 - [ ] 직접 확인하지 못한 것은 `HANDOFF.md`에 "할 일 → 체크 조건"으로 남겼다
 - [ ] 비밀·회사 내부 정보·실데이터 없음, AI-DLC 승인 장치 우회 없음, 게이트 답·승인은 내가 함

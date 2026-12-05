@@ -13,12 +13,14 @@
 | 따라 치는 git 명령 | [`guide/git-commands.md`](guide/git-commands.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
 | rqa 설계(이 리포 기준선) | [`../agent-docs/design/`](../agent-docs/design/README.md) (문서 목록·한눈에) |
+| 작업 순서·AI-DLC 시작 문구 / 실험 | [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md) / [`17-experiments.md`](../agent-docs/design/17-experiments.md) |
+| 번호(`D`·`DN`·`H`·작업 ID)가 무슨 뜻인지 | [`00-conventions.md`](../agent-docs/design/00-conventions.md) |
 | 받은 rqa 설계 묶음(원문) | [`inputs/`](inputs/README.md) (리포 정책과 다른 곳 2절, 시작 문구 4절) |
 | 수집 대상 목록 | [`../config/`](../config/targets_notes.md) |
 | 비밀을 올렸다 | [`SECURITY.md`](../SECURITY.md) |
 | 릴리즈마다 바뀐 것 | [`CHANGELOG.md`](../CHANGELOG.md) |
 | 지난 안(4인 협업·AI-DLC v1·Kiro) | [`archive/team-plan-aidlc-v1-kiro.md`](../archive/team-plan-aidlc-v1-kiro.md) |
-| 그때 왜 그렇게 했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md), [`archive/`](../archive/README.md) |
+| 정해진 것 찾기 · 그때 왜 그렇게 했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md)(주제별·작업별 색인), [`archive/`](../archive/README.md) |
 
 ## 2. 폴더
 
@@ -33,7 +35,7 @@ aidlc_workshop/
 │   │   ├── reference/ · setup/ · golden/v0.1/ · aidlc-v1/ · kickoff/
 │   └── guide/                     ← 따라하기: AI-DLC 설치, GitHub 설정, git 명령
 ├── agent-docs/                    ← 에이전트용: 상태(PROGRESS), 결정(DECISIONS), 지도(INDEX)
-│   └── design/                    ← rqa 설계 기준선 (README + 번호 문서, D-018)
+│   └── design/                    ← rqa 설계 기준선 (README + 00 규칙 + 01~17, D-018 · D-019)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── .claude/                       ← AI-DLC 런타임 (공식 릴리스 그대로)                    [설치 뒤]
 ├── aidlc/spaces/default/          ← memory/(프로젝트 규칙) · intents/(산출물)             [설치 뒤]
