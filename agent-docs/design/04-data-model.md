@@ -507,6 +507,7 @@ num        = 출처별 번호 | "h." 순번 | "r." 표 "." 행    ; 번호 없�
 - `window_state`: [1차]는 4종(`closed`·`open`·`open_no_start`·`draft`), `conflict`·`same_date_review`는 [2차] Q10(받은 07 §10).
 - `date_basis`의 `confidence` 시작값(추정, 키는 `06-collect-dates.md`): 0.95 · 0.95 · 0.9 · 0.8 · 0.7 · 0.3. `collection`이면 시행일 칸을 비우고 `collection_only`(받은 06 §9-2).
 - `kind`·`fetch`·`dup_of`의 입력 목록 값은 초안이다. 실제 응답으로 판정한 값이 다르면 실제 값을 쓰고 `docs/worklog.md`에 남긴다(받은 13 §3).
+
 ### 8.1 판 항목 `status` 전이
 
 | 값 | 쓰는 주체 | 조건 | 순서 |
