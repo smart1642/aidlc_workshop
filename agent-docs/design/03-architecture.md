@@ -637,21 +637,14 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 
 대상: 받은 02 §6 초안 + 받은 kickoff `CLAUDE_draft.md`. 이미 `AGENTS.md`에 있는 규칙은 그대로 둔다. 없는 규칙은 P00 PR에서 아래 자리에 넣는다(`CLAUDE.md`는 import만이라 고치지 않는다). `project.md` 채움 절차는 `14-delivery-plan.md` 9절(D-097).
 
-| 받은 초안의 규칙 | 지금 | P00에서 넣는 자리 |
-| --- | --- | --- |
-| 계약을 바꾸지 않는다. 바꿔야 하면 묻는다 | `AGENTS.md` 7절 "계약" | 세부(레지스트리 키·Aurora 테이블·컬럼·KB 메타데이터 필드, 선택 필드·`schema_version` MINOR)를 `project.md` Mandated |
-| 하드코딩 금지와 주입 경로(4.2절) | `AGENTS.md` 3·7절(커밋 금지만) | `project.md` Mandated |
-| 비밀값을 코드·로그·테스트·커밋에 넣지 않는다. `.env*`는 읽지 않는다 | `AGENTS.md` 3절(커밋 금지) | `project.md` Forbidden |
-| 기존 시스템 코드·비공개 데이터 금지 · AWS 호출·배포 금지 · 규제 사이트를 테스트에서 부르지 않음 | `AGENTS.md` 3·7절 | 있음 |
-| LLM은 날짜·ID·SQL을 만들지 않는다 · 시간·상태 필터는 도구 코드가 강제 | 없음 | `project.md` Mandated |
-| 쓰지 않는 것 목록(2.4절) | 없음 | `project.md` Forbidden |
-| 코드 규칙: `rqa_common` 하나·사본 금지 · Python 3.12와 3.9 문법 · 봉투·오류 코드 8종·0건 · 도구 핸들러 순서 · 로그 한 줄 · Data API만 · DB 변경 짝 · 이름 접두사·태그 | 없음 | `project.md` Tech Stack·Code Style·Mandated |
-| 자주 쓰는 명령(`uv sync`·`make …`) · 테스트 폴더 규칙 | `AGENTS.md` 5절(자리만) | `AGENTS.md` 5절(`make check`)·7절 |
-| 세션 1 = 브랜치 1 = PR 1, 보고 4칸, 한국어·결론 먼저 | `AGENTS.md` 7절 "진행"·"보고" | 있음(리포 정책 꼴: intent · `<종류>/<이름>` · `develop`) |
-| 시작값을 바꾸면 값과 이유를 작업 로그에 | 없음 | `project.md` Mandated(`docs/worklog.md`, D-024) |
-| 설계와 코드가 다르면 먼저 묻는다. (확인 필요) 속성 이름은 `TODO(확인 필요)` + 설정값 | `AGENTS.md` 3·7절(부분) | `project.md` Mandated |
-| 범위 1차 + 2차 전부 · 공개 저장소 규칙 6개(받은 13 §2) · 먼저 읽기 순서 | `AGENTS.md` 3·7절 | 있음(gitleaks는 CI `policy`에 이미, D-017) |
-| Claude Code 권한 초안(allow·ask·deny) | 없음 | 리포에 넣지 않는다. 개인 `.claude/settings.local.json`에만 두고 `cdk diff`·`deploy`·`destroy`·`aws`는 허용 목록에 넣지 않는다(D-023) |
+| 받은 초안의 규칙 | P00에서 넣는 자리 |
+| --- | --- |
+| 계약 불변 · 기존 시스템 코드·비공개 데이터 금지 · AWS 호출·배포 금지 · 규제 사이트를 테스트에서 부르지 않음 · 세션 1 = 브랜치 1 = PR 1 · 보고 4칸 · 범위 1차 + 2차 · 공개 저장소 규칙 6개 | 이미 있음(`AGENTS.md` 3·7절). 계약 세부(레지스트리 키·Aurora 테이블·컬럼·KB 메타데이터 필드, 선택 필드·`schema_version` MINOR)만 `project.md` Mandated에 더한다 |
+| 하드코딩 금지와 주입 경로(4.2절) · LLM은 날짜·ID·SQL을 만들지 않는다 · 시간·상태 필터는 도구 코드가 강제 · 설계와 코드가 다르면 먼저 묻는다 · (확인 필요) 속성은 `TODO(확인 필요)` + 설정값 · 시작값을 바꾸면 `docs/worklog.md`에 값과 이유(D-024) | `project.md` Mandated |
+| 비밀값을 코드·로그·테스트에 넣지 않는다 · `.env*`는 읽지 않는다 · 쓰지 않는 것 목록(2.4절) | `project.md` Forbidden |
+| 코드 규칙: `rqa_common` 하나·사본 금지 · Python 3.12와 3.9 문법 · 봉투·오류 코드 8종·0건 · 도구 핸들러 순서 · 로그 한 줄 · Data API만 · DB 변경 짝 · 이름 접두사·태그 | `project.md` Tech Stack·Code Style·Mandated |
+| 자주 쓰는 명령(`uv sync`·`make …`) · 테스트 폴더 규칙 | `AGENTS.md` 5절(`make check`)·7절 |
+| Claude Code 권한 초안(allow·ask·deny) | 리포에 넣지 않는다. 개인 `.claude/settings.local.json`에만 두고 `cdk diff`·`deploy`·`destroy`·`aws`는 허용 목록에 넣지 않는다(D-023) |
 
 ## 10. 용어·접두 사전
 
@@ -671,9 +664,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `Q` · `R` · `X` | 작업 단위 [2차]·[3차]·[실험] | 판 접미사는 `.r2`, 받은 결정은 `받은 결정 수집-R6` |
 | `S0`~`S9` | 확인 단계 | Amazon S3와 섞이면 "단계 S3". 표본 파일은 `s1_sample.csv` |
 | `G` | 골든 문항 `골든 G05` | Guardrails는 `Guardrails G1`, 그래프 구현 조각은 `KG-01` |
-| `D` · `DN` · `H` | 결정 기록 · 사람이 정할 것 · 사람이 확인·실행할 것 | 받은 판단은 `받은 판단 B17`, 받은 12 판정은 `받은 12 #6` |
 | `받은 03` 대 `03-architecture.md` | 받은 문서 번호와 기준선 번호가 겹친다 | 받은 문서는 "받은 NN", 기준선은 파일 이름 |
-| `golden` · `check-gold` · `eval-*` | `make golden` = 파싱 골든셋 테스트 · `make check-gold` = 정답 인용문 대조 · `make eval-qa`·`eval-dates` = 사람이 돌리는 평가 | 7.3절 |
 
 ## 11. 구현 순서
 
@@ -693,26 +684,9 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | 리포 검사 | `scripts/check-policy.sh`에 픽스처 크기·형식 검사 | `15-test-strategy.md` |
 | 문서 | `docs/worklog.md`(머리와 한 줄 형식, D-024) · `AGENTS.md` 2·5·7절 · `aidlc/spaces/default/memory/project.md`(9절) · `CONTRIBUTING.md` 7절 · `docs/guide/github-settings.md` · `agent-docs/INDEX.md` · `docs/STRUCTURE.md` · README "문서" 절 · `CHANGELOG.md` · `agent-docs/PROGRESS.md` | `AGENTS.md` 4절 |
 
-### 11.2 작업별로 이 문서에서 가져가는 것
+### 11.2 P01부터
 
-| 작업 | 가져가는 것 |
-| --- | --- |
-| P00 | 11.1절 전부 |
-| P01 | `infra/cdk`(멤버 추가) · `make synth` 실질·`outputs`·`env`·배포 수명 대상 · `adapters/pg_local.py` + CI 잡 `pg` · SSM `/rqa/infra/*` 첫 키 · 태그 · `AuroraDdl` 번들 |
-| P02 | 그룹 `collect` · `make build-lambdas` · `adapters/s3.py`·`dynamodb.py` · `ingest/sfn/collect.asl.json` · `RQA_GIT_SHA`·`RQA_COLLECTOR_CONTACT` · `schemas`에 `SourcesFile`·`RawMeta` |
-| P03 | `rqa_common.dates`·`collect_result` |
-| P04 | 그룹 `parse` · `ingest/parse/Dockerfile`·루트 `.dockerignore` · Dependabot `docker`·`npm` · `make build-images` · `ClauseRulesFile` |
-| P05 | 그룹 `manifest`·`glue` · Glue 번들 · `adapters/aurora_sql.py` · `ingest/sfn/ingest.asl.json` · `KbMetadata` · `tests/fixtures/kg_temporal/` |
-| P06 | 그룹 `agent` · `rqa_common.models`·`codes` · `adapters/bedrock.py`·`bedrock_kb.py` · `config/models.yaml`·`runtime.aws.yaml` · `QueryPlan` · `agent/Dockerfile` |
-| P07 | 멤버 `web/api` · CI 잡 `web` · `RQA_AUTH_MODE` · Dependabot `npm`·`docker` |
-| P08 | `make check-gold`·`eval-qa`·`eval-dates` · 그룹 `eval` · `eval/invariants.py` |
-| Q01 | `make synth`의 `PHASE` 기본 `2` · `NODES`에 `reason` |
-| Q07 | `make golden` · `parse-ci.yml` |
-| Q10 | `NODES`에 `kg_propose`·`kg_verify` · `revision_chain` SQL을 `kg/graph_sql.py`로 |
-| Q11 | `adapters/rerank_bedrock.py` · `RQA_RERANK_REGION`·`RQA_RERANK_MODEL_ARN` |
-| Q13 | 그룹 `tools` · 도구 Lambda zip · `query_id` 전달 확인 |
-| Q17 | `eval.yml`·`cd.yml` · `check-policy.sh` 5번 보정 |
-| R17 | `local/` · 로컬 어댑터 4종 · `config/runtime.{local,hybrid-kb}.yaml` |
+작업마다 이 문서에서 가져가는 것은 각 표의 "만드는 작업"·"작업"·"순서" 칸으로 찾는다: 배포 산출물과 의존 그룹(3.2·3.3절) · 환경 변수·SSM 키(4.3·4.4절) · `rqa_common` 모듈·어댑터·`schemas` 덧붙임(5절) · `make` 대상·CI 잡(7.3절) · Dependabot 생태계(2.3절). 문서 사이에서 통일한 자리: ASL은 `ingest/sfn/collect.asl.json`(P02)·`ingest/sfn/ingest.asl.json`(P05), `revision_chain` SQL은 P06에 `tools/graph/impl.py` → Q10에 `kg/graph_sql.py`, 시점 픽스처는 `tests/fixtures/kg_temporal/`(P05).
 
 ## 결정 반영
 
@@ -763,15 +737,10 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | 받은 09 §7 모델 "코드 기본값" · 조합 Sonnet | `config/models.yaml` 기본값 → `ConfigError`. 조합은 Haiku로 시작 | 받은 05 §3.4 · 받은 02 §4.5 · D-057 |
 | 받은 09: 2차에 LiteLLM 계층 · Prompt Management | LiteLLM은 R11, Prompt Management는 만들지 않는다 | D-060 |
 | `docs/worklog.md` · `docs/metrics.md` · `docs/playbook.md` | `docs/worklog.md` 하나(측정값·시작값 변경·실험 결과·배포 확인 수치). 한 일은 `CHANGELOG.md`·`agent-docs/PROGRESS.md` | D-024 |
-| `.claude/settings.json`에 권한 초안 | 개인 `.claude/settings.local.json`에만 | D-023 |
-| 정본 트리 루트에 `.mcp.json` | 만들지 않는다 | `AGENTS.md` 3절 |
+| `.claude/settings.json`에 권한 초안 · 정본 트리 루트에 `.mcp.json` | 권한 초안은 개인 `.claude/settings.local.json`에만 · `.mcp.json`은 만들지 않는다 | D-023 · `AGENTS.md` 3절 |
 | 받은 02 §3 Makefile 대상 6개 · 마커 `unit`(기본) | 7.3절 대상 · 마커 5개(`unit` 마커는 없다 — 표시 없는 테스트가 기본) | D-025 |
-| 3.9 문법은 `ruff` `target-version`으로만 지킴 | 3.9 venv에서 실제로 돌린다(`make test-py39`, 잡 `py39`) | D-026 |
-| 스키마·Pydantic 모델·생성 스크립트 `contracts/gen.py`가 함께 있음 | 스키마 파일이 원천. 생성기는 두지 않고 대조 테스트 4개 | D-026 |
-| 사본 금지·폴더 경계가 규칙 문장으로만 있음 | `import-linter`로 검사 | D-026 |
-| 로그 필드에 ID는 있으나 전파 규칙이 없음 | 6.2절 ID 전파 규칙 · 응답 헤더 `X-Query-Id` · 로그 칸 `git_sha` | D-026 |
-| 포트 6개의 메서드(받은 02 §4.9) | `LLM.structured` · `ObjectStore.exists`·`delete` · `Registry.query(index=)` · `Sql.execute`·`batch` 덧붙임 | D-096 · 덧붙이기만 |
-| `to_sql_params` 6형 · `query(..., page=…)` 메모 | float·`date`·`datetime` 덧붙임 · `query_paged` | 덧붙이기만 |
+| 3.9 문법은 `ruff` 타깃으로만 지킴 · 스키마·Pydantic 모델·생성 스크립트 `contracts/gen.py`가 함께 있음 · 폴더 경계가 규칙 문장뿐 · 로그 ID의 전파 규칙 없음 | 3.9 venv에서 실제로 돌린다(`make test-py39`) · 스키마 파일이 원천이고 생성기 없이 대조 테스트 4개 · `import-linter` · 6.2절 ID 전파 규칙(+ 헤더 `X-Query-Id`·로그 칸 `git_sha`) | D-026 |
+| 포트 6개의 메서드(받은 02 §4.9) · `to_sql_params` 6형 · `query(..., page=…)` 메모 | 덧붙임: `LLM.structured` · `ObjectStore.exists`·`delete` · `Registry.query(index=)` · `Sql.execute`·`batch` · float·`date`·`datetime` · `query_paged` | D-096 · 덧붙이기만 |
 | DB 시험은 `rqa_test` 스키마에서만 | 자동 테스트는 CI PostgreSQL, `rqa_test`는 배포 뒤 스모크 | D-050 |
 | ASL 위치 `ingest/sfn/`(파일 이름 없음) | `ingest/sfn/collect.asl.json` · `ingest/sfn/ingest.asl.json` | 문서 사이 통일 |
 | 리랭크 호출에 `region_name="ap-northeast-1"` | `RQA_RERANK_REGION`으로 주입 | 하드코딩 금지(4.2절) |
