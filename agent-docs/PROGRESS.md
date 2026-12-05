@@ -23,6 +23,7 @@
 | 같음, 임시 clone | 스크립트 자체 시험 + AI-DLC 2.11.3 시험 설치 | 아래 |
 | 2026-12-04 rqa 초기 세팅, 클라우드 | `check-policy` · `lint-md` · gitleaks v8.30.1 `dir`·`git` · `aidlc --doctor` | OK(447 파일) · 20 파일 0 issue · no leaks(작업 트리, 기록 9커밋) · 0 problems(경고 2: 훅 미실행·aidlc/ 미커밋, 예상) |
 | 2026-12-04 설계 기준선, 클라우드(Node 22.23.5 · npm 10.9.9) | `check-policy` · `lint-md` · 기준선 검사 스크립트(받은 문서 절 포인터·기준선 문서 사이 참조) | OK(463 파일) · 37 파일 0 issue · 포인터 오류 0(문서 16개). 단계별 PR 1~5 CI `policy`·`pr-rules` 초록 |
+| 2026-12-05 설계 기준선 재검토, 클라우드 | `check-policy` · `lint-md` · 기준선 일관성 검사 스크립트(정의 안 된 `D`·`H` 참조, 닫힌 `DN` 참조, 남은 `OQ-`·옛 PR 단위·줄인 스택 이름, 깨진 링크·없는 문서 참조, 문서 사이 절 참조) | OK(466 파일) · 39 파일 0 issue · 실제 오류 0(남은 62건은 `변경 골든 C0n`·정규식·받은 문서 표시 설명 등 오탐) |
 
 - 스크립트 자체 시험: 가짜 AWS 키·`.env`·`internal/`·승인 우회 대입·SHA 없는 Action·write 권한 → 모두 FAIL, 산문 속 변수 이름은 통과. 잘못된 PR 제목·브랜치(`inception/`·`feature/` 포함) FAIL.
 - AI-DLC 2.11.3 시험 설치(임시 clone, aidlc-poc vendor 타르볼, 가이드 3절 순서): 체크섬 OK → `config --harness claude --mcp none` "configured … 2.11.3" → `--doctor` 0 problems·경고 2(훅 미실행·aidlc/ 미커밋, 예상) → `.gitignore`에 `BEGIN AI-DLC:gitignore` 블록만 추가, AGENTS.md 그대로 → `check-policy` OK(388 파일, 처음엔 런타임 문장 `sk-proj-management-dashboard` 오탐 → 패턴 40자 이상으로 고침) → Markdown 19 파일 0 issue. `.claude/settings*.json`의 `env`에 승인 우회 변수를 JSON으로 넣은 경우도 FAIL로 잡힘. VS Code에서 훅 승인·`/aidlc` 실행은 미확인(HANDOFF ⑧).

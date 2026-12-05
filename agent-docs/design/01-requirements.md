@@ -203,7 +203,7 @@
 | F1-06 | 자동으로 못 받는 행(`hub_match`·`hub_search`·`browser`·`manual`)은 `skip: manual_required` → `BLOCKED`. 사람이 받아 `raw/`에 넣으면 같은 해시·레지스트리 단계(`collector.stage=manual`). 같은 `site_code`의 `docs[]`에 직접 문서 주소가 있으면 `http`로 자동 수집한다(D-029) | [1차] | P02 | `06-collect-dates.md` |
 | F1-07 | 매니페스트 생성(수집 finalize Lambda, 받은 12 #8) → 적재 SF `StartExecution.sync` | [1차] | P02·P05 | `06-collect-dates.md` |
 | F1-08 | `kind`(regulation·list_page·not_a_regulation·version_of)는 입력·`docs[]` 값을 그대로 쓴다. `list_page`면 `check_needed = list_page`(D-034). 차단 패턴 → BLOCKED | [1차] | P02 | `06-collect-dates.md` |
-| F1-09 | robots.txt·요청 간격·User-Agent 준수, 같은 호스트 연속 2회 실패면 남은 요청 생략. User-Agent 틀 `rqa-collector/{version} (+{contact})`(D-028) | [1차] | P02 | `06-collect-dates.md` |
+| F1-09 | robots.txt·요청 간격·User-Agent 준수. User-Agent 틀 `rqa-collector/{version} (+{contact})`(D-028). 같은 호스트 연속 2회 실패 시 남은 요청 생략은 호스트 상태 표가 생기는 [2차] Q02에서 한다([1차]는 문서 단위 `BLOCKED`·`ERROR` 기록만) | [1차](연속 실패 생략은 [2차]) | P02 · Q02 | `06-collect-dates.md` 9.3절 · 14.2절 |
 | F1-21 | Playwright 컨테이너 Lambda | [2차] | Q03 | `06-collect-dates.md` |
 | F1-22 | 가짜 개정·차단 대응 전부(2,000자/20%, 과거 해시 복귀, `same_label_changed`, 허브 1회, 첨부 키) + 허브 매칭 + `same_label_policy`(D-072) | [2차] | Q02 | `06-collect-dates.md` |
 | F1-23 | 247건 전체 날짜 식별 | [2차] | Q04 | `06-collect-dates.md` |

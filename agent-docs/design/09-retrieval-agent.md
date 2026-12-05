@@ -173,7 +173,7 @@ D-056 · GR-28. 코드 한 곳(`rqa_common.dates.resolve_as_of`).
 | `open_no_start` · `conflict` | `open_no_start`(`valid_from` 센티널 `10000101`, D-043)는 오늘 기준 질의에서만 "시작일 모름 — 지금 유효". `conflict`는 구간을 쓰지 않고 검토(받은 08 §9) | `open_no_start`는 [1차] 4종에 있음(받은 07 §10), `conflict`·`same_date_review`는 [2차] Q10 뒤 |
 | 메타·그래프 SQL | 공통 WHERE `doc_status = 'final'` + `in_source` + 구간을 붙인다. 1차는 도구 함수 안 고정 문자열, 2차는 `graph_sql.common_where`. 예외는 `get_clause`의 `clause_ver_id` 경로(3.2절) | 항상 |
 
-- KB 전제(→ `07-parse-ingest-kb.md`): 청킹 `NONE`(파일 하나 = 벡터 하나) · Titan Text Embeddings V2 1024차원 · 필터 키는 `.metadata.json` 필드. KB 적재 후 스모크를 통과하기 전에는 에이전트 단계로 넘어가지 않는다(받은 07 §13).
+- KB 전제(→ `07-parse-ingest-kb.md`): 청킹 `NONE`(파일 하나 = 벡터 하나) · Titan Text Embeddings V2 1024차원 · 필터 키는 `.metadata.json` 필드. `VectorSearch` 포트의 `filters`는 이 필드 이름을 키로 하는 중립 dict이고, KB 필터 문법으로 바꾸는 것은 어댑터(`adapters/bedrock_kb.py`)다(`03-architecture.md` 5절). KB 적재 후 스모크를 통과하기 전에는 에이전트 단계로 넘어가지 않는다(받은 07 §13).
 - KB 숫자 필터와 HYBRID가 같이 되지 않으면 필터를 도구 후처리(7단계)로 옮기고 후보를 30 → 60으로 늘린다(확인 필요, H-32).
 - 폐지·대체 안내(`notices[]`, D-045)의 칸은 `05-contracts.md`, 만드는 규칙은 `07-parse-ingest-kb.md`다.
 
@@ -188,7 +188,8 @@ D-056 · GR-28. 코드 한 곳(`rqa_common.dates.resolve_as_of`).
 | `tools/search/impl.py` | `search_clauses` · `get_clause` (2차에 3종 추가) | [1차] P06 → [2차] Q13 |
 | `tools/graph/impl.py` | `revision_chain`의 진입 함수와 1차 SQL(2차에 4종 추가). SQL 문자열은 Q10(KG-06)에서 `kg/graph_sql.py`로 옮긴다. 모양은 `08-graph.md` | [1차] P06 → [2차] Q10 · Q13 |
 | `agent/tools_local.py` | Runtime이 `impl`을 직접 import해 Strands `@tool`로 감싼다. 한·영 두 번 조회와 합치기 · 같은 인자 캐시 · LLM에 보이는 결과 자르기 · `ToolRegistry`(모델과 로그에는 맨이름, Gateway를 부를 때만 `<타깃>___` 접두)를 맡는다. 2차에는 로컬 실행용으로 남긴다 | [1차] P06 |
-| `agent/evidence.py` | 근거 묶음 단계와 `ClauseStore` 포트(1.1절) | [1차] P06 |
+| `agent/evidence.py` | 근거 묶음 단계(1.1절). `ClauseStore` 포트를 쓴다 | [1차] P06 |
+| `agent/ports.py` | 에이전트 전용 포트 `ClauseStore` · `ToolRegistry`의 정의(D-062, `03-architecture.md` 5절). `rqa_common.ports`에 두지 않는다 | [1차] P06 |
 | `tools/{search,graph}/handler.py` | Lambda 핸들러(3.5절) | [2차] Q13 |
 | `tools/{search,graph}/mcp.py` | FastMCP(로컬 tools-mcp). MCP Python SDK 2.x면 `MCPServer`(받은 문서 기준) | [2차] Q13 |
 | `tools/gateway_tools.json` | 도구 설명문·입력 스키마·`max_items`·`max_chars`의 정본 | [1차] 3종 → [2차] 10종 |

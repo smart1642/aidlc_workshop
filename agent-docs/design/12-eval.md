@@ -493,6 +493,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | `eval.gate.false_refusal_max` | 0.2 | 9.3절 |
 | `eval.gate.promptfoo_fail_max` | 0 | 9.3절 |
 | `parse.gold.*` | 9.1절 파싱 지표 값 | 9.2절 |
+| `exp.adopt.gain_min` · `.cost_latency_max` · `.saving_min` · `.quality_drop_max` | 0.05 · 0.2 · 0.2 · 0.02 | 실험 채택 기준(10.3절). 정본은 `17-experiments.md` 1.2절이고 키는 첫 실험 PR이 더한다(D-098) |
 
 - 단계 S0~S5·S8 표와 받은 11 §9의 막힘 기준·확인 지점 항목은 이 문서 범위가 아니다(단계 증거는 `01-requirements.md`).
 - 숫자 기준은 `config/thresholds.yaml` 한 곳에 두고 `rqa_common.config.thresholds()`로 읽는다. 에이전트·검색 쪽 시작값(`agent.timeout_s: 60` · `agent.max_tool_calls: 5` · `search.rerank_timeout_s: 2`, 받은 11 §9-1)의 정본은 `09-retrieval-agent.md`다.

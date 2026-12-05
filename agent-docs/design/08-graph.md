@@ -531,7 +531,7 @@ enums:
 | 프롬프트 | `kg/prompts/about_propose.md` · `kg/prompts/about_verify.md`(역할 · 입력 · 규칙 · 출력 JSON · 금지). 조항 본문은 구분 태그 안 데이터로만 넣고, 정해진 JSON만 받고, 도구 권한이 없다 |
 | 실행 | 에이전트(Claude)는 kg-propose를 실행하지 않는다. 코드·단위 테스트(모델 호출은 mock)까지이고 실행은 사람이 배포 뒤에 한다 |
 
-- `REFERENCES` 도착점(D-080): ① 인용하는 조항의 `valid_from`에 유효한 대상 판 → ② 없으면 그 `clause_key`의 가장 이른 판 → ③ 그 키의 조항이 없으면 `ExternalRef`(`props.dst_clause_key`에 후보 키를 남겨 나중에 다시 잇는다). ①·②는 간선 `props`에 `dst_clause_key`·`dst_doc_id`·`cited_text`를 남기고, 조회 때 다시 고른다(8.2절). 끊긴 간선 0을 유지한다.
+- `REFERENCES` 도착점(D-080): 1순위 인용하는 조항의 `valid_from`에 유효한 대상 판 → 2순위 없으면 그 `clause_key`의 가장 이른 판 → 3순위 그 키의 조항이 없으면 `ExternalRef`(`props.dst_clause_key`에 후보 키를 남겨 나중에 다시 잇는다). 1·2순위는 간선 `props`에 `dst_clause_key`·`dst_doc_id`·`cited_text`를 남기고, 조회 때 다시 고른다(8.2절). 끊긴 간선 0을 유지한다.
 - 재검증 모드: `kg/judgement/`의 판정 파일을 LLM 없이 다시 싣는다. 스택을 지웠다 다시 만들어도 판정을 다시 사지 않는다.
 - 자동과 사람 승인의 경계(받은 문서 기준 확인): 새 노드·규칙 간선 = 자동(TBox 통과 시) · 주제 연결 = 이중 검증 통과분만 자동 · 새 노드 종류·관계 종류·주제 병합·TBox 위반·검증 탈락 = 사람.
 - 승인 흐름: 검토함 YAML diff(S3 `kg/staging/`·`kg/proposals/`의 TBox diff) → 사람 승인(`review.decision`, `pr_url`) → Git PR(`kg_schema.yaml`·`topics.yaml`, `develop` 대상이고 사람이 머지) → 병합 = 승인 기록 → abox-load 재검증 모드(`rqa_etl`이 `review.decision`을 읽는다).
@@ -718,8 +718,8 @@ enums:
 | R10 | 그래프 실행별 되돌리기(11.3절 스냅샷의 차이로) · 정정 알림. 다시 잇기·구간 닫기는 Q09로 옮겼다(D-076) | 일부러 넣은 잘못된 판을 되돌림 → 사슬이 원래대로, 정정 메일 1통 | Q09 · Q10 |
 | X21 | AWS Context(컨텍스트 그래프)를 YAML TBox·`topics.yaml`과 비교 | 작업 로그 한 줄 | 조건부 |
 | X29 | LightRAG · HippoRAG식 그래프 퍼뜨리기 · Apache AGE · GraphRAG와 그래프 검색 비교 | 작업 로그 한 줄 | 조건부 |
-| X41 | Topic 경유 대 `ABOUT` 필터 대 기관별 검색(표본) | 작업 로그 한 줄 | KG-11 표본 |
-| X43 | 벡터 결과에서 1홉 그래프 확장 | 작업 로그 한 줄 | `REFERENCES` `enabled` 뒤 |
+| X41 | Topic 경유 대 `ABOUT` 필터 대 기관별 검색(표본) | 작업 로그 한 줄 | Q10(KG-11 표본) · Q13 · Q16. 시점은 Q19 뒤 |
+| X43 | 벡터 결과에서 1홉 그래프 확장 | 작업 로그 한 줄 | Q10 U2(`REFERENCES` `enabled`) · Q11 · Q16. 시점은 Q19 뒤 |
 
 - 실험은 본 구성을 바꾸지 않고 설정·어댑터 하나만 바꿔 같은 골든셋으로 비교한다.
 - R01(후보 탐색)은 `topics.yaml` 관련도를 쓴다.

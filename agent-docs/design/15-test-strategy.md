@@ -142,7 +142,7 @@
 | `manual_put.py` | 손으로 넣은 파일이 다운로드 Lambda와 같은 사이드카·레지스트리 모양 | 받은 P02 |
 | 네트워크 차단 | 자동 테스트의 네트워크 호출 0, 저장된 HTML·JSON 픽스처만 | 받은 P02, `06-collect-dates.md` 9.3절 |
 | 수집 SF 합성 | `rqa-collect` ASL · `RqaIngest` 수집 부분이 `cdk synth`에 포함 | 받은 P02 |
-| 2차 Q02 규칙별 | 차단 20% → 해시 되돌림 → `same_label` → 호스트 상태 → `robots_override` → 허브·첨부, 규칙마다 단위 테스트. 차단 페이지·하루 빠진 목록·같은 표기 본문 변경 픽스처가 새 판을 만들지 않음 · 변경 골든 C01(허브에서 찾은 새 문서가 옛 판을 대체) | `06-collect-dates.md` 수용 기준 Q02 |
+| 2차 Q02 규칙별 | 차단 20% → 해시 되돌림 → `same_label` → 호스트 상태 → `robots_override` → 허브·첨부, 규칙마다 단위 테스트. 차단 페이지·하루 빠진 목록 픽스처가 새 판을 만들지 않음 · 같은 표기 본문 변경 픽스처는 `same_label_policy` 두 값의 분기(`review`면 새 판 없음, 기본 `auto_r2`면 `.rN` 판, D-072) · 변경 골든 C01(허브에서 찾은 새 문서가 옛 판을 대체) | `06-collect-dates.md` 수용 기준 Q02 |
 
 ### 4.3 날짜·결과 CSV [1차 P03 · 2차 Q01]
 
@@ -211,7 +211,7 @@
 | 테스트 | 확인하는 것 | 근거 |
 | --- | --- | --- |
 | `web/api/tests/` | SSE 순서 · ping · 401 · 오류 코드 매핑 · `kb = compare` → `400 INVALID` · CSV 머리 18칸·BOM·17·18칸 빈 값 · 204 · API 6개 경로 · `/api/docs` | 받은 10 · 받은 P07, `11-web.md` 14절 |
-| 가짜 모드 `curl` | 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat`이 `event: meta`, `stage`…, `final` 순서 | `11-web.md` 수용 기준 |
+| 가짜 모드 `curl` | 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat`이 `: ping`, `event: stage`(`query`), `meta`, `stage`…, `final` 순서 | `11-web.md` 수용 기준 |
 | 빌드 | SPA 빌드 통과 · 산출물에 `dangerouslySetInnerHTML` 없음(grep) · Node 24.22.2 고정 | `11-web.md` 수용 기준 |
 | `web/spa/tests/`(`vitest`) | SSE 파서(청크 경계·ping·끝 이벤트·끝 이벤트 전 끊김 → `UNAVAILABLE` + `detail: "stream_closed"`) · fetch 래퍼(401 뒤 갱신·본문 해시 재계산·1회 재시도) · `CitationCard` | `11-web.md` 14절 |
 | 중단 | 중단 버튼이 `/stop`을 부르고 `stopped`(가짜 Runtime) | `11-web.md` 수용 기준 |

@@ -254,7 +254,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 ├─ web/
 │  ├─ api/                       # FastAPI(prefix /api) app/ · tests/ · pyproject.toml · Dockerfile(LWA) [P07 → Q15 · Q19]
 │  └─ spa/                       # Vite + React + TypeScript · config.example.json [1차 채팅·CSV P07 → 2차 화면 Q15 · Q19]
-├─ contracts/                    # *.schema.json · tool_outputs/*.schema.json · examples/(ids.json · sse/) [P00, 이후 MINOR 추가만]
+├─ contracts/                    # *.schema.json · tool_outputs/*.schema.json · examples/(ids.json · sse/ · history/) [P00, 이후 MINOR 추가만]
 ├─ config/                       # 있음(D-015): targets_public.csv · s1_sample.csv · targets_notes.md
 │                                # + thresholds.yaml[P00] · sources.yaml · s1_must.csv · golden_docs.csv · agency_groups.yaml[P02]
 │                                # · clause_rules.yaml[P04] · models.yaml[P06]
@@ -375,6 +375,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 - `allowed_accounts` 밖 계정이면 synth 단계에서 실패한다. `cdk.json`에는 계정 값을 두지 않는다(받은 05 §0·§2.1).
 - 받은 문서에 (확인 필요)인 AWS 속성 이름은 추측하지 않고 `TODO(확인 필요)` 주석 + 설정값으로 뺀다(받은 02 §6).
 - `thresholds()`: 모르는 키를 읽으면 `ConfigError`(오타가 조용히 기본값이 되지 않게). 값을 바꾸면 `docs/worklog.md`에 값과 이유 한 줄.
+- `thresholds.yaml` 키 영역과 시작값의 정본 문서(파일·로더는 P00, 키는 그 영역의 작업이 더한다): `aurora.*`(이 문서) · `collect.*`·`dates.*`·`reason.*`(`06-collect-dates.md`) · `parse.*`·`load.*`·`kb.*`·`ingest.*`(`07-parse-ingest-kb.md`) · `kg.*`(`08-graph.md`) · `search.*`·`agent.*`(`09-retrieval-agent.md`) · `web.*`(`11-web.md` — `web.ping_interval_s` · `web.runtime_connect_timeout_s`·`web.runtime_read_timeout_s`·`web.runtime_total_timeout_s` · `web.confidence_high`·`web.confidence_mid`, P07 · `web.daily_requests_per_sub`, Q18) · `eval.*`·`parse.gold.*`(`12-eval.md` 7.1절) · `ops.alarm.*`(`13-infra-security-ops.md` 8.2절, Q18) · `exp.adopt.*`(`17-experiments.md` 1.2절, 첫 실험 PR)(D-019).
 
 ### 4.3 환경 변수 (쓰는 곳만 주입)
 
@@ -398,6 +399,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_GIT_SHA` | 빌드한 커밋(zip은 CDK가 환경 변수로, 이미지는 빌드 인자로). 로그 칸 `git_sha` | 전부 | [1차] P02 |
 | `RQA_COLLECTOR_CONTACT` | User-Agent 연락처. CDK context `collector_contact`에서만 주입(커밋 금지, D-028) | 수집 | [1차] P02 |
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
+| `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
 
 `.env.example`(P00)에는 값이 비밀이 아닌 것만 둔다: `RQA_ENV` · `RQA_RUNTIME_PROFILE` · `RQA_LOG_LEVEL` · `AWS_PROFILE=<sso 프로파일 이름>` · `SYNTH_ACCOUNT=111111111111`.
@@ -525,7 +527,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 - 금지: 비밀값 · 토큰 · `Authorization` 헤더 · 법령 API `OC` 값(URL은 `mask_url`) · DB 비밀번호.
 - 질문 원문은 CloudWatch(14일)에 남긴다. 전제는 사용자가 본인뿐인 dev다. 다른 사람을 초대하게 되면 개인정보 판단이라 `DECISIONS-NEEDED.md`에 새 `DN`으로 올린다.
 - ID 전파(D-026): `query_id`는 FastAPI가 만들고(UUID) Runtime 요청 본문과 응답 헤더 `X-Query-Id`로 넘긴다. Runtime은 `get_logger().bind(query_id=…)`로 모든 줄에 붙인다. 도구 봉투의 `request_id`는 호출마다 새로 만들고, Runtime의 `tool_call` 줄에 `query_id`와 `request_id`를 함께 남겨 잇는다. `trace_id`는 OTEL이 있으면 W3C `traceparent`를 그대로 넘긴다. Gateway 너머 도구 Lambda까지 `query_id`를 넘길 수 있는지는 Q13 확인 필요다(안 되면 Runtime 줄로만 잇는다).
-- EMF 지표 이름(네임스페이스 `RQA`): 수집 `discovered`·`new`·`changed`·`unchanged`·`failed`·`quarantined`·`ai_assisted`·`download_ms`·`bytes`·`freshness_hours`(차원 `source`) · 적재 `parse_failed`·`review_items`(차원 `kind`)·`kb_files_written` · 에이전트 `requests`·`latency_ms`·`tool_calls`·`llm_calls`·`tokens_in`·`tokens_out`·`cannot_answer`(차원 `reason`)·`rerank_fallback`·`zero_result_calls` · 웹 `api_errors`.
+- EMF 지표 이름(네임스페이스 `RQA`): 수집 `discovered`·`new`·`changed`·`unchanged`·`failed`·`quarantined`·`blocked`·`ai_assisted`·`download_ms`·`bytes`·`freshness_hours`(차원 `source`) · 적재 `parse_failed`·`review_items`(차원 `kind`)·`kb_files_written` · 에이전트 `requests`·`latency_ms`·`tool_calls`·`llm_calls`·`tokens_in`·`tokens_out`·`cannot_answer`(차원 `reason`)·`rerank_fallback`·`zero_result_calls` · 웹 `api_errors`.
 
 ## 7. 언어·도구 규칙과 테스트 폴더
 
@@ -590,7 +592,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조 + 하위 호환(D-027) | P00 |
 | `synth` | `cd infra/cdk && cdk synth -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)`. `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(Q01 PR이 기본을 `2`로 올린다). `infra/cdk/app.py`가 없으면 "건너뜀"을 출력하고 성공 | P00(건너뜀) → P01 |
 | `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. AI-DLC Construction Verification Command 추천값 | P00 |
-| `outputs` · `env` | 스택 출력 보기 · SSM `/rqa/infra/*` → `.env`(4.2절). 사람이 실행 | P01 |
+| `outputs` · `env` | SSM `/rqa/infra/*` → 로컬 `cdk-outputs.json` · `.env`(둘 다 커밋 금지, 4.2절). `CfnOutput`·`--outputs-file`은 쓰지 않는다(`13-infra-security-ops.md` 4절). 사람이 실행 | P01 |
 | `deploy` · `down` · `down-all` · `pause` · `resume` · `leftovers` · `user` | 배포 수명(D-093). 전부 사람이 실행. 정본 `13-infra-security-ops.md` | P01 |
 | `build-lambdas` | 3.3절 zip 번들 | P02 |
 | `build-images` | arm64 이미지. 사람이 실행 | P04 |
@@ -677,12 +679,12 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | 루트 설정 | `pyproject.toml`(작업 공간·`dev` 그룹·ruff·pytest·mypy·import-linter 설정) · `uv.lock` · `.python-version` · `Makefile`(7.3절 P00 대상) · `.env.example` · `.gitignore` 보강 · `.editorconfig` 보강 | 3.1절 · 4.3절 |
 | 폴더 골격 | 3.1절 트리의 모든 정본 폴더(`.gitkeep`). `aidlc-docs/`는 만들지 않는다 | `agent-docs/INDEX.md`에 폴더 설명 |
 | `common/` | `pyproject.toml` · `constraints-glue.txt` · `rqa_common/`: `envelope`·`errors`·`enums`·`ids`·`s3keys`·`schemas`·`config`·`logging`·`ports`·`aurora`·`adapters/fake` · `py.typed` | 5절 "만드는 작업" = P00인 것만 |
-| `contracts/` | 받은 04 목록: `manifest`·`blocks`·`clauses`·`report`·`collect_result`·`sse_events`·`compose_output`·`envelope` + `tool_outputs/{search_clauses,get_clause,revision_chain}` + 스키마마다 `examples/` 1개 + `examples/ids.json` | 목록 정본은 `05-contracts.md` |
+| `contracts/` | 받은 04 목록: `manifest`·`blocks`·`clauses`·`report`·`collect_result`·`sse_events`·`compose_output`·`envelope` + `tool_outputs/{search_clauses,get_clause,revision_chain}` + 스키마마다 `examples/` 1개 + `examples/ids.json` + 옛 버전 사본 자리 `examples/history/` · 스키마 최상위 `x-schema-version`(D-027) | 목록 정본은 `05-contracts.md` |
 | `config/` | `thresholds.yaml`(P00이 쓰는 키만: `aurora.*`) | 각 작업이 키를 더한다 |
 | `tests/unit/` | ids · s3keys(불변식 4·5, 정상·오류 각 2개 이상) · envelope · errors · config(`settings`·`thresholds`·`bundle_path`) · logging(`mask_url`) · aurora(가짜 client) · fake 어댑터 계약 테스트 · 계약 예제·대조 4종 · `config/targets_public.csv`·`s1_sample.csv` 칸 검사(받은 13 §3, 내용은 바꾸지 않는다) | |
 | CI·의존성 | `ci.yml`에 잡 `build-test`·`py39` · `dependabot.yml`에 `uv` · `audit` 단계 | 7.3절 · 2.4절 |
 | 리포 검사 | `scripts/check-policy.sh`에 픽스처 크기·형식 검사 | `15-test-strategy.md` |
-| 문서 | `docs/worklog.md`(머리와 한 줄 형식, D-024) · `AGENTS.md` 2·5·7절 · `aidlc/spaces/default/memory/project.md`(9절) · `CONTRIBUTING.md` 7절 · `docs/guide/github-settings.md` · `agent-docs/INDEX.md` · `docs/STRUCTURE.md` · README "문서" 절 · `CHANGELOG.md` · `agent-docs/PROGRESS.md` | `AGENTS.md` 4절 |
+| 문서 | `docs/worklog.md`(머리와 한 줄 형식, D-024. 실험은 같은 파일의 "실험" 표에 실행 한 번 = 한 줄 — `17-experiments.md` 7절) · `AGENTS.md` 2·5·7절 · `aidlc/spaces/default/memory/project.md`(9절) · `CONTRIBUTING.md` 7절 · `docs/guide/github-settings.md` · `agent-docs/INDEX.md` · `docs/STRUCTURE.md` · README "문서" 절 · `CHANGELOG.md` · `agent-docs/PROGRESS.md` | `AGENTS.md` 4절 |
 
 ### 11.2 P01부터
 

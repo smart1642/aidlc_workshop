@@ -161,7 +161,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | `session_id` | UUID 정규식(대소문자 무시, 하이픈 포함 36자). 경로의 `{session_id}`도 같다 |
 | `as_of` | `YYYY-MM-DD`이고 실제 날짜. 미래 날짜는 받는다 |
 | `kb` | `main`만. `compare`는 R07 전까지 `400 INVALID`(D-059) |
-| `ver` | 빈 값이면 `INVALID`. 1차는 `?ver=`만 받는다. `?key=&as_of=`는 2차 Q15(D-063) |
+| `ver` | 빈 값이면 `INVALID`. 클라이언트는 `encodeURIComponent`, 서버는 디코드 1회 · 512자 이하 · `rqa_common.ids`의 `clause_ver_id` 검증(`05-contracts.md` 9.1절, D-095). 틀리면 `400 INVALID`, 없는 ID는 `404 NOT_FOUND`. 1차는 `?ver=`만 받는다. `?key=&as_of=`는 2차 Q15(D-063) |
 
 - 처리 순서: 토큰 검증(실패면 HTTP 401) → `query_id` 생성 → 본문 검증(실패면 400) → 스트림 시작 + ping → Runtime 연결. `/api/chat`의 모든 응답(400·SSE)에 `X-Query-Id`를 싣는다(D-026).
 - `/stop` 소유 확인(D-065): FastAPI는 Runtime 세션 헤더 값을 `sha256(sub + ":" + session_id)` hex(64자)로 만든다. `/api/chat`과 `/stop`이 같은 함수(`runtime.session_header()`)를 쓰므로 남의 `session_id`를 알아도 그 세션에 닿지 않는다. 본문의 `session_id`(Memory 세션 ID)는 그대로 넘긴다. 세션이 끝났거나 없어도 `{"stopped": true}`다.
@@ -467,7 +467,7 @@ web/
 | WB-09 | `rqa_role` claim으로 판정되는지 확인(코드 변경 없음, 테스트 추가) + 라우트 가드(역할별 화면) + 목록 공통 규칙(`limit`·`cursor`) | Q13 | Q15 |
 | WB-10 | 수집 결과 화면 + `/api/collect/results` | WB-09 | Q15 |
 | WB-11 | 조항 뷰어·DIFF + `/api/documents`·`/api/clauses?key=&as_of=`·`/api/clauses/diff` | WB-09 · Q08 | Q15 |
-| WB-12 | 검토함(키보드 조작, 매니페스트 JSON 만들기) + `/api/reviews`·결정 기록 | WB-09 | Q15 |
+| WB-12 | 검토함(키보드 조작, 매니페스트 JSON 만들기) + `/api/reviews`·결정 기록. 수집 쪽 검토 줄(`staging/crawl/run_id=…/review.jsonl`, Q02)이 `review.item`에 실리는 경로를 같은 작업에서 잇는다(웹은 `review.item`에 쓰지 않는다 — `06-collect-dates.md` 14.2절) | WB-09 | Q15 |
 | WB-13 | 평가 대시보드 + `/api/eval/*` · 답변 피드백(`POST /api/feedback`·`app.feedback`·버튼) | WB-09 · P08 | Q15 |
 | WB-14 | 관리(모델 보기, 수집 대상 보기) / 패턴 승인 보기(패치 글·결정 기록) | WB-09 | Q15 / Q19 |
 | WB-15 | 개정 현황 + `/api/revisions` | WB-09 | Q15 |

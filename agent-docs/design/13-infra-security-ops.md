@@ -73,7 +73,7 @@ infra/cdk/
 | `allowed_accounts` | synth(`ctx.assert_allowed_account()`) | 대상 계정이 목록 밖이면 실패(받은 05 §0·§1.1) |
 | `target_account`(수집) | 런타임: Lambda `rqa-collect-targets` | 실행 입력의 값을 `sts:GetCallerIdentity`와 비교, 다르면 `COLLECT_FAILED`(`06-collect-dates.md`) |
 | `target_account`(적재) | 런타임: 적재 SF `CheckAccount`(SDK 통합) | 매니페스트 값과 비교, 다르면 `LOAD_FAILED`(`07-parse-ingest-kb.md`). 매니페스트 선택 필드(`05-contracts.md`) |
-| `make synth` | 로컬·CI | 자격 증명 없이 돎. `SYNTH_ACCOUNT`(테스트 전용 자리표시 `111111111111`, 실제 계정 아님)를 `account`와 `allowed_accounts`에 같이 넘김(받은 P01) |
+| `make synth` | 로컬·CI | 자격 증명 없이 돎. `SYNTH_ACCOUNT`(테스트 전용 자리표시 `111111111111`, 실제 계정 아님)를 `account`와 `allowed_accounts`에 같이 넘김(받은 P01). `PHASE`(기본 `1`, Q01 PR이 `2`로)를 `-c phase=`로 넘긴다. zip Lambda는 `make build-lambdas`가 만든 `build/lambda/<이름>`을 `Code.from_asset`으로 건다(`03-architecture.md` 3.3절 · 7.3절) |
 | 커밋 금지 파일 | `cdk.context.json` · `cdk-outputs*.json` · `*.local.json` · `*.pem` | 지금은 `.gitignore`에 앞의 둘만 있다. P01이 `.gitignore`에 나머지를 더하고 `scripts/check-policy.sh`에 금지 파일 이름 규칙을 더한다(7.1절) |
 
 - `sts:GetCallerIdentity`는 IAM 권한이 필요 없는 호출이라 역할 정책에 넣지 않는다.
@@ -246,7 +246,7 @@ infra/cdk/
 
 | 리소스 | 이름 | 핵심 설정 | 단계 |
 | --- | --- | --- | --- |
-| 수집 Lambda 4개(Python zip, ARM64) | `rqa-collect-targets` · `-discover` · `-download` · `-finalize` | 역할 모두 `rqa-collect-lambda`. `collector_contact`는 환경 변수로(D-028) | [1차] P02 |
+| 수집 Lambda 4개(Python zip, ARM64) | `rqa-collect-targets` · `-discover` · `-download` · `-finalize` | 역할 모두 `rqa-collect-lambda`. `collector_contact`는 환경 변수 `RQA_COLLECTOR_CONTACT`로(D-028). 핸들러 `ingest.collect.handlers.<이름>.handler`(`03-architecture.md` 3.3절) | [1차] P02 |
 | Playwright 컨테이너 Lambda | `rqa-collect-browser` | 같은 역할 | [2차] Q03 |
 | 수집 SF | `rqa-collect` | 대상 목록 → 출처별 탐색 → 문서별 Map(1차 inline) → finalize(매니페스트·실행 요약) → 적재 SF `StartExecution.sync`. ASL `ingest/sfn/collect.asl.json` | [1차] P02 |
 | 매니페스트 검사 Lambda | `rqa-manifest-lambda` | 함수 이름 = 역할 이름(받은 07) | [1차] P05 |
@@ -259,6 +259,7 @@ infra/cdk/
 | Textract 단계 | SF 내장 서비스 통합 | `StartDocumentAnalysis` + Wait | [2차] Q06 |
 | EventBridge Scheduler | `rqa-collect-daily` | Asia/Seoul 새벽 1회, **기본 꺼짐**, 역할 `rqa-scheduler` | [2차] Q04 |
 | SNS 개정 토픽 | `rqa-revision` | 게시 = `rqa-sfn-ingest`만 | [2차] Q09 |
+| 사유 요약 Lambda | 이름·역할은 Q01 설계 단계에서 `rqa-` 규칙으로 정해 5절에 덧붙인다 | 적재 SF 안 한 단계(적재 뒤, 2차 curated-build와 병렬). 모델은 SSM `/rqa/models/reason`(`06-collect-dates.md` 14.5절) | [2차] Q01 |
 | Athena 워크그룹 | — | S3 Tables와 함께 | [3차] R03 |
 
 - 적재 마무리는 전용 Lambda 없이 SF SDK 통합(DynamoDB `UpdateItem`, `rqa-sfn-ingest` 권한)으로 한다(받은 12 #7).
@@ -644,7 +645,7 @@ GitHub 저장소 보안 설정(사람, Q17 전 — H-48):
 | Guardrails 차단 | Bedrock 지표 | 대시보드만 |
 | API·도구 오류 | Lambda Errors | `> 0`(5분) · `ops.alarm.lambda_errors` |
 | Bedrock 스로틀 | InvocationThrottles | `> 0` · `ops.alarm.bedrock_throttles` |
-| 수집 성공률·신선도 | SF·EMF(받은 06 §17) | 실패 ≥ 1 · `ops.alarm.collect_failed`, 신선도 > 48시간 · `ops.alarm.freshness_hours` |
+| 수집 성공률·신선도 | SF·EMF(받은 06 §17) | 실패 ≥ 1 · `ops.alarm.collect_failed`, 신선도 > 48시간 · `ops.alarm.freshness_hours`, 탐색 수가 지난 실행보다 50% 넘게 감소 · `ops.alarm.collect_discovered_drop`, AI 보완이 같은 출처 3회 연속 · `ops.alarm.collect_ai_repeat`(조건의 정본은 `06-collect-dates.md` 14.6절) |
 | 적재 실패·시간 초과·KB 수집 | SF·EMF | `> 0` · `ops.alarm.load_failed`, TimedOut ≥ 1 |
 | `cannot_answer` 비율·검토 유입 | `app.query_log`, `review.item` | 대시보드만 |
 | 사용자별 일일 요청 수 | FastAPI | 상한 `web.daily_requests_per_sub: 200`(D-057). 넘으면 거절 |
@@ -716,7 +717,7 @@ PR 검사는 기존 `ci.yml`에 잡을 더한다. `pr.yml`은 만들지 않는�
 | 사람이 멈춤 | `make pause`(6.2절). 1차부터 있다 |
 | 알림 메일 | 실질 변경이 있을 때만. 묶음 순서 개정 → 검토 필요 → 목록 갱신, 머리 한 줄 `개정 N · 검토 N · 목록 N`. 제목·첫 줄은 ASCII로 시작, 본문 길이 제한 |
 | 적재 지문 대조 | 두 실행 결과를 문서 단위로(`summary.json` 문서별 값) 비교한 표. 계정이 하나라 재배포·복원 전후와 로컬 재현(R18) 비교로 쓴다 |
-| 작업 로그 | `docs/worklog.md` 하나(D-024)에 배경 · 작업 · 결과(수치) · 후속 4칸, 덧붙이기만(앞 기록 안 고침). 시작값을 바꾸면 값과 이유를 적는다 |
+| 작업 로그 | `docs/worklog.md` 하나(D-024)에 배경 · 작업 · 결과(수치) · 후속 4칸, 덧붙이기만(앞 기록 안 고침). 시작값을 바꾸면 값과 이유를 적는다. 실험은 같은 파일의 "실험" 표에 실행 한 번 = 한 줄(`17-experiments.md` 7절) |
 
 작업 로그 한 건 형식(제목 줄의 날짜·시각은 실행한 때, 단계 코드는 S0~S9):
 

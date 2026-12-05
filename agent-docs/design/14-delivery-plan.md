@@ -224,7 +224,7 @@ graph LR
 | --- | --- |
 | 목표 | 다음 작업들이 계약을 깨지 않고 덧붙일 수 있는 바닥 |
 | Unit | U1 빌드·검사 골격(루트 `pyproject.toml`·`uv.lock`·`Makefile`·ruff·mypy·pytest·`import-linter`·CI 잡) · U2 `rqa_common` 골격과 `rqa_common.ids`·S3 키 빌더 · U3 `contracts/` 1차 스키마·예제·`make contracts` · U4 폴더 골격·문서·정책 검사 보강 |
-| 할 것 | 스택은 D-021로 확정됐다. 다시 묻지 않고 파일을 만들며, 설계 단계는 확정값 확인과 버전 핀(설치 시점 값)만 한다 · `make` 대상 `sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`·`check`(D-025). `synth`는 `infra/cdk`가 비면 "건너뜀"으로 성공 · pytest 마커 `live`·`aws`·`golden`·`pg`·`py39` · 기존 `ci.yml`에 잡 `build-test`·`py39` 추가(`policy`·`pr-rules`는 그대로) · Dependabot 앱 생태계 · `.gitignore` 보강 · `.env.example` · 정본 폴더 골격 · `rqa_common` 골격(`envelope`·`errors`·`models`(SSM 모델 설정 전용)·`schemas`(Pydantic 계약 모델)·`logging`·`codes`·`ports`·`adapters`·`config`) + ID 정규식 한 모듈 `rqa_common.ids`와 기준 벡터 `contracts/examples/ids.json`(D-095) + S3 키 빌더 · `contracts/` 1차 스키마 전부 + `examples/`, `schema_version` 패턴 `^1\.[0-9]+$`, 하위 호환·도구 입력 스키마 검사(D-027) · 스키마 ↔ Pydantic 대조 테스트, 3.9 런타임 테스트, import 방향 검사, `query_id`·`trace_id` 전파 자리(D-026) · `scripts/check-policy.sh`에 픽스처 크기·형식 검사 · 의존성 취약점·라이선스 게이트(`pip-audit`) · `docs/worklog.md` 머리와 한 줄 형식(`17-experiments.md` 5절) |
+| 할 것 | 스택은 D-021로 확정됐다. 다시 묻지 않고 파일을 만들며, 설계 단계는 확정값 확인과 버전 핀(설치 시점 값)만 한다 · `make` 대상 `sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`·`check`(D-025). `synth`는 `infra/cdk`가 비면 "건너뜀"으로 성공 · pytest 마커 `live`·`aws`·`golden`·`pg`·`py39` · 기존 `ci.yml`에 잡 `build-test`·`py39` 추가(`policy`·`pr-rules`는 그대로) · Dependabot 앱 생태계 · `.gitignore` 보강 · `.env.example` · 정본 폴더 골격 · `rqa_common` 골격(`envelope`·`errors`·`models`(SSM 모델 설정 전용)·`schemas`(Pydantic 계약 모델)·`logging`·`codes`·`ports`·`adapters`·`config`) + ID 정규식 한 모듈 `rqa_common.ids`와 기준 벡터 `contracts/examples/ids.json`(D-095) + S3 키 빌더 · `contracts/` 1차 스키마 전부 + `examples/`, `schema_version` 패턴 `^1\.[0-9]+$`, 하위 호환·도구 입력 스키마 검사(D-027) · 스키마 ↔ Pydantic 대조 테스트, 3.9 런타임 테스트, import 방향 검사, `query_id`·`trace_id` 전파 자리(D-026) · `scripts/check-policy.sh`에 픽스처 크기·형식 검사 · 의존성 취약점·라이선스 게이트(`pip-audit`) · `config/thresholds.yaml` 파일과 로더 `rqa_common.config.thresholds()`·`bundle_path()`(키는 `aurora.*`만, 뒤 작업이 자기 영역 키를 더한다) · `config/targets_public.csv`·`s1_sample.csv` 칸 검사 테스트(내용은 바꾸지 않는다) · 폴더 골격 `.gitkeep` · `.editorconfig` 보강 · `docs/worklog.md` 머리와 한 줄 형식(4칸은 `13-infra-security-ops.md` 11절, 실험 표는 `17-experiments.md` 7절) |
 | 하지 않을 것 | 기능 코드 · CDK 스택·Aurora DDL(P01) · `sources.yaml` 내용(P02) · 2차 요소(parse-ci·cdk-nag 게이트·OIDC 역할·배포·평가 워크플로·promptfoo·Gateway·Policy 파일) · 비공개 데이터·기존 시스템 코드 반입 · AI-DLC 설치·`CLAUDE.md` 작성·gitleaks 워크플로(이미 됨, D-013·D-017) · `.claude/settings.json` 수정(D-023) · `docs/metrics.md`·`docs/playbook.md`(D-024) |
 | 먼저 읽을 것 | `01-requirements.md` · `03-architecture.md`(스택·폴더 트리·P00 산출물 표·`rqa_common`) · `04-data-model.md` · `05-contracts.md` · `15-test-strategy.md` · 받은 P00 · 받은 12 #9 |
 | 산출물 | `03-architecture.md`의 P00 산출물 표 · `contracts/*.schema.json`·`contracts/examples/` · `common/rqa_common/` · `tests/unit/` · `.github/workflows/ci.yml` 잡 |
@@ -319,7 +319,7 @@ graph LR
 | 하지 않을 것 | 조항 뷰어·개정 비교·검토함·평가 대시보드·수집 결과 화면·관리 화면·피드백(Q15) · `?key=&as_of=` 조회(Q15) · 업로드·모델 관리(R13·R14) · WAF·커스텀 도메인·토큰 단위 스트리밍 · 에이전트 로직 변경(P06, 필요하면 보고) |
 | 먼저 읽을 것 | `11-web.md`(WB-01~WB-08, 테스트 포인트) · `05-contracts.md`(`sse_events`·`compose_output`·API 경로·CSV) · `06-collect-dates.md`(결과 CSV) · `13-infra-security-ops.md`(`RqaWeb`) · `contracts/examples/sse/` · 받은 P07 |
 | 산출물 | `web/api/` · `web/spa/` · `infra/cdk/`의 `RqaWeb` · `web/api/tests/`·`web/spa/tests/` |
-| 수용 기준·증거 명령 | `make check` 통과(SSE 순서 `meta` → `stage`… → `final`·ping·401·`/stop` 소유 확인·CSV 헤더 18칸·BOM) · 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat` 출력 순서 · SPA 빌드와 vitest 통과, 산출물에 `dangerouslySetInnerHTML` 없음(grep) · 배포 Lambda에 `RQA_AUTH_MODE`가 없음(assertions) · `make synth`에 `RqaWeb` · CI `web` 초록 |
+| 수용 기준·증거 명령 | `make check` 통과(SSE 순서 `: ping` → `stage`(`query`, `start`) → `meta` → `stage`… → `final`·ping·401·`/stop` 소유 확인·CSV 헤더 18칸·BOM) · 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat` 출력 순서 · SPA 빌드와 vitest 통과, 산출물에 `dangerouslySetInnerHTML` 없음(grep) · 배포 Lambda에 `RQA_AUTH_MODE`가 없음(assertions) · `make synth`에 `RqaWeb` · CI `web` 초록 |
 | 다음에 넘길 것 | 배포 후 확인할 CloudFront·OAC 항목(POST 403이면 `x-amz-content-sha256`·리소스 정책 두 권한) · 단계 S8과 S0의 POST·SSE 왕복 확인 명령(H-35) · `make user`로 첫 사용자 만들기 |
 
 ### 4.9 P08 평가
@@ -327,11 +327,11 @@ graph LR
 | 항목 | 내용 |
 | --- | --- |
 | 목표 | 골든셋 3종(Q&A·날짜·파싱) 형식·검사기, Q&A 실행기(r@5·인용 정확도), LLM 채점 1개(정확성·근거성 각 0~2), 날짜 골든셋 대조. 결과는 파일과 `app.eval_run`·`app.eval_item` |
-| Unit | EV-01(골든셋 형식 + `check_gold.py`) · EV-02(`eval/run_qa.py` 검색 평가) · EV-03(답 평가·인용 정확도·적절성) · EV-04(LLM 채점) · EV-05(결과 저장) · EV-06(`eval/run_dates.py`) · EV-07(`config/thresholds.yaml`·기록 틀) · EV-08(`eval/invariants.py`) |
+| Unit | EV-01(골든셋 형식 + `check_gold.py`) · EV-02(`eval/run_qa.py` 검색 평가) · EV-03(답 평가·인용 정확도·적절성) · EV-04(LLM 채점) · EV-05(결과 저장) · EV-06(`eval/run_dates.py`) · EV-07(`config/thresholds.yaml`의 평가 키·기록 틀. 파일·로더는 P00) · EV-08(`eval/invariants.py`) |
 | 할 것 | Q&A 골든셋은 JSONL `tests/golden/qa/qa_gold.jsonl`(한 줄 한 문항, 로더는 확장자로 YAML도 읽음, D-068) + 스키마 `tests/golden/schema/` + 빈 틀 · v0.1 변환 `eval/convert_v01.py`와 `type` 대응(D-069) · 골든 선택 칸 `expected_tools`·`expected_reason`·`expected_facts`·`skip_fields`(D-070) · `tests/golden/check_gold.py`(정답 인용문이 원문에 있는지, 통과 문항만 점수, 신선도 `stale[]`) · `eval/run_qa.py`(엄격·관대(`alt_gold`) 두 점수, dev/test 분할, `--target local`, `--replay`, `golden_sha`, 직전 실행 대비 `summary.delta`) · r@5 분모 = 정답 문서가 적재된 검증 문항, 분모 수를 함께 적고 10 미만이면 참고값(D-094) · 거절 재현율과 거짓 거절률을 따로 잼 · 결정적 사실 일치 채점(`expected_facts`) · `eval/judge.py`(모델 ID는 설정, 프롬프트 `eval/prompts/grader.md`, 구조화 JSON, 실패는 1회 재시도 뒤 제외, 10% 넘으면 실행 실패) · `eval/run_dates.py` · 파싱 골든셋 형식·대조 함수 · 결과 저장(`eval/out/`(git 제외) + Aurora 어댑터), 평가 기준선은 `eval/baselines/`에 커밋 · 평가기 메타 테스트(가짜 에이전트 4종: 항상 답함·항상 거절 등이 지표에서 구별됨) · `make check-gold`·`eval-qa`·`eval-dates` · 조합 모델 Haiku 대 Sonnet 1회 비교 절차(D-057, 실행은 사람) |
 | 하지 않을 것 | 언어별·유형별 지표 전부·MRR·r@30 확장·신뢰구간·검정·promptfoo·CI 게이트·그래프 사용률(Q16·Q17) · 파싱 골든셋 문서·parse-ci(Q07) · 온라인 평가(R12) · 평가 대시보드(Q15) · 골든셋 문항·정답 지어내기 · 이용 조건을 확인하지 못한 출처의 긴 원문 커밋(D-067) |
 | 먼저 읽을 것 | `12-eval.md`(EV-01~EV-08) · `15-test-strategy.md` · `05-contracts.md`(`compose_output`·결과 CSV) · `04-data-model.md`(`app.eval_run`) · P06의 `agent.cli` · P03 results 모듈 · P04 `report.json` · `docs/inputs/golden/v0.1/` · 받은 P08 |
-| 산출물 | `tests/golden/{qa,dates,parse}/`·`tests/golden/schema/` · `tests/golden/check_gold.py` · `eval/` · `config/thresholds.yaml` |
+| 산출물 | `tests/golden/{qa,dates,parse}/`·`tests/golden/schema/` · `tests/golden/check_gold.py` · `eval/` · `config/thresholds.yaml`의 `eval.*` 키 |
 | 수용 기준·증거 명령 | `make check` 통과(지표가 손 계산 예와 일치·`check_gold`·채점 파싱·날짜 대조·메타 테스트) · `make check-gold GOLD=tests/unit/fixtures/qa_sample.jsonl`이 통과·탈락 목록 출력 · `make eval-qa GOLD=… FAKE=1`이 r@5·인용 정확도(엄격·관대)·거절 지표 결과 JSON · `make eval-dates CSV=… GOLD=…`이 행별 일치표 |
 | 다음에 넘길 것 | WSL에서 실제로 돌릴 명령 · 채점 비용 주의(실행 전 호출 수 표시 + `--yes`, H-37) · 골든셋 검수·답 없음 문항 6~8개 보완(H-36) · 단계 S9 확인 명령 |
 
@@ -542,7 +542,7 @@ graph LR
 | 항목 | 내용 |
 | --- | --- |
 | Unit | WB-09(`rqa_role` 전환 + 라우트 가드) · WB-10(수집 결과 화면) · WB-11(조항 뷰어·DIFF) · WB-12(검토함) · WB-13(평가 대시보드) · WB-14(관리 보기) · WB-15(개정 현황) |
-| 할 것 | 2차 화면 7개(D-085) · `GET /api/clauses`의 `?key=&as_of=`(D-063) · 관리 화면 모델은 보기만(받은 판단 B18, D-066) · 검토함이 생기므로 `same_label_policy` 기본을 `review`로 바꿈(D-072) · 검토 "틀림"은 닫기 표현(GR-10, D-078) · 답변 피드백 `POST /api/feedback` → `app.feedback` |
+| 할 것 | 2차 화면 7개(D-085) · `GET /api/clauses`의 `?key=&as_of=`(D-063) · 관리 화면 모델은 보기만(받은 판단 B18, D-066) · 검토함이 생기므로 `same_label_policy` 기본을 `review`로 바꿈(D-072) · 검토 "틀림"은 닫기 표현(GR-10, D-078) · 답변 피드백 `POST /api/feedback` → `app.feedback` · Q02가 `staging/crawl/run_id=…/review.jsonl`에 쌓은 수집 쪽 검토 줄을 `review.item`에 싣는 경로를 잇는다(쓰는 계정은 `rqa_etl`, 방법은 이 작업의 설계 단계에서 — `06-collect-dates.md` 14.2절) |
 | 하지 않을 것 | `PUT /api/admin/models/{node}` 구현(R14) · 패턴 승인 화면(Q19) · 업로드(R13) · 날짜 선택·비교 보기(R15) · 검토함에서 SF 실행(R19) · 웹이 Git에 쓰기 |
 | 먼저 읽을 것 | `11-web.md`(WB-09~WB-15) · `05-contracts.md`(API 경로 장부) · 받은 P10 Q15 |
 | 수용 기준·증거 명령 | 역할별 403 테스트 · 화면별 vitest · 접근성 자동 검사 · 사람이 화면별 E2E 1회(H-46) |
@@ -623,18 +623,18 @@ graph LR
 
 ## 8. 보강안 반영
 
-`10-graphrag-review.md`의 보강안 38건은 채택 36·유지 2로 확정됐다(일부는 실험으로 측정, D-092). 아래는 작업별로 반영할 GR이다. GR별 결정 번호와 증거는 `16-traceability.md` 1.4절이 정본이다. 덧붙임이 있는 보강안은 그 작업 PR에서 `05-contracts.md` 장부에 올린다.
+`10-graphrag-review.md`의 보강안 38건은 채택 35 · 실험만 1(GR-19 → X43) · 유지 2(GR-13·22)로 확정됐다(채택 가운데 일부를 실험으로 넘긴 것 4: GR-07 → X41 · GR-17 → X42 · GR-27 → X44 · GR-37 → X19, D-092). 아래는 작업별로 반영할 GR이다. GR별 결정 번호와 증거는 `16-traceability.md` 1.4절이 정본이다. 덧붙임이 있는 보강안은 그 작업 PR에서 `05-contracts.md` 장부에 올린다.
 
 | 작업 | 반영할 GR | 결정 |
 | --- | --- | --- |
 | P04 | GR-20 | D-092 |
 | P05 | GR-01 · 02 · 03(최소형) · 05(B안) · 16 · 20 · 22(유지) | D-044 · D-092 · D-048 · D-045 |
 | P06 | GR-11 · 14 · 15(최소형) · 16 · 18 · 23 · 24 · 25 · 26 · 28 · 29 · 30 · 31 · 33 · 37 · 38 | D-030 · D-060 · D-062 · D-056 · D-057 · D-061 · D-092 |
-| P07 | GR-28 · 29 · 31 | D-056 · D-062 · D-092 |
-| P08 | GR-02 · 16 · 25 · 27 · 30 · 34 · 35 · 36 · 38 | D-070 · D-060 · D-092 |
+| P07 | GR-28 · 29 · 31 · 33(세션 헤더 묶기·`/stop` 소유 확인) | D-056 · D-062 · D-065 · D-092 |
+| P08 | GR-02 · 16 · 17(절제 측정) · 25 · 27 · 30 · 34 · 35 · 36 · 38 | D-070 · D-060 · D-092 |
 | Q08 | GR-03(본형) · 09 | D-048 · D-076 |
 | Q09 | GR-09 · 22(유지) | D-076 |
-| Q10 | GR-01 · 02 · 04 · 05 · 06 · 08 · 10 · 11 · 12 · 13(유지) · 14 · 36 | D-080 · D-077 · D-078 · D-079 · D-081 · D-092 |
+| Q10 | GR-01 · 02 · 04 · 05 · 06 · 07(KG-11 표본 분포, 경로 비교는 X41) · 08 · 10 · 11 · 12 · 13(유지) · 14 · 36 | D-080 · D-077 · D-078 · D-079 · D-081 · D-092 |
 | Q11 | GR-05 · 14 · 15(정식형) · 18 · 21 · 26 · 35 | D-060 · D-062 · D-082 |
 | Q12 | GR-05 · 18 · 23 · 24 · 25 · 26 · 29 · 37 · 38 | D-053 · D-058 · D-062 |
 | Q13 | GR-04 · 06 · 11 · 12 · 23 · 29 · 33 | D-079 · D-080 · D-092 |
@@ -644,7 +644,7 @@ graph LR
 | Q17 | GR-34 | D-087 |
 | Q18 | GR-08 · 25 · 37 | D-057 · D-077 |
 | R07 · R10 · R11 · R14 | GR-33 · GR-09(잔여) · GR-38(LiteLLM) · GR-38(화면) | D-060 · D-076 |
-| 실험 | GR-07 → X41 · GR-17 어휘 채널 → X42 · GR-19 → X43 · GR-27 도구 부분집합 → X44 | D-092 · D-098 |
+| 실험 | GR-07 → X41 · GR-17 어휘 채널 → X42 · GR-19 → X43 · GR-27 도구 부분집합 → X44 · GR-37 프롬프트 캐시 → X19 | D-092 · D-098 |
 
 - GR-05의 A안(폐지 판도 `final`로 두고 구간만 닫음)만 남은 사람 결정이다(DN-14). 정해지기 전에는 B안만 구현한다.
 - 보강안 판단에 필요한 측정(예: 0 ACU 재개 지연, 키워드 다리 절제 측정)은 실험이 아니라 해당 작업 카드의 측정 항목이다(`17-experiments.md` 1절).
