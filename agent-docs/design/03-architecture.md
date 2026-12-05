@@ -8,7 +8,7 @@
 | --- | --- |
 | 전체 구성·데이터 흐름, 구성 요소와 CDK 스택 대응, 기술 스택(확정)·버전 고정, 리포 폴더 정본 트리, import 루트·방향, 배포 산출물과 번들 방식, 이름·태그·설정 주입, `rqa_common` 모듈 책임과 만드는 작업, 오류 코드 8종·로그 필드, 언어·도구·테스트 폴더 규칙·`make` 대상·CI 잡, 인증 사슬·신뢰 경계 요약, 받은 `CLAUDE.md` 초안의 자리, 용어·접두 사전, P00 산출물 | 요구사항·범위(→ `01-requirements.md`) · 판정 통합(→ `02-resolutions.md`) · S3·레지스트리·Aurora·KB 필드와 ID(→ `04-data-model.md`) · JSON 계약·API·도구 인자(→ `05-contracts.md`) · 기능 로직(→ `06-collect-dates.md`~`12-eval.md`) · CDK 리소스 속성·context 키·IAM·배포·비용(→ `13-infra-security-ops.md`) · 작업 순서·AI-DLC 진행(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) |
 
-근거: 받은 02 §1~§6 · 받은 05 §0~§5 · 받은 01 §3 · 받은 12 #6·#7·#9·#12~#16 · 받은 13 §1·§2·§4·§5 · 받은 판단 0절·B13·B15 · 받은 P00·P01 · 받은 03 §0·§1·§5 · 받은 09 §0·§6~§8·§11~§13 · 받은 10 §0·§4~§6 · 받은 11 §8·§9-1 · 받은 브리프(`_brief.md`) §1·§4 · `AGENTS.md` 2·2.1·4·5·7절 · `CONTRIBUTING.md` 7절 · `docs/inputs/README.md` 2절 · D-015~D-021
+근거: 받은 02 §1~§6 · 받은 05 §0~§5 · 받은 01 §3 · 받은 12 #6·#7·#9·#12~#16 · 받은 13 §1·§2·§4·§5 · 받은 판단 0절·B13·B15 · 받은 P00·P01 · 받은 03 §0·§1·§5 · 받은 09 §0·§6~§8·§11~§13 · 받은 10 §0·§4~§6 · 받은 11 §8·§9-1 · 받은 브리프(`_brief.md`) §1·§4 · `AGENTS.md` 2·2.1·4·5·7절 · `CONTRIBUTING.md` 7절 · `inputs/README.md` 2절 · D-015~D-021
 
 ## 0. 한눈에
 
@@ -225,7 +225,7 @@ NAT Gateway·IGW·인터페이스 엔드포인트 · OpenSearch · Neptune · Au
 
 ## 3. 리포 폴더 정본 트리
 
-근거: 받은 02 §1 · 받은 01 §3 · 받은 13 §5 · `docs/inputs/README.md` 2절. 받은 트리의 폴더 이름은 그대로이고 계약이다(이름을 바꾸지 않는다).
+근거: 받은 02 §1 · 받은 01 §3 · 받은 13 §5 · `inputs/README.md` 2절. 받은 트리의 폴더 이름은 그대로이고 계약이다(이름을 바꾸지 않는다).
 
 ### 3.1 트리
 
@@ -273,7 +273,8 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 │                                # · kb_smoke.py[P05] · invariants.py[P08] · out/(커밋 안 함) · promptfoo-injection.yaml[2차 Q16]
 ├─ local/                        # llm-proxy · pipeline(로컬 SF 대체) [3차 R17]
 ├─ build/                        # make build-lambdas 산출물(커밋 안 함) [P02]
-├─ docs/                         # 있음. 사람용: STRUCTURE.md · guide/ · inputs/(받은 설계 묶음, 참고) · worklog.md[P00]
+├─ docs/                         # 있음. 사람용: overview.md · STRUCTURE.md · guide/ · worklog.md[P00]
+├─ inputs/                       # 있음. 받은 설계 묶음·골든셋 원본(보존, 고치지 않음, D-104)
 ├─ agent-docs/                   # 있음. 에이전트용: PROGRESS · DECISIONS · INDEX · design/(이 기준선)
 ├─ aidlc/                        # 있음. AI-DLC 규칙(spaces/default/memory/)·산출물(spaces/default/intents/)
 ├─ archive/ · scripts/ · .githooks/ · .github/ · .claude/ · .vscode/    # 있음. 리포 운영·AI-DLC 런타임(공식 그대로)
@@ -730,9 +731,9 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | 받은 문서 | 기준선 | 이유(D-nnn) |
 | --- | --- | --- |
 | 리포 루트 `rqa/` | 이 리포(`aidlc_workshop`) 루트에 정본 폴더 | D-015 |
-| 설계 문서는 트리의 `docs/design/` | 받은 묶음 `docs/inputs/design/`(참고), 기준선 `agent-docs/design/` | `docs/inputs/README.md` 2절 · D-018 |
+| 설계 문서는 트리의 `docs/design/` | 받은 묶음 `inputs/design/`(참고), 기준선 `agent-docs/design/` | `inputs/README.md` 2절 · D-018 |
 | AI-DLC 산출물 `aidlc-docs/` | `aidlc/spaces/default/intents/`. P00은 `aidlc-docs/`를 만들지 않는다 | 받은 13 §5 |
-| 루트 `CLAUDE.md`에 초안 전문 · `memory/rqa-project-rules.md` | `AGENTS.md` 한 곳(`CLAUDE.md`는 import만) + `aidlc/spaces/default/memory/project.md`(9절) | `docs/inputs/README.md` 2절 · D-097 |
+| 루트 `CLAUDE.md`에 초안 전문 · `memory/rqa-project-rules.md` | `AGENTS.md` 한 곳(`CLAUDE.md`는 import만) + `aidlc/spaces/default/memory/project.md`(9절) | `inputs/README.md` 2절 · D-097 |
 | 브랜치 `p00-kickoff` · `develop → PR → main` · 커밋 `[영역] 무엇` | 브랜치 `<종류>/<이름>`(예 `feat/p00-kickoff`), PR 대상 `develop`, Conventional Commits 한글 요약 | `CONTRIBUTING.md` 1·2절 |
 | `.github/workflows/pr.yml`(lint·test·contracts) 신규 + gitleaks | 기존 `ci.yml`에 잡 `build-test`·`py39`를 더한다. `policy`(gitleaks 포함)·`pr-rules`는 그대로 | D-017 · D-025 |
 | 스택은 "제안", P00이 정함 | 확정. P00은 버전 핀만 | D-021 |

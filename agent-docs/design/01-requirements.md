@@ -8,7 +8,7 @@
 | --- | --- |
 | 제품 한 줄·목표·사용자·입력·산출물, 사용 시나리오와 질문 유형, 만드는 순서와 영역별 범위, 기능 요구 F-ID 전부(+3차 R01~R19), 비기능 요구 NFR-ID(측정 기준·작업), 제약, 단계 S0~S9 수용 기준과 가장 이른 확인 작업, 사람이 할 일, 가정과 확인할 사실 | ID·이름 규칙(→ `00-conventions.md`) · 판정 통합(→ `02-resolutions.md`) · 아키텍처·스택·폴더(→ `03-architecture.md`) · S3·레지스트리·Aurora·KB 필드(→ `04-data-model.md`) · JSON 계약·API·도구 인자·CSV 칸(→ `05-contracts.md`) · 수집·날짜 로직(→ `06-collect-dates.md`) · 파싱·적재·KB(→ `07-parse-ingest-kb.md`) · 그래프(→ `08-graph.md`) · 검색·에이전트(→ `09-retrieval-agent.md`) · 전문가 검토(→ `10-graphrag-review.md`) · 웹(→ `11-web.md`) · 평가(→ `12-eval.md`) · 인프라·보안·운영(→ `13-infra-security-ops.md`) · 작업 단위 카드(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) · 추적표·위험(→ `16-traceability.md`) · 실험(→ `17-experiments.md`) |
 
-근거: 받은 브리프(`_brief.md`) §1~§5 · 받은 01 §0~§4 · 받은 12 #5·#6·#11~#13·#16·#18~#21 · 받은 13 §1~§8 · 받은 14 §0~§5 · 받은 판단 0절과 A~D절 · 받은 P10 · 받은 prompts/README §1 · 받은 09 §1-1·§5·§8 · 받은 10 §1·§2·§7 · 받은 aidlc-v1 02·03·05 · 받은 골든셋 v0.1 README §2~§4 · `config/targets_notes.md` · `AGENTS.md` 2·3·7절 · `docs/inputs/README.md` 2·3절 · D-013·D-015~D-021
+근거: 받은 브리프(`_brief.md`) §1~§5 · 받은 01 §0~§4 · 받은 12 #5·#6·#11~#13·#16·#18~#21 · 받은 13 §1~§8 · 받은 14 §0~§5 · 받은 판단 0절과 A~D절 · 받은 P10 · 받은 prompts/README §1 · 받은 09 §1-1·§5·§8 · 받은 10 §1·§2·§7 · 받은 aidlc-v1 02·03·05 · 받은 골든셋 v0.1 README §2~§4 · `config/targets_notes.md` · `AGENTS.md` 2·3·7절 · `inputs/README.md` 2·3절 · D-013·D-015~D-021
 
 ## 0. 한눈에
 
@@ -160,7 +160,7 @@
 | Q18 | `RqaObservability`(대시보드·알람 — Lambda Errors·SF 실패·Budgets만, 신선도 등은 Scheduler를 켤 때 H-43, D-103) + 운영 멈춤 장치 전부 + 반출 스크립트 전체형 | 알람 1회 발생 시험 · 반출 1회 실행 | P05·P06·Q12(D-102) |
 | Q19 | 패턴 승인 화면(`date_rules` 초안 검토) | 화면에서 승인 → PR 후보(사람이 올릴 패치 글·링크·결정 기록, 웹은 Git에 쓰지 않음, D-090) | Q15 |
 
-- 이 리포는 CI `policy`에 gitleaks가 이미 있다. P00은 빌드·테스트 잡만 더하고 Q17은 배포·평가·cdk-nag·parse-ci를 더한다(`docs/inputs/README.md` 2절, D-017).
+- 이 리포는 CI `policy`에 gitleaks가 이미 있다. P00은 빌드·테스트 잡만 더하고 Q17은 배포·평가·cdk-nag·parse-ci를 더한다(`inputs/README.md` 2절, D-017).
 - Q05가 배포 시험에서 빠지면 R01은 "출처별 목록 화면" 경로로 하고(의존 Q10·Q15만) R02는 미룬다.
 - 3차(후보 탐색·A2A·S3 Tables 이력·비교 KB·모델 비교·온라인 평가·로컬 비용 레이어)는 받은 P10에 없다. R로 4.11절에 정한다.
 

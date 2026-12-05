@@ -165,7 +165,7 @@ python tests/golden/check_gold.py --qa tests/golden/qa/qa_gold.jsonl \
 
 ## 3. 받은 골든셋 v0.1을 쓰는 법 [1차 P08]
 
-받은 골든셋 v0.1은 `docs/inputs/golden/v0.1/`에 있고 고치지 않는다(`AGENTS.md` 1절). 정답 확인일은 2026-12-04(웹 원문 확인), 질문은 공개 원문을 보고 새로 썼다(받은 v0.1 README). 코드는 `PUB-{출처}-{nnn}`이다.
+받은 골든셋 v0.1은 `inputs/golden/v0.1/`에 있고 고치지 않는다(`AGENTS.md` 1절). 정답 확인일은 2026-12-04(웹 원문 확인), 질문은 공개 원문을 보고 새로 썼다(받은 v0.1 README). 코드는 `PUB-{출처}-{nnn}`이다.
 
 ### 3.1 파일 구성
 

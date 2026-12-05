@@ -661,7 +661,7 @@ num           = method별 번호(아래 표)
 | 항목 | 받은 문서 | 기준선 | 이유 |
 | --- | --- | --- | --- |
 | 날짜 표기 | 받은 07 §7 "12/7 RIE 스모크", §11-3 "12/8에 800과 비교", §17 "12/7 통계" | "P04 머지 뒤 WSL" · "배포 뒤 확인" | 받은 13 §1, `AGENTS.md` 4절 |
-| 브랜치 이름 | 받은 P04 `p04-parse`, 받은 P05 `p05-ingest-kb-graph` | `feat/p04-parse` · `feat/p05-ingest-kb-graph` | `docs/inputs/README.md` 2절 |
+| 브랜치 이름 | 받은 P04 `p04-parse`, 받은 P05 `p05-ingest-kb-graph` | `feat/p04-parse` · `feat/p05-ingest-kb-graph` | `inputs/README.md` 2절 |
 | `clause_key` 둘째 마디 | 받은 P04 메모의 예 `MFDS/GMP고시/제12조의2` | 레지스트리 `doc_id` | 받은 03 §6, 받은 07 §4 |
 | 조항 경로 문법 | `ns` = `부칙` · `별표n` · `Annexn` 하나. 번호 없는 문단은 §3 `0` / §4 `h.{순번}` | `별표n의m`·`서식n`·`Appendix`·`Part` · 범위 2단 · 범위만으로 된 조항(모두 04 경로 마디 정규식 안). 부칙은 그 판 자신의 것만 `부칙/…`. 중복 꼬리·글자 바꾸기 없이 판 실패 + `parse_below`. 도입부 = `0`, 제목 단락 = `h.{k}` | 덧붙이기라 받은 예는 그대로 유효(D-095). 정규식 밖 꼴은 쓰지 않는다(D-102) |
 | 폐지 문서의 판 | 받은 07 §2·§10: 폐지일자 → `doc_status = withdrawn`, `valid_to` = 폐지일 | 판·조항은 `final` + `valid_to` = 폐지일, `withdrawn`은 문서 상태(`DOC`·`LATEST`·Regulation)에만 | 폐지 전 시점 질의에 답하게(D-099) |
@@ -684,7 +684,7 @@ num           = method별 번호(아래 표)
 | 적재 마무리 | 받은 05 §3.5의 `rqa-ingest-finalize` Lambda | 없음(SF SDK 통합) | 받은 12 #7 |
 | 건수 게이트 · 다시 잇기 | 받은 05 §3.5·받은 01 F4-04: 건수 게이트 1차 / 받은 07 §18: 다시 잇기 3차 | 건수 게이트는 2차(바닥 5행·해제 인자 추가), 다시 잇기는 Q09 | 받은 12 #6 · D-076 |
 | 적재 Guardrails G3 작업 | 받은 문서마다 Q09 또는 Q14 | Q09 | 적재 SF의 한 단계다 |
-| 산출물·기록 위치 | `aidlc-docs/`, `docs/design/` | `aidlc/`, `docs/inputs/design/` | `docs/inputs/README.md` 2절 |
+| 산출물·기록 위치 | `aidlc-docs/`, `docs/design/` | `aidlc/`, `inputs/design/` | `inputs/README.md` 2절 |
 
 ## 확인 필요
 

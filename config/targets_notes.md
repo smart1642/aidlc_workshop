@@ -2,6 +2,9 @@
 
 `targets_public.csv`(247행)와 `s1_sample.csv`(50행)의 근거. 일부 사이트만 직접 열어 확인했고, 나머지는 같은 유형으로 추정했다.
 
+- 1차 처리: `fetch`가 `api_law`·`api_admrul`·`http`인 행만 자동 수집. `hub_match`·`hub_search`·`browser`·`manual`은 손으로 넣거나 직접 주소로(D-029, `HANDOFF.md` H-27). 2차에서 허브(Q02)·브라우저(Q03)를 자동화.
+- 처리 규칙 전체는 [`06-collect-dates.md`](../agent-docs/design/06-collect-dates.md). 첫 실행은 표본 50행 + 골든 정답 문서(`golden_docs.csv`, P02) = 64행.
+
 ## 출처별 건수
 
 | source | 전체 | 표본 | 사이트 유형 | `fetch` |

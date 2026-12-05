@@ -639,7 +639,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 무효화·`reprocess` 순서 | 01 F4-06 · 03 §2.3 · 04 §1: 1차 | [2차] Q09. 1차에 `invalidate`가 오면 `LOAD_FAILED` | 받은 07 §18 · 06 §3-1 · P05 · P10이 2차(D-042) |
 | 계약 변경 절차 | prompts/README §6: 사람이 `04_contracts.md`를 먼저 고친 뒤 이어 감 | 받은 문서는 고치지 않는다. `DECISIONS-NEEDED.md` → D-번호 → `contracts/`와 이 문서 | D-016 · `AGENTS.md` 7절 |
 | 범위·순서 표기 | 02 §6 초안: "지금 범위는 1차", 날짜가 붙은 확인 | 1차 + 2차 전부(만드는 순서), 확인은 해당 작업 단계에서 | 받은 13 §1·§4 |
-| 폴더·검사 | P00: `aidlc-docs/` 폴더, PR 검사 워크플로 새로 만듦, 브랜치 `p00-kickoff` | `aidlc/` · CI `policy`·`pr-rules`가 이미 있고 P00은 `ci.yml`에 잡만 더함 · 브랜치 `feat/p00-kickoff` | `docs/inputs/README.md` 2절 · D-017 · D-025 |
+| 폴더·검사 | P00: `aidlc-docs/` 폴더, PR 검사 워크플로 새로 만듦, 브랜치 `p00-kickoff` | `aidlc/` · CI `policy`·`pr-rules`가 이미 있고 P00은 `ci.yml`에 잡만 더함 · 브랜치 `feat/p00-kickoff` | `inputs/README.md` 2절 · D-017 · D-025 |
 | 2차 모델 바꾸기 | 10 §9: 2차 `GET·PUT /api/admin/models` | 2차는 GET만, PUT은 [3차] R14 | 받은 판단 B18 · 받은 14 §1 R14가 10보다 우선(D-066) |
 | `schema_version` 정의 | 04 전 스키마: `{"const": "1.0"}` | 패턴 `^1\.[0-9]+$`, 파일별 현재 버전은 `x-schema-version` | `const`로는 `1.1` 파일이 옛 스키마에서, 옛 파일이 새 스키마에서 떨어진다. 불변 경로 `parsed/`에는 옛 버전 파일이 계속 남는다(D-027) |
 | `schema_version` 필수 범위 | 04 §10 문장: "모든 스키마 필수" | 스키마 본문대로 manifest · blocks · clauses · report 4종만 필수 | 본문(필수 목록)이 정본이다 |

@@ -7,7 +7,7 @@
 #   4. No assignment of an AI-DLC human-approval bypass variable (AIDLC_SKIP_*, AIDLC_DISABLE_*, AIDLC_UNATTENDED).
 #   5. GitHub Actions pinned to a full commit SHA; no workflow asks for write permissions.
 #   6. No real AWS account id in an ARN or an account field; only the documented examples 111111111111 and
-#      123456789012 are allowed (docs/inputs/design/13_personal_overrides.md 2).
+#      123456789012 are allowed (inputs/design/13_personal_overrides.md 2).
 #
 # The AI-DLC runtime copied from the official release (.claude/ except settings files) is skipped for 4 only: its own
 # code names the bypass variables to remove them. .claude/settings*.json and every other file are still checked.

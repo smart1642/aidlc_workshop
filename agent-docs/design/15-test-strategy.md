@@ -277,7 +277,7 @@
 
 | 항목 | 규칙 | 근거 |
 | --- | --- | --- |
-| 위치 | 받은 v0.1은 `docs/inputs/golden/v0.1/`에 있고 고치지 않는다 | `AGENTS.md` 1절 |
+| 위치 | 받은 v0.1은 `inputs/golden/v0.1/`에 있고 고치지 않는다 | `AGENTS.md` 1절 |
 | 옮기기 | P08의 `eval/convert_v01.py`가 `tests/golden/qa/qa_gold.jsonl`·`tests/golden/dates/dates_gold.csv`로 옮긴다. 정답·`quote`·날짜를 코드가 바꾸지 않고 `status: draft`로 시작한다(D-068 · D-069) | `12-eval.md` 3.6절 |
 | 커밋 | 공개 문서 원문으로만 만든 값만 커밋한다. `annotator`는 `owner`(D-067) | `12-eval.md` 1절 |
 | 사람 몫 | 정답 검수·`clause_key`·`locator`·`expected_facts` 채움·답 없음 문항 추가는 사람(H-36) | `12-eval.md` 3.7절 |
@@ -491,7 +491,7 @@
 
 | 항목 | 받은 문서 | 기준선 | 이유 |
 | --- | --- | --- | --- |
-| 브랜치 이름 | 받은 P00~P08 `p0N-<이름>` | `feat/p02-collect` 같은 `<종류>/<이름>` | `docs/inputs/README.md` 2절 |
+| 브랜치 이름 | 받은 P00~P08 `p0N-<이름>` | `feat/p02-collect` 같은 `<종류>/<이름>` | `inputs/README.md` 2절 |
 | CI | 받은 P00: PR 검사·gitleaks 워크플로 생성 · 받은 11 §12: `pr.yml` | `ci.yml`에 잡 `build-test`·`py39`·`pg`·`web`을 더한다 | gitleaks는 `policy`에 이미 있다(D-017 · D-025) |
 | 배포·평가 워크플로 | 받은 11 §12: main 머지 때 실행 | 수동 실행만 | 비용 통제(D-088) |
 | 마커 | 받은 02 §3: `unit`·`golden`·`live`·`aws` | `live`·`aws`·`golden`·`pg`·`py39`, `make test`는 `golden`·`pg`도 뺀다 | 원문·DB·PostgreSQL이 없는 곳에서도 기본 실행이 돈다(D-025) |

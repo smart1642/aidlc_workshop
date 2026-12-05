@@ -3,9 +3,9 @@
 이 리포에서 일하는 AI 에이전트(Claude Code)와 사람이 따르는 지침. **에이전트 지침은 이 파일 한 곳**(`CLAUDE.md`가 import).
 
 - 무엇: 동률의 **1인 개인 프로젝트**. AI-DLC **v2(2.11.3)**를 **VS Code + Claude Code**로 돌려 개발한다. 협업자 없음, Kiro 안 씀.
-- 제품: **rqa — 외부 규제 문서 Q&A**(규제 사이트 수집 → 날짜·개정 이력 → 조항 파싱 → 검색·그래프 → 에이전트 → 웹 채팅 → 평가). 받은 설계 묶음은 `docs/inputs/`(참고 자료), 규칙은 7절 (D-015).
+- 제품: **rqa — 외부 규제 문서 Q&A**(규제 사이트 수집 → 날짜·개정 이력 → 조항 파싱 → 검색·그래프 → 에이전트 → 웹 채팅 → 평가). 받은 설계 묶음 원본은 `inputs/`(보존, D-104), 사람용 요약은 `docs/overview.md`, 규칙은 7절 (D-015).
 - **작업 규칙(브랜치·커밋·PR·머지·릴리즈)의 원천은 [`CONTRIBUTING.md`](CONTRIBUTING.md)**. 여기에 다시 쓰지 않는다.
-- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018 · D-019)와 [`00-conventions.md`](agent-docs/design/00-conventions.md)(ID·이름 규칙, D-020), 받은 원문은 [`docs/inputs/README.md`](docs/inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
+- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018 · D-019)와 [`00-conventions.md`](agent-docs/design/00-conventions.md)(ID·이름 규칙, D-020), 받은 원문은 [`inputs/README.md`](inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
 - AI-DLC 설치가 `.gitignore`에 `BEGIN AI-DLC` 블록을 붙인다. 표시(marker) 블록 안은 AI-DLC 것이라 고치지 않는다.
 
 ## 1. AI-DLC와 이 지침의 관계
@@ -19,7 +19,7 @@
 - AI-DLC 런타임(`.claude/`의 agents·hooks·skills·tools·rules·knowledge·sensors·scopes, `.claude/CLAUDE.md`, `.claude/settings.json`)은 **공식 릴리스 그대로** 두고 고치지 않는다. 버전 교체는 `chore/aidlc-<버전>` PR로만.
 - 프로젝트 규칙·메모는 `aidlc/spaces/default/memory/project.md`(AI-DLC가 매 단계 읽음). 리포 운영 규칙은 거기 말고 여기.
 - 산출물은 `aidlc/spaces/default/intents/<YYMMDD>-<label>/`(`aidlc-state.md`, `audit/`, `<phase>/<stage>/`). 사람 답·승인 기록이라 손으로 고치지 않는다.
-- 받은 설계 문서는 `docs/inputs/`(공개용 판, D-016). 넣은 뒤로는 고치지 않는다. 받은 문서와 이 리포 정책이 다르면 이 리포 정책(차이표 `docs/inputs/README.md` 2절).
+- 받은 설계 문서는 `inputs/`(공개용 판, D-016). 넣은 뒤로는 고치지 않는다. 받은 문서와 이 리포 정책이 다르면 이 리포 정책(차이표 `inputs/README.md` 2절).
 
 ## 2. 원칙
 
@@ -43,16 +43,17 @@
 
 ## 4. 문서 규칙
 
-| | 사람용 | 에이전트용 | 기록용 |
-| --- | --- | --- | --- |
-| 위치 | 루트 `README`·`CONTRIBUTING`·`HANDOFF`·`DECISIONS-NEEDED`·`CHANGELOG`·`SECURITY`, `docs/` | `AGENTS.md`, `agent-docs/` | `archive/` |
-| 넣는 것 | 확인·결정·실행·따라하기 | 현재 상태·결정·설계·코드 지도 | 끝난 계획·리뷰·대체된 문서 |
-| 쓰는 법 | 핵심 먼저, 표·짧은 문장, 번호 절차·명령·정상 신호. 내용은 빠뜨리지 않는다. 설명은 필요할 때만 | 토큰 적게: 표·목록, 한 곳만 원천, 근거(파일:행·D-번호)는 정확히 | 당시 상태 그대로(고치지 않음) |
+| | 사람용 | 에이전트용 | 받은 원본 | 기록용 |
+| --- | --- | --- | --- | --- |
+| 위치 | 루트 `README`·`CONTRIBUTING`·`HANDOFF`·`DECISIONS-NEEDED`·`CHANGELOG`·`SECURITY`, `docs/`(사람용만: `overview`·`STRUCTURE`·`guide/`) | `AGENTS.md`, `agent-docs/` | `inputs/` (D-104) | `archive/` |
+| 넣는 것 | 확인·결정·실행·따라하기·요약 | 현재 상태·결정·설계·코드 지도 | 처음 받은 설계 묶음·골든셋 | 끝난 계획·리뷰·대체된 문서 |
+| 쓰는 법 | 핵심 먼저, 표·짧은 문장, 번호 절차·명령·정상 신호. 내용은 빠뜨리지 않는다. 설명은 필요할 때만 | 토큰 적게: 표·목록, 한 곳만 원천, 근거(파일:행·D-번호)는 정확히 | 고치지 않음(새 판은 `_MMDD`로 추가) | 당시 상태 그대로(고치지 않음) |
 
 - **사람이 매번 보는 문서는 루트 2개**: `HANDOFF.md`(확인할 것)·`DECISIONS-NEEDED.md`(정할 것: 선택지·추천·이유·결정 칸). 다른 문서에서 생긴 확인·결정은 이 둘에 올리고 원래 문서는 가리키기만. 정해지면 `agent-docs/DECISIONS.md`에 D-번호로 기록하고 행을 지운다.
 - 사람이 채울 칸이 있는 문서는 맨 위에 "✍️ 직접 채울 항목".
 - 번호 규칙은 [`agent-docs/design/00-conventions.md`](agent-docs/design/00-conventions.md) 하나: 결정 `D-nnn` · 사람이 정할 것 `DN-nn` · 사람이 확인할 것 `H-nn` · 위험 `RISK-nn` · 작업 `P·Q·R·X`. 문서별 번호(`OQ-1` 등)를 새로 만들지 않고, 새 항목은 그 문서 9절대로 번호를 받는다.
-- 문서를 추가·삭제·이동하면 `docs/STRUCTURE.md`(사람용) 또는 `agent-docs/INDEX.md`(에이전트용)와 README "문서" 절을 함께 고친다.
+- 문서를 추가·삭제·이동하면 `docs/STRUCTURE.md`(사람용) · `agent-docs/INDEX.md`(에이전트용) · README "문서" 절을 함께 고친다.
+- 설계 기준선의 범위·순서·구성·운영 명령이 바뀌면 사람용 요약 `docs/overview.md`도 같은 PR에서 고친다.
 - 끝난·대체된 문서는 지우지 않고 **옛 경로 앞에 `archive/`를 붙인 자리로 `git mv`**, `archive/README.md`에 한 줄.
 - 한 일은 `CHANGELOG.md` "미배포"(사람용)와 `agent-docs/PROGRESS.md`("최근 변경" 10줄만 유지)에.
 - 날짜·일정은 쓰지 않는다(지난 실행 날짜·문서 기준일은 됨).
@@ -83,7 +84,7 @@
 
 | 주제 | 규칙 |
 | --- | --- |
-| 설계 근거 | `agent-docs/design/`(설계 기준선, D-018) → `docs/inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본이고, 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
+| 설계 근거 | `agent-docs/design/`(설계 기준선, D-018) → `inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본이고, 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
 | 범위 | 1차 + 2차 전부(P00~P09 → Q01~Q19), 그다음 3차(R01~R19), 실험 X는 Q19 뒤 선택(`agent-docs/design/17-experiments.md`). 1차·2차는 만드는 순서 |
 | 계약 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 말고 묻는다 |
 | 공개 리포 | 계정 ID·ARN·실제 버킷/테이블 이름·Cognito ID·도메인·이메일·비밀값·조직 이름·비공개 데이터 금지. `cdk.context.json`·`cdk-outputs.json`·`*.local.json` 커밋 금지. 수집 원문은 S3에만, 픽스처는 짧은 발췌 |

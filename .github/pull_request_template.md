@@ -5,7 +5,7 @@
 ## 종류·연결
 
 - 종류: <!-- feat / fix / design / refactor / test / cr / adopt / docs / chore / release / hotfix -->
-- AI-DLC intent: <!-- 예: aidlc/spaces/default/intents/261204-order-dashboard (해당 없으면 지움) -->
+- AI-DLC intent: <!-- 예: aidlc/spaces/default/intents/261206-p00-kickoff (해당 없으면 지움) -->
 - 결정: <!-- 예: D-003 (agent-docs/DECISIONS.md) -->
 - 참고 출처(adopt): <!-- 외부 자료·저장소 이름 -->
 

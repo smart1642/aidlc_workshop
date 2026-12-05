@@ -19,14 +19,14 @@ git config pull.rebase false            # pull은 merge (기록을 다시 쓰지
 
 ```bash
 git switch develop && git pull
-git switch -c feat/order-dashboard      # 종류/이름 (CONTRIBUTING.md 1.2), AI-DLC intent 하나당 하나
+git switch -c feat/p00-kickoff          # <종류>/<작업 ID>-<이름> (CONTRIBUTING.md 1.2), 작업 하나당 하나
 ```
 
 ## 2. 커밋·push
 
 ```bash
 git add <파일>
-git commit -m "aidlc(order-dashboard): requirements 승인"
+git commit -m "aidlc(p00-kickoff): requirements 승인"
 git push -u origin HEAD                 # 처음 한 번, 그다음은 git push
 ```
 
@@ -36,7 +36,7 @@ git push -u origin HEAD                 # 처음 한 번, 그다음은 git push
 git fetch origin
 git merge origin/develop                # 충돌 나면 해결 → git add → git commit
 git diff --stat origin/develop          # 범위 밖 파일이 없는지
-bash scripts/check-policy.sh
+bash scripts/check-policy.sh            # P00 뒤에는 make check 하나로
 bash scripts/lint-md.sh
 ```
 
@@ -46,7 +46,7 @@ bash scripts/lint-md.sh
 
 ```bash
 git switch develop && git pull
-git branch -d feat/order-dashboard      # 원격은 자동 삭제됨
+git branch -d feat/p00-kickoff          # 원격은 자동 삭제됨
 git fetch --prune
 ```
 
@@ -58,7 +58,7 @@ bash scripts/check-policy.sh && bash scripts/lint-md.sh
 git push origin HEAD:develop
 ```
 
-- 기능·AI-DLC intent는 PR로([`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3).
+- 기능·AI-DLC 작업은 PR로([`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3). P00 뒤에는 두 검사 대신 `make check` 하나.
 
 ## 6. 릴리즈
 

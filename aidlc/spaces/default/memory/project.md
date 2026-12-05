@@ -13,8 +13,8 @@
 
 프로젝트: **rqa** — 외부 규제 문서 Q&A. 동률 1인 개인 프로젝트, 공개(public) 리포.
 
-- 리포 운영(브랜치·커밋·PR·폴더·CI·문서)은 `AGENTS.md`·`CONTRIBUTING.md`를 따른다. 받은 설계 문서(`docs/inputs/`)와 다르면 리포 정책이 우선이다(차이표: `docs/inputs/README.md` 2절).
-- 설계 근거 우선순위: `agent-docs/design/`(설계 기준선 — 받은 묶음을 이 리포 전제로 정리한 것, 먼저 읽는다. 목록은 `agent-docs/design/README.md`) → `docs/inputs/design/13_personal_overrides.md` → `14_phase3_and_experiments.md` → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → `03`·`04`·`05` → 나머지. 문서가 이미 답한 것은 다시 묻지 않고, 문서에 없는 결정만 묻는다.
+- 리포 운영(브랜치·커밋·PR·폴더·CI·문서)은 `AGENTS.md`·`CONTRIBUTING.md`를 따른다. 받은 설계 문서(`inputs/`)와 다르면 리포 정책이 우선이다(차이표: `inputs/README.md` 2절).
+- 설계 근거 우선순위: `agent-docs/design/`(설계 기준선 — 받은 묶음을 이 리포 전제로 정리한 것, 먼저 읽는다. 목록은 `agent-docs/design/README.md`) → `inputs/design/13_personal_overrides.md` → `14_phase3_and_experiments.md` → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → `03`·`04`·`05` → 나머지. 문서가 이미 답한 것은 다시 묻지 않고, 문서에 없는 결정만 묻는다.
 - 받은 문서는 다른 곳에서 만든 참고 자료다. 설계 단계 산출물(`aidlc/`)이 이 프로젝트의 정본 설계가 된다.
 - 정해진 설계 값은 `agent-docs/DECISIONS.md`의 D-번호(D-019~D-103)와 기준선 문서가 정본이다. 다시 묻지 않고, 기준선과 다르게 정해지면 같은 PR에서 기준선 문서와 결정 기록을 고친다. 사람에게 남은 결정은 `DECISIONS-NEEDED.md`의 DN뿐이다(지금은 없음. 새로 생기면 거기 적힌 "정해지기 전 동작"대로).
 - 번호·이름 규칙은 `agent-docs/design/00-conventions.md`를 따른다. requirements의 요구마다 기준선 ID(`F…`·`NFR-…`·`GR-…`)를 함께 적고, Unit은 기준선의 구현 조각(`CL-`·`PI-`·`KG-`·`AG-`·`WB-`·`EV-`)을 그대로 쓴다. intent 라벨은 브랜치 이름의 `/` 뒤와 같게 한다(예 `p02-collect`).
