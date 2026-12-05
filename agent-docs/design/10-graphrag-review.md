@@ -5,11 +5,11 @@
 
 | 정하는 것 | 정하지 않는 것(→ 문서) |
 | --- | --- |
-| 받은 설계의 총평과 가장 큰 위험 3개 · 구현 중에 지킬 강점 · 보강안 GR-01~GR-38(위험·보강안·계약 영향·꽂을 작업·상태·심각도·효과 측정) · 설계 대안 판단 기록(지금 선택·이유·다시 볼 조건) · 보강안과 측정·실험 X의 대응 | 결정 기록(→ `agent-docs/DECISIONS.md`) · 남은 사람 결정(→ `DECISIONS-NEEDED.md` DN-14) · 계약 본문과 덧붙이기 장부(→ `05-contracts.md`, 그 작업 PR에서 올린다) · 그래프 모델·SQL·게이트 본문(→ `08-graph.md`) · 검색·도구·에이전트 흐름 본문(→ `09-retrieval-agent.md`) · 유효 구간 계산·curated·KB(→ `07-parse-ingest-kb.md`) · 테이블·ID(→ `04-data-model.md`) · 지표 정의·골든셋(→ `12-eval.md`) · IAM·비용·운영(→ `13-infra-security-ops.md`) · 작업 카드 반영(→ `14-delivery-plan.md`) · 보강안 → 작업 → 증거 추적(→ `16-traceability.md`) · 실험 목록과 규칙(→ `17-experiments.md`) |
+| 받은 설계의 총평과 가장 큰 위험 3개 · 구현 중에 지킬 강점 · 보강안 GR-01~GR-38(위험·보강안·계약 영향·꽂을 작업·상태·심각도·효과 측정) · 설계 대안 판단 기록(지금 선택·이유·다시 볼 조건) · 보강안과 측정·실험 X의 대응 | 결정 기록(→ `agent-docs/DECISIONS.md`) · 사람이 정할 것(→ `DECISIONS-NEEDED.md`, 지금은 없음) · 계약 본문과 덧붙이기 장부(→ `05-contracts.md`, 그 작업 PR에서 올린다) · 그래프 모델·SQL·게이트 본문(→ `08-graph.md`) · 검색·도구·에이전트 흐름 본문(→ `09-retrieval-agent.md`) · 유효 구간 계산·curated·KB(→ `07-parse-ingest-kb.md`) · 테이블·ID(→ `04-data-model.md`) · 지표 정의·골든셋(→ `12-eval.md`) · IAM·비용·운영(→ `13-infra-security-ops.md`) · 작업 카드 반영(→ `14-delivery-plan.md`) · 보강안 → 작업 → 증거 추적(→ `16-traceability.md`) · 실험 목록과 규칙(→ `17-experiments.md`) |
 
-근거: 받은 08 §0~§10 · 받은 09 §1~§16 · 받은 07 §3·§4·§7~§13·§16~§18 · 받은 03 §1·§3.3~§3.8·§4·§5 · 받은 04 §0·§6~§10 · 받은 11 §1·§3~§5·§8~§15 · 받은 12 #3·#6·#11·#13·#19 · 받은 13 §3·§4·§8 · 받은 14 §0~§2 · 받은 05 §2.1·§3.3·§5.1·§5.2·§6.4·§7 · 받은 06 §1-2·§9-3·§15 · 받은 10 §1-2·§2·§5~§7 · 받은 02 §4.7 · `config/targets_public.csv` · 받은 골든셋 v0.1 · `07-parse-ingest-kb.md` · `08-graph.md` · `09-retrieval-agent.md` · `12-eval.md` · 세 전문가 검토 결과 · D-015 · D-018 · D-019 · D-020 · D-092
+근거: 받은 08 §0~§10 · 받은 09 §1~§16 · 받은 07 §3·§4·§7~§13·§16~§18 · 받은 03 §1·§3.3~§3.8·§4·§5 · 받은 04 §0·§6~§10 · 받은 11 §1·§3~§5·§8~§15 · 받은 12 #3·#6·#11·#13·#19 · 받은 13 §3·§4·§8 · 받은 14 §0~§2 · 받은 05 §2.1·§3.3·§5.1·§5.2·§6.4·§7 · 받은 06 §1-2·§9-3·§15 · 받은 10 §1-2·§2·§5~§7 · 받은 02 §4.7 · `config/targets_public.csv` · 받은 골든셋 v0.1 · `07-parse-ingest-kb.md` · `08-graph.md` · `09-retrieval-agent.md` · `12-eval.md` · 세 전문가 검토 결과 · D-015 · D-018 · D-019 · D-020 · D-092 · D-099 · D-100 · D-102 · D-103
 
-표기: 상태는 넷이다(`00-conventions.md` 2절). **채택(D-nnn)** 그 작업의 설계에 넣는다 · **실험(Xnn)** 본 구성은 그대로 두고 재 본 뒤 정한다 · **미룸(조건)** 조건이 생길 때 한다 · **유지** 받은 설계 그대로 둔다. 한 보강안이 갈리면 둘 다 적는다(예: 측정은 채택, 채널은 실험). 심각도는 틀린 답이 조용히 나가는 정도로 매겼다. 이 세션에서 확인한 것은 받은 문서 대조, `config/targets_public.csv`와 골든 v0.1 파일 집계, 구간 계산뿐이다. AWS·라이브러리 동작은 확인하지 않았고 `(추정)`·"확인할 사실"로 적었다. 이 문서는 계약의 이름·타입·뜻을 바꾸지 않는다(값 규칙을 바꾸는 GR-05 A안만 DN-14로 남았다).
+표기: 상태는 넷이다(`00-conventions.md` 2절). **채택(D-nnn)** 그 작업의 설계에 넣는다 · **실험(Xnn)** 본 구성은 그대로 두고 재 본 뒤 정한다 · **미룸(조건)** 조건이 생길 때 한다 · **유지** 받은 설계 그대로 둔다. 한 보강안이 갈리면 둘 다 적는다(예: 측정은 채택, 채널은 실험). 심각도는 틀린 답이 조용히 나가는 정도로 매겼다. 이 세션에서 확인한 것은 받은 문서 대조, `config/targets_public.csv`와 골든 v0.1 파일 집계, 구간 계산뿐이다. AWS·라이브러리 동작은 확인하지 않았고 `(추정)`·"확인할 사실"로 적었다. 이 문서는 계약의 이름·타입을 바꾸지 않는다. 뜻(값 규칙)을 바꾸는 것은 GR-05 A안 하나이고 사람이 승인했다(D-099, `05-contracts.md` 덧붙이기 장부의 "값 규칙 변경" 행).
 
 ## 0. 한눈에
 
@@ -17,11 +17,11 @@
 | --- | --- |
 | 결론 | 접근(규칙 구조 그래프 + 조항 단위 벡터 검색 + 도구를 고르는 에이전트 + 코드 인용 검증)은 유지한다. 구조를 바꾸는 제안은 없다 |
 | 보강안 | 38개 — 심각도 높음 13 · 중간 20 · 낮음 5 |
-| 상태 | 판정이 끝났다(D-019 · D-092). 채택 35 · 실험만 1(GR-19 → X43) · 유지 2(GR-13·22). 채택 가운데 일부를 실험으로 넘긴 것 4(GR-07 → X41 · GR-17 → X42 · GR-27 → X44 · GR-37 → X19), 일부를 미룬 것 3(GR-06 · GR-11 · GR-35) |
-| 계약 영향 | 없음 18 · 덧붙임 17 · 실험을 채택할 때만 덧붙임 3 · 이름·타입을 바꾸는 것 0 |
+| 상태 | 판정이 끝났다(D-019 · D-092 · D-099). 채택 35 · 실험만 1(GR-19 → X43) · 유지 2(GR-13·22). 채택 가운데 일부를 실험으로 넘긴 것 4(GR-07 경유·필터 비교 → X41 · GR-17 어휘 채널 → X42 · GR-27 도구 부분집합 → X44 · GR-37 프롬프트 캐시 → X19, GR-37은 D-102 보정), 일부를 미룬 것 3(GR-06 · GR-11 · GR-35) |
+| 계약 영향 | 없음 18 · 덧붙임 17 · 실험을 채택할 때만 덧붙임 3 · 이름·타입을 바꾸는 것 0. 덧붙임 중 GR-05는 값 규칙 변경 1건(A안, 사람 승인 D-099)을 함께 가진다 |
 | 겹친 의견 | 세 관점의 42건 중 4쌍이 같은 문제였다(조항별 시행일 · 폐지 문서 · `REFERENCES` 도착 판 · 근거 본문) |
-| 먼저 꽂히는 작업 | P04(GR-20) · P05(GR-01·02·03·05·16·22) · P06(GR-11·14·15·18·23~26·28~31·33·37·38) · P08(GR-17·27·34~36) · Q08(GR-09) · Q10(GR-04·06~08·10·12·13) · Q11(GR-21) · Q14(GR-32) · 실험(GR-19). 3절 표 "꽂을 작업"의 첫 작업 기준 |
-| 남은 사람 결정 | DN-14 하나(GR-05 A안). 정해지기 전 동작은 B안만이다(D-045). 정해진 값은 5절 "결정 반영" |
+| 먼저 꽂히는 작업 | P04(GR-20) · P05(GR-01·02·03·05·16·22) · P06(GR-11·14·15·18·23~26·28~31·33·37·38) · P08(GR-17·27·34~36) · Q09(GR-09) · Q10(GR-04·06~08·10·12·13) · Q11(GR-21) · Q14(GR-32) · 실험(GR-19). 3절 표 "꽂을 작업"의 첫 작업 기준 |
+| 남은 사람 결정 | 없음. GR-05 A안은 D-099로 정해졌다. 정해진 값은 5절 "결정 반영" |
 
 - 고칠 곳은 대부분 값 계산 규칙·SQL·에이전트 안쪽 코드다. 새 서비스나 새 모델을 더하는 제안은 없다.
 - P06에서 코드 네 군데(근거 묶음 · 검증 2단계 · Budget · 오류 구분)를 고정하면 Q12~Q14에서 다시 짜지 않는다.
@@ -60,7 +60,7 @@
 | `presence.json`·`enabled` 스위치·포함 기준. 기준을 못 넘으면 끄고 대체 경로를 쓴다 | 받은 08 §5·§7·§10-1 | 행이 없는 관계로 라우터가 예산을 쓰지 않는다 |
 | 도구는 전부 읽기 전용이고 한도(`depth`·`top_k`·경유 금지)를 TBox·도구 Lambda·Cedar에서 본다 | 받은 08 §5·§6-1 · 09 §11-1·§12 | 주입에 넘어가도 피해가 답 내용으로 한정된다 |
 | 도구 impl·이름·입력 스키마·봉투, 노드 이름, SSM 키가 1차와 2차에 같다 | 받은 09 §1·§2 · 04 §10 | 2차는 끼워 넣기만 하고 점수를 1차와 견줄 수 있다 |
-| 재검색은 코드(LLM 0회), 평가는 코드 검사 먼저, 리랭크는 폴백과 r@30 기록, Runtime 자동 재시도 없음 | 받은 09 §6·§9·§10·§15 | 비용과 종료 조건을 코드가 쥔다 |
+| 재검색은 코드(LLM 0회), 평가는 코드 검사 먼저, 리랭크는 폴백과 후보 재현율 기록, Runtime 자동 재시도 없음 | 받은 09 §6·§9·§10·§15 | 비용과 종료 조건을 코드가 쥔다 |
 | Guardrails는 입력·출력에만, Memory에서 SEMANTIC 제외, 사용자 토큰을 끝까지 전달 | 받은 09 §6·§13·§14 | 공급자를 바꿔도 동작하고 규제 사실이 기억으로 새지 않는다 |
 | 평가의 정직함: `check_gold` 통과 문항만 채점, dev·test 분리, 엄격·관대, 비용 0 실험 먼저, 작은 셋은 방향만 | 받은 11 §2·§5·§10 | 숫자를 실제보다 좋게 읽지 않는다 |
 
@@ -72,13 +72,13 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GR-01 | 문서 단위 재계산과 차집합 닫기 | 그래프 | 1차에 닫기가 없어 과거판 삽입·재파싱 뒤 낡은 `SUPERSEDES`와 조항이 남는다 | P05 적재에서 문서 전체를 다시 계산하고 목록에 없는 행을 닫는다 | 없음(`invalid` 쓰임이 무효화 밖으로 넓어진다) | P05 · Q10 | 채택(D-044) | 높음 |
 | GR-02 | 조항 단위 유효 구간 | 그래프 | 조항별 시행일이 있으면 옛 조항과 새 조항 사이에 구간 구멍·겹침이 생긴다 | 옛 조항 `valid_to`를 같은 `clause_key`의 다음 조항 `valid_from`으로 계산하고 조항 단위 불변식을 둔다 | 없음 | P05 · P08 · Q10 | 채택(D-092) | 높음 |
-| GR-03 | 위치 번호형 키의 짝 확정 | 그래프 | 번호가 밀린 개정에서 무관한 문단이 0.95로 이어진다 | `key_stability`를 두고 위치형 키는 본문 유사도(글자 3-gram Jaccard)가 0.3 미만이면 확신을 0.6으로 낮춘다 | 덧붙임 | P05 · Q08 | 채택(D-048) | 높음 |
+| GR-03 | 위치 번호형 키의 짝 확정 | 그래프 | 번호가 밀린 개정에서 무관한 문단이 0.95로 이어진다 | `key_stability`를 두고(P05는 표시만) 위치형 키는 본문 유사도(글자 3-gram Jaccard)가 0.3 미만이면 확신을 0.6으로 낮춘다(Q08, D-103) | 덧붙임 | P05 · Q08 | 채택(D-048) | 높음 |
 | GR-04 | 간선별 시점 규칙과 시점 없는 노드 | 그래프 | 공통 WHERE를 그대로 붙이면 Topic·Agency와 `SUPERSEDES`·`REPLACES` 조회가 구조적으로 0건이다 | 시점 없는 노드에 값을 채우고 간선마다 `asOf` 4값을 TBox에 둔다 | 덧붙임 | Q10 U1 · Q13 | 채택(D-080) | 높음 |
-| GR-05 | 폐지·대체 문서의 상태와 안내 | 그래프·검색 | `withdrawn`이 `final` 필터에 걸려 과거 시점 질의와 대체 안내가 막힌다 | `notices[]`와 `REPLACES` 원천을 더한다(B안). 폐지 문서를 `final`로 두는 A안은 DN-14 | 덧붙임(B안) · A안은 값 규칙 변경(DN-14) | P05 · Q10 · Q11 · Q12 | 채택(D-045) · A안은 DN-14 | 높음 |
+| GR-05 | 폐지·대체 문서의 상태와 안내 | 그래프·검색 | `withdrawn`이 `final` 필터에 걸려 과거 시점 질의와 대체 안내가 막힌다 | `notices[]`와 `REPLACES` 원천을 더하고(B안), 폐지 문서의 판·조항도 `final`로 두고 구간만 닫는다(A안) | 덧붙임(B안) · 값 규칙 변경(A안, 사람 승인) | P05 · Q10 · Q11 · Q12 | 채택(D-045 · D-099) | 높음 |
 | GR-06 | REFERENCES 도착 판과 단위 | 그래프 | 도착 판 규칙이 없어 대상이 개정되면 0건이 되고 § 단위 인용이 ExternalRef로 샌다 | 도착 판을 인용 조항의 시행 시점으로 고정하고 조회 때 `dst_clause_key`로 다시 푼다. 상위 단위 펴기는 미룬다 | 덧붙임 | Q10 U2 · Q13 | 채택(D-080) · 미룸(상위 단위 인용 20% 이상) | 중간 |
-| GR-07 | Topic 경유 또는 필터 | 그래프 | 주제당 `ABOUT`이 경유 차수 제한을 넘고 비용만 들 수 있다 | 전체 구현 전에 표본으로 주제별 `ABOUT` 분포를 본다. 경유·필터·기준선 비교는 실험 | 실험을 채택할 때만 덧붙임 | Q10 U3 · X41 | 채택(D-092) · 실험(X41) | 중간 |
-| GR-08 | ABOUT 판정 승계와 검증 모델 | 그래프·비용 | 판마다 다시 판정하고 destroy 뒤 전부 다시 산다 | 같은 본문은 승계하고 판정을 파일로 남긴다. 검증은 Sonnet, Opus는 50쌍 감사 | 덧붙임 | Q10 U3 · Q18 | 채택(D-077) | 중간 |
-| GR-09 | 무효화 뒤 다시 잇기와 줄어듦 가드 | 그래프 | Q09와 R10 사이에 개정 이력이 무효 판 기준으로 남고 가드를 풀 절차가 없다 | 다시 잇기를 Q09로 당기고 가드에 바닥 max(10%, 5행)과 해제 절차를 둔다 | 없음(R10 범위 일부가 Q09로) | Q08 · Q09 · R10 | 채택(D-076) | 중간 |
+| GR-07 | Topic 경유 또는 필터 | 그래프 | 주제당 `ABOUT`이 경유 차수 제한을 넘고 비용만 들 수 있다 | 표본 문서에만 `ABOUT`을 만들어 주제별 분포를 본다. 전체 적용과 경유·필터·기준선 비교는 실험 | 실험을 채택할 때만 덧붙임 | Q10 U3 · X41 | 채택(D-092) · 실험(X41) | 중간 |
+| GR-08 | ABOUT 판정 승계와 검증 모델 | 그래프·비용 | 판마다 다시 판정하고 destroy 뒤 전부 다시 산다 | 같은 본문은 승계하고 판정을 파일로 남긴다. 검증은 Sonnet + 사람 표본 확인. Opus 감사·재판정·다시 싣기는 X41(D-103) | 덧붙임 | Q10 U3 · Q18 | 채택(D-077) | 중간 |
+| GR-09 | 무효화 뒤 다시 잇기와 줄어듦 가드 | 그래프 | Q09와 R10 사이에 개정 이력이 무효 판 기준으로 남고 가드를 풀 절차가 없다 | 다시 잇기와 줄어듦 가드를 Q09에 두고(Q10 KG-09가 그래프로 넓힘) 가드에 바닥 max(10%, 5행)과 해제 절차를 둔다 | 없음(R10 범위 일부가 Q09로) | Q09 · Q10 · R10 | 채택(D-076) | 중간 |
 | GR-10 | 간선 중복 접기와 반려 표현 | 그래프 | 같은 사실이 두 간선으로 세어지고 "틀림은 삭제"가 권한과 어긋난다 | 승인·반려를 `draft`·`in_source`·`l3_status`로 표현하고 조회는 접는다 | 덧붙임(값) | Q10 U1 · Q15 | 채택(D-078 · D-092) | 중간 |
 | GR-11 | 그래프 조회 경로 | 그래프 | 시작점 조회가 인덱스를 못 타고 깊이 2 조회가 커질 수 있다 | 시작점을 `meta.clause` → PK 조회로 바꾸고 끝점 수 상한을 둔다. 식 인덱스는 미룬다 | 없음 | P06 · Q10 · Q13 | 채택(D-092) · 미룸(그래프 도구 p95 500ms 초과) | 낮음 |
 | GR-12 | 존재표 출처별 수와 읽는 방식 | 그래프 | 일부 출처에만 있는 간선을 못 가리고 지도가 낡는다 | 출처별 수를 더하고 읽기를 S3 + TTL 300초 캐시로 통일한다 | 덧붙임 | Q10 U1 · Q13 | 채택(D-079) | 중간 |
@@ -106,11 +106,11 @@
 | GR-34 | 거절 지표를 나눠 재기 | 평가 | 한 번도 거절하지 않아도 게이트 0.8을 통과한다 | 거절 재현율과 거짓 거절률로 나누고 답 없음 문항을 늘린다 | 덧붙임(골든 칸·점수 키) | P08 · Q16 · Q17 | 채택(D-070 · D-087) | 높음 |
 | GR-35 | 검색 평가 경로와 문항 | 평가 | 재는 검색과 쓰는 검색이 다를 수 있고 문항이 적어 설정을 가릴 수 없다 | 공용 검색 함수·계획 캐시·언어 4칸으로 재고 자동 문항은 미룬다 | 덧붙임(평가 값) | P08 · Q11 · Q16 | 채택(D-070) · 미룸(설정 비교가 갈리지 않을 때) | 중간 |
 | GR-36 | 그래프 구조 검사와 표본 판정, 지표 정의 | 평가 | 표본 20건 판정이 흔들리고 그래프 인용률에 계산식이 없다 | 층별·순차 표본(20건 뒤 경계면 10건 더), SQL 구조 검사, 지표 정의를 더한다 | 덧붙임(점수 키) | P08 · Q10 · Q16 | 채택(D-092) | 중간 |
-| GR-37 | 프롬프트 구조와 캐시, 조합 기본 모델, 일일 상한 | 비용·운영 | 캐시를 나중에 켜면 프롬프트를 다시 쓰고, 반복 호출을 멈출 장치가 LLM 층에 없다 | 고정 내용을 앞에 두는 규칙을 넣고 조합은 Haiku로 시작하며 일일 상한을 둔다. 캐시는 실험 | 없음 | P06 · Q12 · Q18 · X19 | 채택(D-057 · D-092) · 실험(X19) | 중간 |
+| GR-37 | 프롬프트 구조와 캐시, 조합 기본 모델, 일일 상한 | 비용·운영 | 캐시를 나중에 켜면 프롬프트를 다시 쓰고, 반복 호출을 멈출 장치가 LLM 층에 없다 | 고정 내용을 앞에 두는 규칙을 넣고 조합은 Haiku로 시작하며 일일 상한을 웹에 둔다. 캐시는 실험 | 없음 | P06 · Q12 · Q18 · X19 | 채택(D-057 · D-092) · 실험(X19) | 중간 |
 | GR-38 | 프롬프트 버전과 기준선 보존, 모델 설정 검증 | 비용·운영 | destroy 때 버전·기준선이 끊기고 잘못된 SSM 값이 그대로 쓰인다 | 정본은 Git, 기준선은 리포, SSM 값은 허용 목록과 대조한다. LiteLLM 계층은 R11 | 없음(LiteLLM은 R11·R14로) | P06 · P08 · Q12 · R11 · R14 | 채택(D-060) | 중간 |
 
 - 상태의 뜻은 머리의 표기와 같다. 한 칸에 둘이 있으면 앞이 본 구성에 넣는 부분이고 뒤가 실험으로 넘기거나 미룬 부분이다(나뉘는 선은 4절 각 항목).
-- "덧붙임"은 선택 칸·선택 키·새 값·새 컬럼이다. 그 작업 PR에서 `05-contracts.md` 10.2절 장부에 올린다. 이름·타입·뜻을 바꾸는 보강안은 없다.
+- "덧붙임"은 선택 칸·선택 키·새 값·새 컬럼이다. 그 작업 PR에서 `05-contracts.md` 10.2절 장부에 올린다. 이름·타입을 바꾸는 보강안은 없고, 뜻(값 규칙)을 바꾸는 것은 GR-05 A안 하나다(사람 승인, D-099, 장부의 "값 규칙 변경" 행).
 - 꽂을 작업의 첫 번째가 설계를 고정할 작업이다. Q10은 Unit 3개(U1 TBox·`graph_sql`·규칙 간선·게이트·구간 / U2 `REFERENCES` / U3 `ABOUT`)이고 Q13은 U1에만 의존한다. 작업별 반영 목록의 정본은 `14-delivery-plan.md`다.
 
 ## 4. 보강안 상세
@@ -134,9 +134,9 @@
 - **GR-03 위치 번호형 키의 짝 확정**
   - 근거: 받은 07 §3·§4에서 `numbered`는 가장 깊은 번호 문단, 번호 없는 문단은 `h.{순번}`, `whole`은 `h.1`이 키다. 받은 08 §2-2는 같은 `clause_key`면 `SUPERSEDES`를 규칙 0.95로 만들고, 받은 07 §16 Map B도 "같은 `clause_key` → 번호"로 본문을 보지 않고 짝을 확정한다. / 이미 다룸: 번호가 바뀐 조항의 짝짓기(Map B 유사도·LLM, 0.75), `meta.clause_change`의 `match_method`·`match_score`·`renumbered`. 키는 같은데 내용이 다른 경우는 없다.
   - 위험: 조번호·CFR §는 안정적이지만 번호 문단과 `h.N`은 절 하나가 끼면 뒤가 모두 밀린다. 무관한 문단끼리 0.95로 이어져 전부 `modified`가 되고, 0.95라 "가능성" 표시도 붙지 않는다. 2차에는 무관한 두 문단의 변경 요약이 생긴다.
-  - 보강안: (D-048) `config/clause_rules.yaml`의 method마다 `key_stability`를 둔다(`stable`: `law_kr`·`law_cfr` / `positional`: `numbered`·`h.`·`whole`). `positional` 키의 규칙 짝은 본문 유사도(NFKC · 공백 제거 뒤 글자 3-gram Jaccard, 코드 계산)를 간선 `props.sim`에 적고, 0.3 미만(시작값 `kg.pair_sim_min`)이면 `confidence = 0.6`으로 낮춘다. 0.8 미만이라 답에서 "가능성"으로만 쓰인다. P05가 최소형(확신 낮추기)이고 Q08이 본형이다: Map B는 번호 짝을 유사도가 `kg.pair_sim_min` 이상일 때만 받고 나머지는 유사도 정렬로 보내며, 유사도만으로 정한 짝은 `evidence`를 `rule:similarity`로 적는다.
+  - 보강안: (D-048) `config/clause_rules.yaml`의 method마다 `key_stability`를 둔다(`stable`: `law_kr`·`law_cfr` / `positional`: `numbered`·`h.`·`whole`). `positional` 키의 규칙 짝은 본문 유사도(NFKC · 공백 제거 뒤 글자 3-gram Jaccard, 코드 계산)를 간선 `props.sim`에 적고, 0.3 미만(시작값 `kg.pair_sim_min`)이면 `confidence = 0.6`으로 낮춘다. 0.8 미만이라 답에서 "가능성"으로만 쓰인다. P05는 `key_stability`를 간선 `props`에 표시만 하고(확신 0.95 그대로), 유사도 검사와 확신 낮추기는 Q08에서 한다(D-048 보정, D-103): Map B는 번호 짝을 유사도가 `kg.pair_sim_min` 이상일 때만 받고 나머지는 유사도 정렬로 보내며, 유사도만으로 정한 짝은 `evidence`를 `rule:similarity`로 적는다.
   - 계약 영향: 덧붙임 — `kg.edge.props.sim` · `clause_rules.yaml` 키 `key_stability` · `evidence` 값 `rule:similarity`. 규칙 간선의 확신 0.95(받은 08 §2-2)를 조건부로 0.6으로 낮춘다. / 확인할 사실: 표본에서 `numbered`이면서 개정 전후 쌍이 있는 문서 수(없어도 픽스처로 검증한다).
-  - 효과 측정: 번호가 밀린 판 쌍 픽스처에서 무관한 짝 0.95가 0건. 골든 v0.1 변경 감지 6건.
+  - 효과 측정: (Q08) 번호가 밀린 판 쌍 픽스처에서 무관한 짝 0.95가 0건. 골든 v0.1 변경 감지 6건.
 - **GR-04 간선별 시점 규칙과 시점 없는 노드**
   - 근거: 받은 08 §7 `common_where`는 `doc_status = 'final'`·`in_source`·구간을 "모든 그래프·메타 SQL에 항상" 붙이고 테스트는 문자열 검사다. 받은 08 §2-1은 Regulation·RegulationVersion·Clause의 구간만 정했고 Agency·Topic·ExternalRef에는 값 규칙이 없다(받은 03 §3.5에서 NULL 허용). `kg.edge`에는 `doc_status`가 없다. `SUPERSEDES`·`REPLACES`는 구간이 겹치지 않는 두 끝점을 잇는다. / 이미 다룸: `revision_chain` 전용 SQL은 사슬에 구간을 걸지 않아 문제가 없다(받은 08 §4).
   - 위험: Topic·Agency·ExternalRef 행이 NULL 비교로 걸러져 `ABOUT`·`ISSUED_BY`·`REFERENCES` 경로와 존재표 수가 빈다. `graph_neighbors`·`traverse`로 `SUPERSEDES`·`REPLACES`를 따라가면 옛 쪽 끝점이 `as_of`에 유효하지 않아 항상 0건이 되고 라우터가 빈 호출에 예산을 쓴다.
@@ -146,8 +146,8 @@
 - **GR-05 폐지·대체 문서의 상태와 안내**
   - 근거: 받은 07 §10 "폐지: `valid_to = 폐지일`, `doc_status = withdrawn`"인데 받은 03 §5·09 §2-1·08 §7의 필터는 `doc_status = final` 고정이다. 받은 12 #3은 같은 이유로 과거 판을 `final`로 두었지만 폐지는 다루지 않았다. `REPLACES`의 원천(받은 08 §5 "폐지·대체 표기")을 읽을 칸이 받은 06 §1-2 문서 행에 없다. 골든 G05·G19(v0.1)는 여러 문서가 통합판 하나로 대체된 경우다. / 이미 다룸: 폐지일로 `valid_to` 닫기, 목록에서 3회 연속 사라지면 `WITHDRAWN` 후보(받은 06 §15), `REPLACES` 간선(2차), `get_clause`의 `nearest_prior`, `cannot_answer` 때 `candidates[]`.
   - 위험: 폐지 전 날짜로 물어도 그 규정이 검색·`get_clause`·그래프에 나오지 않는다. "옛 문서를 그대로 따르면 되나"처럼 대체된 문서를 묻는 질의에서 폐지 노드가 걸러져 `REPLACES`를 따라가지 못하고, 정답("폐지됨, Y로 대체") 대신 근거 없음이나 무관한 현행 문서로 답한다.
-  - 보강안: B안 채택(D-045) — `search_clauses` 결과 선택 칸 `notices[]{doc_id, doc_status, valid_to, replaced_by_doc_id, reason}`를 코드가 레지스트리·`kg`에서 채우고, 조합 명세에 "상태만 말하고 본문은 인용하지 않는다"·"유효 기간이 끝난 조항은 당시 기준으로만 말한다"를 넣는다. `REPLACES` 원천은 `sources.yaml` 문서 행 선택 칸 `replaces`(doc_id 목록, 사람이 PR로 확인)와 법령 API 폐지 필드다. `doc_status` 값을 쓰는 곳은 `rqa_common`의 함수 하나로 모은다. A안(DN-14) — 폐지 문서의 판·조항도 KB·`meta.clause`·`kg`에서 `final`로 두고 `valid_to`만 닫으며 `withdrawn`은 레지스트리와 Regulation 노드에만 둔다. B안만으로는 "폐지됨, Y로 대체" 안내는 되지만 폐지 전 시점의 본문은 인용할 수 없다. DN-14가 정해지기 전에는 B안만 구현한다.
-  - 계약 영향: B안은 덧붙임(`notices[]` · `sources.yaml` `replaces` · Regulation `props`의 `lifecycle`·`ended_at`·`replaced_by`). A안은 enum·컬럼·타입은 그대로지만 받은 03 §5가 적은 `withdrawn` 값 규칙을 바꾼다. 적재 뒤에 바꾸면 전 행을 다시 쓰고 KB를 다시 수집해야 해서 P05 전에 정한다(DN-14). / 확인할 사실: 받은 07 §10 "폐지" 행이 마지막 판만인지 모든 판·조항인지, 법령 API의 폐지·대체 필드 이름, 폐지일 필드가 없는 출처의 대체 판정.
+  - 보강안: B안 채택(D-045) — `search_clauses` 결과 선택 칸 `notices[]{doc_id, doc_status, valid_to, replaced_by_doc_id, reason}`를 코드가 채운다. [1차]는 Runtime에 DynamoDB 권한이 없어 `kg` Regulation 노드 `props`(+`meta.clause`)로 채우고(D-102), 2차는 `REPLACES`를 더한다. `REPLACES` 원천은 `sources.yaml` 문서 행 선택 칸 `replaces`(doc_id 목록, 사람이 PR로 확인)와 법령 API 폐지 필드다. `doc_status` 값을 쓰는 곳은 `rqa_common`의 함수 하나로 모은다. A안도 채택(D-099, 사람 결정) — 폐지 문서의 판·조항도 KB 사이드카·`meta.clause`·`kg.node`(Version·Clause)에서 `final`로 두고 `valid_to` = 폐지일로 구간만 닫는다. `withdrawn`은 레지스트리 DOC·LATEST와 Regulation `props.lifecycle`에만 쓴다. 그래서 폐지 전 `as_of` 질의는 그 판 본문을 인용해 답하고, 현행 질의에는 본문이 나오지 않고 `notices[]`로 "폐지됨, Y로 대체"를 안내한다. 조합 명세에는 "현행 질의의 폐지 문서는 상태만 말한다"·"유효 기간이 끝난 조항은 당시 기준으로만 말한다"를 넣는다. P05부터.
+  - 계약 영향: B안은 덧붙임(`notices[]` · `sources.yaml` `replaces` · Regulation `props`의 `lifecycle`·`ended_at`·`replaced_by`). A안은 enum·컬럼·타입은 그대로지만 받은 03 §5가 적은 `withdrawn` 값 규칙을 바꾼다. 사람이 승인했고(D-099) `05-contracts.md` 장부에 "값 규칙 변경" 행으로 적는다. 적재 뒤에 바꾸면 전 행을 다시 써야 해서 P05부터 적용한다. / 확인할 사실: 법령 API의 폐지·대체 필드 이름, 폐지일 필드가 없는 출처의 대체 판정.
   - 효과 측정: 골든 G05·G19와 변경 감지 6건(v0.1). 폐지 전 `as_of` 문항 1~2개 추가.
 - **GR-06 REFERENCES 도착 판과 단위**
   - 근거: 받은 08 §6-4 `cite_patterns.yaml`의 `target`은 판이 없는 `clause_key` 꼴인데 노드는 판마다 있고(받은 08 §1) 도착 판 규칙이 없다. 적재 대상은 "이번 실행에 판이 들어온 문서"(받은 08 §3)라 인용된 문서만 개정되면 간선이 옛 판에 남는다. 받은 07 §3의 조항 단위는 CFR이 `(a)` 문단, `numbered`가 가장 깊은 번호 문단이라 예시 `target`(§ 단위)의 노드가 없을 수 있다. 예시 MFDS 패턴은 같은 문서 안 인용으로 푼다. / 이미 다룸: 패턴 형식과 확신 0.7~0.95, 해석 실패는 ExternalRef, 표본 기준과 `enabled` 스위치(받은 08 §5), 모델 간선의 "연결한 판 날짜가 원문보다 늦지 않은가" 검증 항목(받은 08 §8, 규칙 간선에는 없음).
@@ -158,19 +158,19 @@
 - **GR-07 Topic 경유 또는 필터**
   - 근거: 받은 08 §5는 Agency를 "1홉 이웃 200 초과"로 경유 금지하면서 Topic은 transit으로 둔다. §6-1 `transitMaxDegree`는 200, §6-3 주제는 20~30개다. 조항이 수천 개면 주제당 `ABOUT`이 200을 넘을 것으로 보인다(추정). 포함 기준은 표본 정밀도 0.8뿐이다. / 이미 다룸: 경유 금지·`hopLimit`, `ABOUT`이 빠질 때의 대체 경로(기관별 `search_clauses`), TBox를 고치는 문턱 20%(받은 08 §10-1).
   - 위험: 주제당 이웃이 200을 넘으면 `tbox.routes`가 경로를 막거나, 열어 두면 순위 없는 수백 건이 `max_items`로 잘린다. 정밀도 0.8을 넘어도 비교 질문 점수가 오르지 않을 수 있는데 `ABOUT` 제안·검증 비용은 조항 수만큼 든다.
-  - 보강안: 채택(D-092): KG-11(Q10 U3)은 전체 구현 전에 표본 문서에만 `ABOUT`을 만들어 주제별 간선 수 분포를 본다. Topic `use`는 `anchor`·`transit`·`terminal`이고, 경유는 손으로 금지하지 않고 `tbox.routes`가 실측 차수(`presence.json`의 `degree_max`가 `transitMaxDegree` 이하)로 판정한다. abox-load 구조 검사에 "주제당 조항 수가 `transitMaxDegree`를 넘음" 경고를 둔다. 실험(X41): 비교 유형 문항으로 셋을 견준다 — (가) 기관별 `search_clauses` (나) 그 결과를 질문 주제와 같은 `ABOUT` 조항으로 재정렬·필터 (다) Topic `traverse`. (나)가 이기면 `ABOUT`을 검색 후처리로 쓰는 안을 새 D-번호로 올린다.
+  - 보강안: 채택(D-092): KG-11(Q10 U3)은 표본 문서에만 `ABOUT`을 만들어 주제별 간선 수 분포를 본다. 전체 적용은 X41 결과 뒤에 정한다(D-103). Topic `use`는 X41 전까지 `anchor`·`terminal`뿐이고 지나가기(`transit`)는 없다(D-103). abox-load 구조 검사에 "주제당 조항 수가 `transitMaxDegree`를 넘음" 경고를 둔다. 실험(X41): 비교 유형 문항으로 셋을 견준다 — (가) 기관별 `search_clauses` (나) 그 결과를 질문 주제와 같은 `ABOUT` 조항으로 재정렬·필터 (다) Topic `traverse`. (나)가 이기면 `ABOUT`을 검색 후처리로 쓰는 안을, (다)가 이기면 Topic `transit`을 새 D-번호로 올린다.
   - 계약 영향: 표본 단계는 없음. X41에서 (나)를 채택하면 `search_clauses` 결과 선택 칸 또는 도구 안 후처리. / 확인할 사실: 표본의 주제별 `ABOUT` 수 분포. 비교 문항이 적어(v0.1은 2개) 결론은 방향으로만 읽는다.
   - 효과 측정: `all_agencies_cited` · r@5 · 도구 호출 수.
 - **GR-08 ABOUT 판정 승계와 검증 모델**
   - 근거: 받은 08 §8은 제안 Haiku 5.5, 검증 Opus 5.5이고 `kg.judgement`로 "같은 쌍을 다시 묻지 않는다". PK는 (`subject`, `object`, `kind`)이고(받은 03 §3.5) 노드가 판마다 있어 본문이 안 바뀐 새 판도 새 쌍이 된다. 받은 13 §8은 "Opus 채점은 골든셋 실행 때만"·"끝나면 `cdk destroy`"이고 dev는 Aurora·S3가 DESTROY다(받은 05 §6.4). / 이미 다룸: 재질의 방지, `WRONG` 버림·`UNSURE` draft, 재검증 모드, 반출 스크립트(Q18).
   - 위험: 개정 때마다 안 바뀐 조항까지 제안·검증을 다시 사고, destroy 뒤에는 판정과 사람 결정이 사라져 전부 다시 산다. 그래프 쪽에서 가장 큰 변동비다(추정).
-  - 보강안: (D-077) Q10 U3에서 (1) 새 판 조항의 `text_sha`가 앞 판과 같으면(`same_text`) LLM 없이 `ABOUT`을 복사하고 `evidence`에 `carry:{앞 clause_ver_id}`를 적는다 (2) `kg.judgement`의 `subject` 표기를 조항 본문 단위(`{clause_key}#{text_sha}`)로 정해 재사용한다 (3) 판정을 S3 `kg/judgement/run_id={run_id}.jsonl`로도 남겨 재검증 모드가 LLM 없이 다시 싣게 하고, 스택을 지우기 전 `kg/`·`export/` 내려받기를 반출 스크립트(Q18)에 넣는다 (4) `prompt_version`이 바뀌면 `UNSURE`·`WRONG`만 다시 묻는다(D-081) (5) 모델은 제안 Haiku · 검증 Sonnet(SSM `/rqa/models/kg_propose`·`/rqa/models/kg_verify`)이고 Opus는 층별 50쌍 감사 1회에만 쓴다. 검증 모델과의 일치율이 0.9 이상(시작값 `kg.verify_agreement_min`)이면 그대로 두고, 미만이면 `UNSURE`만 Opus로 다시 본다. 실행은 사람이다.
+  - 보강안: (D-077) Q10 U3에서 (1) 새 판 조항의 `text_sha`가 앞 판과 같으면(`same_text`) LLM 없이 `ABOUT`을 복사하고 `evidence`에 `carry:{앞 clause_ver_id}`를 적는다 (2) `kg.judgement`의 `subject` 표기를 조항 본문 단위(`{clause_key}#{text_sha}`)로 정해 재사용한다 (3) 판정을 S3 `kg/judgement/run_id={run_id}.jsonl`로도 남기고, 스택을 지우기 전 `kg/`·`export/` 내려받기를 반출 스크립트(Q18)에 넣는다 (4) `prompt_version`이 바뀌면 `UNSURE`·`WRONG`만 다시 묻는다(D-081) (5) 모델은 제안 Haiku · 검증 Sonnet(SSM `/rqa/models/kg_propose`·`/rqa/models/kg_verify`, 값의 정본은 `config/models.yaml`, D-100)이고 사람이 표본을 확인한다(H-45). 실행은 사람이다. Q10은 표본 문서 범위만 돈다. Opus 층별 감사(일치율 시작값 `kg.verify_agreement_min` 0.9)·`UNSURE` Opus 재판정·판정 파일 다시 싣기(재검증 모드)는 X41로 옮겼다(D-077 보정, D-103).
   - 계약 영향: 덧붙임 — S3 `kg/` 접두사 아래 판정 파일, `evidence` 값 규칙, SSM 모델 키 2개. `kg.judgement` 컬럼·PK 그대로. / 확인할 사실: 조항 수 × 단가로 전수 1회 비용(서울 단가 미확인), 배치 추론의 서울·모델 지원.
-  - 효과 측정: 개정 실행 1회의 LLM 호출 수(승계 전후). Opus 감사 일치율.
+  - 효과 측정: 개정 실행 1회의 LLM 호출 수(승계 전후). Opus 감사 일치율은 X41.
 - **GR-09 무효화 뒤 다시 잇기와 줄어듦 가드**
   - 근거: 받은 07 §18의 2차 무효화는 `kg.node`·`meta.clause`에 `invalid` "표시만" 하고 간선 정리·`SUPERSEDES` 다시 잇기·Map B 재비교는 3차(받은 14 §1 R10)다. `meta.clause_change` PK가 (`clause_key`, `from_ver`, `to_ver`)라 v2를 무효화해도 v1 → v3 행은 없다. 받은 08 §10 줄어듦 가드에는 비교 기준과 푸는 절차가 없다. / 이미 다룸: 무효화 경로·KB 파일 삭제·LATEST 재계산, 가드 자체, 운영 멈춤 장치 목록(받은 11 §15).
   - 위험: 가짜 개정 판을 무효화해도 Q09와 R10 사이에는 `revision_chain`의 변경 요약이 무효 판 기준으로 남고 `compare_versions`(v1, v3)는 행이 없다. 무효화처럼 정당하게 줄어드는 실행을 가드가 막으면 풀 방법이 없고, 표본이 작으면 몇 행만 줄어도 10%를 넘는다.
-  - 보강안: (D-076) GR-01이 있어 무효 판을 판 목록에서 빼는 것만으로 사슬이 다시 이어진다. R10 중 "`SUPERSEDES` 다시 잇기·구간 닫기"를 Q09에서 하고 실행별 되돌리기·정정 알림만 R10에 둔다. Map B는 무효화 대상 문서의 인접 짝만 다시 계산한다(Q08 코드 재사용). `clause_change`는 현재 `in_source`인 `SUPERSEDES` 짝의 행만 읽는다. 줄어듦 가드는 직전 `presence.json`보다 max(10%, 5행) 넘게 줄면 멈추고, 직전 존재표가 없거나 0이면 건너뛴다(D-081). 해제는 Glue 인자 `--allow_shrink "<사유>"` + 작업 로그다.
+  - 보강안: (D-076) GR-01이 있어 무효 판을 판 목록에서 빼는 것만으로 사슬이 다시 이어진다. R10 중 "`SUPERSEDES` 다시 잇기·구간 닫기"를 Q09에서 하고 실행별 되돌리기·정정 알림만 R10에 둔다. Map B는 무효화 대상 문서의 인접 짝만 다시 계산한다(Q08 코드 재사용). `clause_change`는 현재 `in_source`인 `SUPERSEDES` 짝의 행만 읽는다. 줄어듦 가드는 Q09에서 만들고 Q10 KG-09가 그래프 쓰기 전체로 넓힌다(D-102). 직전 `presence.json`보다 max(10%, 5행) 넘게 줄면 멈추고, 직전 존재표가 없거나 0이면 건너뛴다(D-081). 해제는 Glue 인자 `--allow_shrink "<사유>"` + 작업 로그다.
   - 계약 영향: 이름 추가 없음. R10 범위 일부가 Q09로 옮겨 갔다. / 확인할 사실: 없음(무효화 자체는 Q09, D-042).
   - 효과 측정: R10의 증거("일부러 넣은 잘못된 판을 무효화 → 사슬이 원래대로")를 Q09 테스트로 당긴다.
 - **GR-10 간선 중복 접기와 반려 표현**
@@ -203,19 +203,19 @@
 - **GR-14 기관 필터 관할 묶음**
   - 근거: 받은 09 §2-1·§3-1은 LLM이 허용 목록에서 고른 `agency`·`doc_type`을 하드 필터로 쓰고, 완화 재검색은 결과가 k보다 적을 때만이다(받은 09 §15). `agency` = `source`(받은 07 §11-4)인데 이 세션에서 `config/targets_public.csv`를 세어 보니 `source = LAW` 40행 중 27행이 행정규칙(`fetch = api_admrul`)이고 `source = MFDS` 34행은 모두 게시판 가이드라인이다. 받은 07 §4 예는 `MFDS/MFDS-GMP-REG/…`라 문서끼리도 다르다. / 이미 다룸: 기관 필터 완화 재검색, 오라클 필터 실험(받은 11 §10, 상한만 잰다), 2차 `tbox.match_terms`.
   - 위험: "식약처 고시 제○조" 질문에 `agency`가 `MFDS`로 붙으면 정답 고시(`LAW`)가 빠지고 가이드라인 조각이 k를 채워 완화도 돌지 않는다. 틀린 근거로 자신 있게 답한다. EU GMP(`EC`와 `EMA`)와 다른 기관이 다시 게시한 ICH 문서도 같은 구조다. `doc_type` 값도 사용자 말(고시·Annex·guidance)과 느슨하게 대응해 0건 함정이 된다.
-  - 보강안: (D-030) (1) `source`는 수집 목록 값 그대로 둔다(ID에 들어간다). 관할 묶음은 설정 `config/agency_groups.yaml`(예 `KR: [LAW, MFDS]`, EU는 `EC`·`EMA`)에 두고, LLM은 지금처럼 허용 값만 고르며 도구 코드가 넓힌 뒤 `applied_filter`에 적는다(P06). 2차에는 `kg/reg_vocab.yaml` 항목 선택 키 `expands_to`가 같은 묶음을 가리킨다(Q10) (2) 발행 기관은 `sources.yaml` 문서 행 선택 칸 `issuer`(기본 = `source`)로 따로 둔다. `ISSUED_BY`·Agency 노드는 `issuer`로 만들고 `Agency:LAW`는 만들지 않는다 (3) `doc_type`은 사용자가 명시적으로 좁힐 때만 하드 필터로 쓴다 (4) 기관 필터 완화 재검색과 완화 조건 "필터를 건 최고 점수가 τ 미만"은 Q11이다(D-052). 1차는 관할 묶음으로 대신한다.
-  - 계약 영향: 도구 입출력 그대로. 덧붙임 — `sources.yaml` 선택 칸 `issuer`, 설정 `config/agency_groups.yaml`, `reg_vocab.yaml` 선택 키 `expands_to`, `app.eval_item.scores` 키 `filter_loss`. / 확인할 사실: 없음.
+  - 보강안: (D-030) (1) `source`는 수집 목록 값 그대로 둔다(ID에 들어간다). 관할 묶음은 설정 `config/agency_groups.yaml`(예 `KR: [LAW, MFDS]`, EU는 `EC`·`EMA`)에 두고, LLM은 지금처럼 허용 값만 고르며 도구 코드가 넓힌 뒤 `applied_filter`에 적는다(P06). 묶음의 원천은 2차에도 이 파일 하나이고 `reg_vocab.yaml`에는 묶음 키를 두지 않는다(D-102, `08-graph.md` 7.2절) (2) 발행 기관은 `sources.yaml` 문서 행 선택 칸 `issuer`(기본 = `source`)로 따로 둔다. `ISSUED_BY`·Agency 노드는 `issuer`로 만들고 `Agency:LAW`는 만들지 않는다 (3) `doc_type`은 사용자가 명시적으로 좁힐 때만 하드 필터로 쓴다 (4) 기관 필터 완화 재검색과 완화 조건 "필터를 건 최고 점수가 τ 미만"은 Q11이다(D-052). 1차는 관할 묶음으로 대신한다.
+  - 계약 영향: 도구 입출력 그대로. 덧붙임 — `sources.yaml` 선택 칸 `issuer`, 설정 `config/agency_groups.yaml`, `app.eval_item.scores` 키 `filter_loss`. / 확인할 사실: 없음.
   - 효과 측정: 필터 손실률(정답 문서의 `agency`·`doc_type`이 적용 필터에 걸러진 문항 비율). 골든 정답과 `QueryPlan.filters`만 비교하므로 비용 0이다.
 - **GR-15 조항번호 코드 조회 채널**
   - 근거: 받은 09 §3-1은 조항번호를 `clause_refs`에 원문 그대로 담고 §3-2는 "`get_clause` 1회 먼저"인데 `get_clause` 입력은 `clause_key` 또는 `clause_ver_id`다(받은 09 §2-2). `clause_key`의 `doc_id`는 모델이 알 수 없는 레지스트리 값이고 1차에는 `find_anchor`·`list_sources`가 없다. `meta.clause.number` 칸은 있으나 조회 경로가 없다(받은 03 §3.3). / 이미 다룸: `extract_codes`·`normalize_code`(받은 02 §4.7), 2차 `codes` 사이드카("되면")와 `find_anchor`, 지표 "조항 키 정확도".
   - 위험: 모델이 ID를 지어내 `NOT_FOUND`를 받고 도구 예산을 쓴다. 번호·수치형 질문은 벡터 검색이 약한 곳이라 r@5가 바로 떨어진다. `211.100`은 키가 아니고(접두 조회가 필요) "제12조"는 모든 고시에 있다.
-  - 보강안: (D-060) `search_clauses` impl 안에 코드 조회 채널을 둔다(도구·입력 그대로). P06 최소형: 문서 단서(`doc_id` 인자, 없으면 문서 제목·별칭 대조)가 있을 때만 `rqa_common.codes.extract_codes(query)` → `meta.clause.number`를 공통 WHERE와 함께 SQL로 찾고 찾은 조항을 후보 맨 앞에 둔다. Q11 정식형: `meta.clause`에 `codes text[]` + GIN(정규화 코드와 상위 접두를 함께 저장), 항목 선택 칸 `match`(값 `code`). 라우터 규칙은 "`search_clauses` 한 번이면 정확 조회를 겸한다"로 바꾼다. KB 사이드카 `codes`는 보조로만 쓴다.
+  - 보강안: (D-060) `search_clauses` impl 안에 코드 조회 채널을 둔다(도구·입력 그대로). P06 최소형: 문서 단서(`doc_id` 인자, 없으면 문서 제목 일치. 별칭(`reg_vocab.yaml`) 대조는 Q10부터, D-102)가 있을 때만 `rqa_common.codes.extract_codes(query)` → `meta.clause.number`를 공통 WHERE와 함께 SQL로 찾고 찾은 조항을 후보 맨 앞에 둔다. Q11 정식형: `meta.clause`에 `codes text[]` + GIN(정규화 코드와 상위 접두를 함께 저장), 항목 선택 칸 `match`(값 `code`). 라우터 규칙은 "`search_clauses` 한 번이면 정확 조회를 겸한다"로 바꾼다. KB 사이드카 `codes`는 보조로만 쓴다.
   - 계약 영향: 최소형은 없음. 정식형은 덧붙임 — `meta.clause.codes`(+ 인덱스), `search_clauses` 항목 선택 칸 `match`. / 확인할 사실: Data API의 배열 파라미터, KB 목록 필터가 Aurora 저장소에서 HYBRID와 함께 되는지.
   - 효과 측정: 조항 키 정확도, 골든 v0.1 `number` 유형 4문항의 r@5, `NOT_FOUND` 호출 수.
 - **GR-16 검색 결과를 meta.clause로 재확인**
   - 근거: 받은 07 §9는 `meta.clause` 갱신(4단계) 뒤에 사이드카를 다시 쓰고(6단계) 그 뒤 KB 수집이 돈다(§8-2). 건수 게이트에 걸리면 KB 수집을 부르지 않는다(§17). 받은 09 §2-1 4단계는 `meta.clause`를 읽어 표시 칸만 채운다. / 이미 다룸: 인용 검증 2단계(판 유효), KB 스모크 필터 검사(받은 07 §13, as_of = 오늘), 필터가 안 되면 도구 후처리 + 후보 60, 무효화 때 "KB 필터가 한 번 더 막음".
   - 위험: 수집 작업이 끝나기 전·`LOAD_HELD`·수집 실패·무효화 직후에는 Aurora는 옛 판을 닫았는데 사이드카는 `valid_to = 99991231`이다. 현행 질의가 대체된 조문을 현행으로 돌려주고 표시 칸(Aurora)과 어긋난다.
-  - 보강안: (D-092) P06 `search_clauses` 4단계에서 이미 읽는 `meta.clause` 값으로 강제 필터(`as_of` 기본값 오늘 포함, `doc_status`·구간·`window_state`)를 한 번 더 적용하고 어긋난 항목은 버린다(Aurora가 정본, KB는 후보 생성기). `eval/kb_smoke.py`(P05)에 과거 `as_of` 누수 검사와 "새 판이 들어온 문서의 옛 판이 현행으로 안 나옴"을, `eval/invariants.py`(P08)에 KB 메타와 `meta.clause`의 표본 대조를 더한다.
+  - 보강안: (D-092) P06 `search_clauses` 7단계(`09-retrieval-agent.md` 2.1절)에서 이미 읽는 `meta.clause` 값으로 강제 필터(`as_of` 기본값 오늘 포함, `doc_status`·구간·`window_state`)를 한 번 더 적용하고 어긋난 항목은 버린다(Aurora가 정본, KB는 후보 생성기). `eval/kb_smoke.py`(P05)에 과거 `as_of` 누수 검사와 "새 판이 들어온 문서의 옛 판이 현행으로 안 나옴"을, `eval/invariants.py`(P08)에 KB 메타와 `meta.clause`의 표본 대조를 더한다.
   - 계약 영향: 없음(`applied_filter`에 선택 값 `revalidated`, 지표 `kb_meta_stale_dropped`). / 확인할 사실: 대조를 SQL로 하려면 `bedrock_integration` 읽기 GRANT가 필요하다(`rqa_kb`뿐, 받은 03 §4). 권한을 바꾸지 않고 Retrieve 표본으로 대조한다.
   - 효과 측정: `kb_meta_stale_dropped` 건수, 시점 누수율 0.
 - **GR-17 키워드 다리 절제 측정과 어휘 채널**
@@ -233,7 +233,7 @@
 - **GR-19 벡터 결과에서 그래프로 넓히기**
   - 근거: 받은 09 §9·§11에서 그래프는 라우터가 고르는 도구로만 쓰이고 `graph_neighbors` 출력은 본문이 없는 `nodes{id, label, props}`다(받은 04 §9.2). 인용된 조항·정의 조항·상위 머리 문장을 코드가 붙이는 단계는 없다. / 이미 다룸: `graph_neighbors`·`traverse`와 그래프 지도, 그래프 인용률·관계 사용률 지표, 리랭크 입력의 같은 조항 인접 조각(받은 09 §15), 실험 X29.
   - 위험: 규제 조항은 "제○조에 따른"·"as defined in"처럼 다른 조항에 기댄다. 상위 5에 인용하는 조항만 오면 답이 비고, 이를 메우려면 Haiku 라우터가 `graph_neighbors` → `get_clause`로 2~3회를 써야 한다.
-  - 보강안: 실험(X43): `REFERENCES`가 `enabled`이고 골든셋의 참조 의존 문항이 5개 이상일 때 작고 결정적인 확장만 견준다(커뮤니티 요약·그래프 퍼뜨리기는 하지 않는다). 상위 k 조항마다 코드가 `REFERENCES` 나가는 이웃 1~2개(도착이 Clause, 확신 0.9 이상, draft 아님, `as_of` 유효 판), 규칙으로 표시한 정의 조항, 상위 머리 문장을 붙인다. 상한은 +3조항·+2,000토큰. `search_clauses` 선택 입력 `expand`(기본 false)와 항목 선택 칸 `related[]{clause_ver_id, rel, via, excerpt}`로 내고 붙인 조항은 `returned_ids`에 넣는다.
+  - 보강안: 실험(X43): `REFERENCES`가 `enabled`이고 골든셋의 참조 의존 문항이 5개 이상일 때 작고 결정적인 확장만 견준다(커뮤니티 요약·그래프 퍼뜨리기는 하지 않는다). 상위 k 조항마다 코드가 `REFERENCES` 나가는 이웃 1~2개(도착이 Clause, 확신 0.9 이상, draft 아님, `as_of` 유효 판), 규칙으로 표시한 정의 조항, 상위 머리 문장을 붙인다. 상한은 +3조항·+2,000토큰. `search_clauses` 선택 입력 `expand`(기본 false)와 항목 선택 칸 `related[]{clause_ver_id, rel, via, excerpt}`로 내고 붙인 조항은 `returned`에 넣는다.
   - 계약 영향: X43을 채택할 때만 덧붙임 — 선택 입력 `expand`, 선택 출력 `items[].related[]`, Clause `props.kind`. 기본 동작 그대로. / 확인할 사실: 골든셋의 참조 의존 문항 수(5개 미만이면 5~10개 추가), 재귀 CTE + Data API 지연.
   - 효과 측정: 정답 조항이 2개 이상 이어진 문항의 정확성·근거성·토큰, 그래프 인용률.
 - **GR-20 조각 머리 문장과 헤더 제목**
@@ -245,7 +245,7 @@
 - **GR-21 중복 접기 기준**
   - 근거: 받은 09 §15는 "문서당 상한 2~3 → `dup_group` 접기 → 상위 5"이고 받은 03 §5·04 §9.1에 `dup_group`·`dup_of` 칸이 있지만, 묶음을 만드는 기준은 받은 03·07·09에 없다. / 이미 다룸: 리랭크 뒤 접기와 "같은 내용: 기관 B" 표시, `alt_gold` 관대 채점(받은 11 §1-1).
   - 위험: Q11 구현자가 기준을 모른다. 접으면 사용자가 물은 기관의 조항이 대표에서 빠질 수 있고 엄격 채점이 정답을 실패로 센다. 문서당 상한은 목록형 질문과 `doc_id` 지정 검색에서 정답을 자른다.
-  - 보강안: (D-082) Q11 설계에 기준을 글로 적는다: 같은 언어만, 후보 쌍은 대응 키가 같은 문서끼리(같은 ICH 코드·제목 일치, 시작안). 이 세션에서 `config/targets_public.csv`를 세어 보니 `dup_of`가 채워진 행은 19개이고 모두 같은 출처(FDA·EMA) 안의 "같은 주소·같은 제목" 중복이다. 이 행들은 수집에서 판·KB가 하나로 합쳐지므로(`config/targets_notes.md`) 접기 대상이 아니다. 기관이 다시 게시한 같은 문서 쌍은 표본 집계로 따로 센다. 번역·기관 간 등가는 R09(`EQUIVALENT_TO`)로 미룬다. `filter.agency`가 있거나 기관 비교면 접지 않고 `doc_id` 지정이면 문서당 상한을 끈다. 대표 항목에 선택 칸 `dup_members[]{clause_ver_id, agency}`를 두고 `returned_ids`에 넣는다.
+  - 보강안: (D-082) Q11 설계에 기준을 글로 적는다: 같은 언어만, 후보 쌍은 대응 키가 같은 문서끼리(같은 ICH 코드·제목 일치, 시작안). 이 세션에서 `config/targets_public.csv`를 세어 보니 `dup_of`가 채워진 행은 19개이고 모두 같은 출처(FDA·EMA) 안의 "같은 주소·같은 제목" 중복이다. 이 행들은 수집에서 판·KB가 하나로 합쳐지므로(`config/targets_notes.md`) 접기 대상이 아니다. 기관이 다시 게시한 같은 문서 쌍은 표본 집계로 따로 센다. 번역·기관 간 등가는 R09(`EQUIVALENT_TO`)로 미룬다. `filter.agency`가 있거나 기관 비교면 접지 않고 `doc_id` 지정이면 문서당 상한을 끈다. 대표 항목에 선택 칸 `dup_members[]{clause_ver_id, agency}`를 두고 `returned`에 넣는다.
   - 계약 영향: 덧붙임 — `search_clauses` 항목 선택 칸 `dup_members[]`. `dup_of`·`dup_group` 그대로. / 확인할 사실: 표본의 같은 언어 재게시 쌍 수(적으면 완전 일치만으로 충분하다).
   - 효과 측정: 엄격·관대 r@5 차이, `all_agencies_cited`.
 - **GR-22 모든 판을 KB에 두는 구조 유지**
@@ -258,25 +258,25 @@
 - **GR-23 근거 묶음 단계**
   - 근거: `search_clauses`의 `excerpt`는 조각 본문 앞 600자(받은 09 §2-1)이고 `items`에는 `text`·`text_sha`·`doc_status`·`effective_override`가 없다(받은 04 §9.1). 받은 09 §3-2는 "근거 본문은 코드가 도구 결과에서 직접 모은다", §3-3의 `evidence[]`는 "표시 칸 + 본문"(범위 없음)이고 §4 검증 2·3·6단계는 `meta.clause`를 읽는다. 2차에는 Runtime에서 `bedrock:Retrieve`와 `rqa/aurora-readonly`를 뺀다(받은 05 §5.1). / 이미 다룸: `get_clause`가 전문을 준다(`max_chars` 8,000), 표시 칸은 코드가 채운다, 1차 시크릿 2개 예외를 2차에 해소(받은 12 #13).
   - 위험: 라우터가 `get_clause`를 부르지 않으면 조합은 긴 조문의 앞 600자만 본다. 답 문장이 뒤에 있으면 틀린 `cannot_answer`가 나오거나 라우터가 `get_clause`로 예산을 다 쓴다. 2차에는 검증이 원문을 읽을 길이 없어 Q13에서 검증 코드를 다시 짜거나 권한 예외가 남는다.
-  - 보강안: (D-062) P06에서 라우터와 조합 사이에 코드 단계 `agent/evidence.py`(LLM 0회)를 둔다. (1) 대상 = 라우터 `used`와 `returned_ids`의 교집합(비면 점수 상위 k) (2) `ClauseStore` 포트로 조항 전문 레코드(`get_clause` 결과 꼴)를 읽어 요청 단위 캐시에 둔다 — 1차 어댑터는 프로세스 안 `get_clause`, 2차는 Gateway `get_clause` (3) 조합에는 상한(`agent.evidence.max_clauses: 8` · `max_chars_per_clause: 4000` · `max_chars_total: 24000`, 시작값)을 적용하고 긴 조항은 맞은 조각(`piece_nos`) 주변과 머리 문장만 준다 (4) 검증 2·3·6단계는 이 캐시만 읽는다 (5) 코드가 부른 조회는 라우터 예산과 따로 세고 `query_log.tools`에 `by: code`·`evidence_chars`·`evidence_truncated`를 남긴다 (6) 표는 "인용은 한 칸 안에서"를 조합 명세에 넣는다.
+  - 보강안: (D-062) P06에서 라우터와 조합 사이에 코드 단계 `agent/evidence.py`(LLM 0회)를 둔다. (1) 대상 = 라우터 `used`와 `returned`의 교집합(비면 점수 상위 k) (2) `ClauseStore` 포트로 조항 전문 레코드(`get_clause` 결과 꼴)를 읽어 요청 단위 캐시에 둔다 — 1차 어댑터는 프로세스 안 `get_clause`, 2차는 Gateway `get_clause` (3) 조합에는 상한(`agent.evidence.max_clauses: 8` · `max_chars_per_clause: 4000` · `max_chars_total: 24000`, 시작값)을 적용하고 긴 조항은 맞은 조각(`piece_nos`) 주변과 머리 문장만 준다 (4) 검증 2·3·6단계는 이 캐시만 읽는다 (5) 코드가 부른 조회는 라우터 예산과 따로 세고 `query_log.tools`에 `by: code`·`evidence_chars`·`evidence_truncated`를 남긴다 (6) 표는 "인용은 한 칸 안에서"를 조합 명세에 넣는다.
   - 계약 영향: 없음(에이전트 내부, 설정 키). 2차에 호출 수가 부담되면 `get_clause` 선택 인자 `clause_ver_ids`를 새 D-번호로 올린다. / 확인할 사실: 조항 길이 분포(`report.length`의 p95)로 문자 상한 시작값, Gateway 경유 `get_clause` 1회 지연.
   - 효과 측정: 인용 탈락률, 거짓 거절률(GR-34), 평균 도구 호출 수, 조합 입력 토큰.
 - **GR-24 인용 검증 2단계를 경로별로**
   - 근거: 받은 09 §4 2단계는 `as_of` 하나로 "`valid_from ≤ as_of < valid_to`(as_of 지정 시) 아니면 삭제"다. `revision_chain`은 옛 판까지 사슬 전체를 돌려주고(받은 09 §2-3), `QueryPlan`의 `as_of`는 `filters`에 하나뿐이며 `sub_questions[]`에는 없다(받은 09 §3-1). / 이미 다룸: `as_of`가 없는 개정 이력 답은 2단계를 건너뛴다(받은 09 §4 2단계 "as_of 지정 시", 답 예는 받은 09 §3-3), 유형별 평가 검사(개정 이력 = 서로 다른 판 2개 이상, 받은 09 §10).
   - 위험: `as_of`가 지정된 개정 질문("2025-01-15 개정에서 뭐가 바뀌었나")에서 옛 판 인용이 지워져 맞는 답이 `no_evidence`·`version_not_found`로 바뀐다. 두 판 비교는 `QueryPlan`으로 표현되지 않는다. 한편 `as_of`가 없는 현행 질의는 구간을 다시 보지 않는다(GR-16).
-  - 보강안: (D-092 · D-061) P06에서 `returned_ids`를 집합이 아니라 `clause_ver_id` → {도구, `as_of`} 맵으로 모은다. `search_clauses`·`get_clause`로 온 인용은 그 호출의 `as_of`(기본 오늘)에 유효해야 하고, 이력 도구(`revision_chain`, 2차 `get_revision_history`·`compare_versions`)로 온 인용은 `doc_status`만 본다. `QueryPlan.sub_questions[]`에 선택 칸 `as_of`를 더해 두 판 비교를 하위 질문 2개로 쓴다.
+  - 보강안: (D-092 · D-061) P06에서 `returned`를 집합이 아니라 `clause_ver_id` → {도구, `as_of`} 맵으로 모은다. `search_clauses`·`get_clause`로 온 인용은 그 호출의 `as_of`(기본 오늘)에 유효해야 하고, 이력 도구(`revision_chain`, 2차 `get_revision_history`·`compare_versions`)로 온 인용은 `doc_status`만 본다. `QueryPlan.sub_questions[]`에 선택 칸 `as_of`를 더해 두 판 비교를 하위 질문 2개로 쓴다.
   - 계약 영향: 덧붙임 — `contracts/query_plan.schema.json`(D-022)의 `sub_questions[].as_of`. / 확인할 사실: 없음.
   - 효과 측정: `tests/unit/test_citation_verify.py`에 "as_of 지정 + 개정 이력"·"두 판 비교" 경우. 골든 `version` 유형의 인용 탈락률.
 - **GR-25 장애와 근거 없음의 구분, 시간 상한 2단**
   - 근거: 받은 09 §1은 "도구 오류는 근거 부족으로 계속"이고 근거 0이면 `no_evidence`다. §1-1의 시간 상한은 60초 하나이고 넘으면 "조합 시도 없이 종료"다. Aurora는 최소 0 ACU(받은 05 §3.3)이고 재개 백오프는 3회 약 20초(받은 09 §8), KB 벡터 저장소도 같은 Aurora다(받은 03 §3.8). `query_log`는 "`final` 뒤 INSERT"라 `abort`·`error` 요청의 행이 남는지 분명하지 않다(`abort_reason` 칸은 있다, 받은 03 §3.7). / 이미 다룸: 오류 코드와 `retryable`, 재개 백오프, 화면 문구 "DB 깨우는 중일 수 있어요"(받은 10 §1-2), 실험 X24.
   - 위험: 쉬다가 던진 첫 질문에서 도구가 실패하면 "근거를 찾지 못했어요"가 나가 "없다"로 읽힌다(거짓 거절). 골든셋 첫 문항도 같은 이유로 틀려 지표가 흔들린다. 60초에 닿으면 모은 근거가 있어도 답 없이 끝난다.
-  - 보강안: (D-062) P06에서 (1) 요청 상태에 `tool_errors`를 두고 근거 0건 + `retryable` 오류(`UNAVAILABLE`·`THROTTLED`)가 있었으면 `final{no_evidence}` 대신 `error{code, retryable: true}`를 보낸다. 일부 하위 질문만 실패했으면 `low_evidence = true` (2) 시간 상한을 라우터 마감(`agent.router_deadline_s: 35`, 넘으면 그때까지 근거로 조합)과 전체 60초(`abort{time_limit}`)로 나눈다 (3) 노드마다 남은 시간으로 읽기 제한 시간을 주고 SDK 재시도를 LLM 호출 수에 센다 (4) 요청 시작 때 Data API `SELECT 1`을 질의 처리 LLM과 나란히 던지고 평가 스크립트는 첫 문항 전에 1회 깨운다(P08) (5) `abort`·`error`도 `query_log` 1행을 남기고 `cannot_answer` 지표에서 따로 뺀다 (6) 재개 실측(H-33)이 요청 상한의 절반을 넘으면 쓰는 날만 `aurora_min_acu`를 0.5로 올릴 수 있다(받은 05 §2.1·§7).
+  - 보강안: (D-062) P06에서 (1) 요청 상태에 `tool_errors`를 두고 근거 0건 + `retryable` 오류(`UNAVAILABLE`·`THROTTLED`)가 있었으면 `final{no_evidence}` 대신 `error{code, retryable: true}`를 보낸다. 일부 하위 질문만 실패했으면 `low_evidence = true` (2) 시간 상한을 라우터 마감(`agent.router_deadline_s: 35`, 넘으면 그때까지 근거로 조합)과 전체 60초(`abort{time_limit}`)로 나눈다 (3) 노드마다 남은 시간으로 읽기 제한 시간을 주고 SDK 재시도를 LLM 호출 수에 센다 (4) 요청 시작 때 Data API `SELECT 1`을 질의 처리 LLM과 나란히 던지고 평가 스크립트는 첫 문항 전에 1회 깨운다(P08) (5) `abort`·`error`도 `query_log` 1행을 남기고 `cannot_answer` 지표에서 따로 뺀다 (6) 재개 실측(H-33)이 요청 상한의 절반을 넘으면 쓰는 날만 `aurora_min_acu`를 0.5로 올릴 수 있다(받은 05 §2.1·§7) (7) 깨어남 재시도는 `aurora.resume_retries: 5`(합 약 30초, 정본 `03-architecture.md`, D-102)다.
   - 계약 영향: 없음(있는 이벤트·오류 코드·`abort_reason` 칸). 받은 09 §1 흐름 표와 다른 동작이다. / 확인할 사실: 0 ACU 재개 시간, 일시정지 중 KB Retrieve의 실패 방식, Strands·botocore의 재시도와 제한 시간, 스트림이 끝난 뒤의 백그라운드 작업 보장.
   - 효과 측정: 첫 요청 성공률, `error`·`abort`를 뺀 거짓 거절률, 재개 지연(작업 카드의 측정 항목, 7.1절).
 - **GR-26 상한 산수와 Budget**
   - 근거: 받은 09 §1-1은 도구 5회, LLM 10회(질의 1 + 라우터 6 + 조합 1 + 재조합 1 + 여유 1)다. §1의 재시도(질의 1, 스키마 재요청 1)를 세면 1차도 11회가 가능하다. 1차는 한·영 두 번 호출이라(받은 09 §2-1) 2기관 비교가 검색 4회로 예산이 꽉 찬다. 2차는 재검색 뒤 평가 LLM을 다시 부르면 10회를 넘는다(받은 09 §9). / 이미 다룸: 상한 표(시작값), 재검색 LLM 0회, 2차는 도구 안에서 두 번 Retrieve(받은 09 §15).
   - 위험: 3기관 비교는 근거가 덜 모인 채 조합한다. "ko 한 번, en 한 번"을 Haiku가 매번 지키는지에 재현율이 걸린다. 2차 정상 흐름이 `budget_exceeded`나 조기 조합으로 빠진다.
-  - 보강안: (D-062) P06에서 (1) 한·영 두 번 조회를 라우터가 아니라 Runtime 쪽 래퍼(`agent/tools_local.py`)가 한다. 라우터는 `search_clauses`를 한 번 부르고 래퍼가 `QueryPlan`의 두 질의로 impl을 두 번 불러 합친다(받은 12 #11 "도구 입력은 그대로" 유지, 2차 `query_translated`로 이어진다. GR-18·GR-35와 같은 함수) (2) `Budget` 객체 하나에 세는 규칙을 적는다: 모델 호출은 재시도 포함, 병렬 도구 호출은 건수대로, 코드가 부른 조회와 재검색은 별도 칸, 같은 인자 재호출은 캐시로 답한다. LLM 호출 상한은 재시도 포함 12회다(`agent.max_llm_calls: 12`, D-096). Q12에서 평가 LLM은 요청당 최대 2회이고 두 번째 재검색어는 첫 판정의 `missing[]`에서 코드가 만든다.
+  - 보강안: (D-062) P06에서 (1) 한·영 두 번 조회를 라우터가 아니라 Runtime 쪽 래퍼(`agent/tools_local.py`)가 한다. 라우터는 `search_clauses`를 한 번 부르고 래퍼가 `QueryPlan`의 두 질의로 impl을 두 번 불러 합친다(받은 12 #11 "도구 입력은 그대로" 유지, 2차 `query_translated`로 이어진다. GR-18·GR-35와 같은 함수) (2) `Budget` 객체 하나에 세는 규칙을 적는다: 모델 호출은 재시도 포함, 병렬 도구 호출은 건수대로, 코드가 부른 조회와 재검색은 별도 칸, 같은 인자 재호출은 캐시로 답한다. LLM 호출 상한은 재시도 포함 12회다(`agent.max_llm_calls: 12`, D-096). Q12에서 평가 LLM은 요청당 최대 2회이고 두 번째 재검색어는 첫 판정의 `missing[]`에서 코드가 만든다. 노드별 몫은 `09-retrieval-agent.md` 1.2절(D-102).
   - 계약 영향: 없음(`QueryPlan.sub_questions[]`에는 `as_of`만 더하고 `queries` 칸은 두지 않는다, D-061). 받은 09 §2-1·§3-2의 "라우터가 두 번"과 다르다. / 확인할 사실: Strands hook에서 재시도 포함 호출을 세고 멈출 수 있는지, 병렬 도구 호출이 hook에 보이는 방식.
   - 효과 측정: `n_llm_calls`·`n_tool_calls` 분포, `budget_exceeded` 비율, 기관 비교의 `all_agencies_cited`.
 - **GR-27 라우터 부담 완화**
@@ -294,7 +294,7 @@
 - **GR-29 1차에서 2차로 가는 이음매**
   - 근거: 2차 Gateway 도구 이름은 `rqa-tools-search___search_clauses` 꼴이다(받은 09 §11-1·§12). 6노드 목록이 문서마다 다르고 `retrieve_more`·`review`는 `stage.node` enum에 없다. `review` 노드는 `review.item`에 쓸 DB 권한이 없다 — 쓰기는 `rqa_etl`, Runtime의 `rqa_logwriter`는 `app` INSERT만이다(받은 03 §4). / 이미 다룸: 노드 이름·SSM 키·도구 impl·봉투를 1차와 2차에 같게, `tools_local.py`는 로컬용으로 남김, 핸들러 쪽 접두 분리, 모르는 필드 무시(받은 04 §0).
   - 위험: 2차에 모델이 보는 도구 이름이 접두 붙은 꼴로 바뀌면 프롬프트의 상호 참조·`query_log.tools`·`expected_tools`·1차와의 점수 비교가 어긋난다. 근거를 프로세스 안 함수의 부수 효과로 모으거나 노드를 `app.py` 직선 코드에 묶으면 Q12·Q13에서 다시 쓴다.
-  - 보강안: (D-092 · D-053) P06에서 (1) 노드를 `RequestState`(QueryPlan, 근거 캐시, Budget, tool_errors, stage 콜백)를 받아 돌려주는 함수로 통일하고 진행기는 `agent/flow.py` 하나로 둔다(Q12는 진행기만 Strands Graph로 바꾼다) (2) 근거와 `returned_ids`는 도구 결과 봉투를 hook에서 읽어 모은다(전송 방식과 무관) (3) `ToolRegistry` 어댑터가 모델과 로그에는 맨이름을 보이고 Gateway를 부를 때만 접두를 붙인다. P07에서 SPA는 모르는 `node` 값을 무시한다. SSE `stage`는 5값을 유지한다(재검색은 `evaluate` 안, `review`는 이벤트 없음). 내부 6노드는 `query`·`router`·`evaluate`·`compose`·`verify`·`review`이고, `review` 노드는 `rqa_logwriter`의 `review.item` INSERT GRANT 1건(Q12 마이그레이션)으로 쓴다(D-053).
+  - 보강안: (D-092 · D-053) P06에서 (1) 노드를 `RequestState`(QueryPlan, 근거 캐시, Budget, tool_errors, stage 콜백)를 받아 돌려주는 함수로 통일하고 진행기는 `agent/flow.py` 하나로 둔다(Q12는 진행기만 Strands Graph로 바꾼다) (2) 근거와 `returned`는 도구 결과 봉투를 hook에서 읽어 모은다(전송 방식과 무관) (3) `ToolRegistry` 어댑터가 모델과 로그에는 맨이름을 보이고 Gateway를 부를 때만 접두를 붙인다. P07에서 SPA는 모르는 `node` 값을 무시한다. SSE `stage`는 5값을 유지한다(재검색은 `evaluate` 안, `review`는 이벤트 없음). 내부 6노드는 `query`·`router`·`evaluate`·`compose`·`verify`·`review`이고, `review` 노드는 `rqa_logwriter`의 `review.item` INSERT GRANT 1건(Q12 마이그레이션)으로 쓴다(D-053).
   - 계약 영향: 덧붙임 — `rqa_logwriter`의 `review.item` INSERT GRANT 1건(D-053). `stage.node` 값은 5값 그대로이고 도구 이름·인자도 그대로다. / 확인할 사실: Strands Graph의 코드 노드·순환·stage 스트림 지원, MCP 도구 이름을 바꿔 모델에 보일 수 있는지.
   - 효과 측정: Q12·Q13 PR에서 노드 로직 파일이 바뀐 줄 수, 1차·2차 `query_log.tools`의 도구 이름 일치.
 - **GR-30 인용 검증에 더하는 코드 검사**
@@ -318,7 +318,7 @@
 - **GR-33 토큰 claim 끝단과 세션 묶기**
   - 근거: 도구 Lambda는 `check_limits(req.tool, args, req.claims)`로 역할 한도를 다시 본다(받은 09 §11-1·§12 Cedar P5). Gateway가 Lambda 타깃에 호출자 claim을 넘기는지는 확인하지 못했다. `session_id`는 클라이언트가 만든 UUID이고 `/stop`의 세션과 `sub` 확인은 2차다(받은 10 §1-2·§2). / 이미 다룸: 사용자 토큰 끝까지 전달, `rqa-web-api`에 `InvokeAgentRuntime` 없음, Cedar P1~P5와 Lambda 재검사.
   - 위험: claim이 안 오면 Cedar P5의 이중 방어가 Cedar 한 층만 남는다. 남의 세션 ID를 쓰면 같은 Runtime 세션에 들어갈 수 있다. 1인 사용이라 실제 위험은 작다.
-  - 보강안: (D-092 · D-065) P06: Runtime은 `user_sub`·actorId를 본문이 아니라 검증된 토큰 claim에서만 읽고 요청 사이에 Agent 객체와 대화 상태를 재사용하지 않는다(테스트로 고정). P07: FastAPI가 Runtime 세션 헤더 값을 `sha256(sub + ":" + session_id)` hex로 만들어 세션을 사용자에 묶고, `/stop`의 소유 확인을 1차부터 한다(D-065). Q13: R07 전까지 도구 Lambda는 `kb = compare`를 claim과 무관하게 거부하고(D-059) Cedar 시험에 숨긴 검색 도구 호출 거부를 넣는다.
+  - 보강안: (D-092 · D-065) P06: Runtime은 `user_sub`·actorId를 본문이 아니라 검증된 토큰 claim에서만 읽고 요청 사이에 Agent 객체와 대화 상태를 재사용하지 않는다(테스트로 고정). P07: FastAPI가 Runtime 세션 헤더 값을 `sha256(sub + ":" + session_id)` hex로 만들어 세션을 사용자에 묶고, `/stop`의 소유 확인을 1차부터 한다(D-065). Q13: R07 전까지 도구 Lambda는 `kb = compare`를 claim과 무관하게 거부한다(D-059). Gateway semantic tool search는 끄므로(X44, D-103) 숨길 검색 도구가 없다.
   - 계약 영향: 없음(세션 헤더 값 규칙이 받은 09 §6과 달라진다, D-065). / 확인할 사실: Gateway가 Lambda 타깃에 claim을 넘기는 방법, 액세스 토큰에 claim을 더하는 Pre-token 트리거의 조건, M2M 토큰의 `rqa_role`.
   - 효과 측정: Cedar·Lambda 거부 시험, 본문에 다른 `user_sub`를 넣은 요청의 테스트, 남의 `session_id`로 보낸 `/stop`이 거부되는 테스트.
 
@@ -333,39 +333,39 @@
 - **GR-35 검색 평가 경로와 문항**
   - 근거: 받은 11 §3-2는 질의 처리 1회 뒤 `search_clauses(top_k=5)`를 직접 부른다. r@30(리랭크 전 후보)은 도구 출력에 없다(`top_k` 10 이하, 받은 04 §9.1). 언어 나눔은 질의 언어뿐이다(받은 11 §10). / 이미 다룸: 지표 전부·비용 0 실험·쌍체 검정·신뢰구간, 작은 셋은 방향만, 골든 형식의 `as_of` 칸. `12-eval.md` 4.2절이 1차 한·영 두 번 호출을 평가 절차에 적었다.
   - 위험: 재는 검색과 쓰는 검색이 다를 수 있고, `QueryPlan`을 실행마다 새로 만들면 LLM 흔들림이 쌍체 비교에 섞인다. 조항 검색에 쓸 문항이 10개 안팎이라 HYBRID·리랭크·조각 크기 결정을 가릴 수 없다. 판·개정 유형을 조항 검색 r@5 분모에 넣으면 왜곡된다.
-  - 보강안: (D-070) P08에서 (1) 에이전트 경로·재검색·평가가 함께 쓰는 함수 하나(`retrieve_for_plan(plan, trace)`)를 두고 평가는 추적(질의별 KB 목록, 합친 고유 조항, 리랭크 점수, 폴백)으로 "후보 재현율 + 고유 조항 수"를 r@30 자리에 쓴다 (2) `QueryPlan`을 (qid, 언어, `prompt_version`)로 `eval/out/plans/`에 캐시한다 (3) 보고는 (질의 언어 × 문서 언어) 4칸 + 유형으로 낸다 (4) 판·개정 유형은 문서·판 단위로 따로 잰다. Q16에서 `SUPERSEDES`(`same_text = false`) 쌍으로 시점 부분셋을 자동 생성해 판 정확도와 시점 누수율을 낸다. 미룸: 검색 전용 자동 문항 100~200개(`split` 값 `retrieval_auto`, 10% 사람 확인)는 설정 비교가 갈리지 않을 때 만든다.
+  - 보강안: (D-070) (1) 에이전트 경로·재검색·평가가 함께 쓰는 함수 하나(`retrieve_for_plan(plan, trace)`, P06이 `agent/retrieve.py`에 만든다, `09-retrieval-agent.md` 2.1절, D-102)를 P08 평가가 부르고, 평가는 추적(질의별 KB 목록, 합친 고유 조항, 리랭크 점수, 폴백)으로 "후보 재현율 + 고유 조항 수"를 r@30 자리에 쓴다 (2) `QueryPlan`을 (qid, 언어, `prompt_version`)로 `eval/out/plans/`에 캐시한다 (3) 보고는 (질의 언어 × 문서 언어) 4칸 + 유형으로 낸다 (4) 판·개정 유형은 문서·판 단위로 따로 잰다. `SUPERSEDES`(`same_text = false`) 쌍으로 시점 부분셋을 자동 생성하는 것은 실험 X44로 옮겼다(D-103). 미룸: 검색 전용 자동 문항 100~200개(`split` 값 `retrieval_auto`, 10% 사람 확인)는 설정 비교가 갈리지 않을 때 만든다.
   - 계약 영향: 평가 내부. 덧붙임 — `scores` 키(미룬 자동 문항을 만들 때 골든 `split` 값 `retrieval_auto`). / 확인할 사실: v0.1의 `section` → `clause_key` 변환 성공률. 자동 문항은 색인 문구와 겹쳐 낙관적이라 설정 간 비교에만 쓴다.
   - 효과 측정: 같은 계획 캐시로 두 번 돌린 r@5가 같다. 4칸 표가 R08(임베딩 비교)을 당길지의 근거가 된다.
 - **GR-36 그래프 구조 검사와 표본 판정, 지표 정의**
   - 근거: 받은 08 §5 포함 기준은 표본 20건의 정밀도다(0.9 · 0.8). 20건 중 18건의 95% 구간 하한은 약 0.70, 16건은 약 0.58이다(Wilson 구간, 이 세션 계산). 받은 11 §10·09 §16의 그래프 인용률·관계 사용률·탐색 토큰 비율은 이름만 있고 계산식이 없다. 받은 11 §8 불변식은 판 구간·현행 판·폴더 수뿐이다. / 이미 다룸: 포함 기준과 `enabled` 스위치, 지표 이름, `answer_basis` 로그, 신뢰구간·검정.
   - 위험: 같은 품질의 간선이 표본 운에 따라 켜졌다 꺼진다. 정밀도만 보면 거의 만들지 않는 간선도 통과한다. 그래프 인용률이 정의되지 않으면 그래프를 유지할 가치를 판단할 수 없다.
-  - 보강안: (D-092) (1) 표본을 층으로 뽑고(`REFERENCES`는 패턴·출처별, `ABOUT`은 주제별, `SUPERSEDES`는 키 안정성별, 고정 seed) 순차 규칙으로 판정한다(Q10 U2·U3). `REFERENCES`(기준 0.9): 20건 중 19건 이상 맞으면 켠다 · 15건 이하면 끈다 · 16~18건이면 10건을 더 뽑아 30건 중 27건 이상이면 켠다. `ABOUT`(기준 0.8): 20건 중 18건 이상이면 켠다 · 13건 이하면 끈다 · 14~17건이면 10건을 더 뽑아 30건 중 24건 이상이면 켠다. 표본 파일은 S3 `kg/staging/samples/`에 두고 커밋하지 않는다 (2) SQL 구조 검사를 `eval/invariants.py`(P08)와 TBox 게이트(Q10)에 넣는다: `SUPERSEDES` 사슬이 한 줄, 순환 0, 새 쪽 시작일이 옛 쪽보다 이르지 않음, 자기 참조 0, ExternalRef 비율, 주제 없는 조항 비율, 주제당 조항 수 분포 (3) 지표 정의(Q16): 그래프 인용률 = 최종 인용 중 그 `clause_ver_id`가 그래프 도구 결과로 처음 들어온 비율 · 관계 사용률 = 간선 라벨별로 그 라벨을 거친 근거가 최종 인용에 남은 문항 비율 · 그래프 도구 0건 비율 = 도구·라벨별. 모두 `query_log.tools` 값으로 계산한다. 포함 기준 본문은 `08-graph.md` 13.2절.
+  - 보강안: (D-092) (1) 표본을 층으로 뽑고(`REFERENCES`는 패턴·출처별, `ABOUT`은 주제별, `SUPERSEDES`는 키 안정성별, 고정 seed) 순차 규칙으로 판정한다(Q10 U2·U3). `REFERENCES`(기준 0.9): 20건 중 19건 이상 맞으면 켠다 · 15건 이하면 끈다 · 16~18건이면 10건을 더 뽑아 30건 중 27건 이상이면 켠다. `ABOUT`(기준 0.8): 20건 중 18건 이상이면 켠다 · 13건 이하면 끈다 · 14~17건이면 10건을 더 뽑아 30건 중 24건 이상이면 켠다. 표본 파일은 S3 `kg/staging/samples/`에 두고 커밋하지 않는다 (2) SQL 구조 검사를 `eval/invariants.py`(P08)와 TBox 게이트(Q10)에 넣는다: `SUPERSEDES` 사슬이 한 줄, 순환 0, 새 쪽 시작일이 옛 쪽보다 이르지 않음, 자기 참조 0, ExternalRef 비율, 주제 없는 조항 비율, 주제당 조항 수 분포 (3) 지표 정의(Q16): 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 · 도구·라벨별 0건 비율을 `query_log.tools` 값으로 계산한다. 계산식의 정본은 `12-eval.md` 9.1절이다(D-102). 포함 기준 본문은 `08-graph.md` 13.2절.
   - 계약 영향: 덧붙임 — `app.eval_item.scores` 키. 포함 기준의 판정 방식이 받은 08 §5(20건 1회)와 달라지므로 수치와 `enabled` 결정을 `docs/worklog.md`에 남긴다. / 확인할 사실: 표본 검수에 드는 사람 시간(H-45).
-  - 효과 측정: 구조 검사 위반 0. 정의가 `12-eval.md` 9.1절로 옮겨진다.
+  - 효과 측정: 구조 검사 위반 0. 지표 값(정의는 `12-eval.md` 9.1절).
 - **GR-37 프롬프트 구조와 캐시, 조합 기본 모델, 일일 상한**
   - 근거: 프롬프트 캐시는 받은 09에서 3차 이름만이고 라우터 입력 변수에 `QueryPlan`·`today`·도구 설명·그래프 지도가 섞여 있다(§3-2). 조합 기본 모델은 받은 09 §7이 Sonnet 5.5, 받은 13 §8이 "Haiku 위주, Sonnet은 조합 확인 때만"이다. 일일 한도 `budget_guard`는 도구 Lambda에 있고(받은 09 §11-1) Budgets는 알리기만 한다(받은 11 §14). / 이미 다룸: 도구 응답 크기 상한, 토큰 예산, 탐색·작성 토큰 분리 기록, 실험 X01·X19.
   - 위험: 변하는 값이 앞에 오게 프롬프트를 쓰면 나중에 캐시를 켤 때 프롬프트를 다시 쓰고 점수 기준선도 다시 잡는다. SPA나 평가 스크립트 버그의 반복 호출을 멈출 장치가 LLM 층에 없다.
-  - 보강안: (D-092 · D-057) P06 프롬프트 명세에 구조 규칙 한 줄을 넣는다: 시스템 = 고정(역할·규칙·그래프 지도), 도구 정의 = 고정 순서, 변하는 값(`QueryPlan`·`today`·질문)은 사용자 메시지. 조합 노드 기본 모델은 Haiku 5.5로 시작하고, P08 골든셋에서 Sonnet 5.5와 1회 견줘 인용 탈락률 5%p 이상·정확성 0.05 이상·거짓 거절률 5%p 이상 중 하나라도 나쁘면 Sonnet으로 바꾸고 `docs/worklog.md`에 남긴다(H-38). Q18에서 FastAPI가 `app.query_log`의 오늘 행 수를 `sub`별로 읽어 `web.daily_requests_per_sub: 200`(시작값)을 넘으면 `QUOTA_EXCEEDED_DAILY`로 거절한다. 실험(X19): 캐시 지점은 Q12에 설정 플래그 자리만 두고(기본 끔), 켜서 입력 토큰·지연을 견주는 것은 실험이다.
+  - 보강안: (D-092 · D-057) P06 프롬프트 명세에 구조 규칙 한 줄을 넣는다: 시스템 = 고정(역할·규칙·그래프 지도), 도구 정의 = 고정 순서, 변하는 값(`QueryPlan`·`today`·질문)은 사용자 메시지. 조합 노드 기본 모델은 Haiku 5.5로 시작하고, P08 골든셋에서 Sonnet 5.5와 1회 견줘 인용 탈락률 5%p 이상·정확성 0.05 이상·거짓 거절률 5%p 이상 중 하나라도 나쁘면 Sonnet으로 바꾸고 `docs/worklog.md`에 남긴다(H-38). Q18에서 FastAPI가 `app.query_log`의 오늘 행 수(끝 이벤트와 무관하게 요청당 1행)를 `sub`별로 읽어 `web.daily_requests_per_sub: 200`(시작값)을 넘으면 `QUOTA_EXCEEDED_DAILY`로 거절한다. 일일 한도는 이것 하나이고 받은 09의 도구 `budget_guard`는 두지 않는다(D-103). 실험(X19): 캐시 지점은 Q12에 설정 플래그 자리만 두고(기본 끔), 켜서 입력 토큰·지연을 견주는 것은 실험이다(채택 + 실험 X19, D-092를 D-102가 보정).
   - 계약 영향: 없음(있는 오류 코드, 설정 키). / 확인할 사실: 서울 글로벌 추론 프로파일의 프롬프트 캐시 지원·최소 토큰·TTL·단가, Strands의 캐시 옵션, Runtime 유휴 세션의 과금.
   - 효과 측정: 라우터 입력 토큰·지연(캐시 전후), 조합 모델별 인용 탈락률·정확성, 요청당 비용.
 - **GR-38 프롬프트 버전과 기준선 보존, 모델 설정 검증**
   - 근거: 받은 09 §3은 2차에 Prompt Management 버전 ID를 쓰는 안을 적었다. 받은 13 §8은 "끝나면 `cdk destroy`"이고 dev는 Aurora·S3가 DESTROY라(받은 05 §6.4) `eval_run`·`query_log`와 S3 사본이 함께 사라진다. 게이트는 "직전 main 실행 대비"다(받은 11 §12). 2차는 LiteLLM으로 외부 제공자 접두를 받는다(받은 09 §7). / 이미 다룸: 노드별 `model_id`·`prompt_version` 기록, SSM 읽기 실패 폴백, "코드가 채움"(받은 04 §7), 결과 파일 S3 사본(받은 11 §6), 반출 스크립트, R14 allowlist.
   - 위험: 지울 때마다 `prompt_version`과 내용의 대응, 게이트 기준선이 끊긴다. SSM 값이 잘못되면 의도하지 않은 모델을 부르고, IAM은 Bedrock 모델은 막지만 외부 제공자는 못 막는다. 모델에 계약 스키마 전체를 주면 `prompt_version`·표시 칸을 지어낸다.
-  - 보강안: (D-060) (1) 프롬프트 정본은 2차에도 Git 파일이다. Bedrock Prompt Management는 만들지 않는다(P06·Q12) (2) 평가 기준선 요약(run_id, git_sha, 노드별 `model_id`·`prompt_version`, 지표)을 작은 JSON으로 리포에 커밋한다(`eval/baselines/`, P08) (3) `rqa_common.models`가 SSM 값을 `config/models.yaml`의 `allowed[]`와 대조하고 밖이면 기본값 + `CONFIG_ERROR` 로그(P06) (4) 2차는 `provider = bedrock`만 유지한다. LiteLLM 계층은 R11, 관리 화면 모델 바꾸기·`ssm:PutParameter`는 R14다(2차 화면은 보기만, D-066) (5) 모델에 주는 스키마는 계약의 부분집합(`answer`, `citations`의 `n`·`clause_ver_id`·`quote`, `cannot_answer`, `cannot_answer_reason`)으로 하고 나머지는 코드가 채운 뒤 `compose_output.schema.json`으로 검사한다. 구조화 출력은 `LLM` 포트 `structured(schema)` 하나로 받고 `temperature`는 보내지 않는다(D-096). `stop_reason = max_tokens`는 스키마 위반과 따로 처리한다.
+  - 보강안: (D-060) (1) 프롬프트 정본은 2차에도 Git 파일이다. Bedrock Prompt Management는 만들지 않는다(P06·Q12) (2) 평가 기준선 요약(run_id, git_sha, 노드별 `model_id`·`prompt_version`, 지표)을 작은 JSON으로 리포에 커밋하고(`eval/baselines/qa_all.json`, P08), CI 평가 게이트는 이 파일 대비로 본다(D-087 보정, D-102) (3) 모델 ID의 정본은 `config/models.yaml`이고 SSM `/rqa/models/*`는 배포 때 그 값으로 만든다(D-100). `rqa_common.models`가 SSM 값을 `allowed[]`와 대조하고 밖이면 기본값 + `CONFIG_ERROR` 로그(P06) (4) 2차는 `provider = bedrock`만 유지한다. LiteLLM 계층은 R11, 관리 화면 모델 바꾸기·`ssm:PutParameter`는 R14다(2차 화면은 보기만, D-066. R14 변경은 다음 배포에서 `models.yaml` 값으로 돌아간다, D-100) (5) 모델에 주는 스키마는 계약의 부분집합(`answer`, `citations`의 `n`·`clause_ver_id`·`quote`, `cannot_answer`, `cannot_answer_reason`)으로 하고 나머지는 코드가 채운 뒤 `compose_output.schema.json`으로 검사한다. 구조화 출력은 `LLM` 포트 `structured(schema)` 하나로 받고 `temperature`는 보내지 않는다(D-096). `stop_reason = max_tokens`는 스키마 위반과 따로 처리한다.
   - 계약 영향: 없음(`compose_output` 그대로). (4)는 받은 09 §7의 범위를 뒤로 옮긴 것이다. / 확인할 사실: 기준선 JSON이 공개 리포 규칙에 맞는지(계정·리소스 값이 없어야 한다).
-  - 효과 측정: destroy 뒤 재배포한 실행이 `eval/baselines/`와 비교된다. 허용 목록 밖 SSM 값 테스트.
+  - 효과 측정: destroy 뒤 재배포한 실행이 `eval/baselines/qa_all.json`과 비교된다. 허용 목록 밖 SSM 값 테스트.
 
 ## 5. 결정 반영
 
-보강안 38건의 판정은 D-019(재검토·일괄 확정)로 끝났다. 아래는 이 문서에 반영된 결정이다. 한 줄 기록의 정본은 `agent-docs/DECISIONS.md`이고, 값의 본문은 "반영한 절"의 보강안과 그 영역 문서다.
+보강안 38건의 판정은 D-019(재검토·일괄 확정)로 끝났고, 2차 재검토에서 D-099~D-103으로 보정했다. 아래는 이 문서에 반영된 결정이다. 한 줄 기록의 정본은 `agent-docs/DECISIONS.md`이고, 값의 본문은 "반영한 절"의 보강안과 그 영역 문서다.
 
 | D | 무엇 | 확정값 | 반영한 절 |
 | --- | --- | --- | --- |
 | D-019 | 재검토에서 더한 것 | 3절 표의 상태 열 · Q10 Unit 3개(U1·U2·U3)에 맞춘 꽂을 작업 · 측정과 실험의 구분(7절) | 0 · 3 · 7 |
 | D-030 | 기관 필터와 발행 기관 | `source`는 수집 목록 값 그대로 · 관할 묶음 `config/agency_groups.yaml` · `sources.yaml` 문서 행 `issuer`(기본 = `source`)로 `ISSUED_BY`·Agency 노드 | 4.2 GR-14 |
 | D-044 | 문서 단위 재계산과 차집합 닫기 | P05부터. `kg`는 `in_source = false`, `meta.clause`는 `doc_status = 'invalid'`, curated는 차집합 삭제. 닫히는 행이 50%를 넘으면 닫지 않고 `rules_mismatch` | 4.1 GR-01 |
-| D-045 | 폐지·대체 문서 | B안: `notices[]` · `replaces` · Regulation `props`. `doc_status`를 쓰는 곳은 함수 하나 | 4.1 GR-05 |
-| D-048 | 위치 번호형 키의 짝 | `key_stability` · NFKC·공백 제거 뒤 글자 3-gram Jaccard가 0.3 미만(`kg.pair_sim_min`)이면 `confidence = 0.6` + `props.sim`. P05 최소형, Q08 본형 | 4.1 GR-03 |
+| D-045 | 폐지·대체 문서 | B안: `notices[]` · `replaces` · Regulation `props`. `doc_status`를 쓰는 곳은 함수 하나. A안도 채택(D-099) | 4.1 GR-05 |
+| D-048 | 위치 번호형 키의 짝 | `key_stability` · NFKC·공백 제거 뒤 글자 3-gram Jaccard가 0.3 미만(`kg.pair_sim_min`)이면 `confidence = 0.6` + `props.sim`. P05는 `key_stability` 표시만, 유사도 검사는 Q08(D-103 보정) | 4.1 GR-03 |
 | D-052 | 기관 필터 완화 재검색 | Q11. 1차는 관할 묶음으로 대신한다 | 4.2 GR-14 |
 | D-053 | `review` 노드 쓰기 경로 | `rqa_logwriter`에 `review.item` INSERT GRANT 1건(Q12). `stage` 값은 5값 유지 | 4.3 GR-29 |
 | D-056 | `as_of` 출처와 날짜 규칙 | `as_of_source` 4값(request > question > memory > default) · `today`는 Asia/Seoul · 연도만 → 12-31 · 연·월만 → 말일 · "개정 전"·"당시"는 `as_of`를 만들지 않음 | 4.3 GR-28 |
@@ -375,8 +375,8 @@
 | D-062 | 에이전트 안쪽 보강 | RRF(k = 60) · `search.tau.rerank: 0.3`(`kb`·폴백은 τ 검사 없음) · 근거 묶음 단계 · 재시도 가능한 도구 오류는 `error` · 한·영 두 번 조회는 Runtime 쪽 래퍼 · 같은 인자 재호출은 캐시 · 코드 검사는 기록 먼저 · 주입 방어 | 4.2 GR-18 · 4.3 GR-23 · GR-25 · GR-26 · GR-30 · GR-31 |
 | D-065 | 세션 묶기 | Runtime 세션 헤더 값 = `sha256(sub + ":" + session_id)` hex. `/stop` 소유 확인은 1차부터 | 4.3 GR-33 |
 | D-070 | 평가 보강 | 골든 선택 칸 `expected_tools`·`expected_reason`·`expected_facts` · 거절 재현율과 거짓 거절률을 따로 잼 · 답 없음 문항 목표 6~8개 | 4.3 GR-27 · 4.4 GR-34 · GR-35 |
-| D-076 | 무효화 뒤 다시 잇기 · 줄어듦 가드 | 다시 잇기·구간 닫기는 Q09 · 가드 max(10%, 5행) · 해제 `--allow_shrink` | 4.1 GR-09 |
-| D-077 | `ABOUT` 승계와 모델 | 같은 본문은 승계 · 판정 파일 `kg/judgement/` · 제안 Haiku · 검증 Sonnet · Opus는 층별 50쌍 감사(일치율 0.9) | 4.1 GR-08 |
+| D-076 | 무효화 뒤 다시 잇기 · 줄어듦 가드 | 다시 잇기·구간 닫기와 가드는 Q09(Q10 KG-09가 그래프로 넓힘) · 가드 max(10%, 5행) · 해제 `--allow_shrink` | 4.1 GR-09 |
+| D-077 | `ABOUT` 승계와 모델 | 같은 본문은 승계 · 판정 파일 `kg/judgement/` · 제안 Haiku · 검증 Sonnet · 사람 표본 확인. Q10은 표본 범위만, Opus 층별 감사·재판정·다시 싣기는 X41(D-103 보정) | 4.1 GR-08 |
 | D-078 | 검토 "틀림" 간선 | 지우지 않고 닫는다: `in_source = false` + `l3_status = human_rejected` + `kg.judgement`에 `WRONG` | 4.1 GR-10 |
 | D-079 | 존재표 읽는 방식 | S3 + TTL 300초 + 번들 사본. 키 하나의 `s3:GetObject`. Q13 뒤 Runtime 권한은 뺀다 | 4.1 GR-12 |
 | D-080 | 시점 규칙 | 시점 없는 노드 `valid_from = 0`·`valid_to = 99991231`·`final` · 간선 `asOf` 4값(`both`·`src`·`dst`·`none`) · `REFERENCES` 도착 판 순서 | 4.1 GR-04 · GR-06 |
@@ -384,12 +384,16 @@
 | D-082 | 중복 접기 | 기준을 글로 적고 `search_clauses` 선택 칸 `dup_members[]` | 4.2 GR-21 |
 | D-084 | Memory | SUMMARIZATION을 끄고 답 본문을 저장하지 않는다. 평가·기계 클라이언트는 건너뛴다 | 4.3 GR-32 |
 | D-087 | 거절 게이트 | 거절 재현율 1.0 미만 또는 거짓 거절률 0.2 초과면 실패(시작값) | 4.4 GR-34 |
-| D-092 | DN에 없던 보강안 | 채택: GR-02 · 10 · 11 · 16 · 20 · 24 · 29 · 33 · 36 · 37. 유지: GR-13 · 22. 실험: GR-07 → X41 · GR-17 어휘 채널 → X42 · GR-19 → X43 · GR-27 도구 부분집합 → X44. GR-36 순차 표본 규칙 | 3 · 4 · 7 |
+| D-092 | DN에 없던 보강안 | 채택: GR-02 · 07(표본 분포) · 10 · 11 · 16 · 17(절제 측정) · 20 · 24 · 29 · 33 · 36 · 37. 유지: GR-13 · 22. 실험: GR-07 경유·필터 비교 → X41 · GR-17 어휘 채널 → X42 · GR-19 → X43 · GR-27 도구 부분집합 → X44 · GR-37 프롬프트 캐시 → X19(D-102 보정). GR-36 순차 표본 규칙 | 3 · 4 · 7 |
 | D-096 | LLM 호출 세부 | `temperature`를 보내지 않음 · 구조화 출력은 `structured(schema)` 하나 · 라우터 마감 35초 · LLM 12회 | 4.3 GR-25 · GR-26 · 4.4 GR-38 |
 | D-098 | 실험 로드맵 | X41~X44를 더한다. 실험은 Q19 뒤가 기본 | 6 · 7 |
+| D-099 | 폐지 문서의 판·조항(GR-05 A안, 사람 결정) | KB 사이드카·`meta.clause`·`kg.node`에서 `final` + `valid_to` = 폐지일. `withdrawn`은 레지스트리 DOC·LATEST와 Regulation `props.lifecycle`에만. B안과 함께 쓴다. 05 장부에 "값 규칙 변경" 행 | 0 · 3 · 4.1 GR-05 |
+| D-100 | 모델 ID의 정본 | `config/models.yaml`. SSM `/rqa/models/*`는 배포 때 그 값으로 만들고, 바꾸려면 PR | 4.1 GR-08 · 4.4 GR-38 |
+| D-102 | 정합성 보정 | GR-37은 채택 + 실험 X19 · 1차 `notices[]` 원천은 `kg` Regulation `props` + `meta.clause` · `reg_vocab.yaml` 묶음 키 없음 · 1차 문서 단서는 제목 일치(별칭 Q10~) · `returned` · 검색 7단계 · 줄어듦 가드 Q09 · `retrieve_for_plan`은 P06 · Aurora 재시도 5회 · 그래프 지표 정의는 `12-eval.md` 9.1 · 기준선 `eval/baselines/qa_all.json` | 0 · 3 · 4 · 7 |
+| D-103 | 과도 정리 | GR-03 유사도 검사 Q08 · `ABOUT` 표본 범위만, Opus 감사·재판정·다시 싣기·전체 적용은 X41 · Topic 지나가기는 X41 전까지 없음 · 시점 부분셋 자동 생성과 Gateway 의미 기반 도구 검색은 X44 · 도구 `budget_guard` 없음 · 받은 X24는 합침(P05·H-33) | 3 · 4 · 7 |
 
-- 남은 사람 결정: DN-14(폐지된 규정을 폐지 전 시점 질의로 답하게 하나 — GR-05 A안. 받은 03의 `withdrawn` 값 규칙을 바꾼다). 정해지기 전 동작은 B안만이다(D-045).
-- 그 밖에 사람에게 남은 일은 결정이 아니라 실행·검수다(`HANDOFF.md`): 표본 20건 대조와 Opus 감사(H-45), `topics.yaml`·`reg_vocab.yaml` 검수, `sources.yaml`의 `replaces`·`issuer` 확인 PR, kg-propose 전수 실행, 골든 문항 추가(H-36).
+- 남은 사람 결정: 없음.
+- 그 밖에 사람에게 남은 일은 결정이 아니라 실행·검수다(`HANDOFF.md`): 표본 대조(H-45), `topics.yaml`·`reg_vocab.yaml` 검수, `sources.yaml`의 `replaces`·`issuer` 확인 PR, kg-propose 표본 실행(전체 적용과 Opus 감사는 X41 뒤), 골든 문항 추가(H-36).
 
 ## 6. 설계 대안 판단 기록
 
@@ -440,14 +444,14 @@
 
 | 보강안 | 무엇을 재나 | 작업 | 결과가 정하는 것 |
 | --- | --- | --- | --- |
-| GR-03 | 표본의 `numbered` 개정 쌍 수와 `props.sim` 분포 | P05 | `kg.pair_sim_min` 시작값을 그대로 둘지 |
-| GR-25 | 0 ACU 재개 지연(받은 X24를 흡수) | P05 배포 뒤 · P09 | `agent.router_deadline_s`와 재개 예산, `aurora_min_acu` |
+| GR-03 | 표본의 `numbered` 개정 쌍 수와 `props.sim` 분포 | Q08 | `kg.pair_sim_min` 시작값을 그대로 둘지 |
+| GR-25 | 0 ACU 재개 지연(X24는 합침, H-33) | P05 배포 뒤 · P09 | `agent.router_deadline_s`와 재개 예산, `aurora_min_acu` |
 | GR-11 | 깨어 있는 상태의 그래프 도구 p95 | P06 · Q13 | 미룬 식 인덱스(500ms 초과) |
 | GR-17 | SEMANTIC 대 HYBRID의 언어 4칸 r@5와 상위 30 겹침률 | P08 | X42를 앞당길지(이득 0.02 미만이고 겹침률 0.9 이상이면 앞당긴다) |
 | GR-35 | (질의 언어 × 문서 언어) 4칸 r@5 | P08 | R08(임베딩 비교)을 당길지 |
 | GR-37 | 조합 Haiku 대 Sonnet 1회 비교 | P08 | 조합 기본 모델(D-057) |
-| GR-07 | 표본 문서의 주제별 `ABOUT` 수 분포(`degree_max`) | Q10 U3 | Topic 경유가 열리는지, X41의 재료 |
-| GR-08 | 승계 전후 LLM 호출 수와 Opus 50쌍 감사 일치율 | Q10 U3 | 검증 모델 유지(0.9 이상) 또는 `UNSURE`만 Opus |
+| GR-07 | 표본 문서의 주제별 `ABOUT` 수 분포(`degree_max`) | Q10 U3 | X41의 재료(Topic 경유는 X41 결과로 정한다, D-103) |
+| GR-08 | 승계 전후 LLM 호출 수와 사람 표본 확인 결과 | Q10 U3 | 표본의 `ABOUT`을 켤지(13.2절 기준) |
 | GR-36 | 층별 순차 표본 정밀도 | Q10 U2 · U3 | `REFERENCES`·`ABOUT`의 `enabled` |
 
 ### 7.2 실험
@@ -455,16 +459,16 @@
 | 보강안 | 실험 | 무엇을 견주나 | 조건·시점 |
 | --- | --- | --- | --- |
 | GR-07 | X41 | Topic 경유 대 `ABOUT` 필터 대 기관별 검색(표본) | KG-11 표본 · Q13 · Q16 뒤 |
-| GR-08 | X33 · X19 | 여러 심판 모델의 일치율(Opus 감사와 같은 방법) · 일괄 호출의 요금 단계 | Q19 뒤 |
+| GR-08 | X41 · X33 · X19 | Opus 층별 감사(일치율 0.9)·`UNSURE` 재판정·판정 파일 다시 싣기·전체 적용(D-103) · 여러 심판 모델의 일치율 · 일괄 호출의 요금 단계 | Q19 뒤 |
 | GR-13 | X29 · X21 | 직접 구현 대 그래프 검색 대안·컨텍스트 그래프 | 조건부(6.1절 조건을 넘을 때) |
 | GR-17 | X42(관련 X27 · X08b · X22) | 도구가 갖는 어휘(BM25) 채널 · BM25 색인 · 다중 질의 RRF · S3 Vectors 하이브리드 | Q19 뒤. 7.1절 측정값으로 앞당기거나 미룬다 |
 | GR-18 | X08b | 두 질의 RRF(본 구성) 대 다중 질의 RRF | Q19 뒤 |
 | GR-19 | X43 | 벡터 결과에서 1홉 그래프 확장(결정적) 대 기준선. 그래프 퍼뜨리기는 X29 | `REFERENCES`가 `enabled`이고 참조 의존 문항 5개 이상(Q10 U2 · Q11 · Q16 뒤) |
 | GR-20 | X07 | 규칙 머리 문장 대 LLM 맥락 문장 | Q19 뒤 |
-| GR-27 | X44(X09와 같은 표) | 도구 부분집합·코드 선행 검색 대 결정 모델 | P08 · Q12 · Q13 · Q16 뒤(X09는 R11 안) |
+| GR-27 | X44(X09와 같은 표) | 도구 부분집합·코드 선행 검색·Gateway 의미 기반 도구 검색 대 결정 모델 | P08 · Q12 · Q13 · Q16 뒤(X09는 R11 안) |
 | GR-30 | X08a | 문장 단위 대조 대 주장 단위 검증 | Q19 뒤 |
 | GR-31 | X31(Q16에 합침) | 결정적 주입 테스트 + promptfoo 레드팀 | Q16 |
-| GR-35 | X06a · X06b · X25 | 임베딩 비교 | R08 안 |
+| GR-35 | X06a · X06b · X25 · X44 | 임베딩 비교(R08 묶음) · 시점 부분셋 자동 생성(X44, D-103) | R08 안 · X44는 Q19 뒤 |
 | GR-37 | X19 · X01 | 프롬프트 캐시·요금 단계 · 요청당 비용 보기 | Q19 뒤 |
 
 ## 받은 설계와 다른 곳
@@ -477,9 +481,9 @@
 | 조항별 `valid_to`(GR-02) | 받은 07 §10: `valid_to` = 다음 `final` 판의 `valid_from`(조항 규칙 없음) | 뒤 판들의 같은 `clause_key` 조항 시작일 중 가장 이른 값(없으면 다음 판) | 조항별 시행일이 있으면 구간 구멍·겹침이 생긴다(D-092) |
 | 규칙 간선 확신(GR-03) | 받은 08 §2-2: 같은 `clause_key`면 0.95 | 위치 번호형 키는 본문 유사도가 0.3 미만이면 0.6 | 번호가 밀린 개정에서 무관한 문단이 이어진다(D-048) |
 | 시점 없는 노드·간선 시점 규칙(GR-04) | 받은 08 §7: 공통 WHERE를 모든 SQL에 항상 | 노드 값 채움과 간선 `asOf` 4값 | Topic·Agency·ExternalRef와 `SUPERSEDES`·`REPLACES` 조회가 구조적으로 0건이 된다(D-080) |
-| 폐지 문서(GR-05) | 받은 07 §10: 폐지는 `doc_status = withdrawn`, 받은 03 §5·09 §2-1: 필터는 `final` | B안: `notices[]`·`replaces`·Regulation `props` 덧붙임. A안(폐지 판도 `final`)은 DN-14 | 폐지 전 날짜 질의와 대체 안내가 막힌다(D-045) |
+| 폐지 문서(GR-05) | 받은 07 §10: 폐지는 `doc_status = withdrawn`, 받은 03 §5·09 §2-1: 필터는 `final` | B안: `notices[]`·`replaces`·Regulation `props` 덧붙임. A안: 폐지 판·조항도 `final` + `valid_to` = 폐지일, `withdrawn`은 레지스트리·Regulation `props.lifecycle`에만 | 폐지 전 날짜 질의와 대체 안내가 막힌다(D-045 · D-099) |
 | `REFERENCES` 도착 판(GR-06) | 받은 08 §6-4: 도착 판 규칙 없음 | 도착 판 순서 + 조회 때 `dst_clause_key`로 다시 고름 | 대상이 개정되면 0건이 된다(D-080) |
-| 검증 모델(GR-08) | 받은 08 §8: 제안 Haiku 5.5, 검증 Opus 5.5 | 제안 Haiku · 검증 Sonnet · Opus는 50쌍 감사 | 받은 13 §8(Haiku 위주, Opus는 골든셋 실행 때만)(D-077) |
+| 검증 모델(GR-08) | 받은 08 §8: 제안 Haiku 5.5, 검증 Opus 5.5 | 제안 Haiku · 검증 Sonnet · 사람 표본 확인. Opus 감사는 X41(D-103) | 받은 13 §8(Haiku 위주, Opus는 골든셋 실행 때만)(D-077) |
 | R10 범위 일부(GR-09) | 받은 14 §1 R10: 다시 잇기·구간 닫기는 3차 | "다시 잇기·구간 닫기"는 Q09 | Q09와 R10 사이에 개정 이력이 무효 판 기준으로 남는다(D-076) |
 | 검토 "틀림"(GR-10) | 받은 08 §8: 삭제 | 닫기 + `human_rejected` | `rqa_etl`에 DELETE가 없다(D-078) |
 | 존재표 읽기(GR-12) | 받은 08 §10-1: 시작 때 읽음 · 받은 03 §1: 빌드 때 복사 | S3 + TTL 300초 캐시 + 번들 사본 | 떠 있는 동안·재배포 전까지 지도가 낡는다(D-079) |
@@ -492,6 +496,7 @@
 | 두 번 조회 위치(GR-26) | 받은 09 §2-1·§3-2: 라우터가 `search_clauses`를 두 번 | Runtime 쪽 래퍼가 두 번(도구 입력은 그대로, 받은 12 #11) | 예산과 재현율이 모델 순종에 달리지 않게(D-062) |
 | Memory 전략(GR-32) | 받은 09 §14: USER_PREFERENCE + SUMMARIZATION | SUMMARIZATION을 끔 | 규제 문장이 장기 기억에 남지 않게(D-084) |
 | 세션 헤더(GR-33) | 받은 09 §6: 헤더 값은 `session_id` 그대로 | `sha256(sub + ":" + session_id)` hex | 남의 세션 ID로 같은 Runtime 세션에 들어가지 못하게(D-065) |
+| 도구 일일 한도(GR-37) | 받은 09 §11-1: 도구 Lambda `budget_guard` | 두지 않는다. 일일 한도는 웹 `web.daily_requests_per_sub` 하나 | 장치가 겹친다(D-103) |
 | 거절 지표(GR-34) | 받은 11 §5·§12: 적절성 하나, 게이트 0.8 | 거절 재현율과 거짓 거절률로 나눔 | 한 번도 거절하지 않아도 통과한다(D-070 · D-087) |
 | 포함 기준 판정(GR-36) | 받은 08 §5: 표본 20건 1회 | 층별 표본 + 순차 규칙(경계면 10건 더) | 같은 품질의 간선이 표본 운에 따라 켜졌다 꺼진다(D-092) |
 | 조합 기본 모델(GR-37) | 받은 09 §7: Sonnet 5.5 / 받은 13 §8: Haiku 위주 | Haiku 5.5로 시작해 P08에서 1회 견줌 | 우선순위 사슬(13이 09보다 위)(D-057) |
@@ -510,7 +515,7 @@
 | KB가 Aurora에 내는 키워드 질의 꼴·점수 합치기, HYBRID 점수 범위(GR-17·18) | P05 배포 뒤 | Aurora 질의 로그 1회(사람) → `docs/worklog.md` |
 | Strands: hook에서 재시도 포함 호출 세기·멈추기, 병렬 도구 호출, Graph의 코드 노드·순환·stage 스트림, 실행 제한 시간이 진행 중 호출을 끊는지, MCP 도구 이름 바꿔 보이기, 캐시 옵션(GR-25·26·29·37) | P06 · Q12 · Q13 | 고정한 버전의 문서와 작은 시험 코드 |
 | botocore 재시도·읽기 제한 시간, Data API 문장 제한 시간·응답 크기·배열 파라미터(GR-11·15·25) | P06 | 문서 확인 + 가짜 어댑터 테스트 |
-| 서울의 배치 추론 지원·단가와 전수 1회 비용(GR-08) | Q10 U3 실행 전 | 콘솔·요금 페이지(H-21) |
+| 서울의 배치 추론 지원·단가와 표본 실행 비용(GR-08, 전수 비용은 X41 전) | Q10 U3 실행 전 | 콘솔·요금 페이지(H-21) |
 | Gateway가 Lambda 타깃에 호출자 claim을 넘기는 방법, Pre-token 트리거 조건, M2M 토큰의 `rqa_role`(GR-33) | Q13 | 배포 뒤 허용·거부 시험(H-42) |
 | Memory SUMMARIZATION이 뽑는 내용·끄는 단위·과금, `ApplyGuardrail` 근거 일치의 입력 한도·점수 반환(GR-30·32) | Q14 | 문서 확인 + 기록만 모드로 먼저(H-42) |
 | 서울 글로벌 추론 프로파일의 프롬프트 캐시 지원·최소 토큰·TTL·단가(GR-37) | X19 전 | 콘솔·요금 페이지(H-51) |
@@ -521,13 +526,13 @@
 
 - [ ] 3절 표의 38행 모두 상태(`채택(D-nnn)` · `실험(Xnn)` · `미룸(조건)` · `유지`)가 있고, 상태의 D-번호가 `agent-docs/DECISIONS.md`에 있다.
 - [ ] 채택된 보강안이 `14-delivery-plan.md` 작업 카드와 영역 문서(`07-parse-ingest-kb.md` · `08-graph.md` · `09-retrieval-agent.md` · `12-eval.md`)에 반영됐고, 덧붙임은 그 작업 PR에서 `05-contracts.md` 10.2절 장부에 오른다.
-- [ ] [1차] P05: GR-01·02·03의 픽스처("v1·v3 뒤 v2 삽입" · "재파싱으로 키가 바뀜" · "한 조만 늦게 시행" · "번호가 밀린 판 쌍")와 조항 단위 불변식이 통과한다.
+- [ ] [1차] P05: GR-01·02의 픽스처("v1·v3 뒤 v2 삽입" · "재파싱으로 키가 바뀜" · "한 조만 늦게 시행")와 조항 단위 불변식이 통과하고, 위치형 키 간선에 `key_stability`가 있으며, 폐지 문서의 판·조항이 `final` + `valid_to` = 폐지일이다(GR-05, D-099). "번호가 밀린 판 쌍"(GR-03)은 Q08.
 - [ ] [1차] P06: 근거 묶음(GR-23) · 경로별 검증(GR-24) · `tool_errors`와 라우터 마감(GR-25) · Budget(GR-26) · 검색 뒤 재확인(GR-16) · 코드 조회 최소형(GR-15) · 관할 묶음(GR-14) · `as_of` 날짜 규칙(GR-28)의 단위 테스트가 가짜 LLM·가짜 KB로 통과한다.
 - [ ] [1차] P06·P07: 결정적 주입 테스트(GR-31)가 통과하고, `as_of_source`가 화면에 보이며(GR-28), 남의 `session_id`로 보낸 `/stop`이 거부된다(GR-33).
 - [ ] [1차] P08: 거절 재현율·거짓 거절률(GR-34) · 필터 손실률(GR-14) · SEMANTIC 대 HYBRID 4칸 표(GR-17) · 계획 캐시(GR-35) · 조합 모델 1회 비교(GR-37)가 보고서에 나오고 "항상 답하는" 가짜 에이전트가 게이트에서 실패한다.
 - [ ] [2차] Q09·Q10: 무효화 뒤 사슬이 다시 이어지고(GR-09), PostgreSQL 실행 테스트(`pg`)에서 `SUPERSEDES`·Topic 이웃이 0건이 아니며(GR-04), 구조 검사 위반이 0이다(GR-36).
-- [ ] [2차] Q10: 주제별 `ABOUT` 수 분포(GR-07) · 층별 순차 표본 판정(GR-36) · `ABOUT` 승계 전후 LLM 호출 수와 Opus 감사 일치율(GR-08)이 `docs/worklog.md`에 있다.
-- [ ] [2차] Q16: 그래프 인용률·관계 사용률·도구별 0건 비율이 GR-36의 정의로 계산된다.
+- [ ] [2차] Q10: 표본 문서의 주제별 `ABOUT` 수 분포(GR-07) · 층별 순차 표본 판정(GR-36) · `ABOUT` 승계 전후 LLM 호출 수(GR-08)가 `docs/worklog.md`에 있다. Opus 감사는 X41이다(D-103).
+- [ ] [2차] Q16: 그래프 인용률·관계 사용률·도구별 0건 비율이 `12-eval.md` 9.1절 정의로 계산된다.
 - [ ] [실험] X41~X44·X19: 기준선과 같은 골든셋 판으로 견준 한 줄이 `docs/worklog.md`에 있고, 기본값을 바꿨다면 새 D-번호가 있다.
-- [ ] 항상: 이 문서의 보강안 때문에 계약의 이름·타입·뜻이 바뀐 곳이 없다(GR-05 A안은 DN-14가 정해지기 전에는 쓰지 않는다).
+- [ ] 항상: 이 문서의 보강안 때문에 계약의 이름·타입이 바뀐 곳이 없고, 뜻(값 규칙)이 바뀐 곳은 GR-05 A안 하나이며 `05-contracts.md` 장부에 "값 규칙 변경(사람 승인, D-099)" 행이 있다. 남은 사람 결정(DN)이 없다.
 - [ ] `bash scripts/lint-md.sh` 통과(오류 0).
