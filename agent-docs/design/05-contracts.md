@@ -28,9 +28,9 @@
 - 고정 숫자: JSON 계약 9종(+ 덧붙인 스키마 5종, D-022) · 결과 CSV 18칸 · SSE 이벤트 5종 + ping · `cannot_answer_reason` 5종 · 오류 코드 8종 · 도구 [1차] 3종 → [2차] 10종 · 웹 API [1차] 6개.
 - [1차]·[2차]는 만드는 순서다. 2차에 쓰는 enum 값(`evaluate` · `guardrail` · `textract` · `rerank` · `compare` 등)은 `1.0`에 이미 들어 있고, 2차는 그 값을 쓰기 시작한다.
 - 정본: `contracts/`가 생기기 전(P00 전)에는 받은 04, 생긴 뒤에는 `contracts/`(1.2절).
-- 날짜 센티널은 둘이다: 현행 끝 `99991231` = `"9999-12-31"` · 시작일 모름 `10000101` = `"1000-01-01"`(D-043 · D-055).
+- 날짜 센티널은 셋이다: 현행 끝 `99991231` = `"9999-12-31"` · 시작일 모름 `10000101` = `"1000-01-01"`(D-043 · D-055) · 시점 없는 노드 `VALID_FROM_TIMELESS = 0`(`kg.node`만, D-080 · D-102).
 - 결과 CSV 17·18칸 `ref_enfc` · `diff_vs_ref`는 항상 빈 값이다(받은 13 §1, D-016).
-- 이 문서에 반영된 결정은 13절. 남은 사람 결정은 DN-14(폐지 판의 `doc_status` 값 규칙) 하나다.
+- 이 문서에 반영된 결정은 13절. 남은 사람 결정은 없다. 받은 계약의 뜻을 바꾼 곳은 사람이 승인한 D-099(폐지 판의 `doc_status`) 하나이고 장부(10.2절)에 있다.
 
 ## 1. 공통 규칙
 
@@ -44,19 +44,19 @@
 | 스키마 방언 | JSON Schema draft 2020-12 |
 | 원천 | 스키마 파일이 원천이다. 모델과는 대조 테스트 4개로 맞춘다(D-026): 예가 스키마를 통과 · 예가 모델로 파싱됨 · `model_dump` 결과가 스키마를 통과 · `properties`·`required`·enum 목록이 같음 |
 | 버전 필드 | 파일·메시지의 `schema_version: "MAJOR.MINOR"`, 시작값 `"1.0"`. 스키마 정의는 `{"type": "string", "pattern": "^1\\.[0-9]+$"}`(D-027) |
-| 파일별 버전 | 버전은 스키마 파일마다 따로 올린다. 그 파일의 현재 버전은 스키마 최상위 `x-schema-version`에 적고 모델 상수와 대조한다 |
+| 파일별 버전 | 버전은 스키마 파일마다 따로 올린다. 그 파일의 현재 버전은 스키마 최상위 `x-schema-version`에 적고 모델 상수와 대조한다. `x-schema-version`은 처음으로 MINOR를 올리는 작업 PR에서 넣는다(그 전에는 모두 `1.0`, D-103) |
 | 필수 범위 | `schema_version`이 필수인 것은 manifest · blocks · clauses · report 4종이다(받은 04 스키마 본문). 나머지는 선택 |
 | MINOR | 선택 필드 추가 · enum 값 추가(D-074) · 새 스키마 파일 → 그 파일의 `1.x`. 장부(10.2절)에 한 줄 |
 | MAJOR | 이름·타입·뜻 변경, 필수 추가, enum 값 삭제 → `2.0`. 코드를 쓰지 않고 멈춘다(11절) |
 | 읽는 쪽 | `1.x`를 전부 받는다. 모르는 필드는 무시한다(모델 `extra="ignore"`, 스키마는 `additionalProperties`를 막지 않는다). 모르는 enum 값에서 실패하지 않는다: 읽기 검사는 enum 칸을 문자열로만 보고, 모르는 값의 항목은 건너뛰거나 값 그대로 보여 준다(D-074) |
 | 쓰는 쪽 | 그 스키마의 현재 버전을 쓰고, 스키마(enum 목록 포함)로 검사한 뒤 쓴다 |
 | 날짜 | 표시용 `YYYY-MM-DD` 문자열 · 시점 필터용 정수 `YYYYMMDD`(KB·DB) · 시각 ISO 8601 UTC. 구간은 반열림 `valid_from ≤ as_of < valid_to` |
-| 센티널 | 현행 끝 `VALID_TO_OPEN`: 정수 `99991231` = 문자열 `"9999-12-31"`(D-055) · 시작일 모름 `VALID_FROM_UNKNOWN`: 정수 `10000101` = 문자열 `"1000-01-01"`(D-043). 도구 출력·`final.citations`·API는 문자열, DB·KB 메타데이터는 정수다. null로 바꾸지 않는다 |
+| 센티널 | 현행 끝 `VALID_TO_OPEN`: 정수 `99991231` = 문자열 `"9999-12-31"`(D-055) · 시작일 모름 `VALID_FROM_UNKNOWN`: 정수 `10000101` = 문자열 `"1000-01-01"`(D-043) · 시점 없는 노드 `VALID_FROM_TIMELESS`: 정수 `0`(`kg.node`의 `Agency`·`Topic`·`ExternalRef`만, D-080 · D-102). 도구 출력·`final.citations`·API는 문자열, DB·KB 메타데이터는 정수다. null로 바꾸지 않는다 |
 | 빈 값 | 문자열 `""` = "원문이 비움"(받은 결정 검색-R7) · `null` = 아직 모름 또는 해당 없음 |
 | enum 정본 | `rqa_common.enums`(str Enum). 스키마의 enum 목록과 대조 테스트로 맞춘다. `rqa_common.codes`는 조항번호·코드 추출 정규식 모듈이다(enum 아님) |
 | ID | 만들기·분해·검증은 `rqa_common.ids` 한 모듈에만 둔다(D-095). 문법과 정규식은 `04-data-model.md` 7절 |
 | 모델 | `rqa_common.schemas`에 계약마다 Pydantic 모델 1개: `Manifest` · `BlocksFile` · `ClausesFile` · `Report` · `CollectResultRow` · `SseMeta` · `SseStage` · `SseFinal` · `SseAbort` · `SseError` · `ComposeOutput` · `Envelope` · `SearchClausesResult` · `GetClauseResult` · `RevisionChainResult` + 덧붙임(D-022) `SourcesFile` · `RawMeta` · `ClauseRulesFile` · `KbMetadata` · `QueryPlan`. `rqa_common.models`는 SSM 모델 설정 전용(받은 12 #9) |
-| 검사 명령 | `make contracts` = 스키마 자체 검사(`jsonschema`) + `contracts/examples/*.json` 검사 + 모델 대조 4개 + 하위 호환(1.3절) + 도구 입력 스키마(P06부터) |
+| 검사 명령 | `make contracts` = 스키마 자체 검사(`jsonschema`) + `contracts/examples/*.json` 검사 + 모델 대조 4개 + 하위 호환(1.3절, 첫 MINOR 올림 PR부터 — D-103) + 도구 입력 스키마(P06부터) |
 | 검사 시점 | manifest: 수집 finalize가 쓰기 전 + 적재 SF 첫 단계 · blocks: 어댑터 직후 · clauses: 분할 직후 · report: 파싱 끝 · collect_result: CSV 생성 때 · sse_events·compose_output: FastAPI·Runtime 전송 전 · tool_outputs: 핸들러 반환 전(단위 테스트) · sources·clause_rules: 로더 시작 때 + PR CI · raw_meta·kb_metadata: 쓰기 전 |
 | 프런트 타입 | `contracts/*.schema.json` → `json-schema-to-typescript` → `web/spa/src/types/`(P07) |
 
@@ -74,7 +74,7 @@
 
 ### 1.3 하위 호환 검사와 공용 예
 
-`make contracts`가 PR마다 돈다(D-027). 계약은 바꾸지 않고 MAJOR 변경을 기계로 잡는다.
+`make contracts`가 PR마다 돈다(D-027). 계약은 바꾸지 않고 MAJOR 변경을 기계로 잡는다. P00은 스키마 자체 검사·예 검사·모델 대조 4개만 만든다. 아래의 옛 예 통과·필수·이름·enum·버전 검사, 검사기 자체 테스트, `x-schema-version`, `contracts/examples/history/`는 처음으로 MINOR를 올리는 작업 PR이 만든다(D-103). 도구 입력 검사는 P06, 모르는 값 읽기·가짜 어댑터 검사는 P00부터다.
 
 | 검사 | 방법 | 실패 조건 |
 | --- | --- | --- |
@@ -109,14 +109,14 @@
 | envelope | `envelope.schema.json` | 도구(1차 프로세스 안 함수, 2차 Lambda·FastMCP) · Glue 내부 함수 → 라우터 에이전트 | [1차] P00 · P06 · P06 | 04 §8 · 02 §4.1~§4.3 |
 | tool_outputs | `tool_outputs/{search_clauses,get_clause,revision_chain}.schema.json` + [2차] 7종 | 도구 `impl.py` → 라우터 에이전트 | [1차] 3종 P00 · P06 / [2차] 7종 Q13 | 04 §9 · 09 §2·§11 |
 | sources | `sources.schema.json` | 사람·Claude가 쓰는 `config/sources.yaml` → `rqa-collect-targets` · PR CI | [1차] P02 | 06 §1 |
-| raw_meta | `raw_meta.schema.json` | 수집 Lambda(`.meta.json` 사이드카) → 파싱 Lambda · `rqa-web-api` | [1차] P02 | 06 §7 |
+| raw_meta | `raw_meta.schema.json` | 수집 Lambda(`.meta.json` 사이드카) → 파싱 Lambda(웹은 S3를 읽지 않는다, D-102) | [1차] P02 | 06 §7 |
 | clause_rules | `clause_rules.schema.json` | 사람·Claude가 쓰는 `config/clause_rules.yaml` → 파싱 Lambda 로더 · PR CI | [1차] P04 | 07 §4 |
 | kb_metadata | `kb_metadata.schema.json` | Glue `rqa-load`(`.txt.metadata.json` 사이드카) → KB 데이터 소스 | [1차] P05 | 03 §5 |
 | query_plan | `query_plan.schema.json` | 질의 처리 노드(LLM) → 라우터 · 코드 | [1차] P06 | 09 §3-1 |
 
 - 표의 끝 5행은 받은 04 목록 밖 스키마다. MINOR 덧붙임으로 `contracts/`에 두고 같은 버전 규칙을 적용한다(D-022). 칸 정의는 각각 `06-collect-dates.md` · `04-data-model.md` 2절 · `07-parse-ingest-kb.md` · `04-data-model.md` 6절 · `09-retrieval-agent.md` 4절이 정본이다.
 - `kb_metadata`는 Bedrock KB가 정한 꼴(`{"metadataAttributes": {…}}`)이라 파일 안에 `schema_version` 칸을 두지 않는다. 버전은 스키마 파일의 `x-schema-version`만 본다.
-- `contracts/`에 스키마 파일이 없는 JSON: `staging/` 요약 파일(`results.json` · `summary.json`, → `07-parse-ingest-kb.md`) · `kg/presence.json`(`kg/schema/presence.schema.json`으로 검사, → `08-graph.md`). 골든셋 스키마는 `tests/golden/schema/`에 둔다(D-022, → `12-eval.md`).
+- `contracts/`에 스키마 파일이 없는 JSON: `staging/` 요약 파일(`results.json` · `summary.json`, → `07-parse-ingest-kb.md`) · `kg/presence.json`(`schema_version`은 문자열 `"1.0"`(D-027), 스키마 파일 `kg/schema/presence.schema.json`으로 검사, → `08-graph.md`). 골든셋 스키마는 `tests/golden/schema/`에 둔다(D-022, → `12-eval.md`).
 
 ## 3. 파일 계약 4종
 
@@ -133,9 +133,9 @@
 | `run_id` | 계약 패턴 `^[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?$`. 만드는 쪽 규칙(접두 · KST 날짜 · `-2`부터)은 `04-data-model.md` 7.5절 |
 | `trigger` | `schedule` · `manual` · `backfill` · `reprocess` · `upload` · `email` |
 | `items[]` 필수 | `source` · `doc_id` · `action` · `s3_key` · `file_sha` |
-| `items[]` 선택 | `url` · `meta_key` · `mime` · `content_hash` · `prev_content_hash` · `change_type` · `version_id_provisional` · `version_basis_provisional` · `doc_status` · `needs_ocr` · `ai_assisted` · `force_reprocess` · `version_id`(`invalidate` 대상 판) · `reason` · `kind` · `trust` · `status`(수집 판정 값 사본, 적재는 읽기만) |
+| `items[]` 선택 | `url` · `meta_key` · `mime` · `content_hash` · `prev_content_hash` · `change_type` · `version_id_provisional` · `version_basis_provisional` · `doc_status` · `needs_ocr` · `ai_assisted` · `force_reprocess` · `version_id`(`invalidate` 대상 판) · `reason` · `kind` · `trust` · `status`(수집 판정 값 사본, 적재는 읽기만) + 덧붙임 `title` · `doc_type` · `lang` · `issuer`(문서 행이 없는 임시 문서 행도 적재가 문서 정보를 쓰게, `06-collect-dates.md` 6.4절, D-102) |
 | enum | `action`: `ingest` · `invalidate` / `change_type`: `NEW` · `CHANGED` · `UNCHANGED`(`force_reprocess`일 때만) / `version_basis_provisional`: `effective` · `issue` · `label` · `collection` · null / `doc_status`: `draft` · `final` · `superseded` · `withdrawn` · `invalid` / `kind`: `regulation` · `list_page` · `not_a_regulation` · `version_of` / `trust`: `api_official` · `web_official` · `untrusted` |
-| 담는 범위 | `change_type`이 `NEW` 또는 `CHANGED`이고 `kind = regulation`인 항목만(받은 06 §4-4). 적재도 `regulation`만 싣는다 |
+| 담는 범위 | `change_type`이 `NEW` 또는 `CHANGED`이고 `kind = regulation`인 판 항목만(받은 06 §4-4). `version_of` 행은 부모 `doc_id`의 `regulation` 항목으로, 문서 행이 없는 임시 문서 행도 들어간다. 적재도 이것만 싣는다. 수집 실행의 `result_code = COLLECT_FAILED`면 적재를 시작하지 않는다(`ShouldIngest`, D-102) |
 | 순서 | [1차] `trigger`는 `manual` · `backfill`, `action`은 `ingest`만, `needs_ocr`는 표시만 → [2차] `schedule`(Q04) · `needs_ocr` 사용(Q06) · `action: invalidate` · `trigger: reprocess` · `force_reprocess` · `trust` 읽기(적재 `Guardrails G3`)는 Q09(D-042) → [3차] `upload`(R13). `email`은 값만 두고 쓰지 않는다. 필드 목록은 처음부터 같다 |
 | 1차에 `invalidate`가 오면 | `rqa-manifest-lambda`가 오류 `invalidate_not_supported`를 내고 적재 SF는 `LOAD_FAILED`로 끝난다(D-042) |
 | `force_reprocess` | [2차] Q09. "있으면 건너뜀"만 무시하고 불변 `parsed/`는 다시 쓰지 않는다(D-049) |
@@ -153,7 +153,7 @@
 | blocks | `type` | `heading` · `paragraph` · `list_item` · `table` · `caption` · `header_footer` |
 | blocks | `src.adapter` | `api_xml` · `kordoc` · `pdfplumber` · `textract` · `html` 5값(`html`은 받은 12 #20 · 받은 판단 B11로 `1.0`부터 둔다). `textract`는 [2차] Q06 |
 | clauses | 파일 필수 | `schema_version` · `doc_id` · `version_id`(패턴 `^\d{4}-\d{2}-\d{2}(\.r\d+)?$`) · `file_sha` · `parser_version` · `clauses` (선택 `source` · `method`) |
-| clauses | `method` | `numbered` · `law_kr` · `law_cfr` · `webpage` · `table_rows` · `whole` · `baseline`(받은 결정 적재-R18). [1차]에 쓰는 값은 `law_kr` · `law_cfr` · `numbered` · `whole`. [2차] Q06이 `outline` · `parts_only` 두 값을 덧붙인다(MINOR, D-074) |
+| clauses | `method` | `numbered` · `law_kr` · `law_cfr` · `webpage` · `table_rows` · `whole` · `baseline`(받은 결정 적재-R18). [1차]에 쓰는 값은 `law_kr` · `numbered` · `whole`. `law_cfr`는 enum 값과 합성 픽스처만 두고, eCFR 어댑터는 입력에 21 CFR 본문 행이 생길 때 만든다(D-103). [2차] Q06이 `outline` · `parts_only` 두 값을 덧붙인다(MINOR, D-074) |
 | clauses | 조항 필수 | `clause_key` · `clause_ver_id` · `source` · `doc_id` · `version_id` · `version_basis` · `section_path` · `text` · `text_sha`(패턴 `^sha256:[0-9a-f]{64}$`) · `file_sha` · `parser_version` |
 | clauses | 조항 선택 | `published_at` · `effective_at` · `effective_override` · `number` · `tables[]`(표 HTML) · `lang`(`ko` · `en`) · `page` · `is_deleted`("삭제" 조문, 키 유지·KB 제외) · `rules_reviewed`(받은 결정 적재-R18, [2차] Q07) |
 | clauses | 값 규칙 | `version_basis`: `effective` · `issue` · `label` · `collection` · `text`는 표를 뺀 본문 + 자리표 `[표 n]` · 조항 제목은 `section_path` 마지막 마디 · `clause_key`의 조항 경로는 원문 표기 꼴(받은 12 #1, 문법은 `04-data-model.md` 7.2절) |
@@ -213,7 +213,7 @@
 | 규칙 | 내용 |
 | --- | --- |
 | 프레임 | `event: {type}\ndata: {json}\n\n` |
-| ping | 주석 줄 `: ping\n\n`(데이터 없음). FastAPI가 첫 바이트로 바로 1번, 그 뒤 10초마다 보낸다 |
+| ping | 주석 줄 `: ping\n\n`(데이터 없음). FastAPI가 첫 바이트로 바로 1번, 그 뒤 마지막으로 보낸 뒤 `web.ping_interval_s`(시작값 10초) 동안 조용하면 보낸다. 정본 `11-web.md`(D-102) |
 | 순서 | `: ping` → `stage`(`query`, `start`) → `meta` → `stage`… → 끝 이벤트. 경우별 순서는 `09-retrieval-agent.md` 6절, 예 파일은 `contracts/examples/sse/`(1.3절) |
 | 1번뿐 | `meta`는 `as_of` 확정 뒤 1번, `final`은 인용 검증 뒤 1번. 검증이 끝난 답만 보낸다(토큰 단위 표시 없음) |
 | 끝 이벤트 | `final` · `abort` · `error` 중 하나를 받으면 끝 |
@@ -232,7 +232,7 @@
 | `error` | Runtime 또는 FastAPI(중계 실패) | `type` · `code` · `retryable` | `code`는 7.2절 오류 코드 8종만 · `message`(사용자용 짧은 문구) · `detail`(세부 사유 문자열, 덧붙임 — D-054, 값은 7.3절) |
 
 - `as_of_source`: `request`(요청 본문 `as_of`) · `question`(질문에서 읽음) · `memory`(직전 턴, [2차] Q14) · `default`(오늘, Asia/Seoul). 우선순위는 이 순서다. 날짜를 끝맺는 규칙(연도만 → 12-31 등)은 `09-retrieval-agent.md` 1.3절(D-056).
-- `question_type`: `clause_search` · `revision_history` · `agency_compare` · `impact` · `out_of_scope`. 시점 질의는 유형이 아니라 `as_of`로 표시한다. `impact`는 [2차] Q12부터 쓴다.
+- `question_type`: `clause_search` · `revision_history` · `agency_compare` · `impact` · `out_of_scope`. 시점 질의는 유형이 아니라 `as_of`로 표시한다. `impact`는 [2차] Q12부터 쓴다. 그 전에는 코드가 `clause_search`로 낮추고 답에 "영향도 분석은 아직 지원하지 않음"을 적는다(`09-retrieval-agent.md`, D-102).
 - `stage.node`는 5값을 유지한다. 에이전트 안쪽 6번째 노드 `review`는 이벤트를 내지 않고, 재검색은 `evaluate` 안에서 한다(D-053).
 - 1차에 LLM 호출 상한에 닿으면 `abort`가 아니라 조합으로 건너뛰고, 근거가 0이면 `final{cannot_answer, budget_exceeded}`다(D-058).
 
@@ -254,7 +254,7 @@
 | 필수 | `question_type` · `answer` · `citations` · `cannot_answer` · `cannot_answer_reason` · `prompt_version` |
 | 선택 | `schema_version` · `confidence`(LLM 자기 보고, 참고만) |
 | `citations[]` | 필수 `n` · `clause_ver_id` · `quote` / 선택 `clause_key` · `version_id` · `valid_from` · `published_at` · `version_basis` · `source_url` · `trust` |
-| LLM이 채우는 칸 | `n` · `clause_ver_id` · `quote` · `answer` · `question_type` · `cannot_answer` · `cannot_answer_reason`뿐. 나머지 인용 칸은 코드가 `meta.clause`에서 채운다(LLM이 날짜를 지어내지 않게) |
+| LLM이 채우는 칸 | `n` · `clause_ver_id` · `quote` · `answer` · `cannot_answer` · `cannot_answer_reason`뿐. `question_type`은 코드가 질의 처리 결과(`QueryPlan`)에서 채운다. 그래서 조합 노드에 주는 구조화 출력 스키마는 이 계약에서 `question_type`과 코드가 채우는 칸을 뺀 부분집합이고, 코드가 채운 뒤 이 계약 전체로 검사한다(`09-retrieval-agent.md`, D-102). 나머지 인용 칸은 코드가 `meta.clause`에서 채운다(LLM이 날짜를 지어내지 않게) |
 | 값 규칙 | `answer`는 `[n]` 번호 인용 포함 · `quote`는 근거 본문 그대로 8자 이상 · `prompt_version` 꼴 `{node}@{정수}`, 예 `compose@7` |
 
 | `cannot_answer_reason` | 나오는 곳 | 순서 |
@@ -293,31 +293,35 @@
 | `INVALID` | 인자·입력 형식 틀림, 한도 초과(`top_k` > 10 등) | false | 400 | "top_k는 10 이하" | [1차] |
 | `NOT_FOUND` | ID·문서 없음 | false | 404 | "find_anchor로 ID를 먼저"(원문 예) | [1차] |
 | `UNAVAILABLE` | 의존 서비스 일시 실패, Aurora 깨어남 백오프 소진 | true | 503 | "잠시 후 다시" | [1차] |
-| `FORBIDDEN` | 권한·정책 거부(Cedar·IAM·역할) | false | 403(로그인 없음은 401) | "비교 KB는 dev·admin만" | 웹은 [1차] P07, 도구 쪽은 [2차] Q13 |
+| `FORBIDDEN` | 권한·정책 거부(Cedar·IAM·역할) | false | 403(로그인 없음은 401) | "비교 KB는 dev·admin만" | 웹은 [1차] P07, 도구 쪽은 [2차] Q13(Cedar 거부) |
 | `BUDGET` | 요청당 호출·토큰·시간 상한 도달 | false | 200 + `abort` 이벤트 | — | 도구 쪽은 [2차] Q12·Q13 |
 | `THROTTLED` | 스로틀(재시도 가능) | true | 429 | "백오프 후 재시도" | [1차] |
-| `QUOTA_EXCEEDED_DAILY` | 일일 한도 초과(재시도 안 함, 실행 실패) | false | 429 | "내일 다시 / 한도 상향" | [2차] Q09·Q13 |
+| `QUOTA_EXCEEDED_DAILY` | 일일 한도 초과(재시도 안 함, 실행 실패) | false | 429 | "내일 다시 / 한도 상향" | [2차] Q18 웹(`web.daily_requests_per_sub`). 도구에는 일일 예산 장치를 두지 않는다(D-103) |
 | `CONFIG_ERROR` | 설정·SSM·환경 변수 누락 | false | 500 | "SSM /rqa/models/{node} 확인" | [1차] |
 
+- 이 표가 오류 코드의 정본이다(D-102). `03-architecture.md` 6.1절과 다른 영역 문서는 이 표를 가리킨다.
 - SSE `error.code`는 이 8종만 쓴다(D-054). `BUDGET`만 `error`가 아니라 `abort` 이벤트로 보낸다.
 - 웹 API의 HTTP 오류 본문은 `{"error": {"code", "message", "detail"?}}`이고 봉투와 다른 모양이다. `code`는 같은 8종이다.
 - 예외 클래스는 코드마다 1개(`InvalidError` · `NotFoundError` · `UnavailableError` · `ForbiddenError` · `BudgetError` · `ThrottledError` · `QuotaExceededDailyError` · `ConfigError`), `from_boto()`가 AWS 오류를 옮긴다(받은 02 §4.2).
 
 ### 7.3 웹 계층 오류 → 8종
 
-FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 옮긴다. 세부 사유는 선택 칸 `detail`에 싣는다(D-054 · D-095). `detail`은 enum이 아닌 문자열이고 화면 분기에 쓰지 않는다(로그·문구 보조).
+FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 옮긴다. 세부 사유는 선택 칸 `detail`에 싣는다(D-054 · D-095). `detail`은 enum이 아닌 문자열이고 화면 분기에 쓰지 않는다(로그·문구 보조). HTTP 오류 본문(`{"error": {"code", "message", "detail"?}}`)에는 `retryable` 칸이 없어 HTTP 행은 `—`로 적는다. 화면 문구는 `11-web.md` 4.3절이 이 표를 가리켜 쓴다.
 
 | 상황 | 어디서 | `code` | `retryable` | `detail` |
 | --- | --- | --- | --- | --- |
-| 토큰 없음·만료·검증 실패 | FastAPI, SSE 시작 전 HTTP 401 | `FORBIDDEN` | false | `unauthorized` |
-| 역할 부족 | FastAPI, HTTP 403 | `FORBIDDEN` | false | `role` |
-| 요청 본문·쿼리 검증 실패 | FastAPI, HTTP 400 | `INVALID` | false | 틀린 칸 이름 |
-| Runtime 연결 실패·5xx | FastAPI, SSE `error` | `UNAVAILABLE` | true | `runtime_unavailable` |
+| 토큰 없음·만료·검증 실패 | FastAPI, SSE 시작 전 HTTP 401 | `FORBIDDEN` | — | `unauthorized` |
+| 역할 부족 | FastAPI, HTTP 403 | `FORBIDDEN` | — | `role` |
+| 요청 본문·쿼리 검증 실패 | FastAPI, HTTP 400 | `INVALID` | — | 틀린 칸 이름 |
+| 조항 없음(`/api/clauses`) | FastAPI, HTTP 404 | `NOT_FOUND` | — | — |
+| 설정 누락(Runtime ARN·SSM·환경 변수) | FastAPI, SSE 시작 전 HTTP 500 | `CONFIG_ERROR` | — | 키 이름 |
+| 일일 요청 상한 초과([2차] Q18) | FastAPI, SSE 시작 전 HTTP 429 | `QUOTA_EXCEEDED_DAILY` | — | — |
+| Runtime 연결 실패·제한 시간·5xx | FastAPI, SSE `error` | `UNAVAILABLE` | true | `runtime_unavailable` |
 | Runtime 401·403(인바운드 설정 문제) | FastAPI, SSE `error` | `FORBIDDEN` | false | `runtime_rejected` |
 | Runtime 400 | FastAPI, SSE `error` | `INVALID` | false | `runtime_invalid` |
 | Runtime 429·스로틀 | FastAPI, SSE `error` | `THROTTLED` | true | `runtime_throttled` |
 | 끝 이벤트 전에 스트림 끊김 | 클라이언트가 만든다 | `UNAVAILABLE` | true | `stream_closed` |
-| 그 밖의 FastAPI 내부 예외 | FastAPI | `UNAVAILABLE` | false | `internal` |
+| 그 밖의 FastAPI 내부 예외 | FastAPI, SSE `error` 또는 HTTP 500 | `UNAVAILABLE` | false(HTTP는 —) | `internal` |
 | Runtime이 보낸 `error` | 중계 | 값 그대로 | 값 그대로 | 값 그대로 |
 
 ## 8. 도구 계약
@@ -347,8 +351,8 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | `search_clauses` | 입력 | `query`(필수) · `lang?`(`ko` · `en`) · `filter?{agency[], doc_type[]}` · `include_draft?`(기본 false) · `doc_id?` · `as_of?`(`YYYY-MM-DD`, 기본 오늘) · `top_k?`(기본 5, 1~10, 밖이면 `INVALID`) · `offset?`(항목 수) · `kb?`(`main`만. `compare`는 R07 전까지 `INVALID`, D-059) |
 | `search_clauses` | 출력 필수 | `items` · `as_of` · `not_confirmed` / `items[]`: `clause_ver_id` · `clause_key` · `piece_nos` · `excerpt` · `score` · `version_id` · `valid_from` · `valid_to` · `version_basis` · `source_url` · `trust` |
 | `search_clauses` | 출력 선택 | `schema_version` · `applied_filter`(도구가 실제로 붙인 필터) · `queries` · `truncated` · `next_offset` · `notices[]`(덧붙임, D-045) / `items[]`: `doc_id` · `agency` · `score_source`(`kb` · `rerank`, 1차는 `kb`) · `version_label` · `published_at` · `window_state` · `dup_of`([2차] Q11) |
-| `search_clauses` | `notices[]` | 폐지·대체 안내. 항목 `doc_id` · `doc_status` · `valid_to`(폐지일) · `replaced_by_doc_id`(문자열 또는 null) · `reason`(`withdrawn` · `replaced`). 코드가 레지스트리와 Regulation 노드 `props`에서 채우고([1차] P06) [2차] Q10부터 `REPLACES`도 본다. 조합은 상태만 말하고 그 문서의 본문은 인용하지 않는다 |
-| `search_clauses` | 규칙 | `items` 최대 10 · `excerpt`는 최고 점수 조각의 본문(헤더·반복 머리 문장 제외) 앞 600자 · 0건이면 `items = []` + `not_confirmed = true` · `max_items` 5 · `max_chars` 6,000 |
+| `search_clauses` | `notices[]` | 폐지·대체 안내. 항목 `doc_id` · `doc_status` · `valid_to`(폐지일) · `replaced_by_doc_id`(문자열 또는 null) · `reason`(`withdrawn` · `replaced`). 항목의 `doc_status`는 문서 상태(Regulation `props.lifecycle`)다. 코드가 `kg` Regulation 노드 `props`(`lifecycle` · `ended_at` · `replaced_by`)와 `meta.clause`에서 채우고([1차] P06 — Runtime에 DynamoDB 권한이 없다, D-102) [2차] Q10부터 `REPLACES`도 본다. 폐지 문서의 판은 `final` + `valid_to = 폐지일`이라 폐지 전 `as_of` 질의는 그 판 본문을 인용하고, 현행 질의에서는 `notices[]`로 "폐지됨"만 알린다(D-099) |
+| `search_clauses` | 규칙 | 검색은 `top_k`(≤ 10)개까지 하고, LLM에 한 번에 넘기는 것은 `max_items` 5개 · `max_chars` 6,000자까지다. 넘는 항목은 `truncated = true` + `next_offset`으로 이어 받는다(D-102) · `excerpt`는 최고 점수 조각의 본문(헤더·반복 머리 문장 제외) 앞 600자 · 0건이면 `items = []` + `not_confirmed = true` |
 | `get_clause` | 입력 | `clause_key` 또는 `clause_ver_id`(둘 중 하나 필수, 둘 다면 `clause_ver_id`) · `as_of?`(`clause_key`일 때만: 그날 유효한 `final` 판) · `offset?`(`text` 글자 수) |
 | `get_clause` | 출력 필수 | `found` · `not_confirmed` / `clause`(객체 또는 null): `clause_ver_id` · `clause_key` · `doc_id` · `version_id` · `text` · `text_sha` · `valid_from` · `valid_to` · `doc_status` · `version_basis` · `window_state` |
 | `get_clause` | 출력 선택 | `schema_version` · `nearest_prior`(객체 또는 null: `clause_ver_id` · `version_id` · `valid_from`) / `clause`: `agency` · `section_path` · `number` · `version_label` · `text_html` · `published_at` · `effective_override` · `source_url` · `file_sha` · `trust` |
@@ -367,7 +371,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | `get_revision_history` | `rqa-tools-search` | `doc_id` · `from?` · `to?` | `versions[]{version_id, version_label, valid_from, valid_to, content_hash, doc_status, substantive, editorial}` · `not_confirmed` | `meta.clause` · `meta.clause_change` · 레지스트리 |
 | `compare_versions` | `rqa-tools-search` | `clause_key` 또는 `doc_id` · `from_ver` · `to_ver` | `changes[]{clause_key, from_ver, to_ver, change_type, change_class, match_method, match_score, summary, evidence_from, evidence_to, diff(단어 단위)}` · `not_confirmed` | `meta.clause_change` |
 | `list_sources` | `rqa-tools-search` | `agency?` | `sources[]{source, doc_id, title, latest_version_id, fetched_at, status}` · `not_confirmed` | 레지스트리 |
-| `describe_graph` | `rqa-tools-graph` | `label?` | `map`(그래프 지도) 또는 `card{label, props[], edges[], meaning, time_rule}` | `tbox.label_card` · `summary` |
+| `describe_graph` | `rqa-tools-graph` | `label?` | `map`(그래프 지도) 또는 `card{label, props[], edges[], meaning, time_rule}` + 덧붙임 `run_id`(존재표를 만든 적재 실행) · `generated_at`(D-102) | `tbox.label_card` · `summary` · `kg/presence.json` |
 | `find_anchor` | `rqa-tools-graph` | `text` · `label?` | `candidates[]{node_id, label, name, score}` | `reg_vocab.yaml` + `kg.node` |
 | `graph_neighbors` | `rqa-tools-graph` | `node_id` · `rel_types?` · `direction?`(`out` · `in`) · `depth`(2 이하) · `as_of?` | `nodes[]{id, label, props}` · `edges[]{id, label, src, dst, confidence, evidence, draft}` | `kg`(재귀 CTE) |
 | `traverse` | `rqa-tools-graph` | `from_label` · `to_label` · `anchor_id` · `as_of?` | `paths[]{nodes[], edges[]}` | `tbox.routes` → `graph_sql` |
@@ -419,14 +423,15 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | GET | `/api/eval/runs` | 실행 목록·유형별 점수·비용 | user+ |
 | GET | `/api/eval/runs/{id}` | 문항별 결과·trace 링크 | user+ |
 | GET | `/api/eval/compare?a=&b=` | 두 실행의 문항별 차이 | user+ |
-| GET | `/api/admin/models[/{node}]` | 노드별 모델 보기(SSM `/rqa/models/*`). 2차는 보기만이고 바꾸기(PUT)는 [3차] R14다(D-066) | admin |
-| GET | `/api/admin/sources` | 배포된 `sources.yaml` + 레지스트리 상태·신선도. [2차] Q19의 패턴 승인 보기는 이 경로를 넓힌다(웹은 Git에 쓰지 않는다) | admin(패턴 승인 보기는 reviewer+) |
+| GET | `/api/admin/models[/{node}]` | 노드별 모델 보기(SSM `/rqa/models/*`). 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다(D-100). 2차는 보기만이고 바꾸기(PUT)는 [3차] R14다(D-066) | admin |
+| GET | `/api/admin/sources` | 배포된 `sources.yaml` + 레지스트리 상태·신선도(웹은 Git에 쓰지 않는다) | admin |
 | GET | `/api/collect/results?agency=&status=&check=&run_id=` | 결과 행 목록 + 판 이력(`history`) | user+ |
-| POST | `/api/feedback` | 답변 피드백 → `app.feedback`(덧붙임). 요청 칸과 테이블 컬럼은 `11-web.md` 10절 | user+ |
+| GET | `/api/admin/sources/date-rules` | [2차] Q19 패턴 승인 보기: 승인 대기 `date_rules`와 근거(덧붙임, D-102). 응답 칸은 `11-web.md` 9.1절 | reviewer+ |
 | POST | `/api/admin/sources/{site_code}/date-rules/decision` | [2차] Q19 패턴 승인 결정 기록 → `app.pattern_decision`(덧붙임, D-090). 응답은 사람이 PR로 올릴 패치 글·PR 설명 글. 요청 칸과 테이블 컬럼은 `11-web.md` 9.1절·10절 | reviewer+ |
 
 - 재처리·무효화 매니페스트는 SPA가 JSON 파일로 만들어 주기만 한다. API가 없다.
-- [3차] 이름만(받은 10 3차 · 받은 14 §1): `PUT /api/admin/source-candidates/{id}`(R01) · `kb = compare` 웹 토글(R07) · `POST /api/uploads`(R13) · `PUT /api/admin/models/{node}`(R14) · 기준 시점 직접 선택(R15, 요청의 `as_of`는 처음부터 있다) · 검토함에서 재수집·재적재 실행(R19, 경로 이름은 R19에서 정해 덧붙인다 — D-091).
+- 답변 피드백(`POST /api/feedback`·`app.feedback`)은 만들지 않는다. 조회 화면이 없고 받은 문서에도 없다. 3차 후보로만 두고, 답 품질 메모는 `docs/worklog.md`에 적는다(D-103).
+- [3차] 이름만(받은 10 3차 · 받은 14 §1): `PUT /api/admin/source-candidates/{id}`(R01) · `kb = compare` 웹 토글(R07) · `POST /api/uploads`(R13) · `PUT /api/admin/models/{node}`(R14 — 그날 SSM만 바꾸고 다음 배포에서 `config/models.yaml` 값으로 돌아간다. 유지하려면 `models.yaml`을 PR로, D-100) · 기준 시점 직접 선택(R15, 요청의 `as_of`는 처음부터 있다) · 검토함에서 재수집·재적재 실행(R19, 경로 이름은 R19에서 정해 덧붙인다 — D-091).
 
 ### 9.3 헤더와 인증 사슬
 
@@ -450,10 +455,10 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 
 | # | 계약 | 정본(받은 문서) | 기준선 문서 | 허용되는 것 |
 | --- | --- | --- | --- | --- |
-| 1 | ID: `source` · `doc_id` · `site_code` · `clause_key` · `clause_ver_id` · `version_id`(`.rN`) · `text_sha` · `file_sha` · `content_hash` · `parser_version` · `run_id` · 노드 ID · 간선 ID | 03 §6 · 08 §1 | `04-data-model.md` 7절 | 없음(고정). `parser_version`은 문법 안의 부품 마디 추가(D-039), `run_id`는 접두 추가(D-053)만 |
+| 1 | ID: `source` · `doc_id` · `site_code` · `clause_key` · `clause_ver_id` · `version_id`(`.rN`) · `text_sha` · `file_sha` · `content_hash` · `parser_version` · `run_id` · 노드 ID · 간선 ID | 03 §6 · 08 §1 | `04-data-model.md` 7절 | 없음(고정). `parser_version`은 문법 안의 부품 마디 추가(D-039), `run_id`는 접두 추가(D-053), `clause_key`는 마디 정규식 안의 꼴 추가(D-102)만 |
 | 2 | S3 접두사·파일 이름(`raw/…/{file_sha}` · `parsed/…/{parser_version}/` · `curated/kb/` 이름 규칙 · `manifests/{run_id}.json` · `staging/` 파일 이름) | 03 §1 | `04-data-model.md` 2절 | 새 접두사 추가 |
 | 3 | 레지스트리 키 `DOC#…`/`VER#…`/`LATEST`/`DOC`/`RES#…`/`RUN#…`/`LOCK#INGEST`, GSI1·GSI2 | 03 §2 | `04-data-model.md` 3절 | 새 항목 종류·속성 추가 |
-| 4 | Aurora 스키마·테이블·컬럼 이름(1차에 모든 테이블 생성) | 03 §3 | `04-data-model.md` 4절 | 테이블·컬럼·인덱스 추가, 행 채우기 |
+| 4 | Aurora 스키마·테이블·컬럼 이름(1차에 1차 테이블 생성) | 03 §3 | `04-data-model.md` 4절 | 테이블·컬럼·인덱스 추가, 행 채우기 |
 | 5 | DB 사용자 5개·시크릿 이름 | 03 §4 | `04-data-model.md` 5절 | GRANT 추가(D-번호를 받은 것만) |
 | 6 | KB `.metadata.json` 필드 15개 + `trust` | 03 §5 | `04-data-model.md` 6절 | `codes` · `dup_group` 추가(D-075) |
 | 7 | JSON 계약 9종(manifest · blocks · clauses · report · collect_result · sse_events · compose_output · envelope · tool_outputs) + 덧붙인 스키마 5종. `schema_version`은 `1.x` | 04 | 이 문서 1~8절 | 선택 필드·enum 값·새 스키마 파일 추가 + 그 파일의 `1.x` |
@@ -465,8 +470,8 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 13 | 저장소 폴더 정본 트리 · `rqa_common` 모듈 이름·공개 함수 | 02 §1·§4 | `03-architecture.md` | 폴더·함수 추가 |
 | 14 | 리소스 이름(스택 7개, `rqa-*` 역할·함수·시크릿·SSM 경로) | 05 | `13-infra-security-ops.md` | 리소스 추가 |
 | 15 | 그래프 간선 이름(`HAS_VERSION` · `HAS_CLAUSE` · `SUPERSEDES`)과 idRule | 03 · 08 | `08-graph.md` | 간선·노드 종류 추가 |
-| 16 | 값 목록(enum) 전부: `doc_status` · 판 `status` · `row_status` · `version_basis` · `window_state` · `date_basis` · `kind` · `trust` · `check_needed` · `result_code` · `trigger` 등 | 03 §2.2 · 04 | `04-data-model.md` 8절 · 이 문서 | 값 추가(MINOR, 장부에 올림 — D-074). 값 삭제·뜻 변경 없음 |
-| 17 | 날짜 표현: 정수 `YYYYMMDD` · 문자열 `YYYY-MM-DD` · 반열림 구간 · 센티널 2개(`99991231` · `10000101`) | 03 · 07 §10 | `04-data-model.md` 9절 · 이 문서 1.1절 | 없음(고정) |
+| 16 | 값 목록(enum) 전부: `doc_status` · 판 `status` · `row_status` · `version_basis` · `window_state` · `date_basis` · `kind` · `trust` · `check_needed` · `result_code` · `trigger` 등 | 03 §2.2 · 04 | `04-data-model.md` 8절 · 이 문서 | 값 추가(MINOR, 장부에 올림 — D-074). 값 삭제·뜻 변경 없음. 예외는 사람이 승인한 `doc_status` 값 규칙 변경 하나(D-099, 10.2절 P05) |
+| 17 | 날짜 표현: 정수 `YYYYMMDD` · 문자열 `YYYY-MM-DD` · 반열림 구간 · 센티널 3개(`VALID_TO_OPEN = 99991231` · `VALID_FROM_UNKNOWN = 10000101` · `VALID_FROM_TIMELESS = 0`, D-080 · D-102) | 03 · 07 §10 | `04-data-model.md` 9절 · 이 문서 1.1절 | 없음(고정) |
 | 18 | 입력 CSV 11칸(`config/targets_public.csv`: `site_code` · `url` · `source` · `stratum` · `category` · `title` · `kind` · `doc_type` · `fetch` · `dup_of` · `note`) | 13 §3 | `06-collect-dates.md` | 없음(고정). 코드·설명에서 `fetch` 값은 `fetch_route`라 부른다(D-032) |
 | 19 | 역할 값 `user` · `reviewer` · `admin` · `dev`와 순위 | 09 · 10 | 이 문서 9절 · `13-infra-security-ops.md` | 없음(고정) |
 
@@ -475,62 +480,72 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 받은 01 §1 · 받은 03 §7 · 받은 P10 · 받은 14 §1. 작업 PR은 이 표에 한 줄을 더한다. 행은 작업 순이다.
 
 - "쓰기 시작"은 이미 `1.0`에 있는 값·칸을 채우기 시작한다는 뜻이고 스키마는 바뀌지 않는다(D 칸 `—`).
-- D 칸의 `D-019`는 재검토에서 더한 것 가운데 따로 번호가 없는 항목이다.
+- D 칸의 `D-019`는 재검토에서 더한 것 가운데 따로 번호가 없는 항목이다. `D-102`는 재검토 2에서 더한 것이다.
+- 덧붙이기가 아닌 행은 "값 규칙 변경(사람 승인, D-099)" 하나뿐이다. 받은 계약의 값 뜻을 바꿨고 사람이 정했다(DN-14 → D-099).
 - 리소스·IAM·SSM 인프라 키의 덧붙임은 `13-infra-security-ops.md`, 폴더·`rqa_common` 함수의 덧붙임은 `03-architecture.md`가 정본이고 여기에는 적지 않는다.
 
 | 작업 | 계약 | 더해지는 것 | D |
 | --- | --- | --- | --- |
-| P00 | JSON 계약 전부 | `schema_version` 정의를 패턴 `^1\.[0-9]+$`로(받은 `const "1.0"`을 넓힘) · 스키마 최상위 `x-schema-version` · 옛 버전 사본 `contracts/examples/history/` | D-027 |
+| P00 | JSON 계약 전부 | `schema_version` 정의를 패턴 `^1\.[0-9]+$`로(받은 `const "1.0"`을 넓힘). 스키마 최상위 `x-schema-version`과 옛 버전 사본 `contracts/examples/history/`는 처음으로 MINOR를 올리는 작업 PR에서 더한다(D-103) | D-027 · D-103 |
 | P00 | blocks | `src.adapter` 값 `html`(`1.0`부터) | 받은 12 #20 |
-| P00 | ID | 모듈 `rqa_common.ids` · 기준 벡터 `contracts/examples/ids.json` · 상수 `VALID_TO_OPEN` · `VALID_FROM_UNKNOWN` | D-095 · D-043 |
+| P00 | ID | 모듈 `rqa_common.ids` · 기준 벡터 `contracts/examples/ids.json` · 상수 `VALID_TO_OPEN` · `VALID_FROM_UNKNOWN` · `VALID_FROM_TIMELESS`(= 0, 쓰기는 Q10) | D-095 · D-043 · D-080 · D-102 |
 | P01 | Aurora | 마이그레이션 장부 테이블 `meta.schema_migration` | D-095 |
 | P02 | `contracts/` | `sources.schema.json` · `raw_meta.schema.json` | D-022 |
-| P02 | 레지스트리 | 판 속성 `version_ord` · `hash_basis` · `hash_norm_version` · `LATEST` 속성 12개(`ver_sk` · `version_ord` 등) | D-035 · D-095 |
+| P02 | 레지스트리 | 판 속성 `version_ord` · `hash_basis` · `hash_norm_version` · `LATEST` 속성 14개(`ver_sk` · `version_ord` · `hash_basis` · `hash_norm_version` 등) | D-035 · D-095 · D-102 |
+| P02 | 레지스트리 | 판 속성 `dates_sig`(날짜 모듈 버전 상수 포함, P03이 다시 계산) · `RES#` 속성 `reason` · `DOC` 속성 `last_file_sha` · `hash_basis` · `hash_norm_version` | D-102 |
 | P02 | `sources.yaml` | 문서 행 선택 칸 `issuer`(기본 = `source`) · 설정 `config/agency_groups.yaml` | D-030 |
+| P02 | `sources.yaml` | 문서 행(`docs[]`) 선택 칸 `doc_status`(`final` · `draft`, 기본 `final`) | D-102 |
+| P02 | manifest | `items[]` 선택 칸 `title` · `doc_type` · `lang` · `issuer` | D-102 |
 | P02 | S3 | `staging/crawl/run_id={run_id}/targets.json` · `summary.{json,md}` | D-019 |
+| P02 | S3 | 화면 HTML `raw/{source}/{doc_id}/{page_sha}.html` · `staging/crawl/run_id={run_id}/robots/{host}.txt` · 입력 매니페스트 `manifests/input/{run_id}.csv`(받은 `{파일명}` 자리에 `run_id`, 입력 = `s1_sample` ∪ `golden_docs`) | D-031 · D-102 |
 | P03 | 레지스트리 | 판·결과 행 속성 `check_codes`(L) | D-038 |
 | P03 | collect_result | 값 규칙: boolean 표기 · 판 없는 행 · `date_snippet` 정규화와 300자 · 수식 주입 방어 · `is_current` 식(`valid_from ≤ 오늘 < valid_to`) | D-035 · D-095 |
 | P04 | `contracts/` | `clause_rules.schema.json`(`key_stability` 칸 포함 — D-048) | D-022 |
 | P04 | ID | `parser_version` 문법(부품 마디 0개 이상, `h8` 입력에 `date_rules` · `expected_clauses`) | D-039 |
+| P04 | ID | `clause_key` 조항 경로 꼴: 범위 마디 `별표n의m` · `서식n[의m]` · `Appendix` · `Part` · 범위 2단 · 도입부 `0` · 끝 마디 표 행 `r.`(마디 1~4개, 모두 마디 정규식 안. 공포일 접미 · `~k` 꼬리는 쓰지 않음) | D-102 |
+| P04 | S3 | `staging/review/run_id={run_id}/` 파일 이름 `{doc_id}.{file_sha}.jsonl`(받은 03 `*.jsonl` 안) | D-102 |
 | P05 | `contracts/` | `kb_metadata.schema.json`(필수 14 + `trust`, `published_at`은 알 때만) | D-022 · D-095 |
 | P05 | 날짜 | `open_no_start` 판의 `valid_from` 센티널 `10000101` = `"1000-01-01"` | D-043 |
-| P05 | 레지스트리 | 적재 실행 요약 `RUN#{ingest_run_id}`/`META` · `RUN`/`LATEST_INGEST` | D-095 |
+| P05 | 레지스트리 | 적재 실행 요약 `RUN#{ingest_run_id}`/`META` · `RUN`/`LATEST_INGEST`(+ 속성 `manifest_run_id`) | D-095 · D-102 |
 | P05 | S3 | `staging/load/…/summary.json`의 `n_held` · `held[]` | D-040 |
-| P05 | 그래프 · `sources.yaml` | Regulation `props`의 `lifecycle` · `ended_at` · `replaced_by` · 문서 행 선택 칸 `replaces` · `SUPERSEDES` `props`의 `skipped` · `key_stability` · `sim` | D-045 · D-048 |
+| P05 | S3 | `staging/load/run_id={run_id}/plan.json`(Glue `--dry_run` 때만) | D-102 |
+| P05 | `doc_status` 값 규칙 변경(사람 승인, D-099) | 덧붙이기가 아니다. 폐지 문서의 판·조항(KB 사이드카 · `meta.clause` · `kg.node` RegulationVersion·Clause · 레지스트리 판 항목)은 `final` + `valid_to = 폐지일`. `withdrawn`은 레지스트리 `DOC` · `LATEST`(문서 상태)와 Regulation `props.lifecycle`에만. enum 값은 그대로(`withdrawn` 삭제 없음), 스키마는 바뀌지 않는다. 정하는 곳은 `rqa_common` 함수 하나 | D-099 |
+| P05 | 그래프 · `sources.yaml` | Regulation `props`의 `lifecycle` · `ended_at` · `replaced_by` · 문서 행 선택 칸 `replaces` · `SUPERSEDES` `props`의 `skipped` · `key_stability`(표시만) | D-045 · D-048 · D-103 |
 | P06 | `contracts/` | `query_plan.schema.json`(`sub_questions[].as_of` 포함) · SSE 시퀀스 예 `contracts/examples/sse/` | D-022 · D-061 |
 | P06 | sse_events | `meta.as_of_source` · `error.detail` | D-056 · D-054 |
 | P06 | tool_outputs · 도구 입력 | 3종 선택 입력 `offset` · `search_clauses.notices[]` · `revision_chain.steps[]`의 `pair_method` · `skipped` | D-019 · D-045 |
 | P06 | 날짜 값 | 도구 출력·`final.citations`의 현행 `valid_to`는 `"9999-12-31"` | D-055 |
-| P06 | SSM · 설정 | `/rqa/models/{node}` 값의 선택 키 `effort` · `max_tokens` · `config/models.yaml`의 `allowed[]` | D-096 · D-060 |
+| P06 | SSM · 설정 | `/rqa/models/{node}` 값의 선택 키 `effort` · `max_tokens` · `config/models.yaml`의 `allowed[]`. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다 | D-096 · D-060 · D-100 |
 | P07 | 웹 API | 응답 헤더 `X-Query-Id` · HTTP 오류 본문의 선택 칸 `detail` · 웹 계층 오류 → 8종 표 · `/api/auth/me` 응답 선택 칸 `collected_at` | D-026 · D-054 · D-019 |
 | P07 | 헤더 | Runtime 세션 헤더 값 `sha256(sub + ":" + session_id)` hex | D-065 |
 | Q01 | collect_result · 레지스트리 · SSM | CSV 13·14칸 값 · `check_needed = unsure` 쓰기 시작 · 속성 `reason_verdict` · SSM 키 `/rqa/models/reason` | — |
-| Q02 | 레지스트리 | 항목 `HOST#{host}`/`STATE` · `ATT#{기관 파일 ID}` · 판 `status = WITHDRAWN` 쓰기 시작 · `DOC` 속성 `pending_review{file_sha, content_hash, s3_key, run_id}` | D-095 · D-072 |
+| Q02 | 레지스트리 | 항목 `HOST#{host}`/`STATE` · `ATT#{기관 파일 ID}` · 판 `status = WITHDRAWN` 쓰기 시작 · `DOC` 속성 `pending_review{file_sha, content_hash, s3_key, run_id}` · `DOC` 속성 `doc_status`(문서 상태, 폐지면 `withdrawn`) | D-095 · D-072 · D-099 |
 | Q02 | S3 | 접두사 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(결정 뒤 90일 삭제) · 수집 쪽 검토 항목 파일 `staging/crawl/run_id={run_id}/review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15) | D-073 · D-019 |
 | Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · `review.item.kind` `same_label_changed` · `hub_mapping_missing` | D-072 |
 | Q03 | `sources.yaml` · raw_meta | 칸 `fetch.wait_for` · `fetch.main_link` · `fetch.version` · `match.link_pattern` · `match.attach_pattern` · `collector.stage = playwright` | — |
-| Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 속성 `last_checked_at` | — |
+| Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 판·`LATEST` 속성 `last_checked_at` | D-102 |
 | Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작 | — |
 | Q06 | blocks · report · S3 | `src.adapter = textract` · `blocks[].ocr_conf` · `report.scan_pages` 쓰기 시작 · S3 `_ocr/textract.json` · `review.item.kind` `ocr_low_conf`. `parser_version`에는 마디를 더하지 않는다(semver를 올린다 — D-039) | — |
 | Q06 | clauses | `method` 값 `outline` · `parts_only` 추가(MINOR) · `table_rows` · `webpage` 쓰기 시작 | D-074 |
 | Q07 | clauses | `method = baseline` 쓰기 시작 · `clauses[].rules_reviewed` | — |
-| Q08 | Aurora · 레지스트리 · S3 · tool_outputs | `meta.clause_change` 행(테이블은 1차 생성) · 판 `status` `REVISED` · `EDITORIAL` · 속성 `revision_counts` · S3 `staging/change/` · `revision_chain`의 `change_class` · `summary` · `change_type` 6값 · `review.item.kind` `change_low_conf` | — |
+| Q08 | Aurora · 레지스트리 · S3 · tool_outputs | `meta.clause_change` 행(테이블은 1차 생성) · 판 `status` `REVISED` · `EDITORIAL` · 속성 `revision_counts` · S3 `staging/change/` · `revision_chain`의 `change_class` · `summary` · `change_type` 6값 · `review.item.kind` `change_low_conf` · 유사도 짝 `SUPERSEDES` `props.sim` | D-048 · D-103 |
 | Q09 | manifest · 레지스트리 | `action = invalidate` · `trigger = reprocess` · `reason` · `version_id` · `force_reprocess` · `trust` 읽기 쓰기 시작 · `doc_status = invalid` 전환과 curated 삭제 · 무효화 뒤 다시 잇기·구간 닫기 · `result_code` `LOAD_HELD` · 속성 `notified_at` | D-042 · D-076 |
 | Q09 | 검토 | `review.item.kind` `guardrails`(적재 `Guardrails G3`, `rqa-ingest-guard`) | — |
 | Q10 | 그래프 | `kg.edge` 행 `ISSUED_BY` · `REPLACES` · `REFERENCES` · `ABOUT` · 판 → 판 `SUPERSEDES` · `kg.node` 라벨 `Agency` · `Topic` · `ExternalRef`(시점 없는 노드는 `valid_from = 0`) · `kg.judgement` 행 · `window_state` `conflict` · `same_date_review` · `REFERENCES` `props.dst_clause_key` · `review.item.kind` `about_rejected` | D-080 |
 | Q10 | 값 목록 | `l3_status` 값 `human_verified` · `human_rejected`. `how`·간선 `source`의 값 `human`은 `08-graph.md`가 정본이다 | D-078 |
 | Q10 | S3 · SSM | `kg/staging/` · `kg/proposals/` · `kg/judgement/` · `kg/export/run_id={run_id}/` · `kg/presence.json` 선택 키(`edges_draft` · `degree_max` 등) · SSM 키 `/rqa/models/kg_propose` · `kg_verify` | D-077 · D-019 |
 | Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` | D-082 · D-060 |
-| Q11 | KB · Aurora | 사이드카 `codes` · `dup_group`(이 둘만) · `meta.clause.codes text[]` + GIN 인덱스 | D-075 |
+| Q11 | KB · Aurora | 사이드카 `codes` · `dup_group`(이 둘만, D-075) · 컬럼 `meta.clause.codes text[]` + GIN 인덱스(D-060) | D-075 · D-060 |
 | Q12 | sse_events | `stage.node = evaluate` · `question_type = impact` · `abort.reason` `token_budget` · `llm_calls` 쓰기 시작. `stage.node`에 값을 더하지 않는다 | D-053 · D-058 |
-| Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate` 읽기 시작(파라미터는 [1차] P06에 만든다) | D-053 |
-| Q13 | tool_outputs · Gateway | 도구 7종과 `contracts/tool_outputs/` 스키마 7개 · `tools/gateway_tools.json` 10종 · Gateway 타깃 2개 · `rqa_role` claim · 오류 코드 `FORBIDDEN` · `BUDGET` · `QUOTA_EXCEEDED_DAILY`를 도구에서 쓰기 시작 · Runtime에서 readonly 시크릿 읽기를 뺀다(받은 12 #13) | — |
+| Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate`(이 작업에서 만들고 읽기 시작, `09-retrieval-agent.md` 모델 표) | D-053 |
+| Q13 | tool_outputs · Gateway | 도구 7종과 `contracts/tool_outputs/` 스키마 7개 · `tools/gateway_tools.json` 10종 · Gateway 타깃 2개 · `rqa_role` claim · 오류 코드 `FORBIDDEN` · `BUDGET`을 도구에서 쓰기 시작 · `describe_graph` 출력 칸 `run_id` · `generated_at` · Runtime에서 readonly 시크릿 읽기를 뺀다(받은 12 #13) | D-102 |
 | Q14 | sse_events | `cannot_answer_reason = guardrail` · `meta.as_of_source = memory` 쓰기 시작 | D-056 |
-| Q15 | 웹 API · Aurora | 웹 API 13행(9.2절의 Q15분) · `collect_result.history`(API JSON) · `review.decision` 행 · 테이블 `app.feedback` + `rqa_app` INSERT GRANT 1건 | D-063 · D-066 · D-019 |
+| Q15 | 웹 API · Aurora | 웹 API 12행(9.2절의 Q15분) · `collect_result.history`(API JSON) · `review.decision` 행 | D-063 · D-066 |
 | Q15 | `contracts/` | 2차 웹 API 응답 스키마 `contracts/api/*.schema.json`(Q15 설계 단계에서 만든다, 파일마다 한 줄) | D-019 |
 | Q16·Q17 | — | JSON 계약은 그대로. `app.eval_run` · `app.eval_item` 값, 지표, CI 잡만 더한다 | — |
 | Q18 | S3 | 접두사 `export/{export_id}/…`(30일 만료, context `s3_export_expire_days`) | D-089 |
-| Q19 | 웹 API · Aurora | `GET /api/admin/sources` 확장(패턴 승인 보기) · `POST /api/admin/sources/{site_code}/date-rules/decision` · 테이블 `app.pattern_decision` + `rqa_app` INSERT GRANT 1건 | D-090 |
+| Q18 | 웹 API | `POST /api/chat` 일일 상한(`web.daily_requests_per_sub`) 초과 시 429 `QUOTA_EXCEEDED_DAILY` 쓰기 시작 | D-057 · D-103 |
+| Q19 | 웹 API · Aurora | `GET /api/admin/sources/date-rules`(패턴 승인 보기, reviewer+) · `POST /api/admin/sources/{site_code}/date-rules/decision` · 테이블 `app.pattern_decision` + `rqa_app` INSERT GRANT 1건 | D-090 · D-102 |
 | R01 | `sources.yaml` · Aurora · 웹 API | 칸 `discovery` · 테이블 `meta.source_candidate` · `PUT /api/admin/source-candidates/{id}` | — |
 | R03 | S3 · Aurora | S3 Tables `crawl_history` · `parse_snapshot` · S3 `staging/athena/` · 적재 지문 `fingerprint`(저장 위치는 R03에서 정한다) | — |
 | R04 | 레지스트리 | 호스트 상태 `HOST#{host}`/`STATE`에 재시도 시각 속성(이름은 R04에서 정한다) | — |
@@ -538,7 +553,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | R07 | KB · 웹 API | KB `rqa-kb-compare` · `kb = compare` 실제 동작(API·웹 토글) | D-059 |
 | R09·R10 | 그래프 | `kg.edge` 행 `EQUIVALENT_TO` · 실행별 되돌리기·정정 알림 | D-076 |
 | R13 | manifest · S3 · 웹 API | `trigger = upload` · `trust = untrusted` 쓰기 시작 · S3 `upload/` · `POST /api/uploads` | — |
-| R14·R15 | 웹 API | `PUT /api/admin/models/{node}`(허용 목록 검증) · 웹의 `as_of` 직접 선택(요청 칸은 그대로) | D-066 |
+| R14·R15 | 웹 API | `PUT /api/admin/models/{node}`(허용 목록 검증. SSM만 바꾸고 다음 배포에서 `config/models.yaml` 값으로 돌아간다) · 웹의 `as_of` 직접 선택(요청 칸은 그대로) | D-066 · D-100 |
 | R19 | 웹 API | 검토함에서 재수집·재적재 SF 시작(`states:StartExecution` 한정, 경로 이름은 R19에서 정한다) | D-091 |
 | R02·R06·R08·R11·R12·R16~R18 · 실험 X | — | 받은 14 §1에 새 계약 이름이 없다. 새 계약(A2A 등)은 그 작업에서 정해 여기에 더한다. 실험 X는 계약을 바꾸지 않는다(설정·어댑터 하나만) | — |
 
@@ -548,7 +563,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 
 | 종류 | 해당하는 것 | 절차 |
 | --- | --- | --- |
-| 덧붙이기(MINOR) | 선택 필드 · enum 값 추가 · 새 도구 · 새 API 경로 · 새 테이블 행·컬럼 · 새 스키마 파일 | 그 작업(P·Q·R) PR 하나에서 함께: 스키마(`x-schema-version` `1.x`) · 직전 버전 사본을 `contracts/examples/history/`에 · `contracts/examples/` 예 · `rqa_common.schemas`·`enums` · 테스트(`make contracts`) · 도구면 `tools/gateway_tools.json` · 이 문서 10.2절 한 줄 |
+| 덧붙이기(MINOR) | 선택 필드 · enum 값 추가 · 새 도구 · 새 API 경로 · 새 테이블 행·컬럼 · 새 스키마 파일 | 그 작업(P·Q·R) PR 하나에서 함께: 스키마(`x-schema-version` `1.x`) · 직전 버전 사본을 `contracts/examples/history/`에(하위 호환 검사기와 함께 처음 MINOR를 올리는 PR에서 만든다, D-103) · `contracts/examples/` 예 · `rqa_common.schemas`·`enums` · 테스트(`make contracts`) · 도구면 `tools/gateway_tools.json` · 이 문서 10.2절 한 줄 |
 | 바꾸기(MAJOR) | 이름·타입·뜻 변경 · 필수 추가 · enum 값 삭제 · CSV 칸 순서·이름 · 경로·ID 꼴 | 코드를 쓰지 않고 멈춘다 → 사람에게 묻는다(`/aidlc` 안이면 그 질문으로) → `DECISIONS-NEEDED.md`에 `DN-nn`(선택지·추천·이유) → 정해지면 `agent-docs/DECISIONS.md`에 D-번호 → 그 뒤 한 PR로 스키마(`2.0`)·예·모델·읽는 쪽·이 문서 |
 | 문서와 코드가 다름 | 기준선·받은 문서와 코드가 어긋남 | 코드를 맞추지 말고 먼저 묻는다 |
 | (확인 필요) 속성 | AWS 속성 이름처럼 확인하지 않은 값 | 추측하지 않는다. `TODO(확인 필요)` 주석 + 설정값으로 뺀다 |
@@ -561,11 +576,11 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 
 | 작업 | 이 문서에서 가져가는 것 |
 | --- | --- |
-| P00 | 받은 04의 9종 스키마와 예(`schema_version` 패턴만 넓힘) · `ids.json` · `rqa_common`의 `schemas` · `enums` · `ids` · `envelope` · `errors` · `make contracts`(모델 대조 4개 + 하위 호환 + 검사기 자체 테스트) |
-| P02 | `sources` · `raw_meta` 스키마 · manifest 쓰기(3.1절) |
-| P03 | `rqa_common.collect_result`(4절 값 규칙 전부) · `pick_check_needed()` |
+| P00 | 받은 04의 9종 스키마와 예(`schema_version` 패턴만 넓힘) · `ids.json` · `rqa_common`의 `schemas` · `enums` · `ids` · `envelope` · `errors` · `make contracts`(스키마 자체 검사 · 예 검사 · 모델 대조 4개). 하위 호환 검사기·자체 테스트 · `history/` · `x-schema-version`은 처음 MINOR를 올리는 PR에서(D-103) |
+| P02 | `sources` · `raw_meta` 스키마 · manifest 쓰기(3.1절) · `pick_check_needed()`(D-102) |
+| P03 | `rqa_common.collect_result`(4절 값 규칙 전부) · P02가 만든 `pick_check_needed()`에 날짜 코드만 |
 | P04 | `clause_rules` 스키마 · blocks · clauses · report 쓰기(3.2절) |
-| P05 | `kb_metadata` 스키마 · manifest 읽기와 `invalidate` 거절 · 센티널 값 |
+| P05 | `kb_metadata` 스키마 · manifest 읽기와 `invalidate` 거절 · 센티널 값 · `doc_status` 값 규칙(D-099, 10.2절) |
 | P06 | `query_plan` 스키마 · 도구 3종과 `tools/gateway_tools.json`(8.1·8.2절) · 봉투·오류(7.1·7.2절) · SSE(5절)와 `contracts/examples/sse/` · compose_output(6절) |
 | P07 | 웹 API 6개와 헤더(9.1·9.3절) · 웹 계층 오류 표(7.3절) · 프런트 타입 생성 |
 | P08 | 계약 변경 없음. 평가가 `rows_for_run()`·SSE `final`을 읽는다 |
@@ -602,8 +617,12 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | D-082 | 중복 접기 | `search_clauses` 선택 칸 `items[].dup_members[]` | 8.3 |
 | D-091 | 검토함 버튼 실행 | 새 작업 R19 | 9.2 · 10.2 |
 | D-095 | 재검토에서 채운 세부 | `rqa_common.ids`와 `ids.json` · CSV 표기·수식 주입 방어 · `?ver=` 검증 · 웹 계층 오류 표 · 장부 16~19행 · 받은 04의 제안 표시 항목 확정 | 1.1 · 1.3 · 4 · 7.3 · 9.1 · 10.1 |
+| D-099 | 폐지 문서의 판·조항(DN-14, 사람 결정) | 판·조항은 `final` + `valid_to = 폐지일`, `withdrawn`은 레지스트리 `DOC` · `LATEST`와 Regulation `props.lifecycle`에만. 폐지 전 시점 질의는 그 판으로 답하고 `notices[]`도 함께. 장부의 유일한 값 규칙 변경 행 | 0 · 8.2 · 10.1 · 10.2 |
+| D-100 | 일과 뒤 `make pause` 기본(DN-71) | 모델 ID 정본은 `config/models.yaml`, SSM은 배포 때 만든다. R14 바꾸기는 다음 배포에서 돌아간다 | 9.2 · 10.2 |
+| D-102 | 정합성 보정(재검토 2) | 오류 코드 표는 이 문서 7.2절이 정본 · 레지스트리 덧붙임 속성 · S3 경로 · manifest 칸 · `clause_key` 꼴 · `LATEST_INGEST.manifest_run_id` · `question_type`은 코드가 채움 · `search_clauses` 상한 · `describe_graph` `run_id` · `generated_at` · 7.3절 404·500·429 행 · date-rules GET | 2 · 3.1 · 5 · 6 · 7 · 8 · 9.2 · 10.2 |
+| D-103 | 과도 정리 | 하위 호환 검사기 · `history/` · `x-schema-version`은 처음 MINOR를 올리는 PR에서 · `law_cfr`는 enum + 합성 픽스처만 · `app.feedback` 삭제(3차 후보) · `props.sim`은 Q08 · 일일 상한은 웹 `QUOTA_EXCEEDED_DAILY`(Q18) 하나 | 1.1 · 1.3 · 3.2 · 7.2 · 9.2 · 10.2 |
 
-- 남은 사람 결정: DN-14(폐지된 규정을 폐지 전 시점 질의로 답하게 하나. 받은 03의 `withdrawn` 값 규칙을 바꾸는 선택이라 계약 변경이다. 정해지기 전에는 `notices[]` 안내만 — 8.2절).
+- 남은 사람 결정: 없음.
 
 ## 받은 설계와 다른 곳
 
@@ -625,7 +644,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | `schema_version` 정의 | 04 전 스키마: `{"const": "1.0"}` | 패턴 `^1\.[0-9]+$`, 파일별 현재 버전은 `x-schema-version` | `const`로는 `1.1` 파일이 옛 스키마에서, 옛 파일이 새 스키마에서 떨어진다. 불변 경로 `parsed/`에는 옛 버전 파일이 계속 남는다(D-027) |
 | `schema_version` 필수 범위 | 04 §10 문장: "모든 스키마 필수" | 스키마 본문대로 manifest · blocks · clauses · report 4종만 필수 | 본문(필수 목록)이 정본이다 |
 | 스키마 생성 스크립트 | 04 §0: 생성 스크립트 `contracts/gen.py`가 enum 목록을 같이 쓴다 | 스키마 파일이 원천, 생성기 없이 대조 테스트 4개 | 원천이 둘이 되지 않게(D-026) |
-| 하위 호환·도구 입력 검사 | `make contracts`는 스키마·예·모델 일치만 본다. 도구는 출력만 `contracts/tool_outputs/`에 있다 | 옛 예 통과 · 필수·enum 삭제 검사 · `tools/gateway_tools.json` 입력 스키마 검사 | MAJOR 변경과 도구 이름·인자 고정(10.1절 8행)을 기계로 지킨다(D-027) |
+| 하위 호환·도구 입력 검사 | `make contracts`는 스키마·예·모델 일치만 본다. 도구는 출력만 `contracts/tool_outputs/`에 있다 | 옛 예 통과 · 필수·enum 삭제 검사(처음 MINOR를 올리는 PR부터, D-103) · `tools/gateway_tools.json` 입력 스키마 검사(P06부터) | MAJOR 변경과 도구 이름·인자 고정(10.1절 8행)을 기계로 지킨다(D-027). 바뀔 것이 없는 P00에는 만들지 않는다(D-103) |
 | 목록 밖 스키마 | 04 목록 9종. 06·09가 "04에 추가 요청"으로만 적음 | 5종을 `contracts/`에 MINOR 덧붙임 | 검사 없는 파일이 계약 경로에 끼지 않게(D-022) |
 | enum 값 추가 | 04 §0: enum 값 삭제만 MAJOR(추가는 답 없음). 07의 `outline` · `parts_only`가 `clauses.method`에 없음 | 추가는 MINOR, 읽는 쪽은 모르는 값에서 실패하지 않는다. 두 값은 Q06에서 덧붙임 | D-074 |
 | `check_needed` 여러 코드 | 04 §5는 enum 한 값 · 06 §10-1은 `;`로 잇기 · 06 §9-1은 목록 | 한 값(우선순위) + 레지스트리 `check_codes` | 받은 04 enum을 지킨다(D-038) |
@@ -638,12 +657,15 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 이어 읽기 | 04 §9.1: `next_offset` 출력만 있고 입력이 없음 | 3종에 선택 입력 `offset` | 이어 읽을 길이 없다 |
 | `GET /api/clauses` | 10 §2: 1차 구현은 선택 | 1차에 `?ver=`로 구현 | 인용 카드의 원문 보기에 쓴다(D-063) |
 | Guardrails G3 작업 | P10이 작업 번호를 밝히지 않음 | Q09(Guardrails G1·G2는 Q14) | `14-delivery-plan.md` |
+| 폐지 문서 판·조항의 `doc_status` | 07 §2·§18: 폐지는 `withdrawn`(판·조항·KB에도) | 판·조항은 `final` + `valid_to = 폐지일`, `withdrawn`은 레지스트리 `DOC` · `LATEST`와 Regulation `props.lifecycle`에만 | 폐지 전 시점 질의에 그 판으로 답한다. 사람이 정한 값 규칙 변경(D-099, 10.2절) |
+| `question_type` 채우는 쪽 | 04 §7: compose 모델이 채우는 칸 | 코드가 채운다. 모델 출력 스키마는 이 칸을 뺀 부분집합 | `09-retrieval-agent.md` 정본(D-102) |
+| 하루 요청 상한 | 09 §2-4 · §11-1: 도구의 `budget_guard`가 `QUOTA_EXCEEDED_DAILY`를 씀(2차) | 웹 `POST /api/chat`만(Q18, `web.daily_requests_per_sub`). 도구는 쓰지 않는다. 코드 값은 8종에 그대로 | 상한을 한 곳에(D-103) |
 
 ## 확인 필요
 
 | 무엇 | 언제(작업 ID) | 어떻게 |
 | --- | --- | --- |
-| `jsonschema` 검사기가 최상위 `x-schema-version`(모르는 키워드)을 무시하는지 | P00 | 설치한 버전으로 스키마 자체 검사 1회. 거부하면 `$comment`로 옮긴다 |
+| `jsonschema` 검사기가 최상위 `x-schema-version`(모르는 키워드)을 무시하는지 | 처음 MINOR를 올리는 PR(D-103) | 설치한 버전으로 스키마 자체 검사 1회. 거부하면 `$comment`로 옮긴다 |
 | `json-schema-to-typescript`가 draft 2020-12 스키마에서 타입을 만드는지 | P07 | 9종으로 생성 1회. 안 되면 필요한 타입만 손으로 쓰고 대조 테스트를 둔다 |
 | Gateway 도구 이름 구분자 `___` · Cedar action 꼴 · `rqa_role` claim | Q13 | 정책 엔진으로 문법을 검증한다. 허용·거부 시험은 사람이 배포한 뒤(H-42) |
 | OAC 뒤 POST의 `X-Auth-Token` · `x-amz-content-sha256` 동작, Runtime 호출 URL·헤더 이름, JWT 인바운드 | P06·P07 배포 뒤 | CloudFront 경유 POST·SSE 왕복 1회. 에이전트는 AWS를 호출하지 않는다(H-34 · H-35) |
@@ -655,23 +677,25 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 
 ## 수용 기준
 
-- [ ] [1차] P00: `contracts/`에 9종 스키마(`tool_outputs/` 3개 포함)와 예 JSON, `examples/ids.json`이 있고 `make contracts`가 통과한다(스키마 자체 검사 · 예 검사 · 모델 대조 4개 · 하위 호환).
+- [ ] [1차] P00: `contracts/`에 9종 스키마(`tool_outputs/` 3개 포함)와 예 JSON, `examples/ids.json`이 있고 `make contracts`가 통과한다(스키마 자체 검사 · 예 검사 · 모델 대조 4개).
 - [ ] [1차] P00: 스키마의 이름·필수 필드·enum 값이 3~8절과 글자까지 같다(PR 리뷰 + 테스트). `schema_version`은 패턴 `^1\.[0-9]+$`이고 `"1.0"`·`"1.1"` 예가 둘 다 통과한다.
-- [ ] [1차] P00: 하위 호환 검사가 일부러 어긴 픽스처(필수 추가 · enum 값 삭제)에서 실패하고, 모르는 필드·모르는 enum 값을 넣은 예가 읽기에서 통과한다.
+- [ ] [1차] P00: 모르는 필드·모르는 enum 값을 넣은 예가 읽기에서 통과한다.
 - [ ] [1차] P00: `rqa_common.ids`가 `contracts/examples/ids.json`의 통과·거부 예를 전부 맞힌다.
 - [ ] [1차] P02: 매니페스트가 `manifest.schema.json`을 통과하고 `NEW` · `CHANGED` + `kind = regulation`만 담는다. `sources.yaml`과 `.meta.json`이 각자의 스키마를 통과한다.
 - [ ] [1차] P03·P07: 결과 CSV 머리 행이 4절 18칸의 순서·이름과 같고 UTF-8 BOM이 있으며 13·14·17·18칸이 빈 값이다. `check_needed`는 한 값이다.
 - [ ] [1차] P03: `=` · `+` · `-` · `@`로 시작하는 string 칸 값 앞에 `'`가 붙고, 판이 없는 행은 `is_current`가 `false`이며 날짜 칸이 비어 있다.
 - [ ] [1차] P04: `blocks.json` · `clauses.json` · `report.json`이 스키마를 통과하고 `clause_rules.yaml`이 `clause_rules.schema.json`을 통과한다.
-- [ ] [1차] P05: 사이드카가 `kb_metadata.schema.json`을 통과한다. 1차 매니페스트에 `action: invalidate`가 있으면 적재가 `LOAD_FAILED`로 끝난다.
+- [ ] [1차] P05: 사이드카가 `kb_metadata.schema.json`을 통과한다. 1차 매니페스트에 `action: invalidate`가 있으면 적재가 `LOAD_FAILED`로 끝난다. 폐지 문서의 판·조항 사이드카는 `doc_status = final`이고 `valid_to`가 폐지일이다(D-099).
 - [ ] [1차] P06: 도구 3개가 봉투 형식으로 정상 1회·0건 1회(`not_confirmed = true`) 응답하고, `offset`으로 이어 읽기가 된다. 현행 판의 `valid_to`가 `"9999-12-31"`이다.
 - [ ] [1차] P06: SSE 순서가 `stage`(`query`, `start`) → `meta` → `stage`… → `final`이고 `meta` · `final`은 각각 1번뿐이다. `meta`에 `as_of_source`가 있고 `contracts/examples/sse/`의 다섯 경우가 테스트로 재현된다.
 - [ ] [1차] P06·P07: `error.code`가 8종 밖의 값을 쓰지 않는다. 7.3절의 상황마다 코드·`retryable`·`detail`이 표와 같다(단위 테스트).
 - [ ] [1차] P07: API 6개가 9.1절 경로와 같고 `/api/docs`가 뜬다. `kb = compare`는 `400 INVALID`, 틀린 `?ver=`는 `400 INVALID`다. `/api/chat` 응답에 `X-Query-Id`가 있다.
+- [ ] [2차] 처음 MINOR를 올리는 PR: 하위 호환 검사기가 일부러 어긴 픽스처(필수 추가 · enum 값 삭제)에서 실패하고, 스키마에 `x-schema-version`과 `contracts/examples/history/`가 생긴다(D-103).
 - [ ] [2차] Q 작업마다: 스키마 변경이 선택 필드·enum 값 추가뿐이고 그 파일의 버전이 `1.x`이며, `contracts/examples/history/`의 옛 예가 새 스키마를 통과한다.
 - [ ] [2차] Q01: 13·14칸이 채워져도 18칸의 순서·이름이 그대로다.
 - [ ] [2차] Q13: 도구 10종의 이름이 8절과 같고 Gateway 도구 이름이 `rqa-tools-search___search_clauses` 꼴이며, 1차 3종의 인자·필수 칸이 그대로다.
-- [ ] [2차] Q15: 2차 API가 9.2절 경로와 같고 1차 6개가 그대로다.
+- [ ] [2차] Q15: 2차 API가 9.2절 경로와 같고(`/api/feedback` 없음) 1차 6개가 그대로다.
+- [ ] [2차] Q18: 일일 상한을 넘은 `POST /api/chat`이 `429 QUOTA_EXCEEDED_DAILY`이고 도구는 이 코드를 쓰지 않는다.
 - [ ] [3차] R 작업마다: 10.1절의 행이 그대로이고 더한 것이 10.2절에 한 줄씩 있다.
 - [ ] 항상: 계약을 바꾼(MAJOR) PR에는 D-번호가 있고 그 결과가 13절 표에 있다.
 - [ ] `bash scripts/lint-md.sh` 통과(오류 0).

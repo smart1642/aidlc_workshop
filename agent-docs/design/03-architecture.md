@@ -14,7 +14,7 @@
 
 | 항목 | 기준선 |
 | --- | --- |
-| 구조 | 서울(`ap-northeast-2`) 서버리스. 리랭크만 도쿄(`ap-northeast-1`) [2차 Q11]. CDK(Python) 앱 1개 · 스택 7개(+선택 `RqaAccess`) |
+| 구조 | 서울(`ap-northeast-2`) 서버리스. 리랭크만 도쿄(`ap-northeast-1`) [2차 Q11]. CDK(Python) 앱 1개 · 스택 7개(선택 스택 `RqaAccess`는 만들지 않는다, D-103) |
 | 흐름 | 수집 SF `rqa-collect` → 날짜·결과 행 → 적재 SF `rqa-ingest`(Map A 파싱 → Glue `rqa-load` → KB 수집) → AgentCore Runtime(Strands) → FastAPI·SPA → 평가 |
 | 저장소 | S3 `rqa-data-{account}` · DynamoDB `rqa-registry` · Aurora `rqa-aurora`(Data API만) · Bedrock KB 메인 |
 | 스택(확정, D-021) | Python 3.12(`common/`·`glue/`·`kg/`는 3.9 문법) · `uv` · `ruff` · `pytest` · AWS CDK(Python) · Strands + AgentCore · FastAPI + React(Vite) · Node 24.22.2 · Claude 5.5 글로벌 추론 프로파일 · Titan V2 |
@@ -47,9 +47,9 @@ flowchart TB
     DDB["DynamoDB rqa-registry"]
     AUR["Aurora rqa-aurora: meta · kg · review · app · bedrock_integration"]
     KB["Bedrock KB 메인"]
+    COG["Cognito rqa-users"]
   end
   subgraph AGENT["RqaAgent"]
-    COG["Cognito rqa-users"]
     RT["AgentCore Runtime rqa-qa-runtime (Strands)"]
     GW["2차: Gateway rqa-gw + Lambda rqa-tools-search · rqa-tools-graph"]
     RR["2차: 도쿄 Cohere Rerank 3.5"]
@@ -96,7 +96,7 @@ flowchart TB
   → (StartExecution.sync) SF rqa-ingest → Lambda rqa-manifest-lambda → Map A rqa-parse-lambda → S3 parsed/ · staging/
        → Glue rqa-load → Aurora meta.clause · kg · review.item , S3 curated/kb/ · kg/presence.json , DynamoDB 판 확정
        → StartIngestionJob → Bedrock KB 메인(S3 curated/kb/ 를 읽어 Aurora bedrock_integration 에 벡터)
-브라우저 → Cognito rqa-users (로그인)
+브라우저 → [RqaData] Cognito rqa-users (로그인)
 브라우저 → [RqaWeb] CloudFront → S3 rqa-web-{account} (SPA)
                              → /api/* (OAC) → Lambda rqa-web-api (FastAPI, Function URL)
                                   → DynamoDB(결과 CSV) · Aurora(조항 원문)
@@ -111,27 +111,29 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 요소 | AWS 서비스 · 리소스 이름 | CDK 스택 | 순서 | 기준선 문서 |
 | --- | --- | --- | --- | --- |
 | 보안 기반 | CloudTrail 관리 이벤트 트레일(버킷 SSE-S3, 받은 12 #14 · D-086) · IAM Access Analyzer | `RqaSecurity` | [1차] P01 | `13-infra-security-ops.md` |
-| CI/CD 신뢰 | GitHub OIDC 공급자 + 역할 `rqa-ci-github`·`rqa-cd-github` · 권한 경계 정책 `rqa-boundary` · 정책 `rqa-deploy-policy` · 경계 부트스트랩(받은 12 #15) | `RqaSecurity` | [2차] Q17 | `13-infra-security-ops.md` |
+| CI/CD 신뢰 | GitHub OIDC 공급자 + 역할 `rqa-ci-github`(평가)·`rqa-cd-github`(배포), `sub` 고정까지. 권한 경계 묶음(`rqa-boundary`·`rqa-deploy-policy`·경계 부트스트랩)은 만들지 않고 `profile = prodlike` 참고 표로만 둔다(D-103) | `RqaSecurity` | [2차] Q17 | `13-infra-security-ops.md` |
 | 네트워크 | Aurora 전용 VPC: 격리 서브넷 2개 · S3 게이트웨이 엔드포인트 · `sg-aurora`. NAT 0 · IGW 0 · 인터페이스 엔드포인트 0 | `RqaNetwork` | [1차] P01 | `13-infra-security-ops.md` |
-| 저장소 | KMS `alias/rqa-data` · S3 `rqa-data-{account}` · DynamoDB `rqa-registry` · Aurora PostgreSQL Serverless v2 `rqa-aurora`(Data API, 최소 0 ACU) · Secrets `rqa/aurora-kb`·`-etl`·`-app`·`-logwriter`·`-readonly`·`rqa/law-api` · 커스텀 리소스 `AuroraDdl` · SSM `/rqa/infra/*`(4.4절) | `RqaData` | [1차] P01 | `04-data-model.md` |
+| 저장소 | KMS `alias/rqa-data` · S3 `rqa-data-{account}` · DynamoDB `rqa-registry` · Aurora PostgreSQL Serverless v2 `rqa-aurora`(Data API, 최소 0 ACU) · Secrets `rqa/aurora-kb`·`-etl`·`-app`·`-logwriter`·`-readonly`·`rqa/law-api` + Aurora 관리형 마스터 시크릿(1차 7개, D-102) · 커스텀 리소스 `AuroraDdl` · SSM `/rqa/infra/*`(4.4절) | `RqaData` | [1차] P01 | `04-data-model.md` |
 | 벡터 검색 | Bedrock KB 메인(역할 `rqa-kb-main`): Aurora pgvector, Titan V2 1024차원, 청킹 NONE, 데이터 소스 `curated/kb/`(RETAIN) | `RqaData` | [1차] P05 | `07-parse-ingest-kb.md` |
 | 수집 | Step Functions `rqa-collect` + Lambda `rqa-collect-targets`·`rqa-collect-discover`·`rqa-collect-download`·`rqa-collect-finalize`(Python zip, ARM64) | `RqaIngest` | [1차] P02 · 날짜·결과 행 P03 | `06-collect-dates.md` |
+| 근거 요약 | 사유 요약 Lambda(이름은 Q01 설계 단계에서 `rqa-` 규칙으로 정한다). 수집 SF의 날짜 단계 뒤 한 단계, 레지스트리·결과 CSV에만 쓴다. 모델 SSM `/rqa/models/reason`(D-102) | `RqaIngest` | [2차] Q01 | `06-collect-dates.md` |
 | 수집 보강 | Playwright 컨테이너 Lambda `rqa-collect-browser` · EventBridge Scheduler `rqa-collect-daily`(기본 꺼짐) · Harness `rqa-collect-harness`(리소스는 `RqaAgent`) | `RqaIngest` | [2차] Q03 · Q04 · Q05 | `06-collect-dates.md` |
 | 파싱·적재 | Step Functions `rqa-ingest` + Lambda `rqa-manifest-lambda`·`rqa-parse-lambda`(컨테이너) + Glue Python Shell `rqa-load`. 마무리는 SF SDK 통합(전용 Lambda 없음, 받은 12 #7) | `RqaIngest` | [1차] 파싱 코드 P04 · 스택·적재 P05 | `07-parse-ingest-kb.md` · `08-graph.md` |
-| 적재 보강 | Textract(SF 서비스 통합) · Map B `rqa-compare-lambda` · Glue `rqa-glue-kg-propose`·`rqa-glue-abox-load`·`rqa-glue-curated-build` · SNS `rqa-revision` · 건수 게이트(받은 12 #6) | `RqaIngest` | [2차] Q06 · Q08 · Q09 | `07-parse-ingest-kb.md` |
+| 적재 보강 | Textract(SF 서비스 통합) · Map B `rqa-compare-lambda` · Glue `rqa-glue-abox-load`·`rqa-glue-curated-build` · Glue `rqa-glue-kg-propose`(Q10 U3) · SNS `rqa-revision` · 건수 게이트(받은 12 #6) | `RqaIngest` | [2차] Q06 · Q08 · Q09 · Q10 | `07-parse-ingest-kb.md` · `08-graph.md` |
 | 적재 가드 | Guardrails G3 `rqa-ingest-guard`(프롬프트 공격 필터만). 적재가 쓰지만 리소스는 `RqaAgent`에 둔다 | `RqaAgent` | [2차] Q09 | `07-parse-ingest-kb.md` |
-| 인증 | Cognito User Pool `rqa-users` · 앱 클라이언트 `rqa-spa` · 그룹 `user`·`reviewer`·`admin`·`dev`. 콜백은 `RqaAgent`가 `http://localhost:5173/`만 두고 `RqaWeb`의 커스텀 리소스가 CloudFront 도메인을 더한다. 2차: `rqa-devtools`·Pre-token Lambda(Q13) · `rqa-ci-m2m`(Q17) | `RqaAgent` | [1차] P06 · [2차] Q13 · Q17 | `11-web.md` · `13-infra-security-ops.md` |
-| 에이전트 | AgentCore Runtime `rqa-qa-runtime`(컨테이너 ARM64) + SSM `/rqa/models/{query,router,evaluate,compose,grader}` | `RqaAgent` | [1차] P06 → 내부 6노드 [2차] Q12 | `09-retrieval-agent.md` |
+| 인증 | Cognito User Pool `rqa-users` · 앱 클라이언트 `rqa-spa` · 그룹 `user`·`reviewer`·`admin`·`dev`. 유지 스택 `RqaData`에 두어 `make pause`·`make down` 뒤에도 사용자·`sub`가 남는다. `RqaAgent`·`RqaWeb`은 props로 참조만 한다(D-100). 콜백은 `http://localhost:5173/`만 두고 `RqaWeb`의 커스텀 리소스가 CloudFront 도메인을 더한다. 2차: `rqa-devtools`·Pre-token Lambda(Q13) · `rqa-ci-m2m`(Q17) | `RqaData` | [1차] P06 · [2차] Q13 · Q17 | `11-web.md` · `13-infra-security-ops.md` |
+| 에이전트 | AgentCore Runtime `rqa-qa-runtime`(컨테이너 ARM64) + SSM `/rqa/models/{node}`: `query`·`router`·`compose` P06 · `grader` P08 · `evaluate` Q12 · `reason` Q01 · `kg_propose`·`kg_verify` Q10. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다(D-100) | `RqaAgent` | [1차] P06 → 내부 6노드 [2차] Q12 | `09-retrieval-agent.md` |
 | 도구 계층 | AgentCore Gateway `rqa-gw` + Policy(Cedar P1~P5) + 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` · 도쿄 Rerank | `RqaAgent` | [2차] Q13 · 리랭크 Q11 | `09-retrieval-agent.md` |
 | 안전·기억 | Guardrails G1 `rqa-input-guard` · Guardrails G2 `rqa-output-guard` · Memory(SUMMARIZATION 끔, D-084). 프롬프트 정본은 Git이고 Bedrock Prompt Management는 만들지 않는다(D-060) | `RqaAgent` | [2차] Q14 | `09-retrieval-agent.md` |
 | 웹 | CloudFront + S3 `rqa-web-{account}`(OAC) + Lambda `rqa-web-api`(FastAPI 컨테이너, LWA, Function URL `RESPONSE_STREAM`). SPA 설정은 배포 때 만드는 `/config.json`. WAF 없음 | `RqaWeb` | [1차] P07 → 화면 [2차] Q15 · Q19 | `11-web.md` |
 | 평가 | `eval/` 스크립트(사람이 로컬 실행) → Aurora `app.eval_run`·`app.eval_item`, S3 `eval/` | 스택 없음 | [1차] P08 → [2차] Q16 · Q17 | `12-eval.md` |
 | 관찰 | 1차: CloudWatch 기본 로그 14일 + EMF. 2차: 대시보드·알람·SNS `rqa-ops` | `RqaObservability` | [2차] Q18 | `13-infra-security-ops.md` |
-| 선택·이후 | `RqaAccess`(EIC Endpoint + 접속용 EC2) · S3 Vectors `rqa-kb-compare` · S3 Tables `crawl_history`·`parse_snapshot` | `RqaAccess` · `RqaData` | 선택 · [3차] R07 · R03 | `13-infra-security-ops.md` |
+| 이후 | S3 Vectors `rqa-kb-compare` · S3 Tables `crawl_history`·`parse_snapshot`. 받은 05의 선택 스택 `RqaAccess`(EIC Endpoint + 접속용 EC2)는 만들지 않는다. SQL은 콘솔 Query Editor(Data API)로 본다(D-103) | `RqaData` | [3차] R07 · R03 | `13-infra-security-ops.md` |
 
 - 배포 순서 `RqaSecurity → RqaNetwork → RqaData → RqaAgent → RqaIngest → RqaWeb → RqaObservability`, 삭제는 역순. 1차는 `RqaObservability`를 뺀 6개, Budgets는 스택 밖(콘솔) — 받은 05 §0. `RqaIngest`는 P02에 먼저 생기므로 `RqaAgent`에서 받는 값(Harness·Guardrails G3)은 선택 props다.
 - 스택 사이 값은 CDK props로만 넘긴다. `RqaObservability`·`RqaSecurity`는 이름 규칙 ARN·SSM `/rqa/infra/*`로만 참조. 앞 스택 값의 이름은 바꾸지 않는다 — 받은 05 §4.
-- CDK `phase` context는 P01~P08 동안 `1`, Q 항목을 시작하면 `2` — 받은 13 §4. 기능 스위치(받은 05 §2.2)는 `13-infra-security-ops.md`.
+- `RqaData → RqaAgent` props: Cognito User Pool ID·SPA 클라이언트 ID(D-100)와 시크릿 ARN `readonly`·`logwriter` 둘(1차). Q13부터 `logwriter`만(D-102).
+- CDK `phase` context는 P01~P09 동안 `1`, 처음 시작하는 Q PR이 기본을 `2`로 올린다 — 받은 13 §4 · D-102. 기능 스위치(받은 05 §2.2)는 `13-infra-security-ops.md`.
 - 2차에 구조가 바뀌는 곳은 하나: 도구가 Runtime 안 함수에서 Gateway 뒤 Lambda 2개로 옮겨 간다(같은 `impl.py`, Q13). 나머지는 덧붙이기.
 
 1차 임시 예외와 2차 해소(받은 13 §4 · 받은 12 #6·#12~#15 · 받은 판단 B4~B7). 바꿀 때 계약은 덧붙이기만 한다.
@@ -142,7 +144,6 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 역할 판정 = FastAPI가 `cognito:groups` 직접 확인(받은 12 #12) | Pre-token Lambda `rqa_role`(Cedar를 쓰는 때부터) | [2차] Q13 |
 | Runtime이 Aurora 시크릿 2개(`logwriter`·`readonly`)와 `bedrock:Retrieve`를 가짐(받은 12 #13) | `readonly` 시크릿과 `bedrock:Retrieve`를 빼고 도구 Lambda 2개로 옮긴다. `logwriter`(`query_log` 쓰기)는 남는다 | [2차] Q13 |
 | CloudTrail 버킷 SSE-S3, KMS 키는 `RqaData`(받은 12 #14) | 2차 최종도 SSE-S3. 키 이동은 `profile = prodlike`일 때만(D-086) | 해소 없음(유지) |
-| 기본 부트스트랩, 권한 경계 없음(받은 12 #15) | 경계 부트스트랩(`rqa-boundary`·`rqa-deploy-policy`). P01은 만들지 않는다 | [2차] Q17 |
 
 ## 2. 기술 스택
 
@@ -162,12 +163,12 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | IaC | AWS CDK(Python) 앱 1개 `infra/cdk/`: `aws-cdk-lib`·`constructs`, cdk-nag(P01부터 경고만, 게이트는 Q17), AgentCore L2 alpha 패키지 | 패키지 이름(배포 때 문서 확인) |
 | 실행 | Step Functions + Lambda(Python zip 또는 컨테이너, ARM64) + Glue Python Shell(Data API만, Glue Connection 없음) | |
 | 에이전트 | Strands(`strands-agents`) + Bedrock AgentCore Runtime(`bedrock-agentcore`의 `BedrockAgentCoreApp`, 컨테이너 ARM64) [1차 P06] → 내부 6노드 `query`·`router`·`evaluate`·`compose`·`verify`·`review` [2차 Q12, D-053] · Gateway(MCP) + Policy(Cedar) [2차 Q13] · Guardrails·Memory [2차 Q14] | 버전은 2.3절 |
-| 모델 | Claude 5.5 Haiku·Sonnet·Opus(글로벌 추론 프로파일). 노드 시작값: `query`·`router`·`compose` Haiku(조합은 P08에서 Sonnet과 한 번 견준다, D-057) · `grader` Opus · `evaluate` Haiku [2차]. ID는 코드에 없고 SSM `/rqa/models/{node}`(기본값·허용 목록 `config/models.yaml`) | 프로파일 ID(확인 필요) |
+| 모델 | Claude 5.5 Haiku·Sonnet·Opus(글로벌 추론 프로파일). 노드 시작값: `query`·`router`·`compose` Haiku(조합은 P08에서 Sonnet과 한 번 견준다, D-057) · `grader` Opus · `evaluate` Haiku [2차]. ID는 코드에 없다. 정본은 `config/models.yaml`(기본값·허용 목록)이고 SSM `/rqa/models/{node}`는 배포 때 그 값으로 만든다. 바꾸려면 `models.yaml`을 PR로(D-100) | 프로파일 ID(확인 필요) |
 | 임베딩·검색 | Titan Text Embeddings V2 1024차원 · Bedrock KB + Aurora pgvector · HYBRID · 청킹 NONE | |
 | 리랭크 | 도쿄 Cohere Rerank 3.5(`bedrock-agent-runtime:Rerank`). 리전·모델 ARN은 환경 변수 `RQA_RERANK_REGION`·`RQA_RERANK_MODEL_ARN`으로 받는다 [2차 Q11] | |
 | LLM 접근 | `provider = bedrock`만(Strands `BedrockModel` + `LLM` 포트). 모델 허용 목록 대조는 P06(`rqa_common.models`), LiteLLM 계층은 R11(D-060). 호출에 `temperature`를 보내지 않는다(D-096) | |
 | 그래프 | Aurora `kg.node`·`kg.edge` + 재귀 CTE로 직접 구현. Neptune·KB GraphRAG·OWL 안 씀 | |
-| 파싱 | 법령·행정규칙 API XML · eCFR XML · kordoc(HWP5·HWPX·PDF, Node 필요) · pdfplumber · `html` 어댑터(받은 12 #20) · Textract [2차 Q06] | |
+| 파싱 | 법령·행정규칙 API XML · eCFR XML(`law_cfr`는 enum 값과 합성 픽스처만, 어댑터는 입력에 21 CFR 행이 생길 때 — D-103) · kordoc(HWP5·HWPX·PDF, Node 필요) · pdfplumber · `html` 어댑터(받은 12 #20) · Textract [2차 Q06] | |
 | MCP | MCP Python SDK(`mcp`) 버전 고정. 2.x면 `from mcp.server.mcpserver import MCPServer` — 받은 문서의 "FastMCP"는 이 클래스를 뜻한다(받은 12 #16) | SDK 버전(확인 필요) |
 | 웹 API | FastAPI(prefix `/api`) 컨테이너 + Lambda Web Adapter(LWA) + Function URL `RESPONSE_STREAM` | |
 | SPA | Vite + React + TypeScript · TanStack Query · React Router · Amplify Auth v6 + `sessionStorage`(D-064) · 마크다운(HTML 끔) + DOMPurify(표만) · `json-schema-to-typescript` | |
@@ -198,11 +199,11 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | `strands-agents==1.x.y` · `bedrock-agentcore` | `uv.lock`(`agent` 그룹) | P06 | 받은 02 §3 · 받은 09 §8 |
 | `mcp` | 고정. 2.x면 `MCPServer` | P06(고정) · 사용은 Q13·R17 | 받은 12 #16 |
 | kordoc · pdfplumber · amazon-textract-textractor | kordoc은 `ingest/parse/package-lock.json`, Python 쪽은 `uv.lock`(`parse` 그룹). `parser_version` 규칙은 `07-parse-ingest-kb.md`(D-039) | P04 · textractor는 Q06 | 받은 02 §3 · 받은 07 §7 |
-| AWS CDK CLI | `Makefile`의 `CDK_VERSION` + `npx --yes aws-cdk@$(CDK_VERSION)`(`scripts/lint-md.sh`와 같은 방식, 손으로 올린다) | P01 | 받은 02 §3 · 받은 05 §6.1 |
+| AWS CDK CLI | `infra/cdk/package.json`의 `aws-cdk` 정확한 버전 + 잠금 파일. `npm ci` 뒤 `npx cdk`로 실행(전역 설치 안 함, D-102) | P01 | 받은 02 §3 · 받은 05 §6.1 · `13-infra-security-ops.md` 1절 |
 | `aws-cdk-lib`·`constructs`·AgentCore L2 alpha | `uv.lock`(멤버 `infra/cdk`). alpha 패키지 이름은 배포 때 문서 확인 | P01 · P06 | 받은 05 §1 |
 | Node 24.22.2 · npm 12.2.1 이상 | `.nvmrc`·Dockerfile·CI. SPA `package.json`의 `engines` + `.npmrc` `engine-strict=true` | P00(CI) · P04(파싱 이미지) · P07(SPA) | `AGENTS.md` 2.1 |
 | LWA·베이스 이미지 | 태그 + digest. 떠다니는 태그 금지 | P04 · P06 · P07 | `AGENTS.md` 2.1 |
-| 모델 ID(글로벌 추론 프로파일) | `config/models.yaml` + SSM. 콘솔에서 확인한 값만 | P06 배포 전 | 받은 09 §7 |
+| 모델 ID(글로벌 추론 프로파일) | `config/models.yaml`(정본, 배포 때 SSM을 그 값으로 만든다 — D-100). 콘솔에서 확인한 값만 | P06 배포 전 | 받은 09 §7 |
 | GitHub Action | 전체 커밋 SHA | P00 | `CONTRIBUTING.md` 7절 |
 
 Dependabot(`.github/dependabot.yml`, 대상 `develop`): P00 `uv`(`/`) · P04 `docker`·`npm`(`/ingest/parse`) · P06 `docker`(`/agent`) · P07 `npm`(`/web/spa`)·`docker`(`/web/api`). `node`·`python` 이미지는 major·minor 올림을 무시한다(Node 고정 정책).
@@ -232,7 +233,7 @@ NAT Gateway·IGW·인터페이스 엔드포인트 · OpenSearch · Neptune · Au
 
 ```text
 aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
-├─ common/                       # 패키지 rqa_common(5절) [P00 → P02 · P03 · P05 · P06]
+├─ common/                       # 패키지 rqa_common(5절) [P00 → P01 · P02 · P03 · P05 · P06]
 │  ├─ pyproject.toml · constraints-glue.txt
 │  └─ rqa_common/                # envelope · errors · aurora · models · logging · codes · ports.py · adapters/
 │                                # + ids · s3keys · enums · schemas · config · dates · collect_result · py.typed
@@ -250,22 +251,23 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 │  ├─ parse/                     # 파싱 컨테이너(Dockerfile: Python + Node + kordoc, package-lock.json) [P04 → Q06 · Q07]
 │  ├─ compare/                   # Map B [2차 Q08]
 │  └─ sfn/                       # collect.asl.json [P02] · ingest.asl.json [P05]
-├─ glue/                         # load.py(1차 진입점) · abox_load.py · curated_build.py · kg_propose.py(2차) [P05 → Q08]
+├─ glue/                         # load.py(1차 진입점) · abox_load.py · curated_build.py [P05 → Q08] · kg_propose.py [Q10]
 ├─ web/
 │  ├─ api/                       # FastAPI(prefix /api) app/ · tests/ · pyproject.toml · Dockerfile(LWA) [P07 → Q15 · Q19]
 │  └─ spa/                       # Vite + React + TypeScript · config.example.json [1차 채팅·CSV P07 → 2차 화면 Q15 · Q19]
-├─ contracts/                    # *.schema.json · tool_outputs/*.schema.json · examples/(ids.json · sse/ · history/) [P00, 이후 MINOR 추가만]
+├─ contracts/                    # *.schema.json · tool_outputs/*.schema.json · examples/(ids.json · sse/) [P00, 이후 MINOR 추가만]
+│                                # · examples/history/ [처음 MINOR를 올리는 PR, D-103]
 ├─ config/                       # 있음(D-015): targets_public.csv · s1_sample.csv · targets_notes.md
 │                                # + thresholds.yaml[P00] · sources.yaml · s1_must.csv · golden_docs.csv · agency_groups.yaml[P02]
 │                                # · clause_rules.yaml[P04] · models.yaml[P06]
 │                                # · runtime.{local,hybrid-kb,aws}.yaml [1차 aws P06 / 3차 local·hybrid-kb R17]
 ├─ infra/cdk/                    # CDK 앱 [P01 Security·Network·Data → P02 Ingest → P05 KB·적재 → P06 Agent → P07 Web → Q18 Observability]
-├─ db/migrations/                # {YYYYMMDD}_{NNNN}_{이름}.sql + _rollback.sql [P01에 모든 테이블, 이후 컬럼 추가만]
+├─ db/migrations/                # {YYYYMMDD}_{NNNN}_{이름}.sql + _rollback.sql [P01에 1차 테이블, 뒤 작업은 테이블·컬럼·인덱스 덧붙이기]
 ├─ tests/
 │  ├─ unit/                      # AWS 없이(가짜 어댑터·moto). PR CI [P00부터 모든 작업]
 │  ├─ fixtures/                  # 직접 쓴 짧은 글. kg_temporal/(시점 픽스처 한 벌) [P05 · P06 · Q10]
 │  ├─ golden/                    # qa/qa_gold.jsonl · dates/dates_gold.csv · parse/ · schema/ · check_gold.py
-│  │                             # [qa·dates P08 / parse 형식·픽스처 P04, CI는 Q07]
+│  │                             # [qa·dates·parse 형식 P08 / parse CI Q07. 원문은 발췌·합성 규칙(D-101)]
 │  └─ live/                      # 실사이트·실AWS, 수동만 [P02부터]
 ├─ eval/                         # 골든셋 실행기 · prompts/grader.md · baselines/ · convert_v01.py [P08] · sample_s1.py[P02]
 │                                # · kb_smoke.py[P05] · invariants.py[P08] · out/(커밋 안 함) · promptfoo-injection.yaml[2차 Q16]
@@ -295,9 +297,9 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- |
 | import 루트 | 리포 루트. `kg`·`tools`·`agent`·`ingest`·`glue`·`eval`은 `__init__.py`가 있는 루트 아래 패키지다(`python -m agent.app`, `from tools.search import impl`, `from kg import ids`). pytest `pythonpath = ["."]` |
 | uv 작업 공간 멤버 | 실제 패키지 셋만: `common`(`rqa-common`, `requires-python = ">=3.9"`, P00) · `infra/cdk`(`rqa-cdk`, P01) · `web/api`(P07). 루트는 `[tool.uv] package = false` |
-| 의존 그룹 | 루트 `[dependency-groups]`: `dev`(P00) · `collect`(P02) · `parse`(P04) · `manifest`·`glue`(P05) · `agent`(P06) · `eval`(P08) · `tools`(Q13). 배포 산출물마다 `uv export --only-group <그룹>`으로 의존성을 뽑는다(3.3절) |
+| 의존 그룹 | 루트 `[dependency-groups]`: `dev`(P00) · `collect`(P02) · `parse`(P04) · `manifest`·`glue`(P05) · `agent`(P06) · `eval`(P08) · `reason`(Q01) · `tools`(Q13). 배포 산출물마다 `uv export --only-group <그룹>`으로 의존성을 뽑는다(3.3절) |
 | `rqa_common` 의존성 | 본체는 `pydantic`만. 선택 extra `aws`(`boto3`) · `yaml`(`pyyaml`) · `pg`(`psycopg`). Lambda zip을 작게 유지한다 |
-| import 방향(D-026) | `rqa_common` ← `kg` ← `tools`·`glue`·`ingest` ← `agent` ← `eval`. `web/api`는 `rqa_common`(+ `tools`의 `impl`)만 import한다. 역방향 금지. `import-linter`의 `forbidden` 계약으로 `make lint`가 검사한다 |
+| import 방향(D-026) | `rqa_common` ← `kg` ← `tools`·`glue`·`ingest` ← `agent` ← `eval`. `web/api`는 `rqa_common`(+ `tools`의 `impl`, 그 안에서 `kg`)만 import한다. 역방향 금지. `import-linter`의 `forbidden` 계약으로 `make lint`가 검사한다 |
 | 파일 읽기 | `config/*.yaml`·`kg/*.yaml`은 `rqa_common.config.bundle_path(rel)`로만 연다(4.2절). 상대 경로 `open()` 금지 |
 
 ### 3.3 배포 산출물
@@ -310,17 +312,17 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | 수집 Lambda 4개 `rqa-collect-*` | `ingest/collect/` + `config/` + `rqa_common` | 그룹 `collect` | Python 3.12 zip · arm64 | `ingest.collect.handlers.<이름>.handler` | zip | P02 |
 | 파싱 Lambda `rqa-parse-lambda` | `ingest/parse/` + `config/` + `rqa_common` | 그룹 `parse` + `package-lock.json`(kordoc) | 컨테이너 arm64(Python 3.12 + Node 24.22.2) | `ingest.parse.handler.handler` | 이미지 `ingest/parse/Dockerfile` | P04 |
 | 매니페스트 Lambda `rqa-manifest-lambda` | `ingest/manifest/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.manifest.handler.handler` | zip | P05 |
-| Glue `rqa-load`(2차 `rqa-glue-*` 3종) | `glue/` + `kg/` + `config/` + `rqa_common` 휠 | `common/constraints-glue.txt` | Glue Python Shell(3.9 가정) | `glue/load.py` | 스크립트 + 휠 + `glue`·`kg` zip을 S3 `glue-assets/`에(CDK 자산) | P05 · Q08 |
+| Glue `rqa-load`(2차 `rqa-glue-*` 3종) | `glue/` + `kg/` + `config/` + `rqa_common` 휠 | `common/constraints-glue.txt` | Glue Python Shell(3.9 가정) | `glue/load.py` | 스크립트 + 휠 + `glue`·`kg` zip을 S3 `glue-assets/`에(CDK 자산) | P05 · Q08 · Q10(`kg-propose`) |
 | Runtime `rqa-qa-runtime` | `agent/` + `tools/` + `kg/` + `config/` + `rqa_common` | 그룹 `agent` | 컨테이너 arm64(Python 3.12) | `agent/app.py`(`BedrockAgentCoreApp`) | 이미지 `agent/Dockerfile` | P06 |
-| 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `rqa_common` | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/app/`의 FastAPI 앱 | 이미지 `web/api/Dockerfile` | P07 |
+| 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `kg/` + `config/` + `rqa_common`(D-102) | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/app/`의 FastAPI 앱 | 이미지 `web/api/Dockerfile` | P07 |
 | SPA | `web/spa/` | `package-lock.json` | Node 24.22.2로 빌드한 정적 파일 | — | `vite build` → `BucketDeployment` + `/config.json` | P07 |
-| 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` | `tools/` + `kg/` + `rqa_common` | 그룹 `tools` | Python 3.12 zip · arm64 | `tools.search.handler.handler` · `tools.graph.handler.handler` | zip | Q13 |
-| 2차 추가 | `rqa-collect-browser`(Playwright 이미지, Q03) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q03 · Q08 |
+| 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` | `tools/` + `kg/` + `config/` + `rqa_common`(D-102) | 그룹 `tools` | Python 3.12 zip · arm64 | `tools.search.handler.handler` · `tools.graph.handler.handler` | zip | Q13 |
+| 2차 추가 | 사유 요약 Lambda(Q01, 이름은 Q01 설계 단계 — 그룹 `reason`) · `rqa-collect-browser`(Playwright 이미지, Q03) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q01 · Q03 · Q08 |
 
 번들 규칙:
 
 - zip: `make build-lambdas`가 `uv export --only-group <그룹>` → `uv pip install --target build/lambda/<이름> --python-platform aarch64-manylinux2014 --python-version 3.12 --only-binary :all:` + `rqa_common` 휠 설치 + 소스 폴더를 **리포 경로 그대로** 복사한다(`build/lambda/<이름>/ingest/collect/…`). 경로를 보존하지 않으면 `tools/search/mcp.py`가 `mcp` SDK를 가린다. `make synth`는 `build-lambdas`에 의존한다.
-- 컨테이너: 빌드 컨텍스트는 리포 루트 + `-f <폴더>/Dockerfile`. 루트 `.dockerignore`와 CDK 자산 `exclude`로 그 이미지가 쓰는 폴더만 넣는다(커밋마다 이미지 해시가 바뀌지 않게). 이미지 안 경로도 리포 구조를 보존한다(`RQA_BUNDLE_ROOT`).
+- 컨테이너: 빌드 컨텍스트는 리포 루트 + `-f <폴더>/Dockerfile`. 루트 `.dockerignore`와 CDK 자산 `exclude`로 그 이미지가 쓰는 폴더만 넣는다(커밋마다 이미지 해시가 바뀌지 않게). 이미지 안 경로도 리포 구조를 보존하고 번들 루트는 `RQA_BUNDLE_ROOT=/var/task`(Dockerfile `ENV`, D-102)다.
 - Glue: 데이터 파일(`config/*.yaml`·`kg/*.yaml`)을 zip 안에서 읽을 수 있는지는 확인 필요다. 안 되면 `--extra-files`로 넘긴다(P05 배포에서 확정, `bundle_path()` 한 곳만 바뀐다).
 - 이미지 빌드(`make build-images`)는 사람이 한다. 에이전트는 Dockerfile 정적 검사까지.
 
@@ -351,7 +353,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 
 | 키 | 값 |
 | --- | --- |
-| `project` | `rqa` — 권한 경계·비용 할당·정리 확인의 기준 |
+| `project` | `rqa` — 비용 할당·정리 확인의 기준 |
 | `layer` | `RqaSecurity`·`RqaNetwork`·`RqaObservability` = `common` · `RqaData` = `data` · `RqaAgent` = `agent` · `RqaWeb` = `web` · `RqaIngest` = `ingest`(수집 Lambda·수집 SF는 `collect`, 파싱 Lambda는 `parse`로 덮어쓴다) · 평가 리소스 = `eval` |
 | `env` | `dev` 등 |
 
@@ -361,11 +363,11 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- | --- |
 | 계정·리전·환경·켤 기능 | CDK context(받은 05 §2) | CDK만 |
 | 리소스 이름·ARN(버킷·테이블·클러스터·시크릿·KB·Runtime) | CDK가 Lambda·Runtime·Glue 환경 변수(Glue는 작업 인자)로 주입 | `rqa_common.config.settings()` |
-| 모델 ID | SSM `/rqa/models/{node}` (기본값·허용 목록 `config/models.yaml`) | `rqa_common.models.get_model(node)` |
+| 모델 ID | 정본 `config/models.yaml`(기본값·허용 목록). 배포 때 SSM `/rqa/models/{node}`를 그 값으로 만든다(D-100) | `rqa_common.models.get_model(node)` |
 | 수집 대상·날짜 패턴·파싱 규칙 | `config/sources.yaml`·`clause_rules.yaml`(Git, 배포 번들) | 각 모듈 로더(`bundle_path()`로 연다) |
 | 비밀값(법령 API 키·DB 비밀번호·M2M 시크릿) | Secrets Manager | `boto3`로 실행 때 읽음. 환경 변수·로그에 값 금지 |
 | 로컬·하이브리드 전환 | `config/runtime.{profile}.yaml` + `RQA_RUNTIME_PROFILE` | `rqa_common.ports.runtime()` |
-| 숫자 기준(시작값) | `config/thresholds.yaml` 한 곳. 키 `{영역}.{이름}`(예 `agent.timeout_s`·`aurora.resume_retries`) | `rqa_common.config.thresholds()` |
+| 숫자 기준(시작값) | `config/thresholds.yaml` 한 곳. 키 `{영역}.{이름}`, 중간 묶음이 필요하면 `{영역}.{묶음}.{이름}`(예 `agent.timeout_s`·`aurora.resume_retries`·`eval.gate.*`, `00-conventions.md` 5절 · D-102) | `rqa_common.config.thresholds()` |
 | 번들 안 파일 경로 | `RQA_BUNDLE_ROOT`(기본: Lambda `/var/task`, 로컬은 리포 루트) | `rqa_common.config.bundle_path(rel)` |
 
 - 코드에 쓰지 않는 것: 계정 ID · 리전 · ARN · 버킷·테이블·시크릿 이름 · 모델 ID. 리전 문자열은 CDK `Ctx` 기본값 한 곳에만(받은 P01). 도쿄 리전도 `Ctx`의 `rerank_region`에서 환경 변수로 넘긴다.
@@ -383,7 +385,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- | --- | --- |
 | `RQA_ENV` | `dev`(로컬은 `local`) | 전부 | [1차] |
 | `RQA_REGION` | `ap-northeast-2` | 전부 | [1차] |
-| `RQA_DATA_BUCKET` | `rqa-data-{account}` | 수집·파싱·Glue·웹 | [1차] |
+| `RQA_DATA_BUCKET` | `rqa-data-{account}` | 수집·파싱·Glue · `kg/presence.json` 읽기: Runtime([2차] Q10~Q12) → 도구(Q13~, D-079). 웹은 S3를 읽지 않는다(D-102) | [1차] |
 | `RQA_REGISTRY_TABLE` | `rqa-registry` | 수집·파싱·Glue·웹·도구 | [1차] |
 | `RQA_AURORA_CLUSTER_ARN` | 클러스터 ARN | Glue·웹·Runtime·도구 | [1차] |
 | `RQA_AURORA_SECRET_ARN` | 그 역할의 시크릿 1개 ARN | 위와 같음 | [1차] |
@@ -401,6 +403,9 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
 | `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
+| `RQA_TEST_PG_DSN` | 로컬·CI PostgreSQL 접속 문자열. 없으면 `pg` 테스트를 건너뛴다(`15-test-strategy.md`) | `pg` 테스트(`adapters/pg_local.py`) | [1차] P01 |
+| `RQA_USER_EMAIL` · `RQA_USER_GROUP` | 첫 사용자 이메일 · 그룹(기본 `admin`). 파일·로그에 남기지 않는다 | `make user`(사람) | [1차] P06 |
+| `RQA_EXPORT_DIR` | 반출 폴더(리포 밖, 기본 `~/rqa-export/{export_id}/`) | `make export`·`restore`(사람) | [1차] P05 |
 
 `.env.example`(P00)에는 값이 비밀이 아닌 것만 둔다: `RQA_ENV` · `RQA_RUNTIME_PROFILE` · `RQA_LOG_LEVEL` · `AWS_PROFILE=<sso 프로파일 이름>` · `SYNTH_ACCOUNT=111111111111`.
 
@@ -408,8 +413,8 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 
 | 영역 | 키 | 값 | 순서 |
 | --- | --- | --- | --- |
-| `/rqa/infra/{키}` | 키 = 환경 변수 이름에서 `RQA_`를 떼고 소문자: `data_bucket` · `registry_table` · `aurora_cluster_arn` · `aurora_database` · `kb_id` · `kb_data_source_id` · `runtime_arn` · `cognito_user_pool_id` · `cognito_client_id` · `cognito_domain` · `web_url` · `collect_sfn_arn` · `ingest_sfn_arn` | 리소스 이름·ID·ARN(비밀 아님). 같은 값을 `CfnOutput`(키의 PascalCase)으로도 낸다. CI·스크립트의 값 원천은 SSM | [1차] 그 리소스를 만드는 작업 |
-| `/rqa/models/{node}` | `query` · `router` · `evaluate` · `compose` · `grader`(1차 생성, `evaluate`는 Q12부터 읽음) · `reason`(Q01, 받은 판단 B15) · `kg_propose` · `kg_verify`(Q10, D-077) | `{provider, model_id}` + 선택 키 `effort` · `max_tokens` | [1차] P06 → 덧붙임 |
+| `/rqa/infra/{키}` | 키 = 환경 변수 이름에서 `RQA_`를 떼고 소문자: `data_bucket` · `registry_table` · `aurora_cluster_arn` · `aurora_database` · `kb_id` · `kb_data_source_id` · `runtime_arn` · `cognito_user_pool_id` · `cognito_client_id` · `cognito_domain` · `web_url` · `collect_sfn_arn` · `ingest_sfn_arn` | 리소스 이름·ID·ARN(비밀 아님). CI·스크립트의 값 원천은 SSM(`CfnOutput`은 쓰지 않는다, D-102) | [1차] 그 리소스를 만드는 작업 |
+| `/rqa/models/{node}` | `query` · `router` · `compose`(P06) · `grader`(P08) · `evaluate`(Q12) · `reason`(Q01, 받은 판단 B15) · `kg_propose` · `kg_verify`(Q10, D-077). 작업의 정본은 `09-retrieval-agent.md` 모델 표 | `{provider, model_id}` + 선택 키 `effort` · `max_tokens`. 정본은 `config/models.yaml`이고 배포 때마다 그 값으로 만든다(D-100) | [1차] P06 → 덧붙임 |
 
 ## 5. 공통 패키지 `rqa_common`
 
@@ -422,7 +427,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `envelope` | 응답 봉투 | `ok` · `err` · `wrap` | P00 | 받은 02 §4.1 |
 | `errors` | 오류 계층 | `RqaError` · `InvalidError` · `NotFoundError` · `UnavailableError` · `ForbiddenError` · `BudgetError` · `ThrottledError` · `QuotaExceededDailyError` · `ConfigError` · `RETRYABLE` · `from_boto` | P00 | 받은 02 §4.2 |
 | `enums` | enum 값 정본(str Enum) | `Agency` · `DocStatus` · `VersionBasis` · `WindowState` · `DateBasis` · `CheckNeeded` · `RegistryStatus` · `CollectStatus` · `Kind` · `Trust` · `CannotAnswerReason` · `ErrorCode` · `ReviewKind` · `ResultCode` · `ChangeType` | P00 | 받은 02 §4.8 |
-| `ids` | ID 헬퍼·ID 정규식 한 곳(D-095) | `make_clause_key` · `make_clause_ver_id` · `split_clause_ver_id` · `check_version_id` · `text_sha` · `file_sha` · `safe_name` · `ymd_int` · `CURRENT` + 덧붙임 `VALID_TO_OPEN`(= `CURRENT` = `99991231`) · `VALID_FROM_UNKNOWN`(`10000101`, D-043) | P00 | 받은 02 §4.8 |
+| `ids` | ID 헬퍼·ID 정규식 한 곳(D-095) | `make_clause_key` · `make_clause_ver_id` · `split_clause_ver_id` · `check_version_id` · `text_sha` · `file_sha` · `safe_name` · `ymd_int` · `CURRENT` + 덧붙임 `VALID_TO_OPEN`(= `CURRENT` = `99991231`) · `VALID_FROM_UNKNOWN`(`10000101`, D-043) · `VALID_FROM_TIMELESS`(`0`, 시점 없는 그래프 노드 — D-080 · D-102) | P00 | 받은 02 §4.8 |
 | `s3keys` | S3 키 빌더 | `raw_key` · `raw_meta_key` · `quarantine_prefix` · `parsed_prefix` · `ocr_key`[2차] · `manifest_key` · `staging_prefix` · `curated_key` · `curated_meta_key` · `PRESENCE_KEY` | P00 | 받은 02 §4.8 |
 | `schemas` | 계약마다 Pydantic 모델 1개(받은 12 #9) | `Manifest` · `BlocksFile` · `ClausesFile` · `Report` · `CollectResultRow` · `SseMeta` · `SseStage` · `SseFinal` · `SseAbort` · `SseError` · `ComposeOutput` · `Envelope` · `SearchClausesResult` · `GetClauseResult` · `RevisionChainResult` + 덧붙임(D-022) `SourcesFile`·`RawMeta`[P02] · `ClauseRulesFile`[P04] · `KbMetadata`[P05] · `QueryPlan`[P06] | P00(받은 04 목록) → 덧붙임은 그 작업 | 받은 02 §4.8 |
 | `config` | 환경 변수(4.3절) → 타입 있는 값, 시작값·번들 경로 | `settings` + 덧붙임 `thresholds` · `bundle_path` | P00 | 받은 02 §4.8 |
@@ -430,12 +435,12 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `ports` | 포트(Protocol) | `LLM` · `VectorSearch` · `Rerank`[2차] · `ObjectStore` · `Registry` · `Sql` · `runtime` | P00 | 받은 02 §4.9 |
 | `aurora` | Data API 래퍼 | `DataApi`(`query` · `execute` · `batch` · `transaction`) · `to_sql_params` + 덧붙임 `DataApi.query_paged` | P00(가짜 client로 테스트) | 받은 02 §4.4 |
 | `adapters/` | 포트 구현 | 아래 표 | 표의 작업 | 받은 02 §4.9 |
-| `dates` | 날짜 식별(수집·파싱이 같은 코드) | `identify_dates` · `DateResult` | P03 | 받은 06 §9-1 |
+| `dates` | 날짜 식별(수집·파싱이 같은 코드) | `identify_dates` · `DateResult` + 덧붙임 `DateResult.repealed_date`(폐지일 → `valid_to`, D-102) | P02(자리 함수) → P03(채움) | 받은 06 §9-1 |
 | `collect_result` | 결과 CSV(웹 API·평가가 같은 코드) | `rows_for_run` · `to_csv` | P03 | 받은 06 §10-2 |
 | `models` | SSM 모델 설정 **전용**(계약 모델이 아님) + 허용 목록 대조(D-060) | `ModelCfg` · `get_model` · `NODES` | P06 | 받은 02 §4.5 |
 | `codes` | 조항번호·코드 추출 정규식 | `extract_codes` · `normalize_code` | P06(첫 사용처. 정규식 원천 `clause_rules.yaml`은 P04) | 받은 02 §4.7 |
 
-- `pick_check_needed()`(D-038)와 `doc_status` 판정 함수(D-045)도 `rqa_common`에 둔다. 모듈 자리는 `06-collect-dates.md`·`04-data-model.md`가 정한다.
+- `pick_check_needed()`(D-038, P02 CL-04가 만들고 P03은 날짜 코드만 더한다 — D-102)와 `doc_status` 판정 함수(D-045 · D-099, P05부터)도 `rqa_common`에 둔다. 모듈 자리는 `06-collect-dates.md`·`04-data-model.md`가 정한다.
 
 동작 규칙(값은 받은 02 §4 그대로):
 
@@ -444,12 +449,12 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 - `aurora.DataApi`: `formatRecordsAs=JSON`, `:name` 파라미터만, 문자열을 이어 붙인 SQL 금지. `database` 기본 `rqa`, `batch` 묶음 500. `DatabaseResumingException`이면 지수 백오프 뒤 `UnavailableError`. 시그니처 기본값(`resume_retries = 3`, `resume_base_s = 2.0`, 합 14초)은 그대로 두고 호출부가 시작값 `aurora.resume_retries: 5`(2·4·8·8·8초, 상한 8초로 합 30초)를 넘긴다. 0 ACU 재개 지연 실측은 확인 필요다.
 - `aurora.to_sql_params`: int·str·bool·None·dict(jsonb)·list(text[]) + 덧붙임 float · `date` · `datetime`(typeHint).
 - `aurora.DataApi.query_paged(sql, params, page_size=200)`: 결과 크기 제한(1MB, 확인 필요)을 넘을 수 있는 조회용. SQL에 `ORDER BY`가 있어야 하고 `LIMIT :_limit OFFSET :_offset`을 붙여 쪽마다 읽는다.
-- `models.get_model(node)`: SSM `/rqa/models/{node}`, 30초 캐시. 실패 → 마지막 값 → `config/models.yaml` 기본값 → `ConfigError`. SSM 값이 `config/models.yaml`의 `allowed[]` 밖이면 `ConfigError`. `NODES = ("query", "router", "evaluate", "compose", "grader")`에 `reason`(Q01)·`kg_propose`·`kg_verify`(Q10)를 덧붙인다.
+- `models.get_model(node)`: SSM `/rqa/models/{node}`, 30초 캐시. 실패 → 마지막 값 → `config/models.yaml` 기본값 → `ConfigError`. SSM 값이 `config/models.yaml`의 `allowed[]` 밖이면 기본값으로 바꾸고 WARN 로그를 남긴다(정본 `09-retrieval-agent.md`, D-102). `NODES = ("query", "router", "evaluate", "compose", "grader")`에 `reason`(Q01)·`kg_propose`·`kg_verify`(Q10)를 덧붙인다.
 - `logging`: `event`는 JSON 한 줄, `metrics`는 EMF 한 줄(네임스페이스 `RQA`), `mask_url`은 `OC=…` 같은 키 쿼리 값을 `***`로 바꾼다.
 - `codes`: 질의 처리와 curated-build가 같은 함수를 쓴다. 정규식 원천은 `kg/cite_patterns.yaml`·`config/clause_rules.yaml`이고 코드에 정규식 목록을 따로 두지 않는다.
 - `ids`: `check_version_id`는 `^\d{4}-\d{2}-\d{2}(\.r\d+)?$`가 아니면 `InvalidError`. `text_sha`는 `"sha256:"` + hex(정규화 규칙은 `07-parse-ingest-kb.md`), `file_sha`는 hex, `ymd_int`는 `2026-03-01` → `20260301`. ID 문법 전문과 기준 벡터(`contracts/examples/ids.json`)는 `04-data-model.md`·`05-contracts.md`. 그래프 노드·간선 ID는 `kg/ids.py`가 정본이고 여기에 사본을 두지 않는다.
 - `s3keys`: 결과가 받은 03 §1 경로와 글자까지 같아야 한다. `staging_prefix`의 `kind`는 `parse`·`review`·`change`·`crawl`·`load`. `curated_meta_key`의 사이드카 이름은 (확인 필요, 받은 03 §1). `PRESENCE_KEY = "kg/presence.json"`.
-- `schemas`·`enums`와 `contracts/*.schema.json`의 일치(D-026 · D-027): 원천은 스키마 파일이다. 대조 테스트 4개 — 예제가 스키마를 통과 · 예제가 모델로 파싱됨 · `model_dump` 결과가 스키마를 통과 · `properties`·`required`·enum 목록이 같음. 모델은 `extra="ignore"`(덧붙인 칸을 옛 소비자가 버린다), 스키마는 `additionalProperties`를 막지 않는다. `schema_version`은 패턴 `^1\.[0-9]+$`이고 읽는 쪽은 `1.x`를 전부 받는다. 하위 호환 검사 범위는 `05-contracts.md`.
+- `schemas`·`enums`와 `contracts/*.schema.json`의 일치(D-026 · D-027): 원천은 스키마 파일이다. 대조 테스트 4개 — 예제가 스키마를 통과 · 예제가 모델로 파싱됨 · `model_dump` 결과가 스키마를 통과 · `properties`·`required`·enum 목록이 같음. 모델은 `extra="ignore"`(덧붙인 칸을 옛 소비자가 버린다), 스키마는 `additionalProperties`를 막지 않는다. `schema_version`은 패턴 `^1\.[0-9]+$`이고 읽는 쪽은 `1.x`를 전부 받는다. 하위 호환 검사 범위는 `05-contracts.md`. 스키마 최상위 `x-schema-version`·이력 사본·하위 호환 검사기는 처음 MINOR를 올리는 PR에서 만든다(D-103).
 
 포트 덧붙임과 가짜의 범위:
 
@@ -484,17 +489,9 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 
 근거: 받은 02 §4.3 · 받은 04 §8. 코드 이름·개수는 계약이다(SSE `error.code`도 8종 유지, D-054).
 
-| 코드 | 뜻 | retryable | HTTP(FastAPI) | 힌트 예 | SSE `error.code` |
-| --- | --- | --- | --- | --- | --- |
-| `INVALID` | 인자·입력 형식 틀림, 한도 초과(top_k > 10 등) | false | 400 | "top_k는 10 이하" | 같음 |
-| `NOT_FOUND` | ID·문서 없음 | false | 404 | "find_anchor로 ID를 먼저" | 같음 |
-| `UNAVAILABLE` | 의존 서비스 일시 실패, Aurora 깨어남 백오프 소진 | true | 503 | "잠시 후 다시" | 같음 |
-| `FORBIDDEN` | 권한·정책 거부(Cedar·IAM·역할) | false | 403 | "비교 KB는 dev·admin만" | 같음 |
-| `BUDGET` | 요청당 호출·토큰·시간 상한 도달 | false | 200 + `abort` 이벤트 | — | (abort로 보냄) |
-| `THROTTLED` | 스로틀(재시도 가능) | true | 429 | "백오프 후 재시도" | 같음 |
-| `QUOTA_EXCEEDED_DAILY` | 일일 한도 초과(재시도 안 함, 실행 실패) | false | 429 | "내일 다시 / 한도 상향" | 같음 |
-| `CONFIG_ERROR` | 설정·SSM·환경 변수 누락 | false | 500 | "SSM /rqa/models/{node} 확인" | 같음 |
-
+- 정본 표(뜻 · `retryable` · HTTP · 힌트 · 처음 쓰는 작업)는 `05-contracts.md` 7.2절, 웹 계층 사유 → 8종 표는 같은 문서 7.3절이다(D-102). 여기에 사본을 두지 않는다.
+- 8종: `INVALID` · `NOT_FOUND` · `UNAVAILABLE` · `FORBIDDEN` · `BUDGET` · `THROTTLED` · `QUOTA_EXCEEDED_DAILY` · `CONFIG_ERROR`. 예외 클래스는 코드마다 1개(5절 `errors`).
+- 이 문서와 맞물리는 곳: `FORBIDDEN`은 웹이 P07부터 역할 부족에 403(로그인 없음은 401), 도구 쪽은 Q13(Cedar 거부) · `QUOTA_EXCEEDED_DAILY`는 [2차] Q18 웹 일일 상한(`web.daily_requests_per_sub`)만 쓰고 도구는 쓰지 않는다(D-103) · `BUDGET`은 `error`가 아니라 SSE `abort` 이벤트로 보낸다.
 - 0건은 오류가 아니다: `ok(result)` + `result.not_confirmed = true`(NOT_CONFIRMED, "이번 조회로는 확인되지 않음").
 - 봉투 모양은 `{status, request_id, result, error{code, message, retryable, hint}}` — 스키마는 `05-contracts.md`.
 - 도구 핸들러 순서: 모르는 인자 버림 → 한도 검사 → 시간·상태 필터 강제 → 실행 → 크기 상한(`truncated`·`next_offset`).
@@ -541,7 +538,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | LLM이 만들지 않는 것 | 날짜·ID·SQL. 날짜는 규칙 코드, ID는 `rqa_common.ids`·`kg/ids.py`, SQL은 매개변수 SQL만 |
 | 필터 | 시간·상태 필터(`valid_from ≤ as_of < valid_to AND doc_status = final`)는 도구 코드가 강제. LLM 인자로 끄지 못한다 |
 | Aurora | Data API(`rqa_common.aurora.DataApi`)만. 역할마다 시크릿 1개 |
-| DB 변경 | `db/migrations/{YYYYMMDD}_{NNNN}_{이름}.sql` + `_rollback.sql` 짝. 삭제는 ID를 정확히 열거. 칸은 추가만. 적용·롤백 테스트는 CI PostgreSQL(마커 `pg`), 배포 뒤 스모크는 `rqa_test` 스키마(D-050) |
+| DB 변경 | `db/migrations/{YYYYMMDD}_{NNNN}_{이름}.sql` + `_rollback.sql` 짝. 삭제는 ID를 정확히 열거. 테이블·칸·인덱스는 덧붙이기만(1차 뒤 작업도 테이블을 더할 수 있다, D-102). 적용·롤백 테스트는 CI PostgreSQL(마커 `pg`), 배포 뒤 스모크는 `rqa_test` 스키마(D-050) |
 | 안전 규칙 | 사용자 식별·권한·비밀 처리는 코드 한 곳에만. 파일 경로 입력은 작업 폴더 안인지 검증 |
 | 테스트 작성 | 새 코드에 단위 테스트를 같이 쓴다. 비용이 드는 모델·클라우드 호출보다 mock 우선. `.only(`·조건 없는 `.skip(` 금지 |
 | 테스트 비밀 | JWT·RSA 개인키를 파일로 커밋하지 않는다(`scripts/check-policy.sh`가 JWT 꼴·PEM 개인키를 막는다). 픽스처가 실행 때 만든다(`tests/unit/conftest.py`) |
@@ -555,7 +552,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- | --- | --- |
 | `tests/unit/` | 순수 함수, `moto`·가짜 어댑터·가짜 JWKS | 로컬 · PR CI(AWS 없이) | [1차] P00부터 |
 | `tests/fixtures/` | 직접 쓴 짧은 글 픽스처. `kg_temporal/` 한 벌을 P05·P06·Q10이 함께 쓴다 | 테스트가 읽음 | [1차] P05 |
-| `tests/golden/` | `qa/`·`dates/`·`parse/` 정답 + `schema/` + `check_gold.py`. 정답 인용문은 `check_gold.py` 통과분만 점수에 | 로컬 수동 → CI는 2차 | [1차] P04(parse 형식) · P08 · [2차] Q07·Q17 |
+| `tests/golden/` | `qa/`·`dates/`·`parse/` 정답 + `schema/` + `check_gold.py`. 정답 인용문은 `check_gold.py` 통과분만 점수에. 파싱 골든 원문은 H-28로 이용 조건을 확인해 `sources.yaml` `license`에 적은 출처만 짧은 발췌, 그 밖(확인 전 포함)은 직접 쓴 합성 글(D-101) | 로컬 수동 → CI는 2차 | [1차] P08(형식) · [2차] Q07(parse CI)·Q17 |
 | `tests/live/` | 실사이트 수집 1건씩, 실제 KB Retrieve 1회 | 수동만 | [1차] P02부터 |
 | `kg/tests/` · `web/api/tests/` · `web/spa/tests/` · `infra/cdk/tests/` | 패키지별(그래프 SQL · FastAPI · SPA · synth 스냅샷·IAM 와일드카드 검사) | PR CI | 그 패키지를 만드는 작업 |
 
@@ -563,17 +560,19 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- | --- |
 | `live` | 실사이트·실AWS, 수동 | 제외 |
 | `aws` | 실AWS | 제외 |
-| `golden` | 골든셋 형식·정답 검사 | 제외(`make check-gold`·`make golden`) |
+| `golden` | 원문·DB가 필요한 골든 검사(사람 실행) | 제외(`make check-gold`) |
 | `pg` | PostgreSQL 서비스 컨테이너가 필요 | 제외(CI 잡 `pg`) |
 | `py39` | 3.9 venv에서도 도는 테스트(`rqa_common`·`kg`·`glue`) | 포함(3.12) + `make test-py39`(3.9) |
 
-pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `testpaths = ["tests/unit", "kg/tests", "infra/cdk/tests", "web/api/tests"]` · 커버리지 하한 80%(`pytest-cov`, 시작값. 대상은 `15-test-strategy.md`).
+pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `testpaths = ["tests/unit", "kg/tests", "infra/cdk/tests", "web/api/tests"]` · 커버리지 하한 80%(`pytest-cov`, 시작값. `--cov`는 `make test`에서만. pg 전용 모듈(`adapters/pg_local.py`·그래프 SQL)은 `pg` 잡에서 따로 재고(같은 80%) `build-test` 측정에서는 뺀다. 대상은 `15-test-strategy.md`, D-102).
+
+- 파싱 골든 대조(합성 글)는 마커 없이 `tests/golden/parse/`에 둔다. `make golden` = `pytest tests/golden/parse`(parse-ci와 같다). `testpaths`에 `tests/golden`이 없어 `make test`에서는 돌지 않는다. Q&A·날짜 골든의 DB 대조는 `make check-gold`(D-102).
 
 `tests/unit`에 두는 불변식(받은 02 §3.1):
 
 1. 같은 문서의 판 구간 겹침 0.
 2. 현행 판 1개.
-3. 레지스트리 판 수 = `parsed` 폴더 수(가짜 데이터로).
+3. `final`로 적재된 판 수 = 그 `parser_version`의 `parsed` 폴더 수(가짜 데이터로, D-102).
 4. ID 헬퍼 왕복(`clause_ver_id` ↔ `clause_key` + `version_id`).
 5. S3 키 빌더가 받은 03 §1 경로와 같음.
 
@@ -589,27 +588,31 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `typecheck` | `mypy --strict common/rqa_common` | P00 |
 | `test` | `pytest -m "not live and not aws and not golden and not pg"` | P00 |
 | `test-py39` | 2.5절의 3.9 venv 실행 | P00 |
-| `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조 + 하위 호환(D-027) | P00 |
-| `synth` | `cd infra/cdk && cdk synth -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)`. `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(Q01 PR이 기본을 `2`로 올린다). `infra/cdk/app.py`가 없으면 "건너뜀"을 출력하고 성공 | P00(건너뜀) → P01 |
+| `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조(D-027). 하위 호환은 처음 MINOR를 올리는 PR부터(D-103), 도구 입력 스키마는 P06부터(`05-contracts.md` 1.3절) | P00 |
+| `synth` | `cd infra/cdk && npx cdk synth -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)`(먼저 `infra/cdk`에서 `npm ci`). `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(처음 시작하는 Q PR이 기본을 `2`로 올린다, D-102). `infra/cdk/app.py`가 없으면 "건너뜀"을 출력하고 성공 | P00(건너뜀) → P01 |
 | `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. AI-DLC Construction Verification Command 추천값 | P00 |
 | `outputs` · `env` | SSM `/rqa/infra/*` → 로컬 `cdk-outputs.json` · `.env`(둘 다 커밋 금지, 4.2절). `CfnOutput`·`--outputs-file`은 쓰지 않는다(`13-infra-security-ops.md` 4절). 사람이 실행 | P01 |
-| `deploy` · `down` · `down-all` · `pause` · `resume` · `leftovers` · `user` | 배포 수명(D-093). 전부 사람이 실행. 정본 `13-infra-security-ops.md` | P01 |
+| `deploy` · `leftovers` | 배포 수명(D-093). 전부 사람이 실행. 정본 `13-infra-security-ops.md` 6.2절. 일과 뒤 기본은 `pause`(스택 전부 유지), 오래 안 쓰면 `export` 뒤 `down-all`, `down`(Web·Ingest·Agent·Observability 삭제)은 고장·재설치용(D-100) | P01 |
+| `pause` · `down` | 위와 같음. `pause`의 웹 부분은 P07, Scheduler 부분은 Q04 | P02 |
+| `down-all` · `export` · `restore` | 위와 같음. 반출·복원은 최소형(전체형은 Q18) | P05 |
+| `user` | 위와 같음(Cognito 첫 사용자) | P06 |
+| `resume` | 위와 같음 | P07 |
 | `build-lambdas` | 3.3절 zip 번들 | P02 |
 | `build-images` | arm64 이미지. 사람이 실행 | P04 |
 | `check-gold` · `eval-qa` · `eval-dates` | 인용문 대조 · 평가(사람이 실행) | P08 |
-| `golden` | 파싱 골든셋(`pytest -m golden`) | Q07 |
+| `golden` | 파싱 골든 대조 `pytest tests/golden/parse`(마커 없음, parse-ci와 같음, D-102) | Q07 |
 
 `ruff` 규칙: `select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]`, 테스트 폴더는 `S101` 제외. `A`(내장 이름 가림)는 켜지 않는다 — `rqa_common/logging.py`가 표준 모듈 이름과 같고 모듈 이름은 계약이다.
 
 | CI 잡(`ci.yml`) | 내용 | 더하는 작업 |
 | --- | --- | --- |
 | `policy` · `pr-rules` | 있음. 그대로 둔다 | — |
-| `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `make check` → `audit` 단계(2.4절) | P00 |
+| `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `infra/cdk` `npm ci`(P01부터) → `make check` → `audit` 단계(2.4절) | P00 |
 | `py39` | `make test-py39` | P00 |
 | `pg` | PostgreSQL(pgvector) 서비스 컨테이너 + `pytest -m pg` | P01 |
 | `web` | SPA `eslint`·`vitest`·빌드 | P07 |
 
-- 새 잡을 필수 상태 검사에 넣는 것은 사람이 한다(H-18).
+- 새 잡을 필수 상태 검사에 넣는 것은 사람이 한다(H-18). `parse-ci.yml`(Q07)은 경로 조건 워크플로라 필수 상태 검사에 넣지 않는다(D-102).
 - Q17의 `cd.yml`은 OIDC에 `id-token: write`가 필요하다. `scripts/check-policy.sh` 5번(워크플로 쓰기 권한 금지)을 그 파일의 그 권한만 허용하도록 Q17에서 함께 고치고, 일부러 어긴 예로 실패를 확인한다(`AGENTS.md` 5절).
 
 ## 8. 인증 사슬·신뢰 경계·데이터 신뢰 표시
@@ -624,13 +627,13 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | FastAPI → Runtime | 같은 액세스 토큰을 `Authorization: Bearer`로. Runtime은 JWT 인바운드(Cognito discovery URL, 허용 클라이언트 = SPA + 2차 CI M2M). `rqa-web-api` 역할에는 `InvokeAgentRuntime` 권한이 없다 | [1차] P06·P07 |
 | Runtime → 도구 | 1차: 프로세스 안 함수. Runtime 역할이 `bedrock:Retrieve` + Aurora 시크릿 2개(`logwriter`·`readonly`)를 갖는 임시 예외(받은 12 #13). 2차: Gateway(MCP, 같은 토큰) + Policy(Cedar P1~P5) → 도구 Lambda 2개(리소스 정책 `bedrock-agentcore.amazonaws.com` + `aws:SourceArn` = Gateway ARN), 같은 한도를 Lambda에서 한 번 더 | [1차] P06 → [2차] Q13 |
 | 데이터 접근 | Aurora는 Data API만 · 역할당 시크릿 1개(DB 사용자 5개) · `sg-aurora`는 인바운드·아웃바운드 없음 | [1차] P01 |
-| 사람·CI → AWS | 사람은 SSO(장기 키 없음), 배포는 사람이 로컬(WSL). GitHub Actions는 OIDC만(`cd.yml`·`eval.yml`은 수동 실행, D-088) | [1차] · [2차] Q17 |
+| 사람·CI → AWS | 사람은 SSO(장기 키 없음), 배포는 사람이 로컬(WSL). 사람의 로컬 확인 배포는 `develop`에서도 하고, CI/CD(`cd.yml`) 배포는 `main`만(D-102). GitHub Actions는 OIDC만(`cd.yml`·`eval.yml`은 수동 실행, D-088) | [1차] · [2차] Q17 |
 | 계정 보호 | `allowed_accounts` 밖이면 synth 실패 · 적재 SF `CheckAccount` | [1차] P01·P05 |
 
 신뢰하지 않는 것과 막는 곳:
 
 - LLM 출력: 날짜·ID·SQL을 만들지 못한다. 필터는 도구 코드가 강제하고 인용은 코드가 원문과 대조한다(`09-retrieval-agent.md`).
-- 수집한 문서 내용: 도구 결과는 `<evidence id="…" trust="…">` 블록 안 데이터이고 그 안의 지시는 따르지 않는다(받은 09 §3-2). 2차는 층 5개 — Guardrails G3 · Cedar 한도 + 예산 · `<evidence>` 블록 + 시스템 프롬프트 규칙 · 인용 코드 검증 · promptfoo(받은 09 §13).
+- 수집한 문서 내용: 도구 결과는 `<evidence id="…" trust="…">` 블록 안 데이터이고 그 안의 지시는 따르지 않는다(받은 09 §3-2). 2차는 층 5개 — Guardrails G3 · Cedar 한도 + 요청당 상한(`BUDGET`) · `<evidence>` 블록 + 시스템 프롬프트 규칙 · 인용 코드 검증 · promptfoo(받은 09 §13).
 - 브라우저 표시: 답변 마크다운 HTML 끔 · DOMPurify(표만) · CSP(`11-web.md`).
 
 데이터 신뢰 표시 `trust`(값 `api_official` · `web_official` · `untrusted`): `sources.yaml` 출처 행(기본 `web_official`, 받은 06 §1-1) → 레지스트리 판 항목(받은 03 §2.2) → 매니페스트 항목(받은 04 §1) → `meta.clause.trust`(받은 03 §3.3) → KB 사이드카(받은 03 §5) → 도구 반환·`citations[]`(받은 04 §9.1 · 받은 09 §6) → 웹 배지. 2차에 Guardrails G3가 `trust`별로 다르게 검사하고(받은 07 §14), 3차 업로드는 `untrusted`로 들어온다(받은 14 §1 R13).
@@ -679,7 +682,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | 루트 설정 | `pyproject.toml`(작업 공간·`dev` 그룹·ruff·pytest·mypy·import-linter 설정) · `uv.lock` · `.python-version` · `Makefile`(7.3절 P00 대상) · `.env.example` · `.gitignore` 보강 · `.editorconfig` 보강 | 3.1절 · 4.3절 |
 | 폴더 골격 | 3.1절 트리의 모든 정본 폴더(`.gitkeep`). `aidlc-docs/`는 만들지 않는다 | `agent-docs/INDEX.md`에 폴더 설명 |
 | `common/` | `pyproject.toml` · `constraints-glue.txt` · `rqa_common/`: `envelope`·`errors`·`enums`·`ids`·`s3keys`·`schemas`·`config`·`logging`·`ports`·`aurora`·`adapters/fake` · `py.typed` | 5절 "만드는 작업" = P00인 것만 |
-| `contracts/` | 받은 04 목록: `manifest`·`blocks`·`clauses`·`report`·`collect_result`·`sse_events`·`compose_output`·`envelope` + `tool_outputs/{search_clauses,get_clause,revision_chain}` + 스키마마다 `examples/` 1개 + `examples/ids.json` + 옛 버전 사본 자리 `examples/history/` · 스키마 최상위 `x-schema-version`(D-027) | 목록 정본은 `05-contracts.md` |
+| `contracts/` | 받은 04 목록: `manifest`·`blocks`·`clauses`·`report`·`collect_result`·`sse_events`·`compose_output`·`envelope` + `tool_outputs/{search_clauses,get_clause,revision_chain}` + 스키마마다 `examples/` 1개 + `examples/ids.json`. `examples/history/`·스키마 최상위 `x-schema-version`·하위 호환 검사기는 P00에 만들지 않고 처음 MINOR를 올리는 PR에서(D-103) | 목록 정본은 `05-contracts.md` |
 | `config/` | `thresholds.yaml`(P00이 쓰는 키만: `aurora.*`) | 각 작업이 키를 더한다 |
 | `tests/unit/` | ids · s3keys(불변식 4·5, 정상·오류 각 2개 이상) · envelope · errors · config(`settings`·`thresholds`·`bundle_path`) · logging(`mask_url`) · aurora(가짜 client) · fake 어댑터 계약 테스트 · 계약 예제·대조 4종 · `config/targets_public.csv`·`s1_sample.csv` 칸 검사(받은 13 §3, 내용은 바꾸지 않는다) | |
 | CI·의존성 | `ci.yml`에 잡 `build-test`·`py39` · `dependabot.yml`에 `uv` · `audit` 단계 | 7.3절 · 2.4절 |
@@ -700,7 +703,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | D-024 | 운영 기록 | `docs/worklog.md` 하나 | 3.1 · 4.2 · 11.1 |
 | D-025 | `make` 대상·마커·CI 잡 | 7.2·7.3절 표. CI 잡은 P00 PR에서 `ci.yml`에 더한다 | 2.2 · 3.1 · 7.2 · 7.3 |
 | D-026 | 3.9 검증 · 계약 원천 · import 방향 · ID 전파 | 작업 공간 밖 3.9 venv · 스키마 파일이 원천(생성기 없음) · `import-linter` · `query_id` 전파 규칙 | 2.5 · 3.2 · 5 · 6.2 |
-| D-027 | 계약 검사 범위 | `make contracts`가 하위 호환까지. 가짜 어댑터도 계약 테스트 통과. `schema_version` 패턴 | 5 · 7.3 |
+| D-027 | 계약 검사 범위 | `make contracts`가 하위 호환까지(처음 MINOR를 올리는 PR부터, D-103). 가짜 어댑터도 계약 테스트 통과. `schema_version` 패턴 | 5 · 7.3 |
 | D-028 | 수집기 연락처 | `RQA_COLLECTOR_CONTACT`(context에서만 주입) | 4.3 |
 | D-041 | Node 버전 | 24.22.2. kordoc이 안 돌면 멈추고 묻는다 | 2.1 · 2.3 |
 | D-043 | 구간 센티널 상수 | `VALID_FROM_UNKNOWN`·`VALID_TO_OPEN`을 `rqa_common.ids`에 | 5 |
@@ -714,8 +717,13 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | D-095 | ID 정규식 한 모듈 | `rqa_common.ids` | 5 |
 | D-096 | LLM 호출 규칙 | `LLM.structured()` 하나, `temperature` 안 보냄 | 2.1 · 5 |
 | D-097 | P00 scope | `classic` 추천 | 2.2 · 9 |
+| D-099 | 폐지 문서의 `doc_status`(DN-14) | `doc_status` 판정 함수는 `rqa_common` 하나, P05부터 | 5 |
+| D-100 | 일과 뒤 `make pause` 기본(DN-71) | `pause`가 기본, 오래 안 쓰면 반출 뒤 `down-all`, `down`은 고장·재설치용 · Cognito는 `RqaData` · 모델 ID 정본 `config/models.yaml`, SSM은 배포 때 만든다 | 1.1 · 1.2 · 2.1 · 2.3 · 4.2 · 4.4 · 7.3 |
+| D-101 | 파싱 골든셋 원문(DN-72) | H-28로 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖은 합성 글 | 3.1 · 7.2 |
+| D-102 | 정합성 보정(재검토 2) | Secrets 7개 · Agent props 시크릿 2개 → Q13부터 1개 · `PHASE=2`는 처음 Q PR · 사유 요약 Lambda(Q01) · `kg-propose`는 Q10 · 번들(`kg/`·`config/`, `RQA_BUNDLE_ROOT=/var/task`) · `CfnOutput` 안 씀 · `thresholds` 묶음 키 · 환경 변수 4개 · `DateResult.repealed_date` · `pick_check_needed()`는 P02 · allowlist 밖 모델은 기본값 + 로그 · 오류 코드 정본은 `05-contracts.md` · 불변식 3 · `golden` 마커 · 커버리지 · CDK CLI `npx cdk` · `make` 대상 시점 · parse-ci 필수 아님 · 로컬 배포는 `develop`도 | 1.2 · 2.3 · 3 · 4 · 5 · 6.1 · 7 · 8 |
+| D-103 | 과도 정리 | 권한 경계 묶음·`RqaAccess` 만들지 않음 · `law_cfr`는 enum + 합성 픽스처 · `x-schema-version`·하위 호환 검사기는 처음 MINOR PR · 일일 상한은 웹 하나 | 0 · 1.2 · 2.1 · 5 · 6.1 · 7.3 |
 
-- 남은 사람 결정: DN-71(일과 뒤 기본을 `make down`으로 할지 `down-all`로 할지 — 이 문서는 대상 이름만 싣고, 정해지기 전에는 `down`).
+- 남은 사람 결정: 없음.
 
 ## 받은 설계와 다른 곳
 
@@ -735,8 +743,12 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | 받은 02 §6 초안 "지금 범위는 1차다" | 1차 + 2차 전부, 그다음 3차 | 받은 13 §1·§4 |
 | "12/7 고정" 같은 날짜 | 해당 작업에서 확인(2.3절·확인 필요 표) | 받은 13 §1 · `AGENTS.md` 4절 |
 | 받은 05 §3.5: 건수 게이트 [1차], 적재 마무리 Lambda `rqa-ingest-finalize` | 건수 게이트는 [2차] Q09, 마무리는 SF SDK 통합 | 받은 12 #6·#7 |
-| 받은 05 §3.1: 권한 경계 정책 [1차] | [2차] Q17. P01은 만들지 않는다 | 받은 12 #15 · 받은 P01 |
+| 받은 05 §3.1: 권한 경계 정책 [1차] | 만들지 않는다. Q17은 OIDC 역할 2개 + `sub` 고정까지, 경계는 `profile = prodlike` 참고 표로만(`13-infra-security-ops.md`) | 받은 12 #15 · 받은 P01 · D-103 |
+| 받은 05 §3.4: Cognito는 `RqaAgent` | `RqaData`(유지 스택). `RqaAgent`·`RqaWeb`은 참조만 | `make pause`·`down` 뒤에도 사용자·`sub`가 남게(D-100) |
+| 받은 05 §0·§3.8: 선택 스택 `RqaAccess` | 만들지 않는다. SQL은 Query Editor(Data API) | D-103 |
+| 받은 05 §3.4: SSM `/rqa/models/*` 기본값이 `config/models.yaml` | `config/models.yaml`이 정본이고 SSM은 배포 때 그 값으로 만든다 | 다시 배포해도 모델 값이 같게(D-100) |
 | 받은 09 §7 모델 "코드 기본값" · 조합 Sonnet | `config/models.yaml` 기본값 → `ConfigError`. 조합은 Haiku로 시작 | 받은 05 §3.4 · 받은 02 §4.5 · D-057 |
+| 받은 05 §6.1: CDK CLI는 `npm i -g aws-cdk@2` | `infra/cdk/package.json` + 잠금 파일, `npx cdk` | 떠다니는 버전 금지(`AGENTS.md` 2.1 · D-102) |
 | 받은 09: 2차에 LiteLLM 계층 · Prompt Management | LiteLLM은 R11, Prompt Management는 만들지 않는다 | D-060 |
 | `docs/worklog.md` · `docs/metrics.md` · `docs/playbook.md` | `docs/worklog.md` 하나(측정값·시작값 변경·실험 결과·배포 확인 수치). 한 일은 `CHANGELOG.md`·`agent-docs/PROGRESS.md` | D-024 |
 | `.claude/settings.json`에 권한 초안 · 정본 트리 루트에 `.mcp.json` | 권한 초안은 개인 `.claude/settings.local.json`에만 · `.mcp.json`은 만들지 않는다 | D-023 · `AGENTS.md` 3절 |
@@ -777,14 +789,17 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 - [ ] [P00] `import-linter`가 3.2절 방향을 검사하고, 일부러 어긴 import로 `make lint`가 실패함을 확인했다.
 - [ ] [P00] Node를 쓰는 설정이 `.nvmrc`(24.22.2)를 읽고 떠다니는 태그가 없다.
 - [ ] [P00] 버전·이름이 이 문서와 다르게 정해졌으면 같은 PR에서 이 문서를 고쳤다.
-- [ ] [P01] `make synth`가 Docker 없이 스택 3개를 합성하고, 코드에 12자리 계정 값이 없으며 리전 문자열은 `Ctx` 기본값 한 곳에만 있다. 모든 리소스에 태그 `project=rqa`가 붙는다. CI 잡 `pg`가 초록이다.
+- [ ] [P01] `make synth`(`npx cdk synth`)가 Docker 없이 스택 3개를 합성하고, 코드에 12자리 계정 값이 없으며 리전 문자열은 `Ctx` 기본값 한 곳에만 있다. 모든 리소스에 태그 `project=rqa`가 붙는다. CI 잡 `pg`가 초록이다.
 - [ ] [P01~P08] 새 리소스 이름·환경 변수·SSM 키가 4절 규칙을 따른다(리뷰 때 diff로 확인).
 - [ ] [P02] `make build-lambdas` 산출물이 리포 경로를 보존하고 핸들러 문자열이 3.3절 꼴이다.
-- [ ] [P05] 불변식 1~3이 `tests/unit`에 있다.
+- [ ] [P05] 불변식 1~3이 `tests/unit`에 있다(3번은 `final`로 적재된 판 수 기준).
 - [ ] [P06] 도구·핸들러 반환이 봉투이고 오류 코드가 8종 안이며 0건은 `not_confirmed=true`다.
 - [ ] [P06·P07] 요청 1건이 JSON 로그 한 줄이고 금지 값이 없으며(`mask_url` 단위 테스트 포함) `query_id`가 FastAPI·Runtime·`tool_call` 줄에 같은 값으로 남는다.
+- [ ] [P06] Cognito User Pool·그룹·앱 클라이언트가 `RqaData` 템플릿에 있고 `RqaAgent`·`RqaWeb`은 props로 참조만 한다. SSM `/rqa/models/*` 값이 `config/models.yaml`에서 온다(D-100).
 - [ ] [P07] Function URL 직접 호출은 403, 토큰 없는 `/api/chat`은 401이다.
-- [ ] [2차 Q13] Runtime 역할에서 `bedrock:Retrieve`와 `rqa/aurora-readonly`가 빠지고 도구가 Lambda 2개로 옮겨졌다.
+- [ ] [2차 Q13] Runtime 역할에서 `bedrock:Retrieve`와 `rqa/aurora-readonly`가 빠지고(props 시크릿 ARN은 `logwriter`만) 도구가 Lambda 2개로 옮겨졌다.
+- [ ] [2차 Q17] OIDC 역할 2개와 `sub` 고정만 있고 권한 경계 묶음·`RqaAccess`가 없다(D-103).
+- [ ] 남은 사람 결정(DN)이 없다.
 - [ ] [2차 Q01~Q19] 폴더·모듈·리소스 이름을 바꾸지 않고 덧붙이기만 했다.
 - [ ] [3차 R17] `RQA_RUNTIME_PROFILE`만 바꿔 `aws`·`hybrid-kb`·`local`에서 같은 골든셋이 돈다.
 - [ ] `bash scripts/lint-md.sh` 통과(오류 0).
