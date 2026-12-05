@@ -23,7 +23,7 @@
 | 에이전트 도구 선택 | 라우터 재현율(`router_ok`) · 평균 도구 호출 수 · 0건 도구 호출 비율 | [2차] Q12 측정 → Q16 보고서(1차 `router_ok`는 null) |
 
 ```text
-[1차] P08: Q&A 골든셋 10~20(답 없음 2~3, 목표 6~8) + 날짜 골든셋 20 → check_gold → kb_smoke → r@5 · 인용 지표 · 거절 지표
+[1차] P08: Q&A 골든셋 10~20(답 없음 최소 3, 목표 6~8) + 날짜 골든셋 20 → check_gold → kb_smoke → r@5 · 인용 지표 · 거절 지표
       → 사실 일치(코드) · LLM 채점(정확성·근거성) → 날짜 대조 → 결과: eval/out/*.json + app.eval_run · app.eval_item
 [2차] Q16 지표 전부 + promptfoo · Q07 파싱 골든셋 + parse-ci · Q17 CI 게이트(수동 실행)
 [3차] R11 모델 비교 · R12 온라인 평가 · X16 · X31~X33
@@ -39,9 +39,9 @@
 
 | 골든셋 | 규모 | 위치 | 커밋 | 만드는 순서 |
 | --- | --- | --- | --- | --- |
-| Q&A | 10~20문항 + 답 없음 2~3(목표 6~8, D-070) | `tests/golden/qa/qa_gold.jsonl`(D-068) | 한다(D-067) | [1차] P08 형식·검사·변환 · 문항 검수는 사람(H-36) |
+| Q&A | 10~20문항 + 답 없음 최소 3(목표 6~8, D-070 · D-102) | `tests/golden/qa/qa_gold.jsonl`(D-068) | 한다(D-067) | [1차] P08 형식·검사·변환 · 문항 검수는 사람(H-36) |
 | 날짜 | 20건(기관별 2~3) | `tests/golden/dates/dates_gold.csv` | 한다(D-067) | [1차] P08 형식·스크립트·변환 · 값 검수는 사람(H-13·H-36) |
-| 파싱 | 6~8 사례 | `tests/golden/parse/dev/` · `tests/golden/parse/holdout/` | 직접 쓴 합성 글만(DN-72가 정해지기 전) | [1차] P08 형식과 대조 함수 → [2차] Q07 사례·CI |
+| 파싱 | 6~8 사례 | `tests/golden/parse/dev/` · `tests/golden/parse/holdout/` | 이용 조건을 확인한 출처는 짧은 발췌, 그 밖은 직접 쓴 합성 글(D-101, 1.3절) | [1차] P08 형식과 대조 함수 → [2차] Q07 사례·CI |
 
 | 공통 규칙 | 내용 |
 | --- | --- |
@@ -86,7 +86,7 @@
 | 규칙 | 내용 |
 | --- | --- |
 | 정답 판정 | 계산식은 6.1절. 엄격은 `gold`, 관대는 `gold` + `alt_gold` |
-| 답 없음 | `type: no_answer`, `gold: []` → `cannot_answer = true`가 정답 |
+| 답 없음 | `type: no_answer`, `gold: []` → `cannot_answer = true`가 정답. `no_answer`는 골든 문항 유형이고 에이전트의 `question_type = out_of_scope`와 다른 칸이다. 기대 사유(`out_of_scope`·`no_evidence`·`version_not_found` 등)는 `expected_reason`에 적는다(D-102) |
 | 전제 오류 문항 | 없는 판·없는 조항을 묻는 문항은 `no_answer`가 아니다. `type: revision_history` + `subtype: false_premise`로 두고 기대 동작은 "바로잡아 답함"(`cannot_answer = false`)이다(D-069) |
 | 분할 | 20문항이면 dev 14 · test 6 안팎(유형별 test 최소 1). 설정 고르기는 dev, 보고할 수치는 test. 변환이 주는 초안 규칙: 유형별로 `qid` 순 3번째마다 `test`, 시연 문항(`demo = true`)은 `dev`. 한 번 정한 배정은 문항을 더해도 바꾸지 않는다 |
 | 유형 분포(1차) | 조항 검색·개정 이력·기관 비교(1차 도구 3개 범위, D-051). 영향도는 2차에 늘림 |
@@ -115,7 +115,7 @@
 | 항목 | 규칙 (받은 11 §11) |
 | --- | --- |
 | 사례 6~8개 | 받은 11의 대상 형식: 식약처 고시 HWPX · 예전 고시 HWP5 · 게시판 PDF · 행정규칙 API XML · eCFR 21 CFR 211 일부 · EMA·WHO PDF 각 1 · 스캔 쪽 섞인 PDF |
-| 원문 범위 | DN-72가 정해지기 전에는 **직접 쓴 합성 글만** `source.*`로 둔다(형식별 구조를 흉내 낸 짧은 글). 에이전트가 만들 수 없는 형식(HWP5 등, 추정)은 사람이 저장하거나 어댑터 출력 픽스처(`kordoc` 출력 · `_ocr`)로 대신한다 |
+| 원문 범위 | H-28에서 이용 조건을 확인해 `sources.yaml`의 `license`에 적은 출처만 **짧은 발췌**로 `source.*`에 둔다. 그 밖(확인 전 포함)은 형식별 구조를 흉내 낸 **직접 쓴 합성 글**이다. 이용 조건 판단은 사람(H-28) 몫이고 확인 전 기본은 합성 글이다(D-101, D-067 그대로, Q07부터). 에이전트가 만들 수 없는 형식(HWP5 등, 추정)은 사람이 저장하거나 어댑터 출력 픽스처(`kordoc` 출력 · `_ocr`)로 대신한다 |
 | 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` |
 | `expected.yaml` | `clauses: [{clause_key, start_text(앞 30자), text_sha?, n_tables, merged_cells: bool}]` · `scan_pages: []` · `status: draft 또는 verified` |
 | 분리 | `dev/`(개발 중 보는 것)와 `holdout/`(parse-ci만 보는 것). 파서 규칙을 고칠 때 `holdout/` 정답을 보고 맞추지 않는다 |
@@ -134,7 +134,7 @@
 | 5 | PR로 커밋(정답 검수 = 사람 몫) | PR로 커밋(D-067) |
 
 - 기준 목록 247행은 `config/targets_public.csv`다. 받은 11이 말한 "참조 목록 247행"의 공개용 판이다(받은 13 §3, D-016). 받은 v0.1 폴더의 `RA_mster.csv`는 같은 목록의 받은 사본이고 코드가 읽지 않는다. 비교용 참조 값(`ref_enfc`)은 이 리포에 없다.
-- 답 없음 문항은 정답 인용이 필요 없어 초안 비용이 낮다. 목표 6~8개를 종류별로 채운다: 말뭉치 밖 기관 · `as_of`가 첫 판보다 앞 · 범위 밖 주제 · 부재 질문(GR-34). 확정은 사람(H-36).
+- 답 없음 문항은 정답 인용이 필요 없어 초안 비용이 낮다. 최소 3개, 목표 6~8개를 종류별로 채운다: 말뭉치 밖 기관 · `as_of`가 첫 판보다 앞 · 범위 밖 주제 · 부재 질문(GR-34). 확정은 사람(H-36).
 
 ## 2. `check_gold` [1차] (P08)
 
@@ -146,7 +146,7 @@ python tests/golden/check_gold.py --qa tests/golden/qa/qa_gold.jsonl \
 | 검사 | 규칙 |
 | --- | --- |
 | Q&A 형식 | 스키마 통과 · `type`·`split`·`status` 값 · `qid` 중복 없음 · 발췌 한도(1절) |
-| Q&A quote 존재(`locator = clause`) | `gold[].clause_key`의 조항 전체 본문(기본: `as_of`에 유효한 판, 없으면 현행)에 `norm(quote)`가 들어 있는가. `norm`은 인용 검증과 같은 함수(`agent/verify.py`의 정규화, 받은 09 §4) |
+| Q&A quote 존재(`locator = clause`) | `gold[].clause_key`의 조항 전체 본문(기본: `as_of`에 유효한 판, 없으면 현행)에 `norm(quote)`가 들어 있는가. `norm`은 인용 검증과 같은 함수(`agent/verify.py`의 정규화, `09-retrieval-agent.md`) |
 | Q&A quote 존재(`locator = doc_meta`) | `gold[].doc`의 원문 텍스트(날짜 snippet 검사와 같은 추출)에 `norm(quote)`가 들어 있는가 |
 | 날짜 snippet | `raw_key` 원문 텍스트(받은 06 §5-1 해시용 텍스트와 같은 추출 함수)에 `snippet`이 들어 있는가 |
 | 날짜 형식 | `YYYY-MM-DD`, 달력 검사. `skip_fields`에 든 칸은 형식 검사도 건너뛴다 |
@@ -155,12 +155,12 @@ python tests/golden/check_gold.py --qa tests/golden/qa/qa_gold.jsonl \
 | 항목 | 규칙 |
 | --- | --- |
 | 원문 소스 | `aurora` = `meta.clause` · `parsed` = S3 `parsed/` 조항 본문(둘 다 사람이 자격 증명으로 실행) · `fixture` = `--fixture-dir`의 조항 본문 JSON(세션·CI·단위 테스트용, AWS 호출 0) |
-| 탈락 사유 | `format` · `dup_qid` · `doc_not_collected`(정답 문서가 수집·적재되지 않음) · `clause_not_found` · `quote_not_found` |
+| 탈락 사유 | `format` · `dup_qid` · `clause_not_found` · `quote_not_found`. `doc_not_collected`(정답 문서가 수집·적재되지 않음)는 따로 센다(아래 효과) |
 | 건너뜀 | `status = draft`이거나 `locator = clause`인데 `clause_key`가 빈 문항은 `skipped[]`에 넣는다. 탈락 비율의 분모에 넣지 않고 점수에도 넣지 않는다 |
 | 출력 | `eval/out/check_gold_{run_id}.json` `{passed: [qid], failed: [{qid, reason}], skipped: [qid], stale: [qid], golden_sha}` + 표준 출력 요약 |
-| 효과 | 통과한 문항만 점수에 넣는다. 탈락 비율(`failed` ÷ (`passed` + `failed`))이 20%를 넘으면 문항부터 고친다(받은 11 §9 단계 S9, 시작값 `eval.check_gold_max_fail: 0.2`) |
+| 효과 | 통과한 문항만 점수에 넣는다. 탈락률 = (`format`·`dup_qid`·`clause_not_found`·`quote_not_found` 수) ÷ (통과 + 그 탈락 수)이고 20%를 넘으면 문항부터 고친다(받은 11 §9 단계 S9, 시작값 `eval.check_gold_max_fail: 0.2`). `doc_not_collected`는 탈락률에 넣지 않고 수만 기록하며, 그 문항은 점수 대상(6.1절 E)에서만 빠진다(D-094 · D-102) |
 
-- `norm` = NFKC → 줄 끝 하이픈 이음 제거 → 공백류 하나로 → 따옴표·대시 통일 → 앞뒤 공백 제거(받은 09 §4).
+- `norm`의 단계는 `09-retrieval-agent.md`의 인용 검증 정규화 함수가 정본이다. 평가는 그 함수를 그대로 부르고 단계를 따로 적지 않는다(D-102).
 - 테스트: 통과·탈락·건너뜀 문항 목록(받은 P08 증거 `make check-gold`). 증거 명령은 `--source fixture`로 돈다.
 
 ## 3. 받은 골든셋 v0.1을 쓰는 법 [1차 P08]
@@ -205,7 +205,7 @@ python tests/golden/check_gold.py --qa tests/golden/qa/qa_gold.jsonl \
 | --- | --- | --- |
 | 근거가 조항이 아닌 자리(`화면 머리글` · `법령 머리글` · `Document History` · `Current effective version`) | 골든 G11·G13·G14·G15·G16·G17 전부, 골든 G08은 `gold` 2개 중 1개 | `locator: doc_meta`. r@5 분모에서 빼고 문서 단위(`doc5`)·사실 일치로 채점한다(6.1절). 골든 G08은 조항 근거 1개가 있어 r@5에 남는다 |
 | quote의 출처가 수집 목록에 없는 문서(ICH Q1 통합판 PDF)인데 `code`는 옛 문서 | 골든 G05·G19 | `gold[].doc`을 비우고 `draft`로 둔다. 그 PDF가 수집 입력에 들어온 뒤(직접 주소 H-27 또는 Q02) 사람이 채운다. 그때까지 점수에서 빠진다 |
-| 답 없음 문항 | 골든 G18 하나(골든 G19는 전제 오류 문항) | 사람이 답 없음 문항을 더한다(최소 2, 목표 6~8, H-36) |
+| 답 없음 문항 | 골든 G18 하나(골든 G19는 전제 오류 문항) | 사람이 답 없음 문항을 더한다(최소 3, 목표 6~8, H-36) |
 
 - 받은 v0.1 README 4절의 채점 대응: 검색은 "상위 5개 안에 정답 문서가 있고 청크에 `quote`가 들어 있음"이라 엄격 r@5와 같고, MRR은 2차 `MRR@10`이다. 답변은 "LLM 채점 + 사람 확인"이라 5절 루브릭으로 대신하고, 거절은 "지어낸 답 0건"이라 거절 재현율(6.1절)로 읽는다.
 
@@ -281,7 +281,7 @@ python tests/golden/check_gold.py --qa tests/golden/qa/qa_gold.jsonl \
 | 날짜 전체 재확인(받은 v0.1 README 6절: 법령은 수시로 개정) · `YYYY-MM` 3건을 일까지 확인 | P08 실행 전 | `checked_at` 갱신 |
 | 골든 G14 FDA BIMO 최종본의 483 답변 기한(초안 기준 15 영업일) 확인 | P08 실행 전 | 골든 G14의 `note` 해소 |
 | 골든 문서를 수집 입력에 넣기(직접 주소·`manual_put`, H-27) | P02 뒤 · P08 실행 전 | `check_gold`의 `doc_not_collected` 0 또는 사유 기록 |
-| 답 없음 문항 추가(최소 2, 목표 6~8) | P08 실행 전 | `type = no_answer` 문항 3개 이상 |
+| 답 없음 문항 추가(최소 3, 목표 6~8) | P08 실행 전 | `type = no_answer` 문항 3개 이상 |
 | 국내 질문 4~5개 추가(행정규칙·식약처 가이드라인, 브라우저로 수집한 원문 기준) | 수집·파싱 뒤 | 문항 수와 유형 분포 갱신 |
 | 날짜 골든셋 20건 규격(받은 11 §1)에 v0.1은 19건 — 모자란 1건을 더함 | P08 실행 전 | 날짜 골든셋 20건 |
 | `clause_key`·`locator`·`expected_facts` 채움, `split`·`kind` 검수 | 파싱·적재(P05) 뒤 | `check_gold` 통과, `verified` 문항 10 이상 |
@@ -443,7 +443,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | `summary` 키 | `metrics`(6.1절 점수 키) · `golden_sha` · `split` · `lang` · `target` · `reference_only` · `delta` · `replay_of` |
 | `app.eval_item` | `run_id`, `q_id`(= 골든 `qid`), `q_type`(= 골든 `type`), `expected jsonb`(gold·alt_gold), `actual jsonb`(top5·citations·answer·`cannot_answer`·`trace`·`error`), `scores jsonb`(문항별 값: `r5_strict`·`gold_cited`·`correctness`·`groundedness`·`fact_match`…), `router_ok`(1차 null), `all_agencies_cited`, `passed` · PK (`run_id`, `q_id`) |
 | 쓰는 계정 | `rqa/aurora-logwriter`(INSERT만). `--save all`일 때만 쓴다 |
-| 기준선 | `eval/baselines/qa_{split}.json`·`eval/baselines/dates.json`에 기준 실행의 `{run_id, golden_sha, metrics}`를 커밋한다(D-060). 갱신은 사람이 PR로 한다 |
+| 기준선 | `eval/baselines/qa_{split}.json`·`eval/baselines/dates.json`에 기준 실행의 `{run_id, golden_sha, metrics}`를 커밋한다(D-060). CI 게이트의 기준은 `qa_all.json`이다(9.3절, D-102). 갱신은 사람이 PR로 한다 |
 | 직전 실행 대비 | `summary.delta` = 기준선과의 지표 차이. `golden_sha`가 다르면 계산하지 않고 `delta: null`로 둔다(D-070) |
 | 1차 화면 | 없음(2차 평가 대시보드가 이 테이블을 그대로 읽음, `11-web.md`) |
 | 날짜 평가 | `eval/out/{run_id}.json`(`run_id`가 `eval-dates-…`) + `app.eval_run.kind = dates`로 같이 저장 |
@@ -458,27 +458,27 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | # | 할 일 | 끝난 증거 |
 | --- | --- | --- |
 | 1 | Q&A 골든셋 변환 → 골든 문서 수집·적재 → 사람 검수(H-36) | `status: verified` 문항 ≥ 10 |
-| 2 | `check_gold` | 탈락 ≤ 20%, `doc_not_collected` 수 기록 |
+| 2 | `check_gold` | 탈락률(2절 정의) ≤ 20%, `doc_not_collected` 수는 따로 기록 |
 | 3 | `eval/kb_smoke.py`(`07-parse-ingest-kb.md`) | 여섯 검사 통과(기관 층화 표본 20개 중 19개 이상 자기 1위, D-094) |
 | 4 | `run_qa.py --split dev --no-grade` | r@5(분모 수와 함께)·정답 인용률·거절 지표 첫 값 |
 | 5 | 고칠 것 고르기(단계 S6·S7 대응) → 다시 4 | `docs/worklog.md` 한 줄 |
 | 6 | `run_qa.py --split test`(채점 포함) | 정확성·근거성 평균 · 사실 일치 |
 | 7 | 날짜 골든셋 20 → `run_dates.py` | 날짜 정확도·근거 문구 확인율 |
-| 8 | 조합 모델 비교 1회: Haiku 5.5와 Sonnet 5.5를 같은 `golden_sha`·같은 계획 캐시로 돌린다(D-057, H-38) | 비교 표와 판정을 `docs/worklog.md`에 |
-| 9 | 기준선 커밋(`eval/baselines/`)과 수치 기록(`docs/worklog.md`) | 단계 S9 증거 |
+| 8 | 조합 모델 비교 1회: Haiku 5.5와 Sonnet 5.5를 같은 `golden_sha`·같은 계획 캐시로 돌린다(D-057, H-38). 바꾸기로 하면 `config/models.yaml`을 PR로 고친다(SSM은 배포 때 그 값으로, D-100) | 비교 표와 판정을 `docs/worklog.md`에 |
+| 9 | `run_qa.py --split all --save all` → 결과를 기준선 `eval/baselines/qa_all.json`(게이트 기준, 9.3절)으로 커밋, 수치 기록(`docs/worklog.md`) | 단계 S9 증거(D-102) |
 
 - 8의 판정: Haiku가 Sonnet보다 인용 탈락률 5%p 이상 · 정확성 0.05 이상 · 거짓 거절률 5%p 이상 중 하나라도 나쁘면 조합 노드를 Sonnet으로 바꾼다(시작값 `eval.model_compare.*`, D-057). 인용 탈락률 = 인용 검증에서 떨어진 인용 수 ÷ 조합이 낸 인용 수이고 값은 에이전트 실행 기록에서 읽는다(칸 정본은 `09-retrieval-agent.md`).
 - 골든셋이 없는 동안 P08은 형식(JSON Schema·빈 틀 1행)·변환·`check_gold`·지표 함수·실행기·채점 모듈·결과 저장·`make check-gold`·`make eval-qa`·`make eval-dates`까지만 만들고, 수치는 골든셋이 생긴 뒤에 낸다(받은 13 §7, 받은 판단 D).
 - P08 끝난 증거(받은 P08): `make test`가 지표·`check_gold`·채점 파싱·날짜 대조 테스트를 통과 · `make check-gold GOLD=tests/unit/fixtures/qa_sample.jsonl`이 통과·탈락 목록을 냄 · `make eval-qa GOLD=tests/unit/fixtures/qa_sample.jsonl FAKE=1`이 엄격·관대 r@5·인용 정확도가 든 결과 JSON을 냄 · `make eval-dates CSV=tests/unit/fixtures/results.csv GOLD=tests/unit/fixtures/dates_gold.csv`가 행별 일치·불일치 표를 냄.
-- P08을 머지하면 단계 S9를 바로 배포 확인한다(D-037).
+- P08을 머지하면 다음 배포일에 단계 S9를 확인한다(D-037을 D-102로 보정).
 
 ### 7.1 단계 대응표 S6~S9와 시작값 (받은 11 §9)
 
 | 단계 | 끝났다는 증거 | 대표 문제 → 먼저 할 일 → 그래도 안 되면 |
 | --- | --- | --- |
-| S6 검색·도구 | 도구마다 정상·0건 1회 · r@5(2차 r@30) 첫 측정 | r@5 0.6 미만 → 후보 재현율·`doc5`로 원인 가르기 → 조항번호 질문은 정확 조회 |
+| S6 검색·도구 | 도구마다 정상·0건 1회 · r@5 첫 측정(1차는 r@5만, 2차는 후보 재현율 — D-102) | r@5 0.6 미만 → 후보 재현율·`doc5`로 원인 가르기 → 조항번호 질문은 정확 조회 |
 | S7 에이전트 | 유형별 인용 답 · 답 없음에 모른다고 | 인용 다 떨어짐(20% 초과) → 정규화 확인 → 인용문 짧게 · 점검 질문이 60초를 넘음 → 조합 입력 줄임 |
-| S9 평가 | `docs/worklog.md`에 그 실행의 수치 한 줄 | `check_gold` 탈락 20% 초과 → 문항 수정 → 통과 문항만 · 갈리는 문항 ≤ 4 → "방향"으로만 |
+| S9 평가 | `docs/worklog.md`에 그 실행의 수치 한 줄 | `check_gold` 탈락률(2절) 20% 초과 → 문항 수정 → 통과 문항만 · 갈리는 문항 ≤ 4 → "방향"으로만 |
 
 | `config/thresholds.yaml` 키(평가) | 시작값 | 쓰는 곳 |
 | --- | --- | --- |
@@ -493,7 +493,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | `eval.gate.false_refusal_max` | 0.2 | 9.3절 |
 | `eval.gate.promptfoo_fail_max` | 0 | 9.3절 |
 | `parse.gold.*` | 9.1절 파싱 지표 값 | 9.2절 |
-| `exp.adopt.gain_min` · `.cost_latency_max` · `.saving_min` · `.quality_drop_max` | 0.05 · 0.2 · 0.2 · 0.02 | 실험 채택 기준(10.3절). 정본은 `17-experiments.md` 1.2절이고 키는 첫 실험 PR이 더한다(D-098) |
+| `exp.adopt.gain_min` · `.cost_latency_max` · `.saving_min` · `.quality_drop_max` | 0.05 · 0.2 · 0.2 · 0.02 | 실험 채택 기준(10.3절). 정본은 `17-experiments.md` 1.2절이고 키는 첫 실험 PR이 더한다(D-098). `verified` 문항이 30개 이상일 때만 적용하고, 그 전 실험 판정은 `측정만`이다(D-103) |
 
 - 단계 S0~S5·S8 표와 받은 11 §9의 막힘 기준·확인 지점 항목은 이 문서 범위가 아니다(단계 증거는 `01-requirements.md`).
 - 숫자 기준은 `config/thresholds.yaml` 한 곳에 두고 `rqa_common.config.thresholds()`로 읽는다. 에이전트·검색 쪽 시작값(`agent.timeout_s: 60` · `agent.max_tool_calls: 5` · `search.rerank_timeout_s: 2`, 받은 11 §9-1)의 정본은 `09-retrieval-agent.md`다.
@@ -506,11 +506,11 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 폴더 | 무엇 | 언제·어디서 | 단계 |
 | --- | --- | --- | --- |
 | `tests/unit/` | 지표 함수·채점 JSON 파싱·날짜 대조·`check_gold`(`--source fixture`)·v0.1 변환·평가기 메타 테스트(가짜 에이전트 4종)·골든 파일 형식 검사 | 로컬, PR CI(AWS 없이) | 1차 |
-| `tests/golden/` | Q&A·날짜 골든셋, `schema/`, `check_gold.py`, (2차) 파싱 골든셋·`_ocr` 픽스처 | 원문·DB가 필요한 검사는 사람이 로컬에서(마커 `golden`) · 파싱 골든셋은 parse-ci(2차) | 1차·2차 |
+| `tests/golden/` | Q&A·날짜 골든셋, `schema/`, `check_gold.py`, (2차) 파싱 골든셋·`_ocr` 픽스처 | 마커 `golden` = 원문·DB가 필요한 골든 검사(사람 실행). Q&A·날짜 골든의 DB 대조는 `make check-gold`. 파싱 골든 대조(합성)는 마커 없이 `tests/golden/parse/`에 두고 `make golden` = `pytest tests/golden/parse`(parse-ci와 같음). `testpaths`가 `tests/golden`을 빼므로 `make test`에서는 돌지 않는다(D-102) | 1차·2차 |
 | `tests/live/` | 실사이트 수집 1건씩, 실제 KB 1회 Retrieve | 수동만 | 1차 |
 | `eval/baselines/` | 평가 기준선(커밋) | 사람이 PR로 갱신 | 1차 |
 | `eval/out/` | 실행 결과·계획 캐시(Git 제외) | 로컬 | 1차 |
-| 불변식 | 같은 문서 판 구간 겹침 0 · 현행 판 1개 · 레지스트리 판 수 = `parsed` 폴더 수 | 적재 뒤 스크립트 `eval/invariants.py`(판정 함수는 `rqa_common/invariants.py`, `15-test-strategy.md` 3.2절) | 1차 |
+| 불변식 | 같은 문서 판 구간 겹침 0 · 현행 판은 문서당 1개(폐지 문서는 0개 — 판이 `valid_to = 폐지일`로 닫힘, D-099) · `final`로 적재된 판 수 = 그 `parser_version`의 `parsed` 폴더 수(D-102) | 적재 뒤 스크립트 `eval/invariants.py`(판정 함수는 `rqa_common/invariants.py`, `15-test-strategy.md` 3.2절) | 1차 |
 
 - 외부 규제 사이트는 자동 테스트에서 부르지 않는다. `tests/live`는 수동이다(`AGENTS.md` 7절).
 - 테스트에 `.only(`·조건 없는 `.skip(`을 쓰지 않는다(`AGENTS.md` 5절).
@@ -521,13 +521,13 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 
 | 지표 | 나눔 · 계산 |
 | --- | --- |
-| r@5 · r@10 · 후보 재현율(받은 11의 r@30 자리, 리랭크 천장) · MRR@10 · `doc5` | 언어별(질의 언어 × 정답 문서 언어 4칸) · 유형별 · 엄격/관대 |
+| r@5 · r@10 · 후보 재현율(받은 11의 r@30 자리, 리랭크 천장) · MRR@10 · `doc5` | 언어별 · 유형별 · 엄격/관대. 언어 4칸 표(질의 언어 × 정답 문서 언어)는 문항 50개 이상일 때만, 그 전에는 질의 언어별(D-103) |
 | 조항 키 정확도 | 결과 `clause_key`가 정답과 같은 비율 |
 | 라우터 | 기대 도구 집합 재현율(`router_ok`, 정답은 `expected_tools`), 평균 도구 호출 수 |
 | 기관 비교 | 두 기관 인용률(`all_agencies_cited`) |
 | 개정 | 개정 P/R(식약처 신구조문 대비표를 정답으로 `change_class` 채점) |
-| 시점 | `SUPERSEDES`(`same_text = false`) 쌍으로 시점 부분셋을 자동 생성해 판 정확도와 시점 누수율(GR-35) |
-| 그래프 | 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 |
+| 시점 | 판 정확도는 `as_of`가 있는 골든 문항으로 잰다. `SUPERSEDES` 쌍으로 시점 부분셋을 자동 생성하는 일과 시점 누수율은 실험 X44(D-103) |
+| 그래프(정의의 정본은 이 표, GR-36 · D-102) | 그래프 인용률 = 최종 인용 중 그 `clause_ver_id`가 그래프 도구 결과로 처음 들어온 비율 · 관계 사용률 = 간선 라벨별로 그 라벨을 거친 근거가 최종 인용에 남은 문항 비율 · 탐색 토큰 비율 = 문항의 도구 출력 토큰 중 그래프 도구 출력 토큰의 비율 · 그래프 도구 0건 비율 = 도구·라벨별. 모두 `app.query_log.tools`와 에이전트 실행 기록 값으로 계산한다 |
 | 에이전트 로그 지표 | 0건 도구 호출 비율 · 거절 재현율 · 거짓 거절률 · `cannot_answer` 적절성(받은 09 §16) |
 | 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수 |
 | 용어 3층 시험 | 같은 낱말 목록(고시·별표·해설서·Annex·Guidance…)을 스키마 / 도구(`find_anchor` 첫 후보) / 에이전트 답으로 따로 셈 |
@@ -545,18 +545,18 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 규칙 | 내용 |
 | --- | --- |
 | 비용 0 실험 먼저 | 오라클 번역(`q_en`을 번역문으로) · 오라클 필터(`agency`) · 규칙 필터 · 후보 재현율 — LLM 없이 상한부터. 시점은 Q16 작업 단계 |
-| 설정 비교 검정 | 질문 단위 쌍체 permutation · 정확 McNemar · 부트스트랩 구간. 갈리는 문항이 4개 이하면 "유의하지 않음". 같은 `golden_sha`·같은 계획 캐시로만 견준다 |
-| 신뢰구간 | test 수치에 신뢰구간을 붙인다 |
+| 설정 비교 검정 | 갈리는 문항 수와 정확 McNemar만. 갈리는 문항이 4개 이하면 "유의하지 않음". permutation·부트스트랩은 쓰지 않는다(D-103). 같은 `golden_sha`·같은 계획 캐시로만 견준다 |
+| 신뢰구간 | test 수치에 Wilson 구간을 붙인다(D-103) |
 | 계약 | JSON 계약은 그대로, `app.eval_run`·`app.eval_item` 값과 지표만 더한다(`05-contracts.md` 10절) |
 
 ### 9.2 파싱 골든셋과 parse-ci (Q07, 받은 11 §11, 받은 P10)
 
 | 항목 | 규칙 |
 | --- | --- |
-| 워크플로 | `.github/workflows/parse-ci.yml`. 안에서 `make golden`을 돈다(마커 `golden` 가운데 파싱 대조만) |
-| 발동 | 파서·`clause_rules.yaml`·`contracts/`·`tests/golden/`을 바꾸는 PR |
+| 워크플로 | `.github/workflows/parse-ci.yml`. 안에서 `make golden`(= `pytest tests/golden/parse`, 마커 없음)을 돈다(8절, D-102) |
+| 발동 | 파서·`clause_rules.yaml`·`contracts/`·`tests/golden/`을 바꾸는 PR. 경로 조건 워크플로라 필수 체크에 넣지 않는다(D-102) |
 | 환경 | AWS 없이. 스캔 쪽은 `_ocr` 픽스처 |
-| 원문 | DN-72가 정해지기 전에는 합성 글 사례만 돈다(1.3절) |
+| 원문 | 이용 조건을 확인한 출처의 짧은 발췌와 직접 쓴 합성 글(1.3절, D-101) |
 | 결과 | `holdout/` 사례가 기준 미달이면 실패 + 스키마 검사 |
 | 기준 | 9.1절 파싱 지표(시작값 `parse.gold.*`) |
 | 증거 | 기준 미달 PR이 실패(받은 P10 Q07). 파서 규칙을 일부러 망가뜨린 PR이 실패하는지 본다 |
@@ -569,9 +569,9 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | --- | --- | --- | --- | --- |
 | PR·push | `ci.yml` `policy` · `pr-rules` | 정책·비밀 검사(gitleaks)·Markdown · 브랜치·PR 제목 | 없음 | 있음 |
 | PR | `ci.yml` `build-test` · `py39` · `pg` · `web` | 빌드·테스트(`15-test-strategy.md` 7절). 평가 도구의 단위 테스트가 여기서 돈다 | 없음 | P00 · P01 · P07 |
-| PR(조건) | `parse-ci.yml` | 9.2절 | 없음 | Q07 |
-| 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all --save all`(M2M 토큰 `rqa/ci-cognito`) + promptfoo. 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만) | Q17 |
-| 수동 | `cd.yml` | `workflow_dispatch`(`main` ref만). CDK 배포(수동 승인 환경) → 이미지(arm64 runner) → SPA | `rqa-cd-github` | Q17 |
+| PR(조건) | `parse-ci.yml` | 9.2절. 필수 체크 아님 | 없음 | Q07 |
+| 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all --save all`(M2M 토큰 `rqa/ci-cognito`) + promptfoo. 4.1절 순서(`check_gold --source aurora`·검색 평가·채점)가 CI에서 돈다. 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만, ARN은 저장소 secret. 권한은 `13-infra-security-ops.md` 5.2절 — D-102) | Q17 |
+| 수동 | `cd.yml` | `workflow_dispatch`(`main` ref만). arm64 runner에서 `cdk deploy`만(수동 승인 환경). 이미지 자산·SPA `BucketDeployment`·무효화가 그 안에서 돈다(D-102) | `rqa-cd-github` | Q17 |
 
 - `pr.yml`은 만들지 않는다. PR 검사는 기존 `ci.yml`에 잡을 더한다(D-025, D-017). gitleaks는 `policy`에 이미 있다.
 - `cd.yml`·`eval.yml`은 수동 실행만 한다. 머지 자동 배포는 없다(D-088).
@@ -579,7 +579,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 
 | 게이트(시작값 `eval.gate.*`, D-087) | 실패 조건 |
 | --- | --- |
-| 검색 회귀 | 같은 `golden_sha`의 기준선(`eval/baselines/qa_all.json`)보다 r@5 적중 문항 수(`r5_hits`)가 2개 이상 줄어듦. `golden_sha`가 다르면 이 검사는 건너뛰고 경고만 낸다 |
+| 검색 회귀 | 커밋한 기준선 `eval/baselines/qa_all.json`(같은 `golden_sha`)보다 r@5 적중 문항 수(`r5_hits`)가 2개 이상 줄어듦(D-087을 D-102로 보정). `golden_sha`가 다르면 이 검사는 건너뛰고 경고만 낸다 |
 | 정답 인용률 | `gold_cited_rate` < 0.7 |
 | 거절 재현율 | `refusal_recall` < 1.0 |
 | 거짓 거절률 | `false_refusal` > 0.2 |
@@ -587,6 +587,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 기록만 | 인용 정확도 0.85 · `cannot_answer` 적절성 0.8(받은 11 §12의 값)은 보고서에 견줘 적기만 한다 |
 
 - 게이트는 `--split all`의 검증 문항으로 계산한다. test만으로는 한 문항이 0.17~0.2라 흔들림이 실패를 만든다. 보고서에는 test 수치를 따로 낸다.
+- 게이트 지표가 null이면 게이트 실패다(골든셋 구성 오류, 예: \|N\| = 0이라 거절 재현율 null). `summary.reference_only = true`인 지표(6.1절: \|A_c\| < 10의 r@5)는 게이트에서 빼고 경고만 낸다(D-102).
 - 실패 = 작업 실패 = 릴리즈 보류. 원인은 사람이 판단한다. 증거: 점수 미달 실행이 작업 실패로 표시된다(받은 11 2차 수용 기준). "항상 답하는" 가짜 에이전트가 게이트에서 실패하는 단위 테스트를 둔다(6.1절).
 - 평가를 실행하는 쪽(`--target runtime`)은 실제 AWS를 부르므로 에이전트가 돌리지 않는다. 사람이 배포한 뒤 사람이 실행한다(H-49).
 
@@ -609,8 +610,8 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 
 | ID | 무엇 | 끝났다는 증거(받은 14) | 의존 |
 | --- | --- | --- | --- |
-| R11 | 모델 비교: SSM `/rqa/models/{node}`만 바꿔 노드별(질의·라우터·조합·채점) 모델 조합을 비교 | 조합별 점수·지연·비용 표 | Q16 |
-| R12 | 온라인 평가: AgentCore Evaluations를 실제 질문 표본(10%)에 상시 적용 | 대시보드에 일별 점수, 기준 미달 알람 1회 시험 | Q16 · Q18 |
+| R11 | 모델 비교: SSM `/rqa/models/{node}`만 바꿔 노드별(질의·라우터·조합·채점) 모델 조합을 비교. SSM 값은 다음 배포에서 `config/models.yaml` 값으로 돌아가므로 한 비교는 같은 배포일 안에서 돌리고, 고른 조합은 `models.yaml` PR로 남긴다(D-100) | 조합별 점수·지연·비용 표 | Q16 |
+| R12 | 배포일 질문 전수 채점: 그 배포일에 들어온 실제 질문(`app.query_log`)을 모두 채점한다. 상시 표본 평가·일별 점수는 하지 않는다(D-103) | 배포일 채점 표(점수·기준 미달 문항) | Q16 · Q18 |
 
 - 받은 11의 3차 항목에는 이 둘 말고 월 1회 개정 판정 점검 · 개정 중요도(HIGH·MEDIUM·LOW)도 이름만 있다. 받은 14는 개정 중요도를 R05(높음·보통·낮음, 표본 20건 사람 대조 정밀도)로 풀었다.
 - 같은 골든셋을 쓰는 3차 항목: R07 비교 KB의 main·compare r@5·비용 비교 · R08 임베딩 비교의 언어별 r@5·MRR 표 · R06 파서 비교의 경계 F1·누락·표 불일치 표(파싱 골든셋) · R17 로컬 구성의 3 프로필(aws·hybrid-kb·local) 실행. 이들은 해당 R 작업에서 다룬다.
@@ -640,27 +641,27 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 
 ### 11.1 구현 조각 → 작업 ID
 
-| 조각 | 내용 | 작업 ID |
-| --- | --- | --- |
-| EV-01 | 골든셋 형식(스키마 3개 · 빈 틀) + `eval/convert_v01.py` + `tests/golden/check_gold.py`(`--source fixture` 포함, `stale[]`) + 단위 테스트(의존: 받은 09 §4 정규화) | [1차] P08 |
-| EV-02 | `eval/run_qa.py` 검색 평가(4.2절, 계획 캐시) + r@5·`doc5` | P08 |
-| EV-03 | 답 평가 + 인용 지표·거절 지표·사실 일치 + 평가기 메타 테스트 | P08 |
-| EV-04 | LLM 채점(`eval/judge.py`·`eval/prompts/grader.md`) + 루브릭 + 실패 처리 | P08 |
-| EV-05 | `app.eval_run`·`eval_item` 저장 + `golden_sha`·`summary.delta`·`eval/baselines/`·`--replay` | P08 |
-| EV-06 | `eval/run_dates.py`(`skip_fields`) | P08 |
-| EV-07 | `config/thresholds.yaml`의 평가 키 + `docs/worklog.md`에 적는 형식 | P08 |
-| EV-08 | `eval/invariants.py` | P08 |
-| EV-09 | 지표 전부 + 검정 + 신뢰구간 | [2차] Q16 |
-| EV-10 | 파싱 골든셋 + parse-ci | Q07 |
-| EV-11 | `eval.yml`·`cd.yml` + M2M 토큰 경로(`--target runtime`) + 게이트 | Q17 |
-| EV-12 | promptfoo 세트 | Q16 |
-| EV-13 | 대시보드·알람(`RqaObservability`와 짝) | Q18(`13-infra-security-ops.md`) |
-| EV-14 | 알림 메일 형식 + 적재 지문 대조 스크립트 | Q09(`13-infra-security-ops.md`). 지문 대조 표는 지문이 저장된 뒤에 채운다(`04-data-model.md`의 R03) |
+| 조각 | 내용 | 의존 | 작업 ID |
+| --- | --- | --- | --- |
+| EV-01 | 골든셋 형식(스키마 3개 · 빈 틀) + `eval/convert_v01.py` + `tests/golden/check_gold.py`(`--source fixture` 포함, `stale[]`) + 단위 테스트 | P06(인용 검증 정규화 `norm`) · P02(`golden_docs.csv`) | [1차] P08 |
+| EV-02 | `eval/run_qa.py` 검색 평가(4.2절, 계획 캐시) + r@5·`doc5` | EV-01 · P06(`retrieve_for_plan`·질의 처리) | P08 |
+| EV-03 | 답 평가 + 인용 지표·거절 지표·사실 일치 + 평가기 메타 테스트 | EV-02 · P06(에이전트 CLI·`compose_output`) | P08 |
+| EV-04 | LLM 채점(`eval/judge.py`·`eval/prompts/grader.md`) + 루브릭 + 실패 처리 | EV-03 | P08 |
+| EV-05 | `app.eval_run`·`eval_item` 저장 + `golden_sha`·`summary.delta`·`eval/baselines/`·`--replay` | EV-03 · `app.eval_*` 마이그레이션(`04-data-model.md`) | P08 |
+| EV-06 | `eval/run_dates.py`(`skip_fields`) | EV-01 · P03(결과 CSV 함수) | P08 |
+| EV-07 | `config/thresholds.yaml`의 평가 키 + `docs/worklog.md`에 적는 형식 | — | P08 |
+| EV-08 | `eval/invariants.py` | P05(적재) | P08 |
+| EV-09 | 지표 전부 + 검정(갈리는 문항 수·정확 McNemar) + Wilson 구간 | EV-02 · EV-03 · Q12(`router_ok`) | [2차] Q16 |
+| EV-10 | 파싱 골든셋 + parse-ci | EV-01 · P04 | Q07 |
+| EV-11 | `eval.yml`·`cd.yml` + M2M 토큰 경로(`--target runtime`) + 게이트 | EV-09 · EV-10 · EV-12 | Q17 |
+| EV-12 | promptfoo 세트 | EV-03 | Q16 |
+| EV-13 | 대시보드·알람(`RqaObservability`와 짝) | `RqaObservability` | Q18(`13-infra-security-ops.md`) |
+| EV-14 | 알림 메일 형식 검사 | SNS `rqa-revision` | Q09(`13-infra-security-ops.md`). 적재 지문 대조는 지문이 저장되는 [3차] R03에서 만든다(D-102) |
 
 - P08 의존: P06 머지(에이전트 CLI·`compose_output`) · P03 결과 CSV 함수, P07과 병렬 가능. Q07은 P04·P08, Q16은 P08·Q12, Q17은 Q07·Q16에 의존한다(받은 P10).
 - P08이 하지 않는 것(받은 P08): 2차 전체 지표·신뢰구간·검정·promptfoo·CI 게이트·그래프 사용률, 3차 온라인 평가, 평가 대시보드 화면, 골든셋 지어내기, 참조 목록 커밋.
 - P08은 한 intent(브랜치 `feat/p08-eval` 하나·PR 하나)에서 EV-01~EV-08을 만든다. 순서는 받은 P08 작업 목록(스키마 → `check_gold` → 지표 함수 → `run_qa` → `judge` → `run_dates`·파싱 대조 → 저장·`make` 대상 → lint·test·contracts)을 따른다.
-- 다른 보강안이 P08에 얹는 측정 항목(필터 손실률 등)의 정본은 `10-graphrag-review.md`의 그 보강안이다. 이 문서의 점수 키에 덧붙인다.
+- 다른 보강안이 P08에 얹는 측정 항목의 정본은 `10-graphrag-review.md`의 그 보강안이다: SEMANTIC 대 HYBRID r@5·상위 30 겹침(GR-17) · 필터 손실률(GR-14) 등. 이 문서의 점수 키에 덧붙인다(D-102).
 
 ### 11.2 비용 규칙
 
@@ -670,7 +671,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 실제 채점 | 사람이 로컬(WSL)에서 실행한다(H-37). 에이전트는 실행하지 않는다 |
 | 모델 | Haiku 위주, Sonnet은 조합 비교 때만, Opus 채점은 골든셋 실행 때만(받은 13 §8, D-057) |
 | 가드 | 실행 전 호출 수 표시 + `--yes`, 동시 1(4.1절). `--replay`·계획 캐시로 다시 부르는 수를 줄인다 |
-| 배포 | 쓰는 날만 배포하고 끝나면 내린다. Budgets 알람 먼저(받은 13 §8, 명령은 `13-infra-security-ops.md`) |
+| 배포 | 쓰는 날 배포·재개하고 일과 뒤 `make pause`(D-100). Budgets 알람 먼저(받은 13 §8, 명령은 `13-infra-security-ops.md`) |
 | 외부 호스트 | 허가 없는 외부 호스트를 부르지 않는다(`AGENTS.md` 3절) |
 
 ## 12. 결정 반영
@@ -682,7 +683,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | D-025 | CI 배치 | `pr.yml`을 만들지 않고 `ci.yml`에 잡을 더한다. `parse-ci.yml`(Q07) · `eval.yml`·`cd.yml`(Q17) | 9.2 · 9.3절 |
 | D-029 · D-031 | 골든 문서와 수집 입력 | 첫 실행 입력 = `s1_sample` ∪ `golden_docs`(64행). 허브 행은 1차에 손으로 넣는다 | 1 · 3.5 · 3.7절 |
 | D-036 | 변경 감지 정답 | 평가 스크립트 없이 P02·Q02 단위 테스트 픽스처 | 0 · 3.4절 |
-| D-037 | 배포 확인 시점 | P08 머지 뒤 단계 S9 | 7절 |
+| D-037 | 배포 확인 시점 | P08 머지 뒤 다음 배포일에 단계 S9(D-102 보정) | 7절 |
 | D-057 | 조합 모델 | Haiku로 시작, P08에서 Sonnet과 1회 비교 | 7 · 7.1절 |
 | D-060 | 평가 기준선 | `eval/baselines/`에 커밋 | 6.3 · 9.3절 |
 | D-062 | 두 질의 합치기 | RRF(k = 60), 에이전트와 같은 함수 | 4.2절 |
@@ -691,12 +692,17 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | D-069 | v0.1 대응 | `type` 대응 · 골든 G19 = `false_premise` · 파일 건수 기준 · `eval/prompts/grader.md` · 척도 0~2 · `eval/convert_v01.py` · `locator` | 1.1 · 3.1 · 3.2 · 3.6 · 5절 |
 | D-070 | 보강안 GR-27·34·35 | 선택 칸 `expected_tools`·`expected_reason`·`expected_facts` · 거절 지표 분리 · 답 없음 6~8 · `skip_fields` · 채점 실패 처리 · `summary.delta` | 1.1 · 1.2 · 4.2 · 5 · 6.1 · 6.3절 |
 | D-084 | 평가와 Memory | 평가·기계 클라이언트는 Memory를 건너뜀 | 4.1절 |
-| D-087 | CI 게이트 값 | 적중 문항 2개 이상 감소 · 정답 인용률 < 0.7 · 거절 재현율 < 1.0 · 거짓 거절률 > 0.2 · promptfoo 실패 > 0 | 7.1 · 9.3절 |
+| D-087 | CI 게이트 값 | 적중 문항 2개 이상 감소(기준선은 커밋한 `qa_all.json`, D-102 보정) · 정답 인용률 < 0.7 · 거절 재현율 < 1.0 · 거짓 거절률 > 0.2 · promptfoo 실패 > 0 | 7.1 · 9.3절 |
 | D-088 | 배포·평가 워크플로 | 수동 실행(`workflow_dispatch`, `main` ref)만 | 9.3절 |
 | D-094 | 1차 수용 기준 보정 | r@5 분모 = 정답 문서가 적재된 검증 문항(10 미만이면 참고값) · KB 스모크 20개 중 19개 | 6.1 · 7절 |
 | D-096 | 채점 호출 | `temperature`를 보내지 않음 · 구조화 출력은 `structured(schema)` + 1회 재요청 | 5절 |
+| D-099 | 폐지 문서의 판 | 판은 `final` + `valid_to = 폐지일` → 현행 판 불변식은 폐지 문서에서 0개 | 8절 |
+| D-100 | 모델 정본 · 일과 뒤 | 모델 바꾸기는 `config/models.yaml` PR, SSM 변경은 다음 배포에서 되돌아감 · 일과 뒤 `make pause` | 7 · 10.1 · 11.2절 |
+| D-101 | 파싱 골든셋 원문(DN-72) | H-28로 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖(확인 전 포함)은 직접 쓴 합성 글. Q07부터 | 1 · 1.3 · 9.2절 |
+| D-102 | 정합성 보정 | 탈락률 정의(`doc_not_collected` 따로) · 기준선 `qa_all.json`과 1차 커밋 단계 · null·참고값 게이트 처리 · `norm`은 09 함수 · 불변식 "final 판 수 = 그 `parser_version`의 폴더 수" · `golden` 마커와 `make golden` · parse-ci 필수 체크 아님 · 1차 r@5만 · 답 없음 최소 3 · 그래프 지표 정의 · EV 의존 칸 · 평가 역할 권한·저장소 secret · `cd.yml`은 `cdk deploy`만 · 배포 확인은 다음 배포일 | 1 · 2 · 6.3 · 7 · 8 · 9 · 11절 |
+| D-103 | 과도 정리 | Q16 검정은 Wilson + 갈리는 문항 수(정확 McNemar)만 · 언어 4칸 표는 50문항 이상 · 시점 부분셋 자동 생성은 X44 · R12는 배포일 질문 전수 채점 · `exp.adopt.*`는 `verified` 30문항 이상일 때 | 7.1 · 9.1 · 10.1절 |
 
-- 남은 사람 결정: DN-72(파싱 골든셋 원문을 공개 리포에 넣는 범위. 정해지기 전에는 직접 쓴 합성 글만, 1.3·9.2절).
+- 남은 사람 결정: 없음.
 
 ## 받은 설계와 다른 곳
 
@@ -712,16 +718,18 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 검색 평가 경로 | 받은 11 §3-2: `search_clauses`를 직접 부름 | 에이전트와 같은 함수 + 계획 캐시 + RRF | 재는 검색과 쓰는 검색을 같게 한다(GR-35, D-062) |
 | 채점 호출 | 받은 11 §4: temperature 0 · 프롬프트 `prompts/grader.md` | `temperature` 안 보냄 · `eval/prompts/grader.md` | D-096 · D-069 |
 | 채점 실패 | 받은 11 §4: 처리 없음 | 1회 재요청 뒤 제외, 10% 넘으면 실행 실패 | 잘못된 0점이 평균을 깎지 않게(D-070) |
-| 실행 간 비교 | 받은 11 §6·§12: "직전 main 실행" | `eval/baselines/` 기준선 + `golden_sha`가 같을 때만 | 문항이 바뀐 실행끼리 견주지 않는다(D-060 · D-070) |
+| 실행 간 비교 | 받은 11 §6·§12: "직전 main 실행" | 커밋한 기준선(게이트는 `eval/baselines/qa_all.json`) + `golden_sha`가 같을 때만 | 문항이 바뀐 실행끼리 견주지 않는다(D-060 · D-070 · D-102) |
 | 게이트 | 받은 11 §12: r@5 0.1 하락 · 인용 정확도 0.85 · 적절성 0.8 · `--split test` | 9.3절 값 · `--split all` | 문항 수가 적어 비율 기준이 흔들린다(D-087) |
 | 워크플로 | 받은 11 §12: `pr.yml` · main 머지 때 `cd.yml`·`eval.yml` | `ci.yml`에 잡 추가 · 수동 실행만 | D-025 · D-088 |
 | 변경 감지 정답 | 받은 v0.1 README 4절: 일치율 | 단위 테스트 픽스처로 재현 | 받은 설계에 평가 스크립트가 없다(D-036) |
 | 날짜 평가 저장 | 받은 11 §6: `app.eval_run.profile = "dates"` | `kind = dates` | 받은 03 §3.7에 `kind`가 있고 03이 11보다 우선 |
 | `--profile` 예 | 받은 11 §3-1: 예시 값 `rehearsal` | `aws` · `hybrid-kb` · `local` | 프로필 값은 받은 03 §3.7 |
 | 평가 출력 폴더 | 받은 P08: `eval/results/` | `eval/out/` | 설계 문서 우선(받은 prompts README §4) |
-| 파싱 골든셋 범위 | 받은 11 §1: 2차 · 받은 P08은 1차에 형식·대조 함수 | 1차는 형식과 대조 함수까지, 사례·CI는 Q07. 원문은 DN-72 전까지 합성 글 | 받은 P08 범위 · 공개 리포 규칙 |
+| 파싱 골든셋 범위 | 받은 11 §1: 2차 · 받은 P08은 1차에 형식·대조 함수 | 1차는 형식과 대조 함수까지, 사례·CI는 Q07. 원문은 이용 조건을 확인한 출처만 짧은 발췌, 그 밖은 합성 글 | 받은 P08 범위 · 공개 리포 규칙 · D-101 |
 | 참조 목록 | 받은 11 §1·§3-3: 참조 목록 247행에서 후보를 고름, `--ref-list`로 비교 | 공개용 `config/targets_public.csv`(PUB 코드)만 · `ref_enfc`·`diff_vs_ref` 항상 빈 값 | 받은 13 §1·§3, D-016 |
 | 일정 표기 | 받은 11: 날짜가 붙은 비용 0 실험 시점 · 단계별 확인 지점 · 막힘 기준 시간 | "Q16 작업 단계"로 읽고 나머지는 쓰지 않음 | 받은 13 §1 |
+| 설정 비교 검정 | 받은 11 §10: 쌍체 permutation · McNemar · 부트스트랩 | Wilson 구간 + 갈리는 문항 수(정확 McNemar)만 | 1인·소규모 골든셋에 비해 장치가 크다(D-103) |
+| 온라인 평가(R12) | 받은 14 R12: 실제 질문 10% 상시 + 일별 점수 | 배포일 질문 전수 채점 | 쓰는 날만 배포하는 1인 구성(D-103) |
 | 수치 기록 틀 | 받은 11 §6·§9-1: `docs/metrics.md`·`docs/playbook.md` | `docs/worklog.md` 하나 | D-024 |
 | 날짜 골든셋 입력 | 받은 11 §1-2: 사람이 원문에서 처음부터 작성 | 받은 v0.1 파일을 출발점으로 변환(3절) | 받은 13 §7 · D-016 |
 | 적재 지문 대조 | 받은 11 2차 수용 기준: 리허설·현장 계정 비교 표 | 지문이 저장되는 R03 뒤에 채운다 | 계정이 하나이고 지문 칸이 3차다(`04-data-model.md`) |
@@ -750,9 +758,9 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 - [ ] [1차, 같은 조건] 날짜 골든셋 20건을 손 답과 대조한 결과(칸별 정확도·근거 문구 확인율)가 나온다.
 - [ ] [1차] 조합 모델 비교 1회의 표와 판정이 `docs/worklog.md`에 있다(D-057).
 - [ ] [1차] 시작값 하나를 바꾼 PR에 `thresholds.yaml`·7.1절 표·`docs/worklog.md`가 같이 바뀌어 있다.
-- [ ] [2차] Q16: 평가 보고서에 r@5·후보 재현율·MRR·`doc5`가 언어별·유형별·엄격/관대로 나오고 test 수치에 신뢰구간이 붙는다.
+- [ ] [2차] Q16: 평가 보고서에 r@5·후보 재현율·MRR·`doc5`가 언어별·유형별·엄격/관대로 나오고 test 수치에 Wilson 구간이 붙는다. 설정 비교는 갈리는 문항 수와 정확 McNemar로 낸다.
 - [ ] [2차] Q16: 보고서에 그래프 인용률·관계 사용률·탐색 토큰 비율·라우터 재현율이 나오고, 인젝션 세트 20~30개 결과가 있다.
 - [ ] [2차] Q07: 파서 규칙을 일부러 망가뜨린 PR이 parse-ci에서 실패한다.
-- [ ] [2차] Q17: 점수 미달 실행이 작업 실패로 표시되고, "항상 답하는" 가짜 에이전트가 게이트에서 실패한다.
-- [ ] [3차] R11·R12: 각 증거(조합별 점수·지연·비용 표 / 일별 점수와 알람 1회 시험)가 있고, 실험은 한 줄씩 `docs/worklog.md`에 남는다.
+- [ ] [2차] Q17: 점수 미달 실행이 작업 실패로 표시되고, "항상 답하는" 가짜 에이전트가 게이트에서 실패한다. 게이트 지표가 null이면 실패하고, 기준선은 커밋한 `eval/baselines/qa_all.json`이다.
+- [ ] [3차] R11·R12: 각 증거(조합별 점수·지연·비용 표 / 배포일 질문 전수 채점 표)가 있고, 실험은 한 줄씩 `docs/worklog.md`에 남는다.
 - [ ] 항상: `bash scripts/lint-md.sh` 통과(오류 0).
