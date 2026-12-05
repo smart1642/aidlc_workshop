@@ -232,7 +232,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | --- | --- | --- | --- |
 | ECR 이미지(자산) | Runtime 컨테이너(arm64) | CDK 이미지 자산(부트스트랩 ECR) | [1차] |
 | AgentCore Runtime | `rqa-qa-runtime` | `AWS::BedrockAgentCore::Runtime`(L2). 퍼블릭 모드, JWT 인바운드(Cognito discovery URL, 허용 클라이언트 = SPA, 2차에 CI M2M 추가), Authorization 헤더 허용, 유휴 900초·최대 수명 28800초 값 명시. 속성 이름은 배포 때 문서 확인(H-34) | [1차] |
-| SSM `/rqa/models/{node}` | — | 값 `{provider, model_id}` + 선택 키 `effort`·`max_tokens`. 정본은 `config/models.yaml`이고 배포 때마다 그 값으로 만든다(D-100). 노드별 작업: `query`·`router`·`compose` P06 · `grader` P08 · `evaluate` Q12 · `reason` Q01 · `kg_propose`·`kg_verify` Q10(D-077). 값·작업의 정본은 `09-retrieval-agent.md` 모델 표 | [1차] P06 → 덧붙임 |
+| SSM `/rqa/models/{node}` | — | 값 `{provider, model_id}` + 선택 키 `effort`·`max_tokens`. 정본은 `config/models.yaml`이고 배포 때마다 그 값으로 만든다(D-100). 만드는 작업: `query`·`router`·`compose`·`grader`·`evaluate` P06(읽기 시작 `grader` P08 · `evaluate` Q12) · `reason` Q01 · `kg_propose`·`kg_verify` Q10(D-077). 값·작업의 정본은 `09-retrieval-agent.md` 모델 표 | [1차] P06 → 덧붙임 |
 | 도구 Lambda 2개 | `rqa-tools-search` · `rqa-tools-graph` | zip(ARM64). 리소스 정책: `bedrock-agentcore.amazonaws.com` + `aws:SourceArn`=Gateway ARN | [2차] Q13 |
 | Gateway | `rqa-gw` | JWT 인바운드, semantic tool search ON(생성 때만), 타깃 2개 = Lambda | [2차] Q13(배포 때 문서 확인) |
 | Policy(Cedar) | — | Cedar P1~P5(`09-retrieval-agent.md`) | [2차] Q13(배포 때 문서 확인) |

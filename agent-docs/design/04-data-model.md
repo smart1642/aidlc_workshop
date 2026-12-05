@@ -118,7 +118,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | 첨부 | `DOC#{source}#{doc_id}` | `ATT#{기관 파일 ID}` (원문 키 `{doc_id}#{기관 파일 ID}`를 SK로 옮김) | 수집 Lambda | [2차] Q02 |
 | 호스트 상태 | `HOST#{host}` | `STATE` | 다운로드 Lambda(연속 실패 수) | [2차] Q02 |
 
-- 잠금: 문서별이 아니라 전역 1개. 속성 `run_id`·`expires_at`(epoch 초, 시작값 2시간)·`acquired_at`. 얻는 조건 `attribute_not_exists(PK) OR expires_at < :now`, 푸는 조건 `run_id = :me`(받은 07 §8-2).
+- 잠금: 문서별이 아니라 전역 1개. 속성 `run_id`·`expires_at`(epoch 초, 시작값 4시간 = `ingest.lock_ttl_s` 14,400초, 적재 SF 전체 상한보다 길게 — `07-parse-ingest-kb.md`)·`acquired_at`. 얻는 조건 `attribute_not_exists(PK) OR expires_at < :now`, 푸는 조건 `run_id = :me`(받은 07 §8-2).
 - 결과 행: 입력 행마다 1개. 판이 없는 행(`list_page`·`not_a_regulation`·`BLOCKED`·`NOT_FOUND`)도 남기려고 둔다. 같은 규정이 다른 코드로 두 번 들어오면 `RES#`가 두 개 붙는다.
 - `sources.yaml`에 문서 행이 없는 입력 행은 `doc_id = site_code`. `site_code`가 행마다 달라 성립한다(받은 12 #4, 13 §3).
 - `kind`가 `regulation`이 아니면 판 항목을 만들지 않고 `RES#…` 결과 행만 남긴다(받은 06 §5-2).

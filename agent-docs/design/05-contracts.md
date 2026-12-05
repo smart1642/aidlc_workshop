@@ -515,7 +515,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | P06 | sse_events | `meta.as_of_source` · `error.detail` | D-056 · D-054 |
 | P06 | tool_outputs · 도구 입력 | 3종 선택 입력 `offset` · `search_clauses.notices[]` · `revision_chain.steps[]`의 `pair_method` · `skipped` | D-019 · D-045 |
 | P06 | 날짜 값 | 도구 출력·`final.citations`의 현행 `valid_to`는 `"9999-12-31"` | D-055 |
-| P06 | SSM · 설정 | `/rqa/models/{node}` 값의 선택 키 `effort` · `max_tokens` · `config/models.yaml`의 `allowed[]`. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다 | D-096 · D-060 · D-100 |
+| P06 | SSM · 설정 | `/rqa/models/{node}` 5개(`query`·`router`·`compose`·`grader`·`evaluate`)를 함께 만듦 · 값의 선택 키 `effort` · `max_tokens` · `config/models.yaml`의 `allowed[]`. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다 | D-096 · D-060 · D-100 |
 | P07 | 웹 API | 응답 헤더 `X-Query-Id` · HTTP 오류 본문의 선택 칸 `detail` · 웹 계층 오류 → 8종 표 · `/api/auth/me` 응답 선택 칸 `collected_at` | D-026 · D-054 · D-019 |
 | P07 | 헤더 | Runtime 세션 헤더 값 `sha256(sub + ":" + session_id)` hex | D-065 |
 | Q01 | collect_result · 레지스트리 · SSM | CSV 13·14칸 값 · `check_needed = unsure` 쓰기 시작 · 속성 `reason_verdict` · SSM 키 `/rqa/models/reason` | — |
@@ -537,7 +537,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` | D-082 · D-060 |
 | Q11 | KB · Aurora | 사이드카 `codes` · `dup_group`(이 둘만, D-075) · 컬럼 `meta.clause.codes text[]` + GIN 인덱스(D-060) | D-075 · D-060 |
 | Q12 | sse_events | `stage.node = evaluate` · `question_type = impact` · `abort.reason` `token_budget` · `llm_calls` 쓰기 시작. `stage.node`에 값을 더하지 않는다 | D-053 · D-058 |
-| Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate`(이 작업에서 만들고 읽기 시작, `09-retrieval-agent.md` 모델 표) | D-053 |
+| Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate` 읽기 시작(파라미터는 P06에 만들어 둠, `09-retrieval-agent.md` 모델 표) | D-053 |
 | Q13 | tool_outputs · Gateway | 도구 7종과 `contracts/tool_outputs/` 스키마 7개 · `tools/gateway_tools.json` 10종 · Gateway 타깃 2개 · `rqa_role` claim · 오류 코드 `FORBIDDEN` · `BUDGET`을 도구에서 쓰기 시작 · `describe_graph` 출력 칸 `run_id` · `generated_at` · Runtime에서 readonly 시크릿 읽기를 뺀다(받은 12 #13) | D-102 |
 | Q14 | sse_events | `cannot_answer_reason = guardrail` · `meta.as_of_source = memory` 쓰기 시작 | D-056 |
 | Q15 | 웹 API · Aurora | 웹 API 12행(9.2절의 Q15분) · `collect_result.history`(API JSON) · `review.decision` 행 | D-063 · D-066 |

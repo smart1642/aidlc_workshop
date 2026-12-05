@@ -122,7 +122,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 적재 보강 | Textract(SF 서비스 통합) · Map B `rqa-compare-lambda` · Glue `rqa-glue-abox-load`·`rqa-glue-curated-build` · Glue `rqa-glue-kg-propose`(Q10 U3) · SNS `rqa-revision` · 건수 게이트(받은 12 #6) | `RqaIngest` | [2차] Q06 · Q08 · Q09 · Q10 | `07-parse-ingest-kb.md` · `08-graph.md` |
 | 적재 가드 | Guardrails G3 `rqa-ingest-guard`(프롬프트 공격 필터만). 적재가 쓰지만 리소스는 `RqaAgent`에 둔다 | `RqaAgent` | [2차] Q09 | `07-parse-ingest-kb.md` |
 | 인증 | Cognito User Pool `rqa-users` · 앱 클라이언트 `rqa-spa` · 그룹 `user`·`reviewer`·`admin`·`dev`. 유지 스택 `RqaData`에 두어 `make pause`·`make down` 뒤에도 사용자·`sub`가 남는다. `RqaAgent`·`RqaWeb`은 props로 참조만 한다(D-100). 콜백은 `http://localhost:5173/`만 두고 `RqaWeb`의 커스텀 리소스가 CloudFront 도메인을 더한다. 2차: `rqa-devtools`·Pre-token Lambda(Q13) · `rqa-ci-m2m`(Q17) | `RqaData` | [1차] P06 · [2차] Q13 · Q17 | `11-web.md` · `13-infra-security-ops.md` |
-| 에이전트 | AgentCore Runtime `rqa-qa-runtime`(컨테이너 ARM64) + SSM `/rqa/models/{node}`: `query`·`router`·`compose` P06 · `grader` P08 · `evaluate` Q12 · `reason` Q01 · `kg_propose`·`kg_verify` Q10. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다(D-100) | `RqaAgent` | [1차] P06 → 내부 6노드 [2차] Q12 | `09-retrieval-agent.md` |
+| 에이전트 | AgentCore Runtime `rqa-qa-runtime`(컨테이너 ARM64) + SSM `/rqa/models/{node}`: `query`·`router`·`compose`·`grader`·`evaluate` 5개는 P06에 함께 만듦(읽기 시작 `grader` P08 · `evaluate` Q12) · `reason` Q01 · `kg_propose`·`kg_verify` Q10. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다(D-100) | `RqaAgent` | [1차] P06 → 내부 6노드 [2차] Q12 | `09-retrieval-agent.md` |
 | 도구 계층 | AgentCore Gateway `rqa-gw` + Policy(Cedar P1~P5) + 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` · 도쿄 Rerank | `RqaAgent` | [2차] Q13 · 리랭크 Q11 | `09-retrieval-agent.md` |
 | 안전·기억 | Guardrails G1 `rqa-input-guard` · Guardrails G2 `rqa-output-guard` · Memory(SUMMARIZATION 끔, D-084). 프롬프트 정본은 Git이고 Bedrock Prompt Management는 만들지 않는다(D-060) | `RqaAgent` | [2차] Q14 | `09-retrieval-agent.md` |
 | 웹 | CloudFront + S3 `rqa-web-{account}`(OAC) + Lambda `rqa-web-api`(FastAPI 컨테이너, LWA, Function URL `RESPONSE_STREAM`). SPA 설정은 배포 때 만드는 `/config.json`. WAF 없음 | `RqaWeb` | [1차] P07 → 화면 [2차] Q15 · Q19 | `11-web.md` |
@@ -414,7 +414,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | 영역 | 키 | 값 | 순서 |
 | --- | --- | --- | --- |
 | `/rqa/infra/{키}` | 키 = 환경 변수 이름에서 `RQA_`를 떼고 소문자: `data_bucket` · `registry_table` · `aurora_cluster_arn` · `aurora_database` · `kb_id` · `kb_data_source_id` · `runtime_arn` · `cognito_user_pool_id` · `cognito_client_id` · `cognito_domain` · `web_url` · `collect_sfn_arn` · `ingest_sfn_arn` | 리소스 이름·ID·ARN(비밀 아님). CI·스크립트의 값 원천은 SSM(`CfnOutput`은 쓰지 않는다, D-102) | [1차] 그 리소스를 만드는 작업 |
-| `/rqa/models/{node}` | `query` · `router` · `compose`(P06) · `grader`(P08) · `evaluate`(Q12) · `reason`(Q01, 받은 판단 B15) · `kg_propose` · `kg_verify`(Q10, D-077). 작업의 정본은 `09-retrieval-agent.md` 모델 표 | `{provider, model_id}` + 선택 키 `effort` · `max_tokens`. 정본은 `config/models.yaml`이고 배포 때마다 그 값으로 만든다(D-100) | [1차] P06 → 덧붙임 |
+| `/rqa/models/{node}` | `query` · `router` · `compose` · `grader` · `evaluate`(5개 P06에 함께 만듦, 읽기 시작 `grader` P08 · `evaluate` Q12) · `reason`(Q01, 받은 판단 B15) · `kg_propose` · `kg_verify`(Q10, D-077). 작업의 정본은 `09-retrieval-agent.md` 모델 표 | `{provider, model_id}` + 선택 키 `effort` · `max_tokens`. 정본은 `config/models.yaml`이고 배포 때마다 그 값으로 만든다(D-100) | [1차] P06 → 덧붙임 |
 
 ## 5. 공통 패키지 `rqa_common`
 
