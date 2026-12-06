@@ -40,6 +40,20 @@ kg:
   # 08-graph.md 5 (P05). Changing one: a line in docs/worklog.md.
   close_ratio_max: 0.5          # graph rows closed per document over this share of its current rows -> no close
   batch_size: 200               # rows per BatchExecuteStatement
+  # 08-graph.md 4.3 · 4.4 (Q08, GR-03, D-048 · D-127).
+  pair_sim_min: 0.3             # positional same-key pair: 3-gram Jaccard below this -> confidence 0.6 (and Map B re-aligns it)
+  pair_conf: 0.75               # SUPERSEDES confidence of a Map B similarity / LLM pair
+
+compare:
+  # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.
+  sim_match_min: 0.5            # pool pair (number not accepted) with 3-gram Jaccard at or above this -> similarity pair
+  sim_llm_min: 0.2              # best candidate between this and sim_match_min -> the model decides the pair
+  llm_candidates: 3             # candidates shown to the model for one ambiguous clause
+  pool_max: 400                 # clauses per side above this -> no similarity alignment (added / deleted)
+  max_llm_calls: 200            # model calls per document; over -> change_class null + change_low_conf
+  low_confidence: 0.7           # classification confidence below this -> review change_low_conf
+  text_max_chars: 4000          # clause text sent to the model, per side
+  summary_max_chars: 300        # summary longer than this is cut
 
 kb:
   # 07-parse-ingest-kb.md 12.2 (P05, eval/kb_smoke.py, run by a person).

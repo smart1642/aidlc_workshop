@@ -36,6 +36,12 @@ nodes:
     model_id: bedrock/global.anthropic.claude-haiku-5-5
     effort: low
     max_tokens: 2000
+  # Map B clause comparison (Q08, rqa-compare-lambda, 07 16): pair choice + change class/summary.
+  compare:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1500
 
 # Allow list (D-060): an SSM value whose model_id is not here falls back to the node default above
 # and logs CONFIG_ERROR. Sonnet is here for the compose comparison of P08 (D-057, H-38).
