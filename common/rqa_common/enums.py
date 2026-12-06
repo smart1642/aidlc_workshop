@@ -7,6 +7,7 @@ Adding a value is a MINOR change; removing or renaming one is MAJOR (05-contract
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from enum import Enum
 
 
@@ -329,6 +330,119 @@ class DocType(_StrEnum):
     GUIDELINE = "guideline"
     ANNEX = "annex"
     WEBPAGE = "webpage"
+
+
+# --- collect (P02, 06-collect-dates.md 3 · 8, D-022) -------------------------------------------
+
+
+class SourceFormat(_StrEnum):
+    """`sources.yaml` `formats[]`: accepted version formats, first match wins (3.5)."""
+
+    API = "api"
+    HWPX = "hwpx"
+    PDF = "pdf"
+    HWP = "hwp"
+    HTML = "html"
+    XML = "xml"
+
+
+class HashMode(_StrEnum):
+    """`hash.mode` of phase 1 (`rows` is Q02)."""
+
+    TEXT = "text"
+    FILE = "file"
+
+
+class HashBasis(_StrEnum):
+    """What `content_hash` was made from (7.1)."""
+
+    TEXT = "text"
+    FILE = "file"
+
+
+class ApiKind(_StrEnum):
+    """Law Open API kind (`ecfr` is a value only, D-103)."""
+
+    LAW = "law"
+    ADMRUL = "admrul"
+    ECFR = "ecfr"
+
+
+class DocRowStatus(_StrEnum):
+    """`docs[].doc_status`: the document rows may say draft; the default is final (D-102)."""
+
+    FINAL = "final"
+    DRAFT = "draft"
+
+
+class DateFieldName(_StrEnum):
+    """`date_rules.fields[].name` (10.4)."""
+
+    ENACTED_DATE = "enacted_date"
+    EFFECTIVE_DATE = "effective_date"
+    REVISED_DATE = "revised_date"
+    PUBLISHED_AT = "published_at"
+    VERSION_LABEL = "version_label"
+
+
+class DateWhere(_StrEnum):
+    API = "api"
+    PAGE = "page"
+    TEXT = "text"
+    FILE_NAME = "file_name"
+
+
+class DatePick(_StrEnum):
+    FIRST = "first"
+    LATEST = "latest"
+    EARLIEST = "earliest"
+
+
+class CollectorStage(_StrEnum):
+    """`.meta.json` `collector.stage` (playwright Q03, harness Q05)."""
+
+    API = "api"
+    DOWNLOAD = "download"
+    MANUAL = "manual"
+    PLAYWRIGHT = "playwright"
+    HARNESS = "harness"
+
+
+# One `check_needed` value per row (D-038, 06-collect-dates.md 10.5): the first code of this order.
+CHECK_NEEDED_PRIORITY: tuple[str, ...] = (
+    CheckNeeded.CRAWL_SUSPECT.value,
+    CheckNeeded.LIST_PAGE.value,
+    CheckNeeded.DATE_CONFLICT.value,
+    CheckNeeded.SAME_DATE_REVIEW.value,
+    CheckNeeded.PATTERN_MISSING.value,
+    CheckNeeded.COLLECTION_ONLY.value,
+    CheckNeeded.UNSURE.value,
+)
+
+
+def pick_check_needed(codes: Iterable[str]) -> str:
+    """The highest-priority code of `codes`, or "" for none (D-038).
+
+    The full list goes to the registry attribute `check_codes`. An unknown code is a bug in the
+    caller and raises InvalidError instead of being dropped.
+    """
+    from rqa_common.errors import InvalidError  # errors imports this module
+
+    given = {str(c) for c in codes if str(c) != ""}
+    unknown = sorted(given - set(CHECK_NEEDED_PRIORITY))
+    if unknown:
+        raise InvalidError("unknown check_needed code: " + ", ".join(unknown))
+    for code in CHECK_NEEDED_PRIORITY:
+        if code in given:
+            return code
+    return ""
+
+
+def check_codes(codes: Iterable[str]) -> list[str]:
+    """Codes without duplicates, in priority order (the value of `check_codes`)."""
+    given = {str(c) for c in codes if str(c) != ""}
+    pick_check_needed(given)  # same validation
+    return [c for c in CHECK_NEEDED_PRIORITY if c in given]
 
 
 def values(enum_cls: type[Enum]) -> frozenset[str]:
