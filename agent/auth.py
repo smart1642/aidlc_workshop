@@ -34,15 +34,20 @@ def _claims(token: str) -> dict[str, Any]:
     return data
 
 
-def user_sub(headers: Mapping[str, str] | None) -> str:
-    """`sub` of the Bearer token in the Authorization header (verified upstream by the Runtime)."""
+def bearer_token(headers: Mapping[str, str] | None) -> str:
+    """The Bearer token of the Authorization header (FORBIDDEN when there is none)."""
     value = ""
     for name, v in (headers or {}).items():
         if name.lower() == "authorization":
             value = v
     if not value.lower().startswith(BEARER):
         raise ForbiddenError("no bearer token", hint="unauthorized")
-    sub = _claims(value[len(BEARER) :].strip()).get("sub")
+    return value[len(BEARER) :].strip()
+
+
+def user_sub(headers: Mapping[str, str] | None) -> str:
+    """`sub` of the Bearer token in the Authorization header (verified upstream by the Runtime)."""
+    sub = _claims(bearer_token(headers)).get("sub")
     if not isinstance(sub, str) or not sub:
         raise ForbiddenError("token has no sub", hint="unauthorized")
     return sub

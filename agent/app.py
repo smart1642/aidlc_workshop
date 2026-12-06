@@ -13,7 +13,7 @@ import functools
 from collections.abc import Iterator
 from typing import Any
 
-from agent.auth import user_sub
+from agent.auth import bearer_token, user_sub
 from agent.events import frame, frames
 from agent.service import parse_request, stream
 from agent.wiring import Wiring, fake_wiring
@@ -53,9 +53,10 @@ def handle(
 
             raise InvalidError("body must be a JSON object", hint="body")
         request = parse_request(payload, user_sub(headers), trace_id)
+        per_request = wiring().for_token(bearer_token(headers))  # Q13: the same token to rqa-gw
     except RqaError as e:
         return error_frames(e)
-    return frames(stream(request, wiring()))
+    return frames(stream(request, per_request))
 
 
 def create_app() -> Any:  # pragma: no cover - needs the Runtime server

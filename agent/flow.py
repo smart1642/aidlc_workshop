@@ -24,7 +24,7 @@ from agent.nodes import IMPACT_NOTE, run_compose, run_query
 from agent.router import RETRYABLE_CODES, run_router
 from agent.sanitize import answer_lang, new_suffix
 from agent.state import Budget, Emit, Limits, Request, RequestState, ToolCallLog
-from agent.tools_local import LocalTools
+from agent.tools_local import Tools
 from agent.verify import code_checks, verify
 from rqa_common.dates import has_date_expression, resolve_as_of, today_kst
 from rqa_common.errors import RqaError
@@ -48,7 +48,7 @@ class Abort(Exception):
 @dataclass
 class AgentDeps:
     llm: LLM
-    tools: LocalTools
+    tools: Tools
     models: Any  # rqa_common.models.ModelStore or StaticModels
     clock: Callable[[], float] | None = None
     today: Callable[[], Any] = today_kst

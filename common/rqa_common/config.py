@@ -79,6 +79,7 @@ class Settings:
     collector_contact = _Env("RQA_COLLECTOR_CONTACT")
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
+    gateway_url = _Env("RQA_GATEWAY_URL")  # Q13: the MCP URL of rqa-gw (Runtime -> tools)
     test_pg_dsn = _Env("RQA_TEST_PG_DSN")
     auth_mode = _Env("RQA_AUTH_MODE")
 

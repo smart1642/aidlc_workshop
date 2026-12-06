@@ -14,15 +14,17 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from agent.fake import CorpusKb, CorpusSql, RuleLLM, load_corpus
 from agent.flow import AgentDeps
-from agent.tools_local import LocalTools
+from agent.tools_local import LocalTools, Tools
 from rqa_common.errors import ConfigError
 from rqa_common.models import StaticModels, default_store
 from rqa_common.ports import Sql
@@ -40,7 +42,22 @@ RECORDED = {
 class Wiring:
     deps: AgentDeps
     log_sql: Sql | None
-    wake: Sql | None = None  # readonly Sql used for `SELECT 1` at request start (8.1)
+    wake: Sql | None = None  # Sql used for `SELECT 1` at request start (8.1)
+    gateway: Callable[[str], Tools] | None = None  # Q13: token -> tools behind rqa-gw
+
+    def for_token(self, token: str) -> Wiring:
+        """The wiring of one request: with a Gateway, tools that carry the caller's token."""
+        if self.gateway is None:
+            return self
+        deps = dataclasses.replace(self.deps, tools=self.gateway(token))
+        return dataclasses.replace(self, deps=deps)
+
+
+def local_deps(tools: Tools) -> ToolDeps:
+    """The ports of in-process tools (record mode, `cli tool`); CONFIG_ERROR behind a Gateway."""
+    if not isinstance(tools, LocalTools):
+        raise ConfigError("in-process tools needed (not the Gateway)", hint="RQA_GATEWAY_URL")
+    return tools.deps
 
 
 class Recorder:
@@ -102,7 +119,7 @@ def fake_wiring(corpus_path: Path | None = None) -> tuple[Wiring, CorpusSql, Cor
 
 
 def with_record(wiring: Wiring, out: Any) -> Wiring:
-    tools = wiring.deps.tools.deps
+    tools = local_deps(wiring.deps.tools)
     new_tools = LocalTools(
         ToolDeps(
             sql=Recorder("sql", tools.sql, out),
@@ -130,25 +147,36 @@ def replay_wiring(path: Path) -> Wiring:
 
 
 def aws_wiring() -> Wiring:  # pragma: no cover - needs AWS (the Runtime container)
+    from agent.tools_gateway import GatewayTools, http_connect
     from rqa_common.aurora import DataApi
     from rqa_common.config import settings, thresholds
     from rqa_common.ports import runtime
 
     s = settings()
     rt = runtime("aws")
-    if rt.llm is None or rt.vector_search is None:
-        raise ConfigError(
-            "runtime.aws.yaml needs llm and vector_search", hint="config/runtime.aws.yaml"
-        )
+    if rt.llm is None:
+        raise ConfigError("runtime.aws.yaml needs llm", hint="config/runtime.aws.yaml")
     retries = thresholds().get_int("aurora.resume_retries")
+    logwriter = DataApi(
+        s.aurora_cluster_arn, s.aurora_secret_arn, s.aurora_database, resume_retries=retries
+    )
+    url = s.get("gateway_url")
+    if url:  # Q13 (AG-11): tools behind rqa-gw; no readonly secret, KB or presence here (D-079)
+        timeout = thresholds().get_float("agent.tool_timeout_s")
+
+        def gateway(token: str) -> Tools:
+            return GatewayTools(http_connect(url, token, timeout), timeout)
+
+        unset = GatewayTools(lambda: None)  # replaced per request by Wiring.for_token
+        deps = AgentDeps(llm=rt.llm, tools=unset, models=default_store(), review_sql=logwriter)
+        return Wiring(deps=deps, log_sql=logwriter, wake=logwriter, gateway=gateway)
+    if rt.vector_search is None:
+        raise ConfigError("runtime.aws.yaml needs vector_search", hint="config/runtime.aws.yaml")
     readonly = DataApi(
         s.aurora_cluster_arn,
         s.aurora_readonly_secret_arn,
         s.aurora_database,
         resume_retries=retries,
-    )
-    logwriter = DataApi(
-        s.aurora_cluster_arn, s.aurora_secret_arn, s.aurora_database, resume_retries=retries
     )
     # Q11: rerank only where CDK passed the rerank model (feature `rerank`); else KB order
     rerank = rt.rerank if s.environ.get("RQA_RERANK_MODEL_ARN") else None
