@@ -12,6 +12,7 @@ import pytest
 
 pytest.importorskip("moto")
 
+from ingest.collect.handlers import finalize
 from ingest.collect.handlers import reason as handler
 from ingest.collect.handlers.deps import Deps
 from ingest.collect.handlers.reason import ReasonDeps
@@ -139,3 +140,34 @@ def test_from_env_on_the_fake_profile(monkeypatch: pytest.MonkeyPatch) -> None:
     d = handler.from_env()
     assert d.store.registry is not None
     assert handler.run({"status": "BLOCKED"}, d) == {"status": "BLOCKED"}
+
+
+def test_flow_with_the_reason_step_reports_the_pass_rate(deps: Deps) -> None:
+    deps.transport.add(  # type: ignore[attr-defined]
+        "https://" + f.HOST + "/plain.pdf", PDF_REASON, content_type="application/pdf"
+    )
+    llm = ScriptedLLM(SUMMARY, {"verdict": "CORRECT"})
+    _, results, fin = run_all(deps, RUN, reason_llm=llm)
+    assert results["PUB-FDA-001"]["reason_outcome"] == "kept"
+    assert results["PUB-FDA-002"]["reason_outcome"] == "no_material"
+    summary = deps.store.get_json(fin["summary_key"])
+    assert summary["reason"]["tried"] == 1
+    assert summary["reason"]["rate"] == 1.0
+    assert not any("pass rate" in w for w in summary["warnings"])
+    md = deps.store.objects.get(finalize.summary_key(RUN, "md")).decode()
+    assert "## 사유 요약 (Q01)" in md
+    # the dup row (PUB-FDA-007) copies the result row after the reason step
+    dup = deps.store.registry.get("DOC#FDA#PUB-FDA-001", res_sk(RUN, "PUB-FDA-007"))
+    assert dup is not None
+    assert dup["reason_quote"] == QUOTE
+
+
+def test_low_pass_rate_is_warned(deps: Deps) -> None:
+    deps.transport.add(  # type: ignore[attr-defined]
+        "https://" + f.HOST + "/plain.pdf", PDF_REASON, content_type="application/pdf"
+    )
+    bad = {"summary": "s", "quote": "a quote that is not in the material"}
+    _, _, fin = run_all(deps, RUN, reason_llm=ScriptedLLM(bad, bad))
+    summary = deps.store.get_json(fin["summary_key"])
+    assert summary["reason"]["rate"] == 0.0
+    assert any("reason.quote_pass_min" in w for w in summary["warnings"])

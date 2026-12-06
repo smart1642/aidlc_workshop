@@ -22,6 +22,7 @@ from rqa_common.config import bundle_path
 from rqa_common.enums import ResultCode
 from rqa_common.schemas import MANIFEST_SCHEMA_VERSION
 
+from .. import reason
 from ..core import VERSIONED_KINDS, R
 from ..pipeline import Early, early_result
 from ..store import manifest_items, res_sk
@@ -96,7 +97,15 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
                 "items": items,
             }
         )
-    summary = build_summary(data, results, counts, result_code, failed, golden_codes())
+    summary = build_summary(
+        data,
+        results,
+        counts,
+        result_code,
+        failed,
+        golden_codes(),
+        quote_pass_min=deps.thresholds.get_float("reason.quote_pass_min"),
+    )
     deps.store.put_json(summary_key(run_id, "json"), summary)
     deps.store.objects.put(
         summary_key(run_id, "md"),
@@ -168,8 +177,10 @@ def build_summary(
     result_code: str,
     failed: set[Any],
     golden: set[str],
+    *,
+    quote_pass_min: float = 0.7,
 ) -> dict[str, Any]:
-    """summary.json (06 6.4)."""
+    """summary.json (06 6.4; `reason` = the Q01 quote check pass rate, 14.5)."""
     table: dict[str, dict[str, int]] = {}
     reasons: dict[str, int] = {}
     for r in results:
@@ -208,6 +219,14 @@ def build_summary(
         warnings.append("user_agent contact is empty (CDK context collector_contact, H-25)")
     if failed:
         warnings.append("discover FAILED for sources: " + ", ".join(sorted(map(str, failed))))
+    reason_rate = reason.pass_rate([r for r in results if not r.get("dup_of")])
+    if reason_rate["rate"] is not None and reason_rate["rate"] < quote_pass_min:
+        warnings.append(
+            "reason quote check pass rate "
+            + str(reason_rate["rate"])
+            + " is below reason.quote_pass_min "
+            + str(quote_pass_min)
+        )
     return {
         "run_id": data["run_id"],
         "result_code": result_code,
@@ -235,6 +254,7 @@ def build_summary(
             "--file <path> --result-run-id " + str(data["run_id"])
         ),
         "input_mismatch": mismatch,
+        "reason": reason_rate,
         "warnings": warnings,
     }
 
@@ -283,6 +303,26 @@ def summary_md(s: Mapping[str, Any]) -> str:
         + " |"
         for r in s["manual_rows"]
     ]
+    rr = s.get("reason") or {}
+    if rr.get("tried"):
+        lines += [
+            "",
+            "## 사유 요약 (Q01)",
+            "",
+            "- 재료가 있던 판 "
+            + str(rr["tried"])
+            + "건 중 인용 대조 통과 "
+            + str(rr["quote_ok"])
+            + "건 (통과율 "
+            + str(rr["rate"])
+            + ", 첫 답 통과 "
+            + str(rr["quote_ok_first"])
+            + "건) · 검증 "
+            + ", ".join(k + " " + str(v) for k, v in rr["verdicts"].items())
+            + " · 모델 호출 "
+            + str(rr["calls"])
+            + "회",
+        ]
     if s["input_mismatch"]:
         lines += ["", "## 입력 값과 어긋난 응답 (링크 규칙 확인, H-27)", ""]
         lines += ["- " + m["site_code"] + ": " + m["reason"] for m in s["input_mismatch"]]
