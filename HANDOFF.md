@@ -126,6 +126,10 @@
 - [ ] **H-115 리랭크 앞뒤 r@5 실측(Q11, D-132)** — `make eval-rerank SPLIT=dev YES=1`(WSL, 실제 KB·Rerank 호출) → ✔ `r5_before`·`r5_after`·후보 재현율·`rerank_fallback` 비율을 `docs/worklog.md`에. 리랭크가 r@5를 낮추면 `search.rerank.enabled: false`를 정할 거리로
 - [ ] **H-116 τ·리랭크 질의 언어 정하기(Q11, D-062 · D-132)** — H-115 결과로 `search.tau.rerank`(시작 0.3)와 `search.rerank.query`(`original`·`en`·`max`) 3안 비교 → ✔ 고른 값과 이유를 `docs/worklog.md`에(바꾸면 `thresholds.yaml`도)
 - [ ] **H-117 마이그레이션 0050 적용(Q11, D-130)** — 배포의 DDL 커스텀 리소스가 `0050_clause_codes`를 적용 → ✔ `meta.clause.codes` 칸과 `clause_codes_gin` 인덱스가 있음. 값은 적재(Glue)가 채우기 전까지 비어 있고 도구는 `number`로 찾는다
+- [ ] **H-120 마이그레이션 0060 적용(Q12, D-053 · D-135)** — 배포의 DDL 커스텀 리소스가 `0060_logwriter_review`를 적용 → ✔ `rqa_logwriter`가 `review.item`에 INSERT만 되고 SELECT는 거절됨(로컬 PostgreSQL에서는 확인함, Aurora에서 다시)
+- [ ] **H-121 토큰 예산 시작값 정하기(Q12, D-058 · D-133)** — 배포 뒤 골든셋을 한 번 돌려(`make eval-qa SPLIT=dev YES=1`, 실제 모델 호출) 요청당 토큰(입력 + 출력) 평균을 잼 → ✔ 평균 × 3을 `agent.max_tokens_total`(지금 시작값 120000)에 넣고 값과 이유를 `docs/worklog.md`에. `n_llm_calls` 분포로 `agent.max_llm_calls: 12`를 올릴지도 같이 본다
+- [ ] **H-122 Q12 질문 점검(카드 사람 할 일, D-083)** — Q12가 든 `RqaAgent` 배포 뒤 웹이나 `python -m agent.cli ask`로 조항 검색·개정 이력·기관 비교 각 1문항 + 시점 질의 1문항 + 답 없음 1문항 → ✔ 앞 4개는 인용 `[n]`이 붙은 답, 마지막은 모른다는 답. `app.query_log`의 `n_llm_calls`가 12 이하이고 `model_cfg.evaluate`가 SSM `/rqa/models/evaluate` 값. 라우터 재현율은 `make eval-qa`의 `router_recall`(문항에 `expected_tools`가 있어야 함, 지금 `qa_gold.jsonl`엔 없음 → 골든 검수 때 채움)을 `docs/worklog.md`에
+- [ ] **H-123 Runtime 안 Strands Graph(Q12, D-133)** — 첫 Q12 배포의 Runtime 로그 → ✔ 요청마다 `stage` 순서가 `query → router → evaluate → compose → verify`이고 `graph_stopped` 경고·`internal` 오류가 없음. 로컬(`strands-agents` 1.69)에서만 확인했다
 
 ## 6. 3차·실험 (R01~R19 · X)
 
