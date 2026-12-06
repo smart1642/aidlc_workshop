@@ -120,3 +120,9 @@ def test_q10_kg_keys() -> None:
     assert s3keys.kg_export_prefix("ingest-2026-12-06-2") == "kg/export/run_id=ingest-2026-12-06-2/"
     with pytest.raises(InvalidError):
         s3keys.kg_judgement_key("../x")
+    assert (
+        s3keys.kg_sample_key("ABOUT", "ingest-2026-12-06")
+        == "kg/staging/samples/ABOUT_ingest-2026-12-06.csv"
+    )
+    with pytest.raises(InvalidError):
+        s3keys.kg_sample_key("ISSUED_BY", "ingest-2026-12-06")

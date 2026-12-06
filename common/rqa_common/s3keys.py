@@ -113,6 +113,13 @@ def kg_export_prefix(run_id: str) -> str:
     return "kg/export/run_id=" + _run_id(run_id) + "/"
 
 
+def kg_sample_key(label: str, run_id: str) -> str:
+    """`kg/staging/samples/{label}_{run_id}.csv` (08 13.2 sample for a person, not committed)."""
+    if label not in ("REFERENCES", "ABOUT", "EQUIVALENT_TO"):
+        raise InvalidError("invalid sample label: " + repr(label))
+    return "kg/staging/samples/" + label + "_" + _run_id(run_id) + ".csv"
+
+
 def curated_key(doc_id: str, clause_ver_id: str, piece_no: int, n_pieces: int) -> str:
     """`curated/kb/{doc_id}/{file_stem}.txt`; `#p{n}` only when the clause is split."""
     ids.check("doc_id", doc_id)
