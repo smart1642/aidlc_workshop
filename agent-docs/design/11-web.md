@@ -419,7 +419,7 @@ web/
 | 역할 claim | Pre-token Lambda가 `rqa_role`을 넣는다(Q13). `cognito:groups`로 Cedar 비교가 되면 생략한다(확인 필요). 어느 쪽이든 `require_role()`은 바뀌지 않는다(5절) |
 | 배포 자동화 | `cd.yml` 수동 실행(`workflow_dispatch`, `main` ref, 승인 환경)이 arm64 runner에서 SPA를 빌드하고 `cdk deploy`만 한다. 이미지 자산·SPA 업로드(`BucketDeployment`)·무효화가 그 안에서 돈다(D-102). OIDC 역할 `rqa-cd-github`, 장기 키 없음. 머지 자동 배포는 없다(D-088, Q17) |
 | 지표 | 질문 수(FastAPI 커스텀 지표) · API 오류 알람 `Errors > 0`(5분, Q18) |
-| 일일 요청 상한 | `sub`당 하루(Asia/Seoul) `POST /api/chat` 200회(시작값 `web.daily_requests_per_sub`, D-057). 일일 한도는 이것 하나다(D-103). FastAPI가 `app.query_log`의 그날 `user_sub` 행 수로 센다. Runtime이 끝 이벤트 종류와 무관하게 요청당 1행을 쓰므로(`09-retrieval-agent.md` 8.3절) 행 수 = 요청 수다. 넘으면 429 `QUOTA_EXCEEDED_DAILY`(Q18) |
+| 일일 요청 상한 | `sub`당 하루(Asia/Seoul) `POST /api/chat` 200회(시작값 `web.daily_requests_per_sub`, D-057). 일일 한도는 이것 하나다(D-103). FastAPI가 `app.query_log`의 그날 `user_sub` 행 수로 센다. Runtime이 끝 이벤트 종류와 무관하게 요청당 1행을 쓰므로(`09-retrieval-agent.md` 8.3절) 행 수 = 요청 수다. 넘으면 429 `QUOTA_EXCEEDED_DAILY`(Q18). 세기는 본문 검사 뒤·Runtime 호출 전, `rqa/aurora-app`으로, 색인 `query_log_user_ts_idx`(마이그레이션 `0120`). 집계가 실패하면 통과시키지 않고 503 `UNAVAILABLE`(D-154, `web/api/rqa_web/services/quota.py`) |
 | 단계 표시 버퍼링 | 웜 기준(직전 질문 뒤 5분 안, NFR-PERF-02)으로 첫 `stage`까지 5초가 넘으면 응답 스트리밍·압축 설정을 확인하고, 안 되면 진행 표시를 빼고 `final`만 그린다(단계 S8 대응, D-102). 콜드(Aurora 깨어남)는 이 기준에서 뺀다 |
 
 ## 12. 3차 확장 [3차] R13 · R14 · R15 · R19

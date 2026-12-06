@@ -434,7 +434,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 - `abort`·`error`로 끝난 행은 `cannot_answer` 지표에서 뺀다(`abort_reason` 또는 `tools`의 오류 코드로 가른다).
 - [1차] 요청당 JSON 로그 한 줄(CloudWatch). 에이전트 필드: `query_id` · `user_sub`(Cognito sub만) · `node` · `model_id` · `prompt_version` · `tool` · `n_tool_calls` · `n_llm_calls` · `tokens{in,out,explore,write}` · `latency_ms` · `as_of_source` · `evidence_chars` · `evidence_truncated` · `cannot_answer_reason` · `abort_reason` · `error_code`. 토큰·`Authorization` 헤더·비밀값은 남기지 않는다.
 - [1차]부터 `answer_basis`에 `uncited_ratio`·`numeric_mismatch`를 남긴다(5.3절).
-- [2차] Q18(AG-17): `tools` jsonb 안에 `tool_why`·`tool_result{rows, top}`, `intent{ids, need, source, askback, reason}`, `answer_basis{clause, graph_edge, revision, inferred}`, 탐색·작성 토큰 분리, 상한 도달, `rerank_fallback`을 채운다. trace(OTEL) 속성은 앱 이름 · 실행 ID · Cognito `sub`.
+- [2차] Q18(AG-17): `tools` jsonb 안에 `tool_why`·`tool_result{rows, top}`, `intent{ids, need, source, askback, reason}`, `answer_basis{clause, graph_edge, revision, inferred}`, 탐색·작성 토큰 분리, 상한 도달, `rerank_fallback`을 채운다. trace(OTEL) 속성은 앱 이름 · 실행 ID · Cognito `sub`. 값은 코드가 상태에서 만든다(`agent/log_fields.py`, 값의 뜻은 D-155): `tools` = `{calls[], limit_hit, rerank_fallback}`, 탐색 토큰 = query·router·evaluate, 작성 토큰 = compose.
 - 지표(정의는 `12-eval.md`): 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 · 0건 도구 호출 비율 · 라우터 재현율(`router_ok`) · 평균 호출 수 · `cannot_answer` 적절성 · `rerank_fallback` 비율.
 - EMF(네임스페이스 `RQA`): `requests` · `latency_ms` · `tool_calls` · `llm_calls` · `tokens_in` · `tokens_out` · `cannot_answer`(차원 `reason`) · `rerank_fallback` · `zero_result_calls` · `kb_meta_stale_dropped`.
 

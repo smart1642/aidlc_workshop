@@ -266,7 +266,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | Athena 워크그룹 | — | S3 Tables와 함께 | [3차] R03 |
 
 - 적재 마무리는 전용 Lambda 없이 SF SDK 통합(DynamoDB `UpdateItem`, `rqa-sfn-ingest` 권한)으로 한다(받은 12 #7).
-- SF 로깅은 1차에 끈다(실행 기록으로 본다). 켜는 것은 Q18.
+- SF 로깅은 1차에 끈다(실행 기록으로 본다). 켜는 것은 Q18. Q18 구현: 수준 `ALL`, 실행 데이터는 빼고(입력에 원문이 들 수 있음), X-Ray 켬, 로그 그룹 `/aws/vendedlogs/states/rqa-{collect,ingest}`(D-154).
 
 ### 3.6 RqaWeb
 
@@ -293,7 +293,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 
 | 항목 | 내용 |
 | --- | --- |
-| 리소스 | CloudWatch 대시보드 1개 · 알람(8.2절) · 운영 SNS `rqa-ops`(이메일) |
+| 리소스 | CloudWatch 대시보드 `rqa-ops` 1개 · 알람 4개(8.2절, D-154) · 운영 SNS `rqa-ops`(TLS 강제, 이메일 구독은 context `alarm_email`이 있을 때만) |
 | 참조 방식 | 다른 스택 리소스는 **이름 규칙 ARN·SSM `/rqa/infra/*`로만** 참조(스택 출력 참조 없음) |
 | 1차 | 이 스택 없음. CloudWatch 기본 로그만 |
 
@@ -453,6 +453,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 | `make leftovers` | 남은 리소스 조회(아래 표). `FIX=1`이면 정리까지 | P01 |
 | `make user` | Cognito 첫 사용자(첫 배포와 `make down-all` 뒤에만 — User Pool은 `RqaData`라 `make down`에는 남는다): `admin-create-user` + `admin-add-user-to-group`. 이메일·그룹은 환경 변수 `RQA_USER_EMAIL`·`RQA_USER_GROUP`(기본 `admin`)로만 받고 파일·로그에 남기지 않는다. 임시 비밀번호는 Cognito가 메일로 보낸다 | P06 |
 | `make export` · `make restore` | 최소 반출·복원(6.7절) | P05 뒤(전체형은 Q18) |
+| `make export-full` | 반출 전체형: Aurora 테이블(CSV + JSONL)·레지스트리 → 데이터 버킷 `export/{export_id}/`, 30일 만료(6.7절, D-156) | Q18 |
 
 - `make deploy`가 하는 일은 `npx cdk deploy <스택> $CDK_CTX --require-approval never`의 반복이다. `--outputs-file`은 쓰지 않는다(4절 규칙 3).
 - `AuroraDdl`이 Data 배포 중 Aurora를 깨운다(0 ACU → 수십 초). 실패하면 `make deploy STACKS=RqaData`로 Data만 다시.
@@ -562,7 +563,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 - 끝 검사: 행 수·객체 수를 `manifest.json`에 적고 복원 뒤 같은지 대조한다.
 - 스크립트 위치는 `scripts/ops/`(Python + boto3). 단위 테스트는 가짜 클라이언트로, 실행은 사람만.
 - P05 구현(D-115): `scripts/ops/backup.py`를 `scripts/ops.sh`가 계정 검사 뒤 부른다. Aurora는 클러스터 관리형 마스터 시크릿으로 `to_jsonb(행)`을 테이블별 JSONL로 내보내고, 복원은 `jsonb_populate_record` INSERT(`ON CONFLICT DO NOTHING`)라 타입이 그대로다. 반출 폴더가 리포 안이면 거부한다. `down-all`은 `NO_EXPORT=1`이 없으면 늘 반출부터 한다.
-- Q18 전체형: Aurora → S3 `export/{export_id}/…`(CSV·Parquet, 30일 만료 — D-089) + 로컬 재현(R18)과 맞춘 형식.
+- Q18 전체형(D-156): `make export-full` → 데이터 버킷 `export/{export_id}/`에 Aurora 테이블마다 `aurora/{table}.csv`·`aurora/{table}.jsonl`(로컬 반출과 같은 줄 — R18 로컬 재현과 같은 형식) · `registry.jsonl` · `manifest.json`(`kind: full`), 30일 만료(D-089). Parquet는 의존성이 없어 쓰지 않고 R18이 정한다. 버킷은 `make down-all`이 지우므로 긴 휴식의 백업은 여전히 로컬 `make export`다.
 
 ## 7. 보안·공개 리포
 
@@ -647,7 +648,7 @@ GitHub 저장소 보안 설정(사람, Q17 전 — H-48):
 
 ### 8.2 2차 Q18 — `RqaObservability`
 
-알람 → 운영 SNS `rqa-ops` → 이메일. 개정 알림 토픽 `rqa-revision`과 분리. 2차 알람은 Lambda Errors · SF 실패 · Budgets만이다(D-103). 숫자는 시작값이고 `config/thresholds.yaml`의 `ops.alarm.*` 키에 둔다.
+알람 → 운영 SNS `rqa-ops` → 이메일. 개정 알림 토픽 `rqa-revision`과 분리. 2차 알람은 Lambda Errors · SF 실패 · Budgets만이다(D-103). 숫자는 시작값이고 `config/thresholds.yaml`의 `ops.alarm.*` 키에 둔다. Q18 구현은 알람 4개다: `rqa-alarm-lambda-errors`(차원 없는 계정 전체 Lambda `Errors` — a 계정은 rqa 전용) · `rqa-alarm-collect-failed` · `rqa-alarm-load-failed` · `rqa-alarm-load-timed-out`(SF는 이름 규칙 ARN), 5분·데이터 없음은 정상(D-154).
 
 | 지표 | 출처 | 알람(시작값 · 키) |
 | --- | --- | --- |
@@ -662,7 +663,7 @@ GitHub 저장소 보안 설정(사람, Q17 전 — H-48):
 | 신선도·탐색 수 감소·AI 보완 연속 | EMF(조건의 정본은 `06-collect-dates.md` 14.6절) | Scheduler를 켤 때(H-43)만 만든다(D-103). 그 전에는 대시보드만 |
 | 적재 실패·시간 초과·KB 수집 | SF·EMF | `> 0` · `ops.alarm.load_failed`, TimedOut ≥ 1 |
 | `cannot_answer` 비율·검토 유입 | `app.query_log`, `review.item` | 대시보드만 |
-| 사용자별 일일 요청 수 | FastAPI(`app.query_log` 행 수, `11-web.md` 11절) | 상한 `web.daily_requests_per_sub: 200`(D-057). 넘으면 거절. 일일 한도는 이것 하나(D-103) |
+| 사용자별 일일 요청 수 | FastAPI(`app.query_log` 행 수, `11-web.md` 11절) | 상한 `web.daily_requests_per_sub: 200`(D-057). 넘으면 거절, 집계가 실패하면 503(D-154). 일일 한도는 이것 하나(D-103) |
 | 예산 | Budgets(스택 밖) | 20·50·100 USD |
 
 - 대시보드·알람은 Q18. [3차] R12는 상시 온라인 평가가 아니라 배포일 질문 전수 채점이다(`12-eval.md`, D-103). 알람 1회 발생 시험이 Q18의 증거다(H-50).
@@ -727,7 +728,7 @@ PR 검사는 기존 `ci.yml`에 잡을 더한다. `pr.yml`은 만들지 않는�
 
 | 장치 | 규칙 |
 | --- | --- |
-| `result_code` | 수집·적재 SF 마지막 상태: `OK` · `COLLECT_FAILED` · `LOAD_HELD` · `LOAD_FAILED` · `LOCKED`. 지표·알람이 이 한 값을 본다 |
+| `result_code` | 수집·적재 SF 마지막 상태: `OK` · `COLLECT_FAILED` · `LOAD_HELD` · `LOAD_FAILED` · `LOCKED`. 지표·알람이 이 한 값을 본다. 잠금을 못 얻은 적재 실행도 `RUN#…`/`META`에 `LOCKED`를 남긴다(Q18, D-154) |
 | 멈춰야 할 때 | 실행 겹침 = 잠금 · 건수 10% 감소 = KB 수집 보류(2차) · 그래프 줄어듦 가드 · 한도 초과 = 실행 실패 · 차단·급감 = 새 판 없음 |
 | 사람이 멈춤 | `make pause`(6.2절). 1차부터 있다 |
 | 알림 메일 | 실질 변경이 있을 때만. 묶음 순서 개정 → 검토 필요 → 목록 갱신, 머리 한 줄 `개정 N · 검토 N · 목록 N`. 제목·첫 줄은 ASCII로 시작, 본문 길이 제한 |
@@ -844,6 +845,8 @@ arm64 빌드 준비 명령은 받은 `aws_setup.md` §6(`tonistiigi/binfmt`, `do
 | D-100 | 일과 뒤 기본(DN-71) | `make pause`(스택 전부 유지) · `make down`은 고장·재설치용 · 오래 안 쓸 때 반출 뒤 `make down-all` · Cognito를 `RqaData`로 · 모델 ID 정본은 `config/models.yaml`, SSM은 배포 때 그 값으로(R14 변경은 다음 배포에서 되돌아감) · 쉬는 동안 월 4~8 USD 추정 | 0 · 2 · 3.3 · 3.4 · 3.6 · 4 · 6.2~6.7 · 10 · 14 |
 | D-102 | 정합성 보정 | 배포 확인은 다음 배포일에 · 로컬 확인 배포는 `develop`도 됨, `cd.yml`은 `main`만 · `PHASE=2`는 처음 Q PR · Secrets 7개 · Agent props 시크릿 2개 → Q13부터 1개 · `eval.yml` `--split all --save all` · 평가 역할 권한·저장소 secret · `cd.yml` `-c` 목록 · SPA는 `BucketDeployment`만 · `down-all`이 시크릿 즉시 삭제 · `web` 잡 = SPA · parse-ci 필수 체크 아님 · Glue `staging/load/*`·`curated/kb/*` · 웹 S3 권한 없음 · 사람 권한 목록 · 질문 원문 보존 | 1.3 · 2.2 · 3.3 · 3.5 · 4 · 5 · 6 · 7 · 9 · 11 |
 | D-103 | 과도 정리 | 권한 경계 묶음 구현 안 함(Q17은 OIDC 역할 2개 + sub 고정) · prodlike는 `profile` 하나만 구현, 나머지는 참고 표 · 2차 알람은 Lambda Errors·SF 실패·Budgets · `RqaAccess` 삭제 · 일일 한도는 웹 하나 | 0 · 1 · 3 · 5.5 · 7.3 · 8.2 · 12 · 14 |
+| D-154 | Q18 관찰·멈춤 장치 | 알람 4개(계정 전체 Lambda `Errors` · SF 실패 2 · 시간 초과) · SNS TLS만 · SF 로그 `ALL`·실행 데이터 뺌·X-Ray · 잠금 거부도 `LOCKED` 기록 · 일일 상한 집계 실패는 503 | 3.5 · 3.7 · 8.2 · 11 |
+| D-156 | 반출 전체형 | `make export-full` → `export/{export_id}/` CSV + JSONL · Parquet 안 씀 · Glue 보안 구성은 운영 전환 때 | 6.2 · 6.7 |
 | D-130 | Q11 리랭크 권한 | feature `rerank`(2차 on) · Ctx `rerank_region` · `rqa-qa-runtime`에 `bedrock:Rerank`(도쿄 조건)·리랭크 모델 InvokeModel, Q13에서 도구 Lambda로 옮김 | 2.2 · 5.1 |
 
 - 남은 사람 결정: 없음.

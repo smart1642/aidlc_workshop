@@ -969,7 +969,7 @@ date_rules:
 
 - 2차 알람은 Lambda `Errors`·SF 실패·Budgets만 만든다(Budgets는 `13-infra-security-ops.md`). 신선도·탐색 수·AI 보완 연속은 정기 실행이 있어야 뜻이 있으므로 Scheduler를 켜는 PR에서 만든다(D-103).
 
-- 지표(EMF, 네임스페이스 `RQA`, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 내는 곳은 `rqa-collect-finalize`. 알람·대시보드는 `RqaObservability`(→ `13-infra-security-ops.md` 8.2절), 알람은 운영 SNS `rqa-ops`로 간다.
+- 지표(EMF, 네임스페이스 `RQA`, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 내는 곳은 `rqa-collect-finalize`. Q18은 결과 행으로 셀 수 있는 앞 8개를 낸다(`failed` = ERROR + NOT_FOUND, `ingest/collect/metrics.py`). `download_ms`·`bytes`·`freshness_hours`는 Scheduler를 켜는 PR에서 알람과 함께(D-155). 알람·대시보드는 `RqaObservability`(→ `13-infra-security-ops.md` 8.2절), 알람은 운영 SNS `rqa-ops`로 간다.
 - 알람 1회 발생 시험(SF 실패 또는 Lambda 오류)이 Q18의 증거다(사람, H-50).
 - 패턴 승인 화면(Q19, 의존 Q15)은 `11-web.md`. 화면은 `date_rules` 초안·승인 상태·추출률을 보여 주고, 승인하면 사람이 올릴 패치 글·링크와 결정 기록을 만든다. 웹은 Git에 쓰지 않고 반영은 PR이다(D-090 · H-46).
 
