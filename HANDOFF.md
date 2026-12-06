@@ -122,6 +122,12 @@
 - [ ] **H-48 CI/CD 준비(Q17)** — GitHub OIDC 역할 2개(배포·평가, `sub` 고정) · 승인 환경 · 배포 역할 ARN은 환경 secret, 평가 역할 ARN은 저장소 secret · 저장소 보안 설정(권한 경계는 만들지 않음, D-103) → ✔ `cd.yml` 수동 실행이 승인 뒤 배포, 게이트 시작값(D-087)을 `docs/worklog.md`에
 - [ ] **H-49 배포 후 평가(Q17 뒤)** — `eval.yml` 수동 실행 `--target runtime` 1회 → ✔ 점수 미달이면 작업 실패로 표시
 - [ ] **H-50 운영 시험(Q18)** — 알람 1회 발생 · 반출·복원 1회 → ✔ 알람 메일 수신, 복원 확인 → Q19 뒤 `v0.2.0`
+- [ ] **H-96 사유 요약 실제 통과율(Q01, H-97 뒤)** — 표본 수집 1회(재료가 있는 판이 나오게) 뒤 `staging/crawl/run_id=<run_id>/summary.md`의 "사유 요약 (Q01)" 줄 → ✔ 인용 대조 통과율·검증 CORRECT/WRONG/UNSURE 수·모델 호출 수를 `docs/worklog.md`에. 통과율이 `reason.quote_pass_min`(0.7) 미만이면 요약 경고가 정상이고, 프롬프트(`ingest/collect/prompts/`, 판 올림)나 시작값을 고칠지 알려 주기. 이 세션은 가짜 모델로만 돌림(D-121)
+- [ ] **H-97 `rqa-collect-reason` 배포·모델 접근(Q01 머지 뒤 배포일)** — `make deploy STACKS="RqaAgent RqaIngest"`(SSM `/rqa/models/reason`은 `RqaAgent`가 만든다, phase 기본 2 — H-101) → ✔ SSM 값이 `config/models.yaml` `reason` 모델 ID, SF `rqa-collect`의 `ReasonSummary` 단계가 NEW·CHANGED 판에서 성공하고 Lambda 로그에 `AccessDenied`·`ValidationException` 없음(Bedrock 모델 접근은 H-76과 같은 계정 설정)
+- [ ] **H-98 허브 매칭 칸 채우기(Q02, H-29 때)** — ICH·EC 허브 화면, 식약처 게시판 검색 결과·글 화면을 보고 출처 행 `hub`(`code_pattern` · `file_id_pattern`)와 `match.attach_pattern`을 `config/sources.yaml`에 PR로(이 세션은 화면을 보지 않아 비워 둠, 비어 있으면 그 출처의 `hub_match`·`hub_search` 행은 1차처럼 `manual_required`). 화면이 서버 렌더링이 아니면 Q03 → ✔ PR 머지, `cli.py plan`의 자동 대상 수가 늘어남
+- [ ] **H-99 표본 재실행 가짜 새 판 0(Q02, H-98 뒤)** — 같은 입력으로 수집 2회(같은 날 · 다음 날) → ✔ 두 번째 실행 summary의 NEW·CHANGED가 0(실제 개정 제외), reason별 `shrink`·`reverted`·`host_skipped`·`hub_mapping_missing` 건수와 "허브 매칭" 줄(자동이 된 행 수)을 `docs/worklog.md`에(14-delivery-plan 6.2절 "다음에 넘길 것")
+- [ ] **H-100 robots 예외 검사 완화(Q02, H-28 판단 뒤)** — 기준선(06 14.2절)은 `scripts/check-policy.sh`의 `robots_override` 검사를 "Q02 전 금지"에서 "`reason` 없는 예외 금지"로 바꾸라고 한다. 안전 검사를 바꾸는 일이라 이 세션은 고치지 않았다(지금은 `config/sources*.yaml`의 `robots_override`를 전부 막음 — 더 엄격). 코드·스키마는 준비됨(`robots_override: true`면 `reason` 필수, 결과·요약에 건수). 예외가 필요한 출처가 생기면 → 검사 수정 + 일부러 어긴 예(사유 없는 예외)로 실패 확인 + 그 문서 행 PR → ✔ 사유 있는 예외만 통과
+- [ ] **H-101 phase 2 배포 값·`review/` 정리(Q02 뒤 첫 배포)** — CDK `phase` 기본이 2가 됐다(`cdk.json`·`Makefile`·`Ctx`). 1차 모양으로 배포하려면 `-c phase=1`. `review/same_label/…`(D-073 "결정 뒤 90일 삭제")는 결정 시각이 검토함(Q15)에 생기므로 수명 주기 규칙을 아직 두지 않았다 → ✔ 첫 phase 2 `make diff`에서 바뀌는 스택·리소스를 확인하고 배포, Q15에서 90일 삭제 방법(태그 기반 수명 주기 등)을 정함
 
 ## 6. 3차·실험 (R01~R19 · X)
 

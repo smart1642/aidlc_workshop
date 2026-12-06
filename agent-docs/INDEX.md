@@ -93,7 +93,9 @@
 | `ingest/collect/config.py` · `core.py` · `targets.py` | `sources.yaml` 로더·입력 검사 · 판정·해시·reason 상수(순수 함수, CL-04~CL-08) · 입력 행 → 문서 항목(site_code로만 조인, 직접 URL 우선 D-029) [P02] |
 | `ingest/collect/robots.py` · `http.py` · `lawapi.py` | robots 판정·캐시 · HTTP 포트(재시도·크기 제한·오류 분류) · 법령 API(`base_url` 없으면 `api_not_configured`, 같은 ID 여러 판은 최신 공포) [P02] |
 | `ingest/collect/store.py` · `pipeline.py` | 레지스트리·S3 기록(`raw/`는 판 있는 행만, 격리 `raw/_quarantine/`, `raw_meta`·매니페스트 항목) · 출처별 발견·다운로드 흐름(날짜 단계는 `rqa_common.dates`, P03) [P02] |
-| `ingest/collect/handlers/` | Lambda 4개 `targets`·`discover`·`download`·`finalize`(요약 `summary.json`·`.md`, 빠진 행 `missing_result`·`lambda_error`) · `deps.py`(환경 변수 → 어댑터) [P02] |
+| `ingest/collect/handlers/` | Lambda 4개 `targets`·`discover`·`download`·`finalize`(요약 `summary.json`·`.md`, 빠진 행 `missing_result`·`lambda_error`, Q02 `review.jsonl`) + Q01 `reason`(`rqa-collect-reason`) · `deps.py`(환경 변수 → 어댑터) [P02] |
+| `ingest/collect/reason.py` · `prompts/` | 사유 요약(재료 자르기·인용 대조·숫자 검사·검증 분기·통과율, LLM 포트) · 프롬프트 `reason@1`·`reason_verify@1` + `versions.lock`(sha256) [Q01, D-121] |
+| `ingest/collect/guards.py` | Q02 규칙 순수 함수: 급감 · `same_label_policy` · 호스트 연속 실패(`HOST#{host}/STATE`) · 허브 후보 링크·기관 파일 ID · 크기 급감 · 검토 줄. 연결은 `pipeline.py`(`fetch_hub`·`hold_same_label`)·`store.py`(되돌림·`ATT#`) [Q02, D-122] |
 | `ingest/collect/cli.py` · `manual_put.py` | 사람용: `plan`(`--no-ingest`)·`start`(계정 가드·작업 폴더 검사) · 손으로 받은 파일 넣기(`staging/crawl/run_id=…/manual/`) [P02] |
 | `ingest/sfn/collect.asl.json` | `rqa-collect` ASL(Targets → 출처 Map → Download Map(`map_concurrency`) → Finalize → `rqa-ingest` 시작(`--no-ingest`면 건너뜀)) [P02] |
 | `ingest/parse/adapters/` · `blocks.py` | 어댑터 4개 `kordoc`(SDK + CLI 엔진, `KORDOC_*`)·`pdfplumber`·`html`·`api_xml`(요소 이름 TODO(H-29) · H-68) → 공통 블록(`BlockList`, blocks 스키마) [P04, D-114] |
