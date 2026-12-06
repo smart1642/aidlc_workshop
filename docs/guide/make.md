@@ -81,6 +81,7 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
 | `make down-all` | 오래 안 쓸 때 | 반출 → `down` → `RqaData`·`RqaNetwork` 삭제 → `rqa/*` 시크릿 즉시 삭제. `profile=prodlike`면 거부, `SECURITY=1`이면 `RqaSecurity`도. 반출을 건너뛰려면 `NO_EXPORT=1`(데이터를 잃는다) | 데이터까지 전부 |
 | `make leftovers` | 삭제 뒤 | `project=rqa` 리소스·`rqa/*` 시크릿·보존 기간 없는 로그 그룹 조회(`FIX=1`이면 정리) | `FIX=1`일 때만 |
 | `make export` | `down-all` 전(자동으로 돈다)·백업이 필요할 때 | S3 `raw/`·`manifests/`·`parsed/`·`curated/`·`kg/`·`eval/` + 레지스트리 Scan + Aurora `meta`·`kg`·`review`·`app` 행 → `RQA_EXPORT_DIR`(기본 `~/rqa-export/export-YYYYMMDD-HHMMSS/`, 리포 밖만). 건수는 `manifest.json`. 원문이 들어 있으니 커밋·공유 금지 | 없음 |
+| `make export-full` | 데이터를 표로 받아 볼 때(Q18) | Aurora 테이블마다 `aurora/<표>.csv`·`.jsonl` + `registry.jsonl` + `manifest.json`을 데이터 버킷 `export/<id>/`에 쓴다(30일 뒤 자동 삭제, D-156). `down-all` 백업이 아니다 | 없음 |
 | `make restore` | `down-all` 뒤 다시 배포한 다음 | `RQA_EXPORT_DIR=~/rqa-export/<id> make restore` → 새 버킷·레지스트리·Aurora에 넣고 건수 대조(다르면 실패). 끝나면 KB 수집 1회(`StartIngestionJob`)와 `make user` | 없음 |
 | `make user` | 첫 배포·`down-all` 뒤(P06부터) | `RQA_USER_EMAIL`·`RQA_USER_GROUP`(기본 `admin`)로 Cognito 첫 사용자 | 없음 |
 
