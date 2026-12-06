@@ -57,7 +57,7 @@ def test_query_plan_is_cleaned_and_versioned() -> None:
     assert state.plan["filters"]["agency"] == ["MFDS"]
     assert state.plan["filters"]["doc_type"] is None
     assert state.budget.tokens_in == 5
-    assert state.prompt_versions["query"] == "query@1"
+    assert state.prompt_versions["query"] == "query@2"
 
 
 def test_query_schema_violation_is_asked_again_then_falls_back() -> None:
