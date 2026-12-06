@@ -9,7 +9,7 @@ INT-WHO-ECBS,vac,WHO,INT,list,https://www.who.int/groups/expert-committee-on-bio
 INT-WHO-PQV,vac,WHO,INT,list,https://extranet.who.int/prequal/vaccines,WHO 백신 PQ(사전적격성평가) 지침·절차
 INT-EDQM-01,vac,EDQM,EU,list,https://www.edqm.eu/en/human-ocabr-guidelines,EU OCABR(공식 국가출하승인) 백신별 가이드라인
 INT-EDQM-02,vac,EDQM,EU,list,https://www.edqm.eu/en/human-biologicals-ocabr-,OCABR 절차 총괄
-INT-ICMRA,gen,ICMRA,INT,list,https://www.icmra.info/drupal/en/strategicinitiatives/pqkm,ICMRA PQKM(제조 변경·원격 실사 공동 성명)
+INT-ICMRA,gen,ICMRA,INT,list,https://www.icmra.info/drupal/en,ICMRA PQKM(제조 변경·원격 실사 공동 성명)
 US-ECFR-V211,mfg,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=211,21 CFR 211 조항별 개정 이력(날짜) API
 US-ECFR-X211,mfg,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/full/2026-12-03/title-21.xml?part=211,21 CFR 211 특정 시점 전문 XML
 US-ECFR-V610,vac,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=610,21 CFR 610 생물학적제제 일반 기준 개정 이력
@@ -18,7 +18,7 @@ US-FR-API,gen,Federal Register,US,api,https://www.federalregister.gov/api/v1/doc
 US-OPENFDA-ENF,mfg,openFDA,US,api,https://api.fda.gov/drug/enforcement.json?limit=1,의약품 회수(리콜) 집행 데이터 API
 US-FDA-GDLIST,gen,FDA,US,api,https://www.fda.gov/files/api/datatables/static/search-for-guidance.json,FDA 가이던스 전체 목록 JSON(상태·날짜·센터)
 US-FDA-CBER,vac,FDA,US,list,https://www.fda.gov/vaccines-blood-biologics/guidance-compliance-regulatory-information-biologics/biologics-guidances,CBER(백신·혈액·생물) 가이던스 목록
-US-FDA-CGT,atmp,FDA,US,list,https://www.fda.gov/vaccines-blood-biologics/guidance-compliance-regulatory-information-biologics/cellular-gene-therapy-guidances,세포·유전자치료 가이던스 목록
+US-FDA-CGT,atmp,FDA,US,list,https://www.fda.gov/vaccines-blood-biologics/biologics-guidances/cellular-gene-therapy-guidances,세포·유전자치료 가이던스 목록
 US-FDA-DI,mfg,FDA,US,doc,https://www.fda.gov/media/119267/download,Data Integrity and Compliance With Drug CGMP Q&A
 US-FDA-WL,mfg,FDA,US,list,https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/compliance-actions-and-activities/warning-letters,경고장(Warning Letter) 목록(실사 지적 사례)
 EU-LEX-2001-83,gen,EUR-Lex,EU,doc,https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02001L0083-20220101,Directive 2001/83/EC 통합본(의약품 기본법)
@@ -37,7 +37,7 @@ JP-PMDA-GMPDOC,mfg,PMDA,JP,doc,https://www.pmda.go.jp/files/000269146.pdf,GMP �
 JP-PMDA-REG,gen,PMDA,JP,list,https://www.pmda.go.jp/english/review-services/regulatory-info/0001.html,일본 규제 영문 자료 목록
 CA-HC-GUI0001,mfg,Health Canada,CA,doc,https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/good-manufacturing-practices/guidance-documents/gmp-guidelines-0001.html,캐나다 GMP 가이드라인 GUI-0001(HTML 본문)
 CA-HC-BIO,vac,Health Canada,CA,list,https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents.html,캐나다 생물의약품(백신) 가이던스 목록
-AU-TGA-PICS,mfg,TGA,AU,list,https://www.tga.gov.au/resources/resource/guidance/pics-guide-gmp-medicinal-products,호주 PIC/S GMP 채택 안내
+AU-TGA-PICS,mfg,TGA,AU,list,https://www.tga.gov.au/resources/guidance/good-manufacturing-practice-gmp-requirements-medicinal-products-pics-guide-gmp-pe009-17,호주 PIC/S GMP 채택 안내
 SG-HSA,gen,HSA,SG,list,https://www.hsa.gov.sg/therapeutic-products/guidance-documents,싱가포르 HSA 의약품 가이던스
 CH-SMC,gen,Swissmedic,CH,list,https://www.swissmedic.ch/swissmedic/en/home/humanarzneimittel/authorisations/information.html,스위스 허가 관련 안내
 CN-NMPA-EN,gen,NMPA,CN,list,https://english.nmpa.gov.cn/,중국 NMPA 영문

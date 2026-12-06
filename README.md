@@ -42,6 +42,7 @@ make help                             # 대상 목록 (자세히: docs/guide/mak
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·PR·머지·릴리즈·CI 규칙 |
 | [`docs/guide/`](docs/guide/github-settings.md) | 따라하기: [GitHub 설정](docs/guide/github-settings.md) · [git 명령](docs/guide/git-commands.md) · [make 명령](docs/guide/make.md) |
 | [`docs/worklog.md`](docs/worklog.md) | 작업 로그: 측정값·시작값 변경·실험·배포 확인 수치(덧붙이기만) |
+| [`docs/research/source-expansion.md`](docs/research/source-expansion.md) | 수집 대상 확대 조사: 국내외 기관 후보·접속 시험 결과 |
 | [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 바뀐 것 |
 | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | 폴더·문서 지도 |
 | [`infra/cdk/README.md`](infra/cdk/README.md) | CDK 앱: 배포 순서·첫 배포 확인·SSM 키·`pause`/`down`/`down-all` 차이 |

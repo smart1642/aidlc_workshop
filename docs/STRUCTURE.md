@@ -16,6 +16,7 @@
 | CDK 배포 순서·첫 배포 확인·SSM 키 | [`../infra/cdk/README.md`](../infra/cdk/README.md) |
 | 측정값·시작값 변경·실험 기록 | [`worklog.md`](worklog.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
+| 수집 대상 확대 조사(테스트 브랜치) | [`research/source-expansion.md`](research/source-expansion.md) |
 | 정해진 것 찾기 · 왜 그렇게 정했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md)(주제별·작업별 색인) |
 | 번호(`D`·`DN`·`H`·`P`·`Q`·`R`·`X`) 뜻 | [`00-conventions.md`](../agent-docs/design/00-conventions.md) |
 | 설계 자세히 | [`agent-docs/design/`](../agent-docs/design/README.md) |
@@ -36,6 +37,7 @@ aidlc_workshop/
 │   ├── overview.md                ← rqa 한눈에
 │   ├── STRUCTURE.md               ← 이 지도
 │   ├── worklog.md                 ← 작업 로그 (덧붙이기만)
+│   ├── research/                  ← 조사: 수집 대상 확대 후보·접속 시험 결과
 │   └── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)

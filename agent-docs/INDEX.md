@@ -15,6 +15,7 @@
 | `SECURITY.md` · `CHANGELOG.md` | 비밀 노출 대응 (D-010) · Keep a Changelog "미배포" |
 | `docs/guide/github-settings.md` · `git-commands.md` · `make.md` | 머지 옵션(2절)·ruleset(3절, 필수 체크)·보안(4절)·확인(5절) · git 명령 · `make` 대상 따라하기 |
 | `docs/worklog.md` | 작업 로그(D-024): `## YYYY-MM-DD HH:MM · S{n}` + 배경·작업·결과·후속, 덧붙이기만. 형식 검사 `tests/unit/repo/test_worklog.py` |
+| `docs/research/source-expansion.md` · `source-expansion-probe.csv` | 수집 대상 확대 조사(국내외 기관 후보 58개, 접속 시험 결과). 조사만, `config/` 미반영(범위 변경은 사람 결정) |
 | `inputs/README.md` | 받은 원본 폴더 안내: 정본 관계·경로 메모(0절)·파일별 상태(1절)·리포 정책과 다른 곳(2절)·바꾼 용어(3절)·읽는 순서(4절) (D-015 · D-016 · D-104) |
 | `inputs/design/` | rqa 설계 v10 00~13, 14(3차·실험), `DECISIONS_FOR_DONGRYUL.md`, `_brief.md`, `prompts/` P00~P10 — 받은 원본(고치지 않음), 우선순위 13 → 14 → 판단 0절 → 12 → 03·04·05. 안쪽 `docs/inputs/…` 경로 = `inputs/…` |
 | `inputs/{reference,setup,golden/v0.1,aidlc-v1,kickoff}/` | 아키텍처 HTML·비용 · AWS 설정 · 골든셋(`build_golden.py`로 재생성 가능) · v1 입력(참고) · 첫 세션 초안(대체됨) |
@@ -96,6 +97,7 @@
 | `eval/sample_s1.py` · `golden_docs.py` | 표본 50행·골든 문서 행 재현(시드 고정, `config/`와 바이트 일치) [P02, D-036] |
 | `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
 | `tests/live/test_collect_live.py` | 실사이트 수동 확인(`RQA_LIVE=1`, `live` 마커, 자동 실행 안 함) [P02] |
+| `tests/live/probe_candidates.py` · `candidates.csv` | 수집 후보 출처 접속 시험(수동, `RQA_LIVE=1`, robots는 수집기 모듈) |
 | `eval/` 나머지 · `local/` | 평가 [P05 · P08] · 로컬 구성 [R17] |
 
 AI-DLC 런타임(`.claude/`·`aidlc/`)은 이 리포(a)에 없다(D-105). 비공개 리포 `rqa-aidlc`(b)와 git 태그 `design-baseline-v1`에 있다.
