@@ -1,11 +1,13 @@
 """Model IDs from config/models.yaml for CDK (03-architecture.md 4.4, D-100).
 
-P05: the KB embedding model (`kb_embedding`). The model ID is never written in CDK code; its
-foundation-model ARN is built here with the stack's region.
+P05: the KB embedding model (`kb_embedding`). P06: the models the Runtime may call and their
+ARNs (global inference profile + the foundation models it routes to). The model ID is never
+written in CDK code; ARNs are built here with the stack's region and account.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -43,3 +45,50 @@ def foundation_model_arn(stack: Stack, model_id: str) -> str:
         resource_name=model_id,
         arn_format=ArnFormat.SLASH_RESOURCE_NAME,
     )
+
+
+BEDROCK_PREFIX = "bedrock/"
+# Nodes the Runtime reads (09 7); `grader` runs in the eval script (P08), not in the Runtime.
+RUNTIME_NODES = ("query", "router", "compose", "evaluate")
+
+
+def runtime_model_ids(path: Path = MODELS_FILE) -> list[str]:
+    """Bedrock IDs the Runtime may call: `allowed[]` without the models only `grader` uses
+    (13 5.1: Haiku and Sonnet in phase 1, Opus is not for the Runtime)."""
+    data = load_models(path)
+    nodes = data.get("nodes") or {}
+    allowed = [str(m) for m in data.get("allowed") or []]
+    if not allowed or not isinstance(nodes, dict):
+        raise ContextError("config/models.yaml needs nodes and allowed[]")
+    used = {str((nodes.get(n) or {}).get("model_id")) for n in RUNTIME_NODES}
+    grader_only = {str((nodes.get("grader") or {}).get("model_id"))} - used
+    ids = [m for m in allowed if m not in grader_only]
+    missing = sorted(used - set(allowed))
+    if missing:
+        raise ContextError(
+            "config/models.yaml: node models not in allowed[]: " + ", ".join(missing)
+        )
+    return [m[len(BEDROCK_PREFIX) :] if m.startswith(BEDROCK_PREFIX) else m for m in ids]
+
+
+def invoke_arns(stack: Stack, model_ids: Iterable[str]) -> list[str]:
+    """ARNs for `bedrock:InvokeModel*`: a `global.` / `apac.` profile in this account and region,
+    plus the foundation model behind it in any region (the profile routes the call; H-77)."""
+    out: list[str] = []
+    for model_id in model_ids:
+        prefix, _, base = model_id.partition(".")
+        if prefix in ("global", "apac", "us", "eu", "jp", "au") and base:
+            out.append(
+                stack.format_arn(
+                    service="bedrock",
+                    resource="inference-profile",
+                    resource_name=model_id,
+                    arn_format=ArnFormat.SLASH_RESOURCE_NAME,
+                )
+            )
+            out.append("arn:" + stack.partition + ":bedrock:*::foundation-model/" + base)
+            if prefix == "global":
+                out.append("arn:" + stack.partition + ":bedrock:::foundation-model/" + base)
+        else:
+            out.append(foundation_model_arn(stack, model_id))
+    return out

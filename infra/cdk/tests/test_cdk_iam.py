@@ -24,9 +24,11 @@ RQA_ROLES = {
     roles.GLUE_ROLE,
     roles.INGEST_SFN_ROLE,
     roles.KB_MAIN_ROLE,
+    roles.QA_RUNTIME_ROLE,
 }
-# Actions that only accept Resource "*" (13 5). Empty in P01; add with a reason.
-STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset()
+# Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
+# PutMetricData (namespace condition) of `rqa-qa-runtime`.
+STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset(roles.QA_RUNTIME_STAR_ACTIONS)
 
 
 def _as_list(value: Any) -> list[Any]:

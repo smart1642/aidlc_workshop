@@ -5,7 +5,8 @@ Rules: one service principal + aws:SourceAccount in the trust policy, actions li
 test in infra/cdk/tests/test_iam.py checks every role made here. P01: `rqa-ddl-lambda` (AuroraDdl
 custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa-sfn-collect`
 (state machine `rqa-collect`). P05: `rqa-manifest-lambda`, `rqa-parse-lambda`, `rqa-glue`,
-`rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). Later cards add theirs.
+`rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). Later
+cards add theirs.
 """
 
 from __future__ import annotations
@@ -29,6 +30,19 @@ PARSE_LAMBDA_ROLE = naming.name("parse", "lambda")
 GLUE_ROLE = naming.name("glue")
 INGEST_SFN_ROLE = naming.name("sfn", "ingest")
 KB_MAIN_ROLE = naming.name("kb", "main")
+QA_RUNTIME_ROLE = naming.name("qa", "runtime")
+# Actions AWS only grants on Resource "*" (13 5): the ECR login token and CloudWatch metrics
+# (namespace condition) added here, and X-Ray, which the Runtime L2 adds to the role itself
+# together with its log group, metrics (namespace bedrock-agentcore) and workload token grants.
+QA_RUNTIME_STAR_ACTIONS = (
+    "ecr:GetAuthorizationToken",
+    "cloudwatch:PutMetricData",
+    "xray:PutTraceSegments",
+    "xray:PutTelemetryRecords",
+    "xray:GetSamplingRules",
+    "xray:GetSamplingTargets",
+)
+METRIC_NAMESPACE = "RQA"  # rqa_common.logging EMF namespace
 # Item-level actions a TransactWriteItems call needs (there is no TransactWriteItems IAM action).
 REGISTRY_ACTIONS = (
     "dynamodb:GetItem",
@@ -486,4 +500,81 @@ def kb_main_role(
         iam.PolicyStatement(actions=["secretsmanager:GetSecretValue"], resources=[kb_secret_arn])
     )
     role.add_to_policy(_kms_via(stack, key, ["s3", "secretsmanager"], "kms:Decrypt"))
+    return role
+
+
+def qa_runtime_role(
+    scope: Construct,
+    *,
+    model_arns: Sequence[str],
+    kb_arn: str,
+    cluster_arn: str,
+    logwriter_secret_arn: str,
+    readonly_secret_arn: str,
+    key: kms.IKey,
+    repository_arn: str,
+) -> iam.Role:
+    """`rqa-qa-runtime` (13 5.1): models of the Runtime, `/rqa/models/*`, Data API with the
+    logwriter + readonly secrets and KB Retrieve (phase 1 only: Q13 moves the tools out),
+    metrics in namespace RQA, one ECR repository. Logs and X-Ray are added by the Runtime L2."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "QaRuntimeRole",
+        role_name=QA_RUNTIME_ROLE,
+        assumed_by=iam.PrincipalWithConditions(
+            iam.ServicePrincipal("bedrock-agentcore.amazonaws.com"),
+            {
+                "StringEquals": {"aws:SourceAccount": stack.account},
+                "ArnLike": {
+                    "aws:SourceArn": stack.format_arn(
+                        service="bedrock-agentcore", resource="*", resource_name=None
+                    )
+                },
+            },
+        ),
+        description="AgentCore Runtime rqa_qa_runtime (09 8.2)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+            resources=list(model_arns),
+        )
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(service="ssm", resource="parameter", resource_name="rqa/models/*")
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement"],
+            resources=[cluster_arn],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["secretsmanager:GetSecretValue"],
+            resources=[logwriter_secret_arn, readonly_secret_arn],
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["secretsmanager"], "kms:Decrypt"))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
+            resources=[repository_arn],
+        )
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["ecr:GetAuthorizationToken"], resources=["*"]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["cloudwatch:PutMetricData"],
+            resources=["*"],
+            conditions={"StringEquals": {"cloudwatch:namespace": METRIC_NAMESPACE}},
+        )
+    )
     return role
