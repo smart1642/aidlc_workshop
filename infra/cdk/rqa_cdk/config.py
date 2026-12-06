@@ -24,6 +24,9 @@ from constructs import Node
 
 REGION_DEFAULT = "ap-northeast-2"
 RERANK_REGION_DEFAULT = "ap-northeast-1"  # Q11: Rerank only (13 2.1 `rerank_region`)
+GUARDRAIL_PROFILE_DEFAULT = "apac.guardrail.v1:0"  # Q14: Standard tier profile (09 11.1)
+GUARDRAIL_PROFILE_RE = re.compile(r"^[a-z]+\.guardrail\.v\d+:\d+$")
+MEMORY_EXPIRY_DEFAULT = 30  # Q14: AgentCore Memory event expiry in days (7..365)
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -109,6 +112,8 @@ FEATURE_DEPENDS = {
     "runtime": "kb_main",
     "web_api": "runtime",
     "rerank": "runtime",
+    "memory": "runtime",
+    "guardrails": "runtime",
 }
 _PHASE1_FEATURES = frozenset(
     {
@@ -274,6 +279,8 @@ class Ctx:
     web_reserved_concurrency: int = 10
     web_origin: str = ""
     rerank_region: str = RERANK_REGION_DEFAULT
+    guardrail_profile: str = GUARDRAIL_PROFILE_DEFAULT
+    memory_expiry_days: int = MEMORY_EXPIRY_DEFAULT
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -338,6 +345,15 @@ class Ctx:
             raise ContextError(
                 "context `rerank_region` is not a region name: " + repr(rerank_region)
             )
+        guardrail_profile = _text(raw, "guardrail_profile", GUARDRAIL_PROFILE_DEFAULT)
+        if not GUARDRAIL_PROFILE_RE.match(guardrail_profile):
+            raise ContextError(
+                "context `guardrail_profile` must look like apac.guardrail.v1:0: "
+                + repr(guardrail_profile)
+            )
+        memory_expiry = _int(raw, "memory_expiry_days", MEMORY_EXPIRY_DEFAULT)
+        if not 7 <= memory_expiry <= 365:
+            raise ContextError("memory_expiry_days must be 7..365")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -367,6 +383,8 @@ class Ctx:
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
             rerank_region=rerank_region,
+            guardrail_profile=guardrail_profile,
+            memory_expiry_days=memory_expiry,
         )
 
     @classmethod
