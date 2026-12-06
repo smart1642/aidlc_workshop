@@ -126,3 +126,24 @@ def _token(claims: dict[str, Any]) -> str:
         return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
     return part({"alg": "none"}) + "." + part(claims) + ".sig"
+
+
+def test_ag17_tools_field_records_calls_over_mcp() -> None:
+    """Q18 AG-17 `tools` of app.query_log also covers calls that go through the Gateway path."""
+    import dataclasses
+
+    from agent.service import answer
+    from tests.unit.agent.conftest import fixed_wiring, make_request
+
+    wiring, sql, _kb = fixed_wiring()
+    local = wiring.deps.tools
+    assert isinstance(local, LocalTools)
+    server = mcp_server.build_server(lambda: local.deps)
+    deps = dataclasses.replace(wiring.deps, tools=GatewayTools(lambda: server))
+    over_mcp = dataclasses.replace(wiring, deps=deps)
+    answer(make_request("제12조의2에 따른 중대한 일탈 보고 기준은?"), over_mcp, lambda e: None)
+    (row,) = sql.inserted
+    calls = row["tools"]["calls"]
+    assert calls
+    assert all("tool_why" in c and "tool_result" in c for c in calls)
+    assert any(c["status"] == "ok" and c["tool_result"]["rows"] for c in calls)

@@ -5,8 +5,10 @@ tools/gateway_tools.json, envelopes back) but each call goes over MCP to `rqa-gw
 caller's own access token (`Authorization: Bearer`, GR-33: the token is never made or widened
 here). The Gateway names a tool `<target>___<tool>`; the model only sees the bare name.
 
-- One MCP session per call (`anyio.run`: the request runs in a worker thread, no loop there).
-  A request makes few calls (`agent.max_tool_calls` for the router): the handshake is bounded.
+- One MCP session per call (`anyio.run`). Code nodes of the Strands Graph (Q12) run inside an
+  event loop, where `anyio.run` is refused: there the call runs on a short-lived worker thread
+  (`run_sync`). A request makes few calls (`agent.max_tool_calls` for the router): the
+  handshake is bounded.
 - The tool Lambda cuts results for an LLM (the Gateway has no "full" mode), so `call_full` is
   `call`: code paths see the same cut result as the model (get_clause `text` up to max_chars).
 - Transport or protocol failure -> an UNAVAILABLE envelope (retryable). A refused call without an
@@ -16,8 +18,10 @@ here). The Gateway names a tool `<target>___<tool>`; the model only sees the bar
 
 from __future__ import annotations
 
+import asyncio
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import anyio
@@ -32,6 +36,16 @@ from tools import spec as tool_spec
 
 Connect = Callable[[], Any]  # -> the `server` argument of mcp.Client (a Transport, or a Server)
 _log = get_logger("agent.tools_gateway")
+
+
+def run_sync(fn: Callable[..., Awaitable[Any]], *args: Any) -> Any:
+    """`anyio.run(fn, *args)`, on a worker thread when this thread already runs an event loop."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return anyio.run(fn, *args)
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="rqa-mcp") as pool:
+        return pool.submit(anyio.run, fn, *args).result()
 
 
 def http_connect(url: str, token: str, timeout_s: float) -> Connect:  # pragma: no cover - HTTP
@@ -104,7 +118,7 @@ class GatewayTools:
         except RqaError as e:
             return dict(err(e.code, e.message, request_id=new_request_id(), hint=e.hint))
         try:
-            result = anyio.run(self._call, full, dict(args))
+            result = run_sync(self._call, full, dict(args))
         except Exception as e:  # transport / protocol: the boundary, logged, retryable
             _log.event("gateway_call_failed", level="WARN", tool=name,
                        error_type=type(e).__name__, error=str(e)[:300])  # fmt: skip
