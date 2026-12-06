@@ -97,6 +97,22 @@ jobs:
       - name: Audit
         run: make audit
 
+  # SPA (web/spa, P07): eslint (+ jsx-a11y) + prettier, tsc, vitest with axe (lines 80%), build, then dist checks
+  # (no dangerouslySetInnerHTML in our chunks, no local token route, no User Pool ID, no config.json).
+  # Node from .nvmrc (AGENTS.md 2.1); install scripts are not run (none is approved in allowScripts).
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: SPA lint, test and build
+        run: make web
+
   # rqa_common on Python 3.9 (wheel + common/constraints-glue.txt, tests marked py39; 03-architecture.md 2.5).
   py39:
     runs-on: ubuntu-latest

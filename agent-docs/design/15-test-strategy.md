@@ -214,7 +214,7 @@
 | --- | --- | --- |
 | `web/api/tests/` | SSE 순서 · ping · 401 · 오류 코드 매핑 · `kb = compare` → `400 INVALID` · CSV 머리 18칸·BOM·17·18칸 빈 값 · 204 · API 6개 경로 · `/api/docs` | 받은 10 · 받은 P07, `11-web.md` 14절 |
 | 가짜 모드 `curl` | 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat`이 `: ping`, `event: stage`(`query`), `meta`, `stage`…, `final` 순서 | `11-web.md` 수용 기준 |
-| 빌드 | SPA 빌드 통과 · 산출물에 `dangerouslySetInnerHTML` 없음(grep) · Node 24.22.2 고정 | `11-web.md` 수용 기준 |
+| 빌드 | SPA 빌드 통과 · 우리 청크(`vendor-*` 제외)에 `dangerouslySetInnerHTML` 없음(`scripts/check-dist.mjs`, react-dom 청크는 그 속성 이름을 담아 뺀다, D-119) · Node 24.22.2 고정 | `11-web.md` 수용 기준 |
 | `web/spa/tests/`(`vitest`) | SSE 파서(청크 경계·ping·끝 이벤트·끝 이벤트 전 끊김 → `UNAVAILABLE` + `detail: "stream_closed"`) · fetch 래퍼(401 뒤 갱신·본문 해시 재계산·1회 재시도) · `CitationCard` | `11-web.md` 14절 |
 | 중단 | 중단 버튼이 `/stop`을 부르고 `stopped`(가짜 Runtime) | `11-web.md` 수용 기준 |
 | CDK `RqaWeb` | Function URL 리소스 정책 2개 · `AuthType=AWS_IAM` · `RESPONSE_STREAM` · `/api/*` 동작 · 응답 헤더 정책 · 사용자 지정 오류 응답 없음 · 배포 Lambda에 `RQA_AUTH_MODE=fake`가 없음 | `11-web.md` 14절 |
@@ -340,7 +340,7 @@
 | PR·push | `ci.yml` `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `infra/cdk` `npm ci`(P01부터) → `make check`(`lint` · `typecheck` · `test`(커버리지 80% 미만이면 실패) · `contracts` · `synth` = `npx cdk synth`(자리표시 계정, `infra/cdk`가 비면 "건너뜀"으로 성공) · `check-policy` · `lint-md`) → `audit` 단계(`pip-audit`·라이선스, `03-architecture.md`) | 없음 | [1차] P00(synth 실질은 P01 뒤) |
 | PR·push | `ci.yml` `py39` | `make test-py39` | 없음 | [1차] P00 |
 | PR·push | `ci.yml` `pg` | PostgreSQL(pgvector) 서비스 컨테이너 + `pytest -m pg`(pg 전용 모듈의 커버리지 80%를 여기서 따로 잼, 9.3절) | 없음 | [1차] P01 |
-| PR·push | `ci.yml` `web` | SPA만: `eslint` · `vitest --coverage`(줄 80%) · 빌드. Node는 `.nvmrc`(24.22.2) | 없음 | [1차] P07 |
+| PR·push | `ci.yml` `web` | SPA만(`make web`): 계약 타입 최신 · `eslint`·`prettier` · `tsc` · `vitest --coverage`(줄 80%) · 빌드 + 산출물 검사. Node는 `.nvmrc`(24.22.2) | 없음 | [1차] P07 |
 | PR | 의존성·산출물 파일 | Dependabot 생태계(pip·npm·docker 등) · `.gitignore` · `.env.example`이 같은 PR | — | [1차] P00 |
 | PR(조건) | `parse-ci.yml` | 파서·`clause_rules.yaml`·`contracts/`·`tests/golden/`을 바꾸는 PR에서 `make golden`(= `pytest tests/golden/parse`) + 스키마 검사. 스캔 쪽은 `_ocr` 픽스처. 경로 조건 워크플로라 필수 체크에 넣지 않는다(D-007) | 없음 | [2차] Q07 |
 | 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all --save all`(M2M 토큰 `rqa/ci-cognito`) + promptfoo. 게이트는 커밋한 `eval/baselines/qa_all.json` 대비(D-102). 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만. readonly 시크릿·`bedrock:Retrieve`·`bedrock:InvokeModel`·`ssm:GetParameter /rqa/models/*`. 역할 ARN은 저장소 secret, D-102) | [2차] Q17 |

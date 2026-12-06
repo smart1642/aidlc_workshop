@@ -127,14 +127,14 @@ def test_cognito_domain_prefix_override_and_checks(synth: Any) -> None:
 
 def test_agent_layer_and_feature_switches(synth: Any) -> None:
     assert "RqaAgent" not in synth(layers="base,aurora,kb,ingest").stack_ids()
-    s = synth(features="-runtime")
+    s = synth(features="-runtime,-web_api")  # RqaWeb's API needs the Runtime (P07)
     assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
     assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == 5
     with pytest.raises(ContextError, match="cognito"):
         synth(features="-cognito")
     with pytest.raises(ContextError, match="kb_main"):
         synth(features="-kb_main,-ingest_sfn")
-    s = synth(features="-cognito,-runtime")
+    s = synth(features="-cognito,-runtime,-web_api,-spa", layers="base,aurora,kb,agent,ingest")
     assert s.resources("RqaData", "AWS::Cognito::UserPool") == {}
 
 

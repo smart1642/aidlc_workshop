@@ -201,7 +201,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | kordoc · pdfplumber · amazon-textract-textractor | kordoc은 `ingest/parse/package-lock.json`, Python 쪽은 `uv.lock`(`parse` 그룹). `parser_version` 규칙은 `07-parse-ingest-kb.md`(D-039) | P04 · textractor는 Q06 | 받은 02 §3 · 받은 07 §7 |
 | AWS CDK CLI | `infra/cdk/package.json`의 `aws-cdk` 정확한 버전 + 잠금 파일. `npm ci` 뒤 `npx cdk`로 실행(전역 설치 안 함, D-102) | P01 | 받은 02 §3 · 받은 05 §6.1 · `13-infra-security-ops.md` 1절 |
 | `aws-cdk-lib`·`constructs`·AgentCore L2 alpha | `uv.lock`(멤버 `infra/cdk`). alpha 패키지 이름은 배포 때 문서 확인 | P01 · P06 | 받은 05 §1 |
-| Node 24.22.2 · npm 12.2.1 이상 | `.nvmrc`·Dockerfile·CI. SPA `package.json`의 `engines` + `.npmrc` `engine-strict=true` | P00(CI) · P04(파싱 이미지) · P07(SPA) | `AGENTS.md` 2.1 |
+| Node 24.22.2 · npm 12.2.1 이상 | `.nvmrc`·Dockerfile·CI. SPA `package.json`의 `engines`(경고만, `engine-strict` 없음 — D-119, H-89) | P00(CI) · P04(파싱 이미지) · P07(SPA) | `AGENTS.md` 2.1 |
 | LWA·베이스 이미지 | 태그 + digest. 떠다니는 태그 금지 | P04 · P06 · P07 | `AGENTS.md` 2.1 |
 | 모델 ID(글로벌 추론 프로파일) | `config/models.yaml`(정본, 배포 때 SSM을 그 값으로 만든다 — D-100). 콘솔에서 확인한 값만 | P06 배포 전 | 받은 09 §7 |
 | GitHub Action | 전체 커밋 SHA | P00 | `CONTRIBUTING.md` 7절 |
@@ -227,6 +227,8 @@ P01에서 정한 핀(설치 시점 값, D-110):
 | GitHub Action | `astral-sh/setup-uv` v9.0.0 · `actions/checkout` v7.0.1 · `actions/setup-node` v7.1.0(전체 SHA는 `ci.yml`) |
 
 P04에서 정한 핀(설치 시점 값, D-114): 그룹 `parse` — `defusedxml==0.7.1` · `jsonschema==4.26.0` · `kordoc==0.2.1`(SDK) · `pdfplumber==0.11.11` · `pyyaml==6.0.4`, Node 엔진 `kordoc` 4.25.45(`ingest/parse/package.json`·`package-lock.json`), 컨테이너 베이스 `public.ecr.aws/lambda/python:3.12.2026.11.19.01-arm64` · `node:24.22.2-bookworm-slim` · `ghcr.io/astral-sh/uv:0.11.32`(빌드 단계만, 모두 digest는 Dockerfile).
+
+P07에서 정한 핀(설치 시점 값, D-119): 멤버 `web/api`(그룹 `web`) — `fastapi==0.165.2` · `httpx==0.29.0` · `jsonschema==4.26.0` · `pyjwt[crypto]==2.15.1` · `uvicorn==0.55.0`, 이미지 Lambda Web Adapter `public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0-aarch64`(digest 고정). SPA(`web/spa/package.json` 정확한 핀 + `package-lock.json`) — `react`·`react-dom` 19.3.1 · `react-router` 8.5.3 · `@tanstack/react-query` 5.108.5 · `aws-amplify` 6.22.2 · `react-markdown` 10.1.0 · `dompurify` 3.5.1 · `vite` 8.4.1 · `typescript` 6.0.3(`typescript-eslint` 8.74가 6.1 미만만 받음) · `vitest` 5.1.2 · `eslint` 9.39.5(`eslint-plugin-jsx-a11y` 6.10.2가 ESLint 9까지만 받음) · `jsdom` 31.0.1 · `vitest-axe` 0.1.0 · `json-schema-to-typescript` 16.0.0.
 
 P02에서 정한 핀(설치 시점 값, D-112): 그룹 `collect` — `defusedxml==0.7.1` · `jsonschema==4.26.0` · `pdfplumber==0.11.11` · `pyyaml==6.0.4` · `urllib3==2.8.0`(boto3는 Lambda 런타임 것). `dev` 그룹 추가 — `moto[dynamodb,s3,stepfunctions]==5.2.6` · `boto3`.
 
@@ -338,7 +340,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | 매니페스트 Lambda `rqa-manifest-lambda` | `ingest/manifest/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.manifest.handler.handler` | zip | P05 |
 | Glue `rqa-load`(2차 `rqa-glue-*` 3종) | `glue/` + `kg/` + `config/` + `rqa_common` 휠 | `common/constraints-glue.txt` | Glue Python Shell(3.9 가정) | `glue/load.py` | 스크립트 + 휠 + `glue`·`kg` zip을 S3 `glue-assets/`에(CDK 자산) | P05 · Q08 · Q10(`kg-propose`) |
 | Runtime `rqa_qa_runtime`(역할 `rqa-qa-runtime`, D-118) | `agent/` + `tools/` + `glue/`(근거 자르기 `glue.curated_build`) + `config/` + `contracts/` + `rqa_common`(`kg/`는 쓰지 않음, D-116) | 그룹 `agent` | 컨테이너 arm64(Python 3.12) | `agent/app.py`(`BedrockAgentCoreApp`) | 이미지 `agent/Dockerfile` | P06 |
-| 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `kg/` + `config/` + `rqa_common`(D-102) | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/app/`의 FastAPI 앱 | 이미지 `web/api/Dockerfile` | P07 |
+| 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `kg/` + `config/` + `rqa_common`(D-102) | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/rqa_web/`의 FastAPI 앱(번들 루트 `/opt/rqa`, D-119) | 이미지 `web/api/Dockerfile` | P07 |
 | SPA | `web/spa/` | `package-lock.json` | Node 24.22.2로 빌드한 정적 파일 | — | `vite build` → `BucketDeployment` + `/config.json` | P07 |
 | 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` | `tools/` + `kg/` + `config/` + `rqa_common`(D-102) | 그룹 `tools` | Python 3.12 zip · arm64 | `tools.search.handler.handler` · `tools.graph.handler.handler` | zip | Q13 |
 | 2차 추가 | 사유 요약 Lambda(Q01, 이름은 Q01 설계 단계 — 그룹 `reason`) · `rqa-collect-browser`(Playwright 이미지, Q03) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q01 · Q03 · Q08 |
@@ -607,7 +609,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | 대상 | 내용 | 만드는 작업 |
 | --- | --- | --- |
 | `sync` | `uv sync --locked --all-groups` | P00 |
-| `lint` | `ruff check` + `ruff format --check` + `lint-imports`(3.2절) (+ `eslint`: `web/spa`, P07부터) | P00 |
+| `lint` | `ruff check` + `ruff format --check` + `lint-imports`(3.2절). SPA의 `eslint`는 `make web`에 둔다(D-119) | P00 |
 | `fmt` | `ruff format` + `ruff check --fix` | P00 |
 | `typecheck` | `mypy --strict` — `rqa_common`(P00) + `rqa_cdk`(P01, D-110) | P00 |
 | `test` | `pytest -m "not live and not aws and not golden and not pg"` | P00 |
@@ -623,9 +625,11 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `pause` · `resume` · `down` · `down-all` · `user` | 위와 같음. 대상은 P01이 정의하고(D-110) 아직 없는 리소스(Scheduler Q04·SF P02·P05·웹 Lambda P07·Cognito P06)는 건너뛴다. 그 리소스를 만드는 작업이 동작을 확인한다. `down-all`은 `make export`가 생기기(P05) 전에는 `NO_EXPORT=1`이 있어야 돈다 | P01 → P02 · P05 · P06 · P07 |
 | `export` · `restore` | 위와 같음. 반출·복원은 최소형(전체형은 Q18) | P05 |
 | `build-lambdas` | 3.3절 zip 번들 | P02 |
-| `build-images` | arm64 이미지. 사람이 실행 | P04 |
+| `build-images` | arm64 이미지(파싱 P04 · 웹 API P07). 사람이 실행 | P04 |
 | `engine-smoke` | `ingest/parse`에서 `npm ci` 뒤 kordoc 엔진을 로컬 Node로 띄워 합성 PDF 1건(네트워크는 npm만). CI `build-test`도 부름(D-114) | P04 |
 | `check-gold` · `eval-qa` · `eval-dates` | 인용문 대조 · 평가(사람이 실행) | P08 |
+| `web` | `web/spa`: `npm ci --ignore-scripts` → `src/types`가 계약에서 다시 만든 것과 같은지 → `eslint`(+ jsx-a11y)·`prettier --check` → `tsc` → `vitest --coverage`(줄 80%, axe) → `vite build` + `scripts/check-dist.mjs`. CI 잡 `web`이 부른다(D-119) | P07 |
+| `web-local` | 가짜 로그인·가짜 Runtime의 웹 API를 `uvicorn`으로 8080에 띄움(`11-web.md` 5절 로컬 실행) | P07 |
 | `golden` | 파싱 골든 대조 `pytest tests/golden/parse`(마커 없음, parse-ci와 같음, D-102) | Q07 |
 
 `ruff` 규칙: `select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]`, 테스트 폴더는 `S101` 제외. `A`(내장 이름 가림)는 켜지 않는다 — `rqa_common/logging.py`가 표준 모듈 이름과 같고 모듈 이름은 계약이다.
@@ -636,7 +640,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `make check`(P01부터 `synth`가 `infra/cdk` `npm ci` + 스택 3개 합성) → `audit` 단계(2.4절) | P00 |
 | `py39` | `make test-py39` | P00 |
 | `pg` | PostgreSQL 16 + pgvector 서비스 컨테이너(이미지 digest 고정, trust 인증) + `make test-pg` | P01 |
-| `web` | SPA `eslint`·`vitest`·빌드 | P07 |
+| `web` | `setup-node`(`.nvmrc`) → `make web`(SPA `eslint`·`vitest`·빌드·산출물 검사) | P07 |
 
 - 새 잡을 필수 상태 검사에 넣는 것은 사람이 한다(H-18). `parse-ci.yml`(Q07)은 경로 조건 워크플로라 필수 상태 검사에 넣지 않는다(D-102).
 - Q17의 `cd.yml`은 OIDC에 `id-token: write`가 필요하다. `scripts/check-policy.sh` 5번(워크플로 쓰기 권한 금지)을 그 파일의 그 권한만 허용하도록 Q17에서 함께 고치고, 일부러 어긴 예로 실패를 확인한다(`AGENTS.md` 5절).
@@ -686,7 +690,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | Runtime | ① AgentCore Runtime(`rqa-qa-runtime`, `RQA_RUNTIME_ARN`) ② 포트 어댑터 묶음(`ports.runtime()`·`RQA_RUNTIME_PROFILE`·`config/runtime.*.yaml`) ③ Lambda 런타임 | 맨 "Runtime"은 ①만. ②는 "런타임 프로파일", ③은 "Lambda 런타임" |
 | layer | ① 태그 `layer`(4.1절) ② CDK context `layers`(스택 켜고 끄기) ③ 비용 레이어 L0~L8(R16) | ①은 "`layer` 태그", ②는 "`layers` context", ③은 "레이어 L3" |
 | phase · 차 | CDK context `phase = 1 \| 2` 대 만드는 순서 `[1차]`·`[2차]`·`[3차]` | context는 항상 코드 글꼴 `phase` |
-| `models` · `schemas` | `rqa_common.models` = SSM 모델 설정. `rqa_common.schemas` = Pydantic 계약 모델. `web/api/app/schemas.py`는 웹 요청·응답 모델 | "모델"만 쓰지 말고 "모델 설정"·"계약 모델"·"LLM 모델" |
+| `models` · `schemas` | `rqa_common.models` = SSM 모델 설정. `rqa_common.schemas` = Pydantic 계약 모델. `web/api/rqa_web/schemas.py`는 웹 요청·응답 모델 | "모델"만 쓰지 말고 "모델 설정"·"계약 모델"·"LLM 모델" |
 | `codes` · 코드 | `rqa_common.codes` = 조항번호 추출 정규식. `ErrorCode`·`ResultCode` = enum. 오류 코드 8종 | "조항 코드"·"오류 코드"·"결과 코드" |
 | `config` | 폴더 `config/` · `rqa_common.config` · `infra/cdk/rqa_cdk/config.py`(`Ctx`) | 경로까지 적는다 |
 | `adapters` | `rqa_common/adapters/`(포트 구현) 대 `ingest/parse/adapters/`(문서 형식 파서) | "포트 어댑터"·"파싱 어댑터" |

@@ -5,8 +5,8 @@ Rules: one service principal + aws:SourceAccount in the trust policy, actions li
 test in infra/cdk/tests/test_iam.py checks every role made here. P01: `rqa-ddl-lambda` (AuroraDdl
 custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa-sfn-collect`
 (state machine `rqa-collect`). P05: `rqa-manifest-lambda`, `rqa-parse-lambda`, `rqa-glue`,
-`rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). Later
-cards add theirs.
+`rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). P07:
+`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Later cards add theirs.
 """
 
 from __future__ import annotations
@@ -31,6 +31,8 @@ GLUE_ROLE = naming.name("glue")
 INGEST_SFN_ROLE = naming.name("sfn", "ingest")
 KB_MAIN_ROLE = naming.name("kb", "main")
 QA_RUNTIME_ROLE = naming.name("qa", "runtime")
+WEB_API_ROLE = naming.name("web", "api")
+WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
 # Actions AWS only grants on Resource "*" (13 5): the ECR login token and CloudWatch metrics
 # (namespace condition) added here, and X-Ray, which the Runtime L2 adds to the role itself
 # together with its log group, metrics (namespace bedrock-agentcore) and workload token grants.
@@ -577,4 +579,71 @@ def qa_runtime_role(
             conditions={"StringEquals": {"cloudwatch:namespace": METRIC_NAMESPACE}},
         )
     )
+    return role
+
+
+def web_api_role(
+    scope: Construct,
+    *,
+    cluster_arn: str,
+    app_secret_arn: str,
+    table_arn: str,
+    key: kms.IKey,
+    log_group: logs.ILogGroup,
+) -> iam.Role:
+    """`rqa-web-api` (13 5.1, 11-web.md 3): Data API with `rqa/aurora-app` (read), registry
+    GetItem / Query (table + indexes: GSI2 for the result CSV), `/rqa/models/*` read, KMS via
+    Secrets Manager / DynamoDB. No S3 (D-102) and no InvokeAgentRuntime (Bearer call)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "WebApiRole",
+        role_name=WEB_API_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="FastAPI Lambda rqa-web-api (11-web.md)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["rds-data:ExecuteStatement"], resources=[cluster_arn])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["secretsmanager:GetSecretValue"], resources=[app_secret_arn])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["dynamodb:GetItem", "dynamodb:Query"],
+            resources=[table_arn, table_arn + "/index/*"],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(service="ssm", resource="parameter", resource_name="rqa/models/*")
+            ],
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["secretsmanager", "dynamodb"], "kms:Decrypt"))
+    role.add_to_policy(_log_statement(log_group))
+    return role
+
+
+def webcfg_lambda_role(
+    scope: Construct, *, user_pool_arn: str, log_group: logs.ILogGroup
+) -> iam.Role:
+    """`rqa-webcfg-lambda` (13 5.1): read and update the SPA client of one User Pool."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "WebCfgLambdaRole",
+        role_name=WEBCFG_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="CognitoCallback custom resource handler (runs at deploy time only)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["cognito-idp:DescribeUserPoolClient", "cognito-idp:UpdateUserPoolClient"],
+            resources=[user_pool_arn],
+        )
+    )
+    role.add_to_policy(_log_statement(log_group))
     return role

@@ -60,7 +60,7 @@ def test_project_stacks_pass_nag_at_error_level(
     prodlike: Synth, synth: Callable[..., Synth]
 ) -> None:
     # Synth with nag_level=error fails on any unacknowledged finding, so building is the check.
-    stacks = ["RqaAgent", "RqaData", "RqaIngest", "RqaNetwork", "RqaSecurity"]
+    stacks = ["RqaAgent", "RqaData", "RqaIngest", "RqaNetwork", "RqaSecurity", "RqaWeb"]
     assert prodlike.stack_ids() == stacks
     assert synth(nag_level="error").stack_ids() == stacks
 

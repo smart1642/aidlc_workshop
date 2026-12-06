@@ -13,7 +13,8 @@ from rqa_cdk.constructs import roles
 CDK_INTERNAL_ROLE_PREFIXES = (
     "CustomS3AutoDeleteObjectsCustomResourceProviderRole",  # bucket auto delete (dev)
     "AuroraDdlProviderframeworkonEventServiceRole",  # custom resource Provider framework
-    "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05)
+    "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05) and the SPA (P07)
+    "CognitoCallbackProviderframeworkonEventServiceRole",  # Provider framework (P07)
 )
 RQA_ROLES = {
     roles.DDL_LAMBDA_ROLE,
@@ -25,6 +26,8 @@ RQA_ROLES = {
     roles.INGEST_SFN_ROLE,
     roles.KB_MAIN_ROLE,
     roles.QA_RUNTIME_ROLE,
+    roles.WEB_API_ROLE,
+    roles.WEBCFG_LAMBDA_ROLE,
 }
 # Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
 # PutMetricData (namespace condition) of `rqa-qa-runtime`.

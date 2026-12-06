@@ -23,6 +23,8 @@
 | `make build-lambdas` | `ingest/`·`common/`을 고친 뒤(`synth`가 먼저 부름) | Lambda zip 재료를 `build/lambda/collect/`에(소스·`config/`·`contracts/` + arm64 의존성, 네트워크 필요) | `build-lambdas: collect -> build/lambda/collect (… files)` |
 | `make synth` | `infra/cdk/`를 고친 뒤 | `build-lambdas` → `infra/cdk`에서 `npm ci` → 가짜 계정 `111111111111`로 `cdk synth`(AWS 호출 없음, cdk-nag 경고만) | `synth: RqaData.template.json` 등 4줄 |
 | `make engine-smoke` | `ingest/parse/package*.json`·kordoc 어댑터를 고친 뒤(네트워크 필요) | `ingest/parse`에서 `npm ci`(optional·설치 스크립트 없이) → 이 PC의 Node로 kordoc 엔진을 띄워 합성 PDF 1건 파싱 | `2 passed` |
+| `make web` | `web/spa/`·`contracts/sse_events`를 고친 뒤(npm 네트워크 필요) | `web/spa`에서 `npm ci`(설치 스크립트 없이) → 계약 타입이 최신인지 → eslint·prettier → tsc → vitest(줄 80%) → 빌드 + 산출물 검사 | `check-dist ok` |
+| `make web-local` | 화면을 손으로 볼 때 | 가짜 로그인·가짜 Runtime 웹 API를 8080에. 다른 창에서 `cd web/spa && cp .env.example .env.local && npm run dev` → `http://localhost:5173` | `Uvicorn running on http://127.0.0.1:8080` |
 | `make test-pg` | `db/migrations/`·`pg_local`을 고친 뒤 | 로컬 PostgreSQL 16 + pgvector에서 마이그레이션 적용 → 롤백 → 재적용, 권한 확인, 커버리지 80% | `Required test coverage of 80.0% reached` |
 
 - 테스트 하나만: `uv run pytest tests/unit/common/test_ids.py -q`
