@@ -16,10 +16,10 @@ eval/invariants.py reuses them on the loaded rows.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import Any, Optional
 
 from glue import windows as W
-from glue.model import Plan
+from glue.model import Plan, VersionDoc
 from kg import ids as kid
 
 
@@ -41,10 +41,11 @@ def window_problems(plan: Plan) -> list[str]:
     keys = {str(c["clause_key"]) for v in finals for c in v.clauses}
     for key in sorted(keys):
         run: list[W.ClauseWindow] = []
-        for v in [*finals, None]:
+        slots: list[Optional[VersionDoc]] = [*finals, None]  # None closes the last run
+        for cand in slots:
             hit = None
-            if v is not None:
-                hit = next((c for c in v.clauses if c["clause_key"] == key), None)
+            if cand is not None:
+                hit = next((c for c in cand.clauses if c["clause_key"] == key), None)
             if hit is None:
                 problems.extend(_run_problems(key, run))
                 run = []

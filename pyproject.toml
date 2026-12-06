@@ -90,7 +90,7 @@ keep-runtime-typing = true
 [tool.ruff.lint.isort]
 known-first-party = ["rqa_common", "rqa_cdk", "kg", "tools", "agent", "ingest", "glue", "eval"]
 
-# --- mypy (strict: rqa_common and rqa_cdk, 03-architecture.md 2.1, D-110) ---------------------
+# --- mypy (strict: rqa_common, rqa_cdk, glue and kg, 03-architecture.md 2.1, D-110) ---------------------
 # mypy 2.x cannot target 3.9 (lowest is 3.10). 3.9 syntax is enforced by ruff's per-file target
 # and the 3.9 runtime tests (make test-py39) instead (D-109).
 [tool.mypy]
@@ -98,7 +98,7 @@ python_version = "3.10"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "common:infra/cdk"
-packages = ["rqa_common", "rqa_cdk"]
+packages = ["rqa_common", "rqa_cdk", "glue", "kg"]
 
 [[tool.mypy.overrides]]
 module = ["boto3", "boto3.*", "botocore", "botocore.*"]

@@ -3,7 +3,8 @@
 - `build_lists`: the pure lists of step 4 (meta.clause rows, graph rows, curated files) and their
   problems (invariants + the 1st-phase minimum check).
 - `diff_document`: what the stored rows of the document say about the lists (changed rows,
-  rows and graph IDs that would close, the 50% close guard). Read-only: also the dry run.
+  rows and graph IDs that would close, the 50% close guards of meta.clause and kg).
+  Read-only: also the dry run.
 - `write_document`: step 5 inside one transaction: meta.clause upsert of the changed rows, kg
   upsert, reconcile counts, difference close (unless the guard tripped), review.item lines.
 Python 3.9 syntax; every statement goes through the `Sql` port (Data API in Glue, psycopg in
@@ -55,6 +56,7 @@ class ReconcileError(InvalidError):
 @dataclass(frozen=True)
 class LoadLimits:
     close_ratio_max: float = 0.5
+    kg_close_ratio_max: float = 0.5
     batch_rows: int = 200
     batch_bytes: int = 1000000
     piece_max_tokens: int = 1500
@@ -62,14 +64,14 @@ class LoadLimits:
 
     @classmethod
     def from_thresholds(cls, t: Mapping[str, Any]) -> LoadLimits:
-        load = t.get("load") or {}
-        curated = t.get("curated") or {}
+        """From the flat `{area}.{name}` view of config/thresholds.yaml."""
         return cls(
-            close_ratio_max=float(load.get("close_ratio_max", 0.5)),
-            batch_rows=int(load.get("batch_rows", 200)),
-            batch_bytes=int(load.get("batch_bytes", 1000000)),
-            piece_max_tokens=int(curated.get("piece_max_tokens", 1500)),
-            head_max_chars=int(curated.get("head_sentence_max_chars", 200)),
+            close_ratio_max=float(t["load.close_ratio_max"]),
+            kg_close_ratio_max=float(t["kg.close_ratio_max"]),
+            batch_rows=int(t["load.batch_rows"]),
+            batch_bytes=int(t["load.batch_bytes"]),
+            piece_max_tokens=int(t["curated.piece_max_tokens"]),
+            head_max_chars=int(t["curated.head_sentence_max_chars"]),
         )
 
 
@@ -91,11 +93,19 @@ class DocDiff:
     current: int
     closed_nodes: list[str] = field(default_factory=list)
     closed_edges: list[str] = field(default_factory=list)
+    graph_current: int = 0
     guard: bool = False
 
     @property
     def close_ratio(self) -> float:
+        """Share of the document's live meta.clause rows that would close."""
         return len(self.invalidate) / self.current if self.current else 0.0
+
+    @property
+    def graph_close_ratio(self) -> float:
+        """Share of the document's in_source graph rows that would close."""
+        closing = len(self.closed_nodes) + len(self.closed_edges)
+        return closing / self.graph_current if self.graph_current else 0.0
 
 
 @dataclass
@@ -139,8 +149,12 @@ def diff_document(sql: Sql, lists: DocLists, limits: LoadLimits) -> DocDiff:
         current=len(live),
         closed_nodes=sorted(ids["node"] - {str(n["id"]) for n in lists.graph.nodes}),
         closed_edges=sorted(ids["edge"] - {str(e["id"]) for e in lists.graph.edges}),
+        graph_current=len(ids["node"]) + len(ids["edge"]),
     )
-    diff.guard = diff.close_ratio > limits.close_ratio_max
+    diff.guard = (
+        diff.close_ratio > limits.close_ratio_max
+        or diff.graph_close_ratio > limits.kg_close_ratio_max
+    )
     return diff
 
 

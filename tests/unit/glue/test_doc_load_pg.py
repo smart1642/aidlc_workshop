@@ -7,9 +7,7 @@ The migrations are applied once per test, and every statement of the load runs a
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterator
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,40 +17,14 @@ from glue import doc_load as D
 from glue.model import Plan
 from tests.unit.glue.temporal import NAMES, STABILITY, plan_for
 
-migrate = pytest.importorskip("rqa_cdk.ddl.migrate")
-
 pytestmark = pytest.mark.pg
 
-MIGRATIONS = Path(__file__).resolve().parents[3] / "db" / "migrations"
-USERS = ("rqa_app", "rqa_etl", "rqa_kb", "rqa_logwriter", "rqa_readonly")
 LIMITS = D.LoadLimits()
 IN_SOURCE_SQL = {
     "node": "SELECT id FROM kg.node WHERE in_source AND props->>'doc_id' = :d",
     "edge": "SELECT id FROM kg.edge WHERE in_source AND props->>'doc_id' = :d",
 }
 REPARSE_2 = "MFDS/KGT-REPARSE/제2조@2025-01-01"
-
-
-def _drop_users(pg: Any) -> None:
-    for user in USERS:
-        if pg.query("SELECT 1 AS one FROM pg_roles WHERE rolname = :u", {"u": user}):
-            pg.execute('DROP OWNED BY "' + user + '"')
-            pg.execute('DROP ROLE "' + user + '"')
-
-
-@pytest.fixture
-def db(pg: Any) -> Iterator[Any]:
-    migrations = migrate.load_migrations(MIGRATIONS)
-    migrate.rollback(pg, migrations)
-    _drop_users(pg)
-    migrate.ensure_users(pg, {u: "Fake" + u.replace("_", "") + "Pass1234" for u in USERS})
-    migrate.apply(pg, migrations)
-    pg.execute("SET ROLE rqa_etl")
-    yield pg
-    pg.execute("RESET ROLE")
-    migrate.rollback(pg, migrations)
-    _drop_users(pg)
-    pg.execute("GRANT USAGE ON SCHEMA public TO PUBLIC")
 
 
 def load(
