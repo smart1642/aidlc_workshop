@@ -1,0 +1,114 @@
+"""db/migrations files: pairs, numbers (D-095) and the received DDL (inputs 03 3 · 4)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+MIGRATIONS = ROOT / "db" / "migrations"
+RECEIVED = ROOT / "inputs" / "design" / "03_data_model.md"
+NAME_RE = re.compile(r"^(\d{8})_(\d{4})_([a-z0-9_]+?)(_rollback)?\.sql$")
+TABLE_RE = re.compile(r"CREATE TABLE (?:IF NOT EXISTS )?([a-z_]+\.[a-z_]+) \((.*?)\n\);", re.S)
+NOT_COLUMNS = ("PRIMARY", "UNIQUE", "CHECK", "CONSTRAINT", "FOREIGN", "EXCLUDE")
+SCHEMAS = ("meta", "kg", "review", "app", "bedrock_integration")
+USERS = ("rqa_kb", "rqa_etl", "rqa_app", "rqa_logwriter", "rqa_readonly")
+
+
+def _sql_files() -> list[Path]:
+    return sorted(MIGRATIONS.glob("*.sql"))
+
+
+def _strip_comments(text: str) -> str:
+    return "\n".join(line.split("--", 1)[0].rstrip() for line in text.splitlines())
+
+
+def _columns(body: str) -> list[str]:
+    cols, depth = [], 0
+    for line in _strip_comments(body).splitlines():
+        stripped = line.strip()
+        if stripped and depth == 0 and not stripped.startswith(NOT_COLUMNS):
+            cols.append(stripped.split()[0])
+        depth += line.count("(") - line.count(")")
+    return cols
+
+
+def _tables(text: str) -> dict[str, list[str]]:
+    return {name: _columns(body) for name, body in TABLE_RE.findall(_strip_comments(text))}
+
+
+def _received_tables() -> dict[str, list[str]]:
+    blocks = re.findall(r"```sql\n(.*?)```", RECEIVED.read_text(encoding="utf-8"), re.S)
+    out: dict[str, list[str]] = {}
+    for block in blocks:
+        out.update(_tables(block))
+    return out
+
+
+def _migration_tables() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for path in _sql_files():
+        if not path.name.endswith("_rollback.sql"):
+            out.update(_tables(path.read_text(encoding="utf-8")))
+    return out
+
+
+def test_every_file_is_named_and_paired() -> None:
+    files = _sql_files()
+    assert files, "db/migrations is empty"
+    forward = set()
+    rollback = set()
+    for path in files:
+        match = NAME_RE.match(path.name)
+        assert match, path.name
+        stem = path.name.removesuffix("_rollback.sql").removesuffix(".sql")
+        (rollback if match.group(4) else forward).add(stem)
+    assert forward == rollback
+    numbers = [int(NAME_RE.match(s + ".sql").group(2)) for s in sorted(forward)]  # type: ignore[union-attr]
+    assert len(numbers) == len(set(numbers))
+    assert numbers == [1, 2, 3, 4, 5, 6, 9]  # 0007 · 0008 left for P04 (04-data-model.md 4.1)
+
+
+def test_column_parser_reads_a_table() -> None:
+    sql = "CREATE TABLE a.t (\n  x int NOT NULL, -- c\n  y numeric(5,\n 2),\n  PRIMARY KEY (x)\n);"
+    assert _tables(sql) == {"a.t": ["x", "y"]}
+
+
+def test_tables_and_columns_match_received_ddl() -> None:
+    received = _received_tables()
+    ours = _migration_tables()
+    assert received, "no CREATE TABLE found in inputs 03"
+    assert sorted(ours) == sorted(received)
+    for table, columns in received.items():
+        assert ours[table] == columns, table
+
+
+def test_first_migration_creates_extension_and_schemas() -> None:
+    text = (MIGRATIONS / "20261206_0001_schemas.sql").read_text(encoding="utf-8")
+    assert "CREATE EXTENSION IF NOT EXISTS vector" in text
+    for schema in SCHEMAS:
+        assert "CREATE SCHEMA IF NOT EXISTS " + schema in text
+
+
+@pytest.mark.parametrize("path", _sql_files(), ids=lambda p: p.name)
+def test_no_dollar_blocks_and_statements_end(path: Path) -> None:
+    code = _strip_comments(path.read_text(encoding="utf-8")).strip()
+    assert "$$" not in code
+    assert code.endswith(";")
+
+
+def test_grants_follow_received_rules() -> None:
+    text = _strip_comments((MIGRATIONS / "20261206_0009_grants.sql").read_text(encoding="utf-8"))
+    assert "REVOKE ALL ON SCHEMA public FROM PUBLIC" in text
+    for user in USERS:
+        assert user in text, user
+    # nobody but the KB user writes the vector table; the read-only user never writes
+    for line in text.splitlines():
+        if "bedrock_integration" in line and line.startswith("GRANT") and "SELECT" not in line:
+            assert "rqa_kb" in line, line
+        if "rqa_readonly" in line and line.startswith("GRANT"):
+            assert not re.search(r"INSERT|UPDATE|DELETE|ALL PRIVILEGES|CREATE", line), line
+        if "rqa_etl" in line and line.startswith("GRANT"):
+            assert "DELETE" not in line, line  # received 03 4: etl appends, never deletes
