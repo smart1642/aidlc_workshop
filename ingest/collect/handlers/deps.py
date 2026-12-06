@@ -33,6 +33,7 @@ class Deps:
     transport: Transport
     contact: str | None = None
     browser: bool = False  # feature playwright: rqa-collect-browser is deployed (Q03, 14.3)
+    harness: bool = False  # feature harness: the state machine can ask the Harness (Q05, 14.4)
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     sleep: Callable[[float], None] = time.sleep
     secret: Callable[[str], str] = read_secret
@@ -85,6 +86,7 @@ class Deps:
             law=self.law_api(source) if with_api else None,
             now=self.now,
             sleep=self.sleep,
+            harness=self.harness,
         )
 
 
@@ -105,6 +107,7 @@ def from_env() -> Deps:
         transport=Urllib3Transport(),
         contact=settings().collector_contact,
         browser=settings().get("collect_browser") == "on",
+        harness=settings().get("collect_harness") == "on",
     )
 
 

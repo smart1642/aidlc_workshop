@@ -67,6 +67,9 @@ class R:
     BROWSER_ERROR = "browser_error"
     BROWSER_WAIT_TIMEOUT = "browser_wait_timeout"
     BROWSER_PAGE_TOO_LARGE = "browser_page_too_large"
+    # [2차] Q05 (14.4)
+    AI_ASSIST_FAILED = "ai_assist_failed"
+    AI_ASSIST_BLOCKED = "ai_assist_blocked"
 
 
 # --- formats (3.5) -----------------------------------------------------------------------------

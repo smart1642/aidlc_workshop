@@ -29,8 +29,8 @@ from rqa_common.enums import CollectStatus, FetchRoute
 from .core import VERSIONED_KINDS, R
 
 # reason values added by Q05 (06 7.4, D-160)
-AI_ASSIST_FAILED = "ai_assist_failed"
-AI_ASSIST_BLOCKED = "ai_assist_blocked"
+AI_ASSIST_FAILED = R.AI_ASSIST_FAILED
+AI_ASSIST_BLOCKED = R.AI_ASSIST_BLOCKED
 
 # Rule failures the Harness may try to repair: the page or the body link was not found, or the
 # browser could not render it. Not: robots, block patterns, http 401/403/429/451 (access refused),
