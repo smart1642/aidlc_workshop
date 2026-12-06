@@ -14,7 +14,8 @@ values, not the CSV text (P08). Rules (05-contracts.md 4, D-035 · D-038 · D-09
 - formula injection: a string cell (columns 2 · 4 · 9 · 13 · 14 · 15) starting with `=` `+` `-`
   `@` gets a leading `'` in the CSV text only.
 
-Local check: `python -m rqa_common.collect_result --rows <json> --out <csv>`.
+Local check: `python -m rqa_common.collect_result --rows <json> --out <csv>`; one run of the
+registry (people, stage S2): `... --run <run_id|latest> --out <csv>`.
 Python 3.9 syntax (Glue).
 """
 
@@ -26,7 +27,7 @@ import io
 import json
 import re
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -34,8 +35,8 @@ from typing import Any, Optional
 
 from rqa_common import schemas
 from rqa_common.enums import CheckNeeded, CollectStatus, DateBasis, DocStatus, Kind, values
-from rqa_common.errors import ForbiddenError, InvalidError
-from rqa_common.ports import Registry
+from rqa_common.errors import ConfigError, ForbiddenError, InvalidError, RqaError
+from rqa_common.ports import Registry, Runtime, runtime
 
 # The 18 columns in contract order (05-contracts.md 4). Never reorder or rename (MAJOR).
 COLUMNS: tuple[str, ...] = (
@@ -238,24 +239,56 @@ def _inside(path: str, root: Path) -> Path:
     return full
 
 
-def main(argv: Optional[Sequence[str]] = None, *, root: Optional[Path] = None) -> int:
-    """Fixture result rows (JSON list) -> CSV file. Exit 1 when a D-094 rule is broken."""
+def _fixture_rows(path: Path) -> list[dict[str, Any]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, list):
+        raise InvalidError("--rows must hold a JSON list")
+    rows = []
+    for item in data:
+        check_values(item)
+        rows.append(schemas.parse(schemas.CollectResultRow, item).model_dump(exclude_none=True))
+    return rows
+
+
+def _registry_rows(
+    run: str, profile: Optional[str], factory: RuntimeFactory
+) -> list[dict[str, Any]]:
+    registry = factory(profile).registry
+    if registry is None:
+        raise ConfigError("the runtime profile has no registry adapter")
+    return rows_for_run(None if run == "latest" else run, registry=registry)
+
+
+RuntimeFactory = Callable[[Optional[str]], Runtime]
+
+
+def main(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    root: Optional[Path] = None,
+    runtime_factory: Optional[RuntimeFactory] = None,
+) -> int:
+    """Result rows -> CSV file: fixture rows (`--rows`, local check) or one run of the registry
+    (`--run`, people on WSL after `make env`, stage S2). Exit 1 when a D-094 rule is broken."""
     parser = argparse.ArgumentParser(prog="python -m rqa_common.collect_result")
-    parser.add_argument("--rows", required=True, help="JSON list of collect_result rows")
+    src = parser.add_mutually_exclusive_group(required=True)
+    src.add_argument("--rows", help="JSON list of collect_result rows (fixture)")
+    src.add_argument("--run", help="collect run_id in the registry, or `latest`")
+    parser.add_argument("--profile", help="runtime profile for --run (default RQA_RUNTIME_PROFILE)")
     parser.add_argument("--out", required=True, help="CSV file to write")
     args = parser.parse_args(argv)
     base = (root or Path.cwd()).resolve()
     try:
-        data = json.loads(_inside(args.rows, base).read_text(encoding="utf-8"))
-        if not isinstance(data, list):
-            raise InvalidError("--rows must hold a JSON list")
-        rows = []
-        for item in data:
-            check_values(item)
-            rows.append(schemas.parse(schemas.CollectResultRow, item).model_dump(exclude_none=True))
         out = _inside(args.out, base)
+        if args.rows:
+            rows = _fixture_rows(_inside(args.rows, base))
+        else:
+            rows = _registry_rows(args.run, args.profile, runtime_factory or runtime)
         out.write_bytes(to_csv(rows))
-    except (ForbiddenError, InvalidError, OSError, ValueError) as e:
+    except RqaError as e:
+        print("collect_result: " + e.code.value + ": " + str(e), file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as e:
         print("collect_result: " + str(e), file=sys.stderr)
         return 2
     problems = check_rows(rows)

@@ -311,3 +311,23 @@ def test_cli_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_today_kst_crosses_midnight() -> None:
     assert cr.today_kst(datetime(2026, 12, 5, 15, 30, tzinfo=timezone.utc)) == date(2026, 12, 6)
+
+
+def test_cli_reads_one_run_of_the_registry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from rqa_common.ports import Runtime
+
+    def factory(profile: Optional[str]) -> Runtime:
+        assert profile == "aws"
+        reg = None if profile is None else registry()
+        return Runtime(None, None, None, None, reg, None)  # type: ignore[arg-type]
+
+    args = ["--run", "latest", "--profile", "aws", "--out", "r.csv"]
+    assert cr.main(args, root=tmp_path, runtime_factory=factory) == 0
+    table = parse_csv((tmp_path / "r.csv").read_bytes())
+    assert [r[0] for r in table[1:]] == ["PUB-FDA-001", "PUB-FDA-002", "PUB-FDA-003"]
+    assert "3 rows" in capsys.readouterr().out
+    empty = lambda profile: Runtime(None, None, None, None, None, None)  # noqa: E731
+    assert cr.main(["--run", "x", "--out", "r.csv"], root=tmp_path, runtime_factory=empty) == 2
+    assert "CONFIG_ERROR" in capsys.readouterr().err
