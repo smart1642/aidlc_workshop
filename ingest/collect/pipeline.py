@@ -83,12 +83,14 @@ class Early(Exception):
         quarantine: dict[str, Any] | None = None,
         review: list[dict[str, Any]] | None = None,
         linked: Mapping[str, Any] | None = None,
+        keep_checked: bool = False,
     ) -> None:
         super().__init__(status + ":" + reason)
         self.status, self.reason, self.codes = status, reason, codes
         self.source_url, self.quarantine = source_url, quarantine
         self.review = review or []  # review.item lines (14.2), written by finalize
         self.linked = linked  # UNCHANGED without a download: the VER item it points to
+        self.keep_checked = keep_checked  # Q04 not_due / deferred: DOC.last_checked_at stays
 
 
 # --- helpers ------------------------------------------------------------------------------------
@@ -202,6 +204,7 @@ def early_result(
     rec = _record(ctx, item, e.status, e.reason)
     rec.check_codes = [*e.codes, *_base_codes(item["kind"])]
     rec.source_url = e.source_url
+    rec.keep_checked = e.keep_checked
     if e.linked is not None:
         rec.same_version = e.linked
     if e.quarantine is not None:
@@ -783,6 +786,36 @@ def sidecar(
     return meta
 
 
+# --- not fetched this run (Q04, 14.1) -------------------------------------------------------------
+
+
+def not_fetched(ctx: Context, item: Mapping[str, Any], reason: str) -> Early:
+    """`not_due` / `deferred`: UNCHANGED copying the previous result row of the same site_code
+    (its version link -> dates, check codes, source URL). Without one, a regulation points to
+    LATEST. DOC.last_checked_at is not moved, so the document stays due for the next run."""
+    from .store import doc_pk, res_sk
+
+    pk = doc_pk(str(item["source"]), str(item["doc_id"]))
+    doc = ctx.store.registry.get(pk, "DOC") or {}
+    prev = None
+    if doc.get("last_run_id"):
+        prev = ctx.store.registry.get(pk, res_sk(str(doc["last_run_id"]), str(item["site_code"])))
+    prev = prev or {}
+    linked_sk = str(prev.get("linked_sk") or "")
+    if not linked_sk and item["kind"] == Kind.REGULATION.value:
+        linked_sk = str((ctx.store.registry.get(pk, "LATEST") or {}).get("ver_sk") or "")
+    linked = ctx.store.registry.get(pk, linked_sk) if linked_sk else None
+    codes = [str(c) for c in prev.get("check_codes") or () if c != CheckNeeded.LIST_PAGE.value]
+    return Early(
+        CollectStatus.UNCHANGED.value,
+        reason,
+        codes=tuple(codes),
+        source_url=str(prev.get("source_url") or ""),
+        linked=linked,
+        keep_checked=True,
+    )
+
+
 # --- the download Lambda body ---------------------------------------------------------------------
 
 
@@ -794,7 +827,9 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
         host = None if skip or item.get("api_kind") else core.host_of(str(item["url"]))
         state = ctx.store.registry.get(guards.host_pk(host), "STATE") if host else None
         limit = ctx.thresholds.get_int("collect.host_fail_streak")
-        if skip:
+        if skip in (R.NOT_DUE, R.DEFERRED):
+            result = early_result(ctx, item, not_fetched(ctx, item, str(skip)))
+        elif skip:
             result = early_result(ctx, item, Early(SKIP_STATUS.get(skip, "BLOCKED"), skip))
         elif host and guards.host_blocked(state, ctx.run_id, limit):
             result = early_result(ctx, item, Early(CollectStatus.BLOCKED.value, R.HOST_SKIPPED))
