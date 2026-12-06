@@ -996,6 +996,84 @@ def dates_sig(date_rules: Optional[Mapping[str, Any]]) -> str:
 # --- explain CLI (10.1) --------------------------------------------------------------------------
 
 
+# --- as_of of a question (09-retrieval-agent.md 1.3, D-056; P06) ------------------------------
+
+AS_OF_SOURCES = ("request", "question", "memory", "default")
+_AS_OF_RE = re.compile(r"^(?P<y>\d{4})(?:-(?P<m>\d{2})(?:-(?P<d>\d{2}))?)?$")
+# A year in running text ("2020년엔", "in 2021"): the code guard of 1.3 asks the query node again.
+_YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+
+@dataclass(frozen=True)
+class AsOf:
+    """The applied `as_of` (`YYYY-MM-DD`) and where it came from (`meta.as_of_source`)."""
+
+    as_of: str
+    source: str
+
+
+def today_kst(now: Optional[datetime] = None) -> date:
+    """Today in Asia/Seoul (the `today` of every agent prompt and the default `as_of`)."""
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(KST).date()
+
+
+def complete_as_of(value: str, today: date) -> Optional[date]:
+    """`YYYY` / `YYYY-MM` / `YYYY-MM-DD` -> a date (1.3): a year -> 12-31, a month -> its last day,
+    a result after today -> today, a future year -> the first day of that year (or month). A full
+    date is taken as written (future dates are scheduled versions). None when not a date."""
+    m = _AS_OF_RE.match(value.strip()) if isinstance(value, str) else None
+    if m is None:
+        return None
+    year = int(m.group("y"))
+    try:
+        if m.group("d"):
+            return date(year, int(m.group("m")), int(m.group("d")))
+        if m.group("m"):
+            month = int(m.group("m"))
+            first = date(year, month, 1)  # ValueError for month 13
+            if year > today.year:
+                return first
+            nxt = date(year + (month == 12), month % 12 + 1, 1)
+            return min(nxt - timedelta(days=1), today)
+        if year > today.year:
+            return date(year, 1, 1)
+        return min(date(year, 12, 31), today)
+    except ValueError:
+        return None
+
+
+def resolve_as_of(
+    request_as_of: Optional[str],
+    question_as_of: Optional[str],
+    memory_as_of: Optional[str] = None,
+    *,
+    today: date,
+) -> AsOf:
+    """request > question > memory ([2nd phase] Q14) > default (today, Asia/Seoul) (D-056).
+
+    The request value must be a full `YYYY-MM-DD` (the web checks it); question and memory values
+    may be partial. A value that is not a date is skipped, never guessed.
+    """
+    if request_as_of:
+        full = complete_as_of(request_as_of, today)
+        if full is not None and len(request_as_of.strip()) == 10:
+            return AsOf(full.isoformat(), "request")
+    for value, source in ((question_as_of, "question"), (memory_as_of, "memory")):
+        if value:
+            got = complete_as_of(value, today)
+            if got is not None:
+                return AsOf(got.isoformat(), source)
+    return AsOf(today.isoformat(), "default")
+
+
+def has_date_expression(text: str) -> bool:
+    """True when a question names a year or a date (the as_of code guard of 1.3)."""
+    return bool(_YEAR_RE.search(text) or DATE_RE.search(text))
+
+
 def _inside(path: str, root: Path) -> Path:
     """`path` resolved; it must be inside the working folder (AGENTS.md 2)."""
     full = (root / path).resolve()
