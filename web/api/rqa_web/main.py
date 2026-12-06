@@ -18,7 +18,7 @@ from fastapi import APIRouter, FastAPI
 from rqa_web import VERSION
 from rqa_web.deps import WebDeps, build_deps
 from rqa_web.errors import install_handlers
-from rqa_web.routers import auth, chat, clauses, collect, documents, reviews
+from rqa_web.routers import auth, chat, clauses, collect, documents, reviews, revisions
 from rqa_web.routers import eval as eval_router
 from rqa_web.schemas import Health
 
@@ -51,6 +51,7 @@ def create_app(environ: Mapping[str, str] | None = None, deps: WebDeps | None = 
     api.include_router(documents.router)
     api.include_router(reviews.router)
     api.include_router(eval_router.router)
+    api.include_router(revisions.router)
     if web.fake_keys is not None:
         api.include_router(auth.dev_router)
     app.include_router(api)

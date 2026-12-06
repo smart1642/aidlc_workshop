@@ -161,10 +161,10 @@ def _date(value: Any) -> str | None:
         return None
 
 
-def _plain(value: Any) -> Any:
+def plain(value: Any) -> Any:
     """DynamoDB numbers (Decimal) inside maps -> int / float for JSON."""
     if isinstance(value, dict):
-        return {str(k): _plain(v) for k, v in value.items()}
+        return {str(k): plain(v) for k, v in value.items()}
     if isinstance(value, Decimal):
         return int(value) if value == value.to_integral_value() else float(value)
     return value
@@ -175,7 +175,7 @@ def version_history(registry: Registry, pk: str) -> list[dict[str, Any]]:
     items = registry.query(pk, "VER#")
     out = []
     for item in items:
-        entry: dict[str, Any] = {k: _plain(item.get(k)) for k in HISTORY_KEYS}
+        entry: dict[str, Any] = {k: plain(item.get(k)) for k in HISTORY_KEYS}
         entry["valid_from"] = _date(item.get("valid_from"))
         entry["valid_to"] = _date(item.get("valid_to"))
         entry["sort"] = (int(item.get("version_ord") or 0), int(item.get("valid_from") or 0))
