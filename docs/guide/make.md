@@ -43,6 +43,18 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
 - 정상 신호: 요약 JSON의 `status`가 `ok` 또는 `review`, 세 파일이 생김. `failed`면 종료 코드 1이고 `clauses.json`이 없다.
 - 파일·`--out`은 작업 폴더 안만 받는다. 문서 행은 `config/sources.yaml`에 있으면 읽는다(없으면 출처 기본값).
 
+## 1.0.2 평가 (P08)
+
+| 대상 | 언제 | 하는 일 | 정상 신호 |
+| --- | --- | --- | --- |
+| `make check-gold GOLD=tests/unit/fixtures/qa_sample.jsonl` | 골든을 고친 뒤 | 정답 인용문이 원문(기본 픽스처, `SOURCE=aurora`면 Aurora)에 있는지 → `eval/out/check_gold_<run_id>.json` | `passed (…)`·`failed (…)` 목록, 탈락률 0.2 이하면 종료 코드 0 |
+| `make eval-qa GOLD=… FAKE=1` | 평가 코드를 고친 뒤 | 가짜 에이전트·규칙 채점으로 Q&A 평가(AWS·모델 호출 0) → `eval/out/<run_id>.json` | `r5_strict`·`cite_precision_*`·`refusal_recall`·`false_refusal`·분모 줄 |
+| `make eval-qa SPLIT=dev` → `YES=1` | 사람, WSL(H-90) | 실제 에이전트·채점. 먼저 호출 수만 보이고 멈춘다 | 위와 같음 + `judge_errors` 10% 이하 |
+| `make eval-dates CSV=tests/unit/fixtures/results.csv GOLD=tests/unit/fixtures/dates_gold.csv` | 날짜 코드를 고친 뒤 | 결과 CSV와 날짜 골든을 칸별 대조(`RUN=<collect run_id>`면 레지스트리) | `O`·`X`·`-` 행별 표와 `date_acc` |
+
+- 저장까지(`app.eval_run`·S3): `uv run python -m eval.run_qa --split all --save all --yes`. 같은 `run_id`가 있으면 멈춘다.
+- 지표만 다시 계산: `uv run python -m eval.run_qa --replay <run_id>`(모델·AWS 호출 0).
+
 ## 1.0.1 파싱 컨테이너 (사람만, WSL, H-31)
 
 1. `make build-images` — `docker buildx`로 arm64 이미지 `rqa-parse-lambda:local`(x86 PC는 QEMU, 느림)

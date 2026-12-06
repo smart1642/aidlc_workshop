@@ -49,7 +49,7 @@ aidlc_workshop/
 ├── Makefile · pyproject.toml · uv.lock · .python-version · .env.example   ← 빌드·검사 (P00)
 ├── common/                        ← 공통 패키지 rqa_common (P00 골격 · P03 날짜 식별·결과 CSV)
 ├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
-├── tests/                         ← unit/(P00부터) · fixtures/ · golden/ · live/(수동)
+├── tests/                         ← unit/(P00부터) · fixtures/ · golden/(골든셋·스키마, P08) · live/(수동)
 ├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01) · RqaIngest 수집 (P02) · KB · 적재 SF · Glue (P05) · RqaAgent Runtime · Cognito (P06), 배포 순서는 infra/cdk/README.md
 ├── db/migrations/                 ← Aurora DDL + 짝 _rollback.sql (P01)
 ├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02) · rqa-ingest ASL (P05)
@@ -57,7 +57,7 @@ aidlc_workshop/
 ├── ingest/parse/                  ← 파싱: 어댑터 · 조항 분할 · 품질 보고 · 로컬 CLI · 컨테이너 정의 (P04)
 ├── glue/ · kg/                    ← Glue rqa-load(구간 · meta.clause · 그래프 · curated · 레지스트리 확정) · 그래프 ID · presence 스키마 (P05)
 ├── tools/ · agent/                ← 도구 3개 · 에이전트 흐름 · 인용 검증 · Runtime 진입점 · 로컬 CLI · 컨테이너 정의 (P06)
-├── eval/                          ← 표본·골든 재현 스크립트 (P02) · 파싱 보고 표 parse_report.py (P04) · KB 스모크 kb_smoke.py (P05), 평가는 P08
+├── eval/                          ← 표본·골든 재현 (P02) · 파싱 보고 표 (P04) · KB 스모크 (P05) · 평가 run_qa·run_dates·check_gold·judge·invariants (P08)
 └── (빈 코드 폴더)                 ← P00이 골격만: ingest/compare · web/
                                       local/ (정본: 03-architecture.md 3절)
 ```
