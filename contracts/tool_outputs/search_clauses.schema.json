@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/tool_outputs/search_clauses.schema.json",
+  "x-schema-version": "1.1",
   "type": "object",
   "required": [
     "items",
@@ -136,6 +137,48 @@
         "integer",
         "null"
       ]
+    },
+    "notices": {
+      "type": "array",
+      "description": "폐지·대체 안내(덧붙임, D-045 · D-099)",
+      "items": {
+        "type": "object",
+        "required": [
+          "doc_id",
+          "doc_status",
+          "valid_to",
+          "replaced_by_doc_id",
+          "reason"
+        ],
+        "properties": {
+          "doc_id": {
+            "type": "string"
+          },
+          "doc_status": {
+            "type": "string",
+            "description": "문서 상태(Regulation props.lifecycle)"
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "폐지일 YYYY-MM-DD"
+          },
+          "replaced_by_doc_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "withdrawn",
+              "replaced"
+            ]
+          }
+        }
+      }
     }
   }
 }

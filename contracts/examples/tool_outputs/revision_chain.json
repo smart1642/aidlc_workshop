@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "clause_key": "MFDS/MFDS-GMP-REG/제12조의2",
   "steps": [
     {
@@ -16,7 +16,9 @@
       "change_class": null,
       "summary": null,
       "edge_confidence": null,
-      "is_current": false
+      "is_current": false,
+      "pair_method": null,
+      "skipped": 0
     },
     {
       "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조의2@2024-08-01",
@@ -32,8 +34,12 @@
       "change_class": null,
       "summary": null,
       "edge_confidence": 1.0,
-      "is_current": true
+      "is_current": true,
+      "pair_method": "rule",
+      "skipped": 0
     }
   ],
-  "not_confirmed": false
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
 }

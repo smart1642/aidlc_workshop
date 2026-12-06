@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from rqa_common.enums import (
     AbortReason,
     ApiKind,
+    AsOfSource,
     BlockAdapter,
     BlockType,
     CannotAnswerReason,
@@ -44,7 +45,9 @@ from rqa_common.enums import (
     Lang,
     ManifestAction,
     ManifestChangeType,
+    NoticeReason,
     NumberSequence,
+    PairMethod,
     QuestionType,
     ReportVerdict,
     ScoreSource,
@@ -63,7 +66,13 @@ SCHEMA_VERSION = "1.0"
 SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
 # Current version per schema file (`x-schema-version`, 05-contracts.md 1.1). A file without the
 # key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
-SCHEMA_VERSIONS: dict[str, str] = {"manifest.schema.json": "1.1"}
+SCHEMA_VERSIONS: dict[str, str] = {
+    "manifest.schema.json": "1.1",
+    "sse_events.schema.json": "1.1",
+    "tool_outputs/search_clauses.schema.json": "1.1",
+    "tool_outputs/get_clause.schema.json": "1.1",
+    "tool_outputs/revision_chain.schema.json": "1.1",
+}
 MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
 
 
@@ -300,6 +309,7 @@ class SseMeta(Contract):
     as_of: str
     version_basis: Optional[str] = None
     filters: Optional[SseFilters] = None
+    as_of_source: Optional[Annotated[str, EnumRef(AsOfSource)]] = None
 
 
 class SseStage(Contract):
@@ -357,6 +367,7 @@ class SseError(Contract):
     code: str
     retryable: bool
     message: Optional[str] = None
+    detail: Optional[str] = None
 
 
 SseEvent = Union[SseMeta, SseStage, SseFinal, SseAbort, SseError]
@@ -446,6 +457,14 @@ class SearchClauseItem(Contract):
     dup_of: Optional[str] = None
 
 
+class Notice(Contract):
+    doc_id: str
+    doc_status: str
+    valid_to: Optional[str]
+    replaced_by_doc_id: Optional[str]
+    reason: Annotated[str, EnumRef(NoticeReason)]
+
+
 class SearchClausesResult(Contract):
     schema_version: Optional[SchemaVersion] = None
     as_of: str
@@ -455,6 +474,7 @@ class SearchClausesResult(Contract):
     not_confirmed: bool
     truncated: Optional[bool] = None
     next_offset: Optional[int] = None
+    notices: Optional[list[Notice]] = None
 
 
 class ClauseDetail(Contract):
@@ -487,6 +507,8 @@ class GetClauseResult(Contract):
     clause: Optional[ClauseDetail] = None
     nearest_prior: Optional[dict[str, Any]] = None
     not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
 
 
 class RevisionStep(Contract):
@@ -504,6 +526,8 @@ class RevisionStep(Contract):
     summary: Optional[str] = None
     edge_confidence: Optional[float] = None
     is_current: Optional[bool] = None
+    pair_method: Optional[Annotated[str, EnumRef(PairMethod)]] = None
+    skipped: Optional[int] = None
 
 
 class RevisionChainResult(Contract):
@@ -511,6 +535,39 @@ class RevisionChainResult(Contract):
     clause_key: str
     steps: list[RevisionStep]
     not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+# --- query_plan (09-retrieval-agent.md 4, D-022 · D-061) --------------------------------------
+
+
+class SubQuestion(Contract):
+    text: str
+    agency: Optional[str] = None
+    as_of: Optional[str] = None
+
+
+class PlanQueries(Contract):
+    ko: str
+    en: str
+
+
+class PlanFilters(Contract):
+    as_of: Optional[str] = None
+    agency: Optional[list[str]] = None
+    doc_type: Optional[list[str]] = None
+    include_draft: bool
+
+
+class QueryPlan(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    question_type: Annotated[str, EnumRef(QuestionType)]
+    sub_questions: list[SubQuestion]
+    queries: PlanQueries
+    filters: PlanFilters
+    clause_refs: list[str]
+    out_of_scope: bool
 
 
 # --- sources (config/sources.yaml, 06-collect-dates.md 3, D-022) ------------------------------
@@ -832,6 +889,7 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "raw_meta.schema.json": RawMeta,
     "clause_rules.schema.json": ClauseRulesFile,
     "kb_metadata.schema.json": KbMetadata,
+    "query_plan.schema.json": QueryPlan,
 }
 # Contract files whose objects carry no `schema_version` (05-contracts.md 1: the KB fixes it).
 NO_SCHEMA_VERSION_FIELD = frozenset({"kb_metadata.schema.json"})

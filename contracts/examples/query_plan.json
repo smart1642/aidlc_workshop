@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "question_type": "clause_search",
+  "sub_questions": [
+    {
+      "text": "2025년 기준 제12조의2의 보고 기준",
+      "agency": "MFDS",
+      "as_of": "2025"
+    }
+  ],
+  "queries": {
+    "ko": "제12조의2 보고 기준",
+    "en": "Article 12-2 reporting criteria"
+  },
+  "filters": {
+    "as_of": "2025",
+    "agency": [
+      "MFDS"
+    ],
+    "doc_type": null,
+    "include_draft": false
+  },
+  "clause_refs": [
+    "제12조의2"
+  ],
+  "out_of_scope": false
+}
