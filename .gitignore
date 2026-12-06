@@ -21,7 +21,7 @@ Thumbs.db
 # Claude Code personal settings
 .claude/settings.local.json
 
-# Dependencies / build output (refine when the stack is decided)
+# Dependencies / build output (stack D-021, 03-architecture.md 3.1)
 node_modules/
 dist/
 build/
@@ -39,6 +39,23 @@ cdk-outputs.json
 .terraform/
 *.tfstate
 *.tfstate.*
+
+# Python tool caches and coverage (P00)
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+# make build-lambdas output (P02) and evaluation output (P08); build/ above covers build/lambda/
+build/lambda/
+eval/out/
+
+# Private input lists must never be committed (05-contracts.md 4: reference list files stay out of the repo)
+*수집 대상*.csv
+*ref*list*.csv
 
 # Logs / test output
 *.log

@@ -7,6 +7,9 @@
 #   4. GitHub Actions pinned to a full commit SHA; no workflow asks for write permissions.
 #   5. No real AWS account id in an ARN or an account field; only the documented examples 111111111111 and
 #      123456789012 are allowed (inputs/design/13_personal_overrides.md 2).
+#   6. Fixture size and format (agent-docs/design/15-test-strategy.md 8 #11): files under tests/, */tests/ and
+#      contracts/examples/ are at most 50KB; .pdf/.hwp/.hwpx only under tests/golden/parse/. Exceptions go in
+#      FIXTURE_ALLOW with a reason.
 #
 # Usage: bash scripts/check-policy.sh [--staged]
 #   (default) every tracked file      --staged  only files staged for commit (pre-commit hook)
@@ -88,6 +91,34 @@ while IFS= read -r f; do
     printf '%s' "$ref" | grep -Eq '@[0-9a-f]{40}$' || report action "$f ($ref is not pinned to a commit SHA)"
   done < <(grep -E '^\s*-?\s*uses:' "$f")
   if grep -Eq '^\s*[a-z-]+:\s*write\s*$|^\s*permissions:\s*write-all' "$f"; then report perms "$f (write permission)"; fi
+done <<< "$files"
+
+# 6. fixtures: size and format
+FIXTURE_MAX_BYTES=51200
+# "path|reason" lines for files that must break the rules (none yet).
+FIXTURE_ALLOW=()
+allowed_fixture() {
+  local entry
+  [ "${#FIXTURE_ALLOW[@]}" -eq 0 ] && return 1
+  for entry in "${FIXTURE_ALLOW[@]}"; do [ "${entry%%|*}" = "$1" ] && return 0; done
+  return 1
+}
+size_of() { if [ "$mode" = staged ]; then git cat-file -s ":$1" 2>/dev/null; else wc -c < "$1" 2>/dev/null; fi; }
+while IFS= read -r f; do
+  [ -f "$f" ] || [ "$mode" = staged ] || continue
+  allowed_fixture "$f" && continue
+  case "$f" in
+    tests/golden/parse/*) ;;
+    *.pdf|*.PDF|*.hwp|*.HWP|*.hwpx|*.HWPX) report fixture "$f (.pdf/.hwp/.hwpx only under tests/golden/parse/)" ;;
+  esac
+  case "$f" in
+    tests/*|*/tests/*|contracts/examples/*)
+      size=$(size_of "$f" | tr -d ' ')
+      if [ -n "$size" ] && [ "$size" -gt "$FIXTURE_MAX_BYTES" ]; then
+        report fixture "$f ($size bytes > 50KB; write a shorter excerpt)"
+      fi
+      ;;
+  esac
 done <<< "$files"
 
 if [ "$fail" -ne 0 ]; then

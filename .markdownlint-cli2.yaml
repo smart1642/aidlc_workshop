@@ -12,3 +12,9 @@ config:
 ignores:
   - "inputs/*/**"
   - "node_modules/**"
+  - "**/node_modules/**"
+  - ".venv/**"
+  - "build/**"
+  - ".pytest_cache/**"
+  - ".ruff_cache/**"
+  - ".mypy_cache/**"

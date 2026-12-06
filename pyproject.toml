@@ -1,0 +1,124 @@
+# Workspace root (agent-docs/design/03-architecture.md 2.1 · 3.2 · 7.3). Not a package itself.
+# Members: common (rqa-common, P00) · infra/cdk (P01) · web/api (P07).
+# Dependency groups: dev (P00) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
+# · reason (Q01) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
+[project]
+name = "rqa"
+version = "0.0.0"
+description = "rqa: Q&A over external regulatory documents (workspace root, not distributed)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["rqa-common[yaml]"]
+
+[dependency-groups]
+dev = [
+  "import-linter==2.17",
+  "jsonschema==4.26.0",
+  "mypy==2.4.1",
+  "pip-audit==2.10.1",
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "pyyaml==6.0.4",
+  "ruff==0.17.6",
+  "types-pyyaml==6.0.12.20261122",
+]
+
+[tool.uv]
+package = false
+required-version = ">=0.11.32,<0.12"
+
+[tool.uv.workspace]
+members = ["common"]
+
+[tool.uv.sources]
+rqa-common = { workspace = true }
+
+# --- ruff (03-architecture.md 7.3) -------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["inputs", "archive"]
+
+# common/, glue/, kg/ keep Python 3.9 syntax (03-architecture.md 2.5). Tests that run in the
+# 3.9 venv (marker py39) live in tests/unit/common/ and follow the same rule.
+[tool.ruff.per-file-target-version]
+"common/**/*.py" = "py39"
+"glue/**/*.py" = "py39"
+"kg/**/*.py" = "py39"
+"tests/unit/common/**/*.py" = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]
+
+[tool.ruff.lint.pyupgrade]
+# Pydantic evaluates annotations at runtime: keep Optional[...] / Union[...] (3.9).
+keep-runtime-typing = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]  # fake secrets in tests are fine
+"kg/tests/**/*.py" = ["S101"]
+"infra/cdk/tests/**/*.py" = ["S101"]
+"web/api/tests/**/*.py" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["rqa_common", "kg", "tools", "agent", "ingest", "glue", "eval"]
+
+# --- mypy (strict for rqa_common only, 03-architecture.md 2.1) --------------------------------
+# mypy 2.x cannot target 3.9 (lowest is 3.10). 3.9 syntax is enforced by ruff's per-file target
+# and the 3.9 runtime tests (make test-py39) instead (D-109).
+[tool.mypy]
+python_version = "3.10"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "common"
+packages = ["rqa_common"]
+
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# --- pytest (03-architecture.md 7.2) -----------------------------------------------------------
+# --cov is added by `make test` only (15-test-strategy.md 9.3).
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+pythonpath = ["."]
+testpaths = ["tests/unit", "kg/tests", "infra/cdk/tests", "web/api/tests"]
+xfail_strict = true
+markers = [
+  "live: real sites or real AWS; run by hand only (tests/live)",
+  "aws: real AWS; excluded by default",
+  "golden: golden checks that need source text or a database; run by a person (make check-gold)",
+  "pg: needs the PostgreSQL service container (CI job pg)",
+  "py39: also runs in the Python 3.9 venv (make test-py39)",
+]
+
+[tool.coverage.run]
+branch = false
+source = ["common/rqa_common"]
+# pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
+omit = ["common/rqa_common/adapters/pg_local.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]
+
+# --- import-linter (import direction, D-026, 03-architecture.md 3.2) ---------------------------
+# rqa_common <- kg <- tools / glue / ingest <- agent <- eval. Packages that do not exist yet are
+# allowed to be missing (include_external_packages keeps the contract valid as folders appear).
+[tool.importlinter]
+root_packages = ["rqa_common"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "rqa_common imports no application package"
+type = "forbidden"
+source_modules = ["rqa_common"]
+forbidden_modules = ["kg", "tools", "agent", "ingest", "glue", "eval", "web"]
+allow_indirect_imports = true

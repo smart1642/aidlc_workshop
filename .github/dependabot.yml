@@ -2,7 +2,10 @@
 # ONE grouped PR per ecosystem; a major update is its own PR. CI runs on every Dependabot PR.
 # - github-actions: active now. Actions are pinned to full commit SHAs (check-policy); Dependabot moves the SHA and
 #   the `# vN` comment together.
-# - Add the app ecosystems (npm, pip, docker, terraform, ...) in P00 (stack decided, D-021).
+# - uv: active from P00 (root pyproject.toml + uv.lock, workspace member common/). common/constraints-glue.txt is
+#   raised by hand together with uv.lock (03-architecture.md 2.3).
+# - Later: docker / npm for /ingest/parse (P04), docker for /agent (P06), npm for /web/spa and docker for /web/api
+#   (P07) (03-architecture.md 2.3).
 # Security alerts, security updates and secret scanning are repository settings (docs/guide/github-settings.md).
 version: 2
 updates:
@@ -19,4 +22,19 @@ updates:
       prefix: "chore(ci)"
     groups:
       actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      python:
         update-types: [minor, patch]
