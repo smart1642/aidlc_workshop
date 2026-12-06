@@ -1,6 +1,6 @@
 # Workspace root (agent-docs/design/03-architecture.md 2.1 · 3.2 · 7.3). Not a package itself.
 # Members: common (rqa-common, P00) · infra/cdk (rqa-cdk, P01) · web/api (P07).
-# Dependency groups: dev (P00) · cdk (P01, installs the rqa-cdk member) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
+# Dependency groups: dev (P00, + moto · boto3 in P02) · cdk (P01, installs the rqa-cdk member) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
 # · reason (Q01) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
 [project]
 name = "rqa"
@@ -11,8 +11,10 @@ dependencies = ["rqa-common[yaml]"]
 
 [dependency-groups]
 dev = [
+  "boto3==1.44.19",
   "import-linter==2.17",
   "jsonschema==4.26.0",
+  "moto[dynamodb,s3,stepfunctions]==5.2.6",
   "mypy==2.4.1",
   "pip-audit==2.10.1",
   "psycopg[binary]==3.3.9",
@@ -24,6 +26,15 @@ dev = [
 ]
 # CDK app (infra/cdk, P01): aws-cdk-lib · constructs · cdk-nag pins live in infra/cdk/pyproject.toml.
 cdk = ["rqa-cdk"]
+# Collect Lambdas (P02, ingest/collect): bundled by `make build-lambdas` with the rqa_common wheel.
+# boto3 is the Lambda runtime's; urllib3 is pinned here because the HTTP transport uses it.
+collect = [
+  "defusedxml==0.7.1",
+  "jsonschema==4.26.0",
+  "pdfplumber==0.11.11",
+  "pyyaml==6.0.4",
+  "urllib3==2.8.0",
+]
 
 [tool.uv]
 package = false
