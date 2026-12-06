@@ -33,7 +33,7 @@ target/
 cdk.out/
 # CDK account values and personal settings (inputs/design/13_personal_overrides.md 2)
 cdk.context.json
-cdk-outputs.json
+cdk-outputs*.json
 *.local.json
 .aws-sam/
 .terraform/

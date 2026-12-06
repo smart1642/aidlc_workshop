@@ -1,4 +1,4 @@
-"""scripts/check-policy.sh check 6: fixture size and format (15-test-strategy.md 8 #11).
+"""scripts/check-policy.sh checks 6 (fixture size and format, 15-test-strategy 8 #11) and 7 (CDK).
 
 Runs the real script inside a throw-away git repository (no network).
 """
@@ -71,3 +71,23 @@ def test_document_outside_golden_parse_fails(tmp_path: Path, rel: str) -> None:
     result = _run(_repo(tmp_path, {rel: b"fake"}))
     assert result.returncode == 1
     assert "FAIL [fixture] " + rel in result.stdout
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "infra/cdk/cdk.context.json",
+        "cdk-outputs.json",
+        "infra/cdk/cdk-outputs-dev.json",
+        "a.local.json",
+    ],
+)
+def test_cdk_local_files_fail(tmp_path: Path, rel: str) -> None:
+    result = _run(_repo(tmp_path, {rel: b"{}"}))
+    assert result.returncode == 1
+    assert "FAIL [cdkfile] " + rel in result.stdout
+
+
+def test_cdk_json_and_package_files_pass(tmp_path: Path) -> None:
+    files = {"infra/cdk/cdk.json": b"{}", "infra/cdk/package-lock.json": b"{}"}
+    assert _run(_repo(tmp_path, files)).returncode == 0
