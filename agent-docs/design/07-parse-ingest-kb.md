@@ -480,7 +480,7 @@ num           = method별 번호(아래 표)
 
 | 항목 | 규칙 |
 | --- | --- |
-| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). `amazon-textract-textractor`로 블록 변환. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(받은 P10 Q06) |
+| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). 블록 변환은 자체 코드(`adapters/textract.py`, D-124 — 받은 문서의 `amazon-textract-textractor`는 쓰지 않음). Textract에는 스캔 쪽만 자른 `_ocr/scan.pdf`, 출력은 `_ocr/out/{JobId}/`. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(= 스로틀 오류 지수 백오프 + 지터 재시도, D-125)(받은 P10 Q06) |
 | 표 → 행 | 다단 머리행은 왼쪽 값 이어받기 · 쪽 넘김으로 첫 칸 빈 행은 앞 행에 붙이기 · 반복 머리행 버리기 · 기호 행렬(○·×)은 뜻을 열 이름으로. 행 키 `r.{표}.{행}`, method `table_rows` |
 | 줄바꿈 하이픈 | 줄 끝 하이픈으로 이은 낱말이 같은 문서에 따로 나오면 붙임 |
 | 신구조문 대비표 | 이름 표시 + 줄 머리 「제N조(」 5개 이상 + `-`·`+` 줄 5개 이상 → KB에서 빼고 `clause_change` 근거·개정 골든셋 정답으로만. 대비표는 조항(`clause_key`)으로 만들지 않고 `report.json`에 표시만 한다(받은 07의 문서 키 `~compared`는 04 경로 마디 정규식 밖이라 쓰지 않는다, D-102) |
@@ -489,7 +489,7 @@ num           = method별 번호(아래 표)
 | 작은 규칙 | 자리표시 `○○`·`△△` → `[값]` · 체크 상자·기입란 정리 · 짧은 서식 통째 1조각 · 칸만 있는 웹페이지는 `칸 이름: 값`(`webpage`) · 영·한 아닌 번역 블록 KB 제외 |
 
 - `blocks.src.adapter = textract`와 `ocr_conf`, `report.scan_pages`가 이때 채워진다. `parser_version`에는 마디를 더하지 않고 `parse-{semver}`를 올린다(§7.1).
-- Map A를 Distributed Map(`ItemReader`)으로 바꾸는 것도 Q06이다.
+- Map A를 Distributed Map(`ItemReader`)으로 바꾸는 것도 Q06이다. Q06 구현은 인라인 Map을 두고 `DocQueue` 안에 OCR 분기만 더했다. 실행 이력 한도에 닿으면 바꾼다(D-125, H-103).
 - 증거: 스캔 쪽이 섞인 PDF 골든셋 통과, 두 번째 파싱 때 Textract를 다시 부르지 않음.
 - 구현 조각: Textract·Distributed Map은 PI-10, 표 → 행·하이픈·대비표·개요식 번호·작은 규칙은 PI-17이다. PI-17은 Q06에만 속한다(§15 대체 경로는 PI-18).
 
@@ -497,6 +497,7 @@ num           = method별 번호(아래 표)
 
 - 조항 수가 `expected_clauses`의 절반 미만(또는 0)이면 `whole`·번호 사슬 일반 규칙으로 다시 파싱 → 결과 `method: baseline` → 검토 `rules_mismatch`. 두 배를 넘는 건 그대로 둔다(글은 다 있고 구조만 잃음).
 - 이때 §9 1단계의 "`rules_mismatch` 판은 싣지 않음"을 "`baseline` 결과는 싣고 검토에 남김"으로 바꾼다(D-040).
+- Q07 구현(D-126): 번호 사슬이 유효 키 2조 이상이면 그 결과, 아니면 `whole`. 검토 사유는 `baseline`. 나눌 글이 없으면 급감 그대로. 파싱 요약에 `method`. Glue `is_held`가 `method = baseline`을 싣는 쪽은 Q08 이후(그 전에는 `held[]`).
 - 구현 조각은 PI-18(대체 경로 + parse-ci 연결)이고 Q07에만 속한다. 골든셋 기준 계산은 EV-10(`12-eval.md`).
 
 | parse-ci 항목 | 규칙(받은 11 §11, `12-eval.md`가 정본) |

@@ -770,3 +770,22 @@ def webcfg_lambda_role(
     )
     role.add_to_policy(_log_statement(log_group))
     return role
+
+
+# Q06 (07 14, D-124 / D-125): Textract reads `_ocr/scan.pdf` and writes OutputConfig files under
+# `_ocr/out/` with the caller's (the state machine's) S3 rights. TODO(확인 필요): Textract's use of
+# the caller's rights and KMS for OutputConfig (H-102).
+OCR_PREFIXES = ("parsed/*/_ocr/*",)
+TEXTRACT_ACTIONS = ("textract:StartDocumentAnalysis", "textract:GetDocumentAnalysis")
+
+
+def grant_ocr(role: iam.Role, bucket: s3.IBucket) -> None:
+    """The Textract branch of `rqa-ingest`: the 2 async actions (no resource-level ARN in
+    Textract, so `*`) and Get / Put on the `_ocr/` objects only."""
+    role.add_to_policy(iam.PolicyStatement(actions=list(TEXTRACT_ACTIONS), resources=["*"]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject", "s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in OCR_PREFIXES],
+        )
+    )

@@ -1,0 +1,111 @@
+{
+  "success": true,
+  "fileType": "hwpx",
+  "pageCount": 2,
+  "metadata": {
+    "title": "가상 보관 관리 고시"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "가상 보관 관리 고시",
+      "level": 1,
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "제1조(목적) 이 고시는 가상 보관소의 관리 기준을 정함을 목적으로 한다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "제2조(정의) 이 고시에서 쓰는 말의 뜻은 다음과 같다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "1. \"보관소\"란 가상 물품을 두는 곳을 말한다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "2. \"관리자\"란 보관소를 맡은 사람을 말한다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "제3조(온도 기준) 보관소의 온도는 다음 표와 같이 관리한다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "table",
+      "pageNumber": 1,
+      "table": {
+        "rows": 3,
+        "cols": 3,
+        "hasHeader": true,
+        "cells": [
+          [
+            {
+              "text": "구역",
+              "rowSpan": 1,
+              "colSpan": 1,
+              "isHeader": true
+            },
+            {
+              "text": "기준",
+              "rowSpan": 1,
+              "colSpan": 1,
+              "isHeader": true
+            },
+            {
+              "text": "점검",
+              "rowSpan": 1,
+              "colSpan": 1,
+              "isHeader": true
+            }
+          ],
+          [
+            {
+              "text": "상온실",
+              "rowSpan": 2,
+              "colSpan": 1
+            },
+            {
+              "text": "15~25도",
+              "rowSpan": 1,
+              "colSpan": 1
+            },
+            {
+              "text": "매일",
+              "rowSpan": 1,
+              "colSpan": 1
+            }
+          ],
+          [
+            {
+              "text": "습도 60% 이하",
+              "rowSpan": 1,
+              "colSpan": 1
+            },
+            {
+              "text": "주 1회",
+              "rowSpan": 1,
+              "colSpan": 1
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "제4조(기록) 관리자는 점검 결과를 기록하고 3년간 보관하여야 한다.",
+      "pageNumber": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "제5조(재검토기한) 이 고시는 3년마다 타당성을 검토한다.",
+      "pageNumber": 2
+    }
+  ]
+}

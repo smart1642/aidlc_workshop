@@ -118,6 +118,7 @@ def test_every_task_has_a_timeout_and_a_catch() -> None:
     assert ASL["TimeoutSeconds"] == 12600
     # SDK steps + Map A + Map B (one Lambda wave) + abox-load + curated-build + KB wait + rest
     budget = 60 * 8 + 900 + 900 + 2700 + 900 + 30 * 120 + 600
+    budget += 30 * 40 + 900  # one scan document: Textract wait + second Parse (Q06)
     assert budget < ASL["TimeoutSeconds"]
 
 
@@ -173,7 +174,7 @@ def test_map_a_feeds_the_parse_handler_and_marks_failures() -> None:
     assert map_a["ItemsPath"] == "$.manifest.groups"
     queue = _state("MapA", "DocQueue")
     assert queue["MaxConcurrency"] == 1  # the same doc_id in order
-    source = inspect.getsource(handler.run)
+    source = inspect.getsource(handler)  # run() and ocr_step() read the event
     for key in queue["ItemSelector"]:
         assert 'event["' + key.removesuffix(".$") + '"]' in source or (
             'event.get("' + key.removesuffix(".$") + '"' in source
@@ -273,3 +274,45 @@ def test_run_meta_items() -> None:
     assert set(latest) == {"PK", "SK", "run_id", "started_at", "manifest_run_id"}
     failed = _state("WriteRunMetaFailed")["Parameters"]["Item"]
     assert failed["result_code"] == {"S": "LOAD_FAILED"}
+
+
+def test_ocr_branch_runs_textract_and_parses_again() -> None:
+    """Q06 (07 14, D-124 / D-125): needs_ocr -> Textract on scan.pdf -> Parse with the job id."""
+    import inspect
+
+    from ingest.parse import handler
+
+    queue = _state("MapA", "DocQueue")
+    assert queue["ItemSelector"]["ocr"] is True
+    choices = _state("MapA", "DocQueue", "ParseFailed")["Choices"]
+    assert choices[-1] == {"Variable": "$.status", "StringEquals": "needs_ocr", "Next": "StartOcr"}
+    start = _state("MapA", "DocQueue", "StartOcr")
+    assert start["Resource"] == "arn:aws:states:::aws-sdk:textract:startDocumentAnalysis"
+    params = start["Parameters"]
+    assert params["FeatureTypes"] == ["LAYOUT", "TABLES"]
+    assert params["DocumentLocation"]["S3Object"]["Name.$"] == "$.ocr.input_key"
+    assert params["OutputConfig"]["S3Prefix.$"] == "$.ocr.output_prefix"
+    source = inspect.getsource(handler)
+    assert '"input_key"' in source
+    assert '"output_prefix"' in source
+    for name in ("StartOcr", "OcrStatus"):
+        throttle = _state("MapA", "DocQueue", name)["Retry"][0]
+        assert "Textract.ProvisionedThroughputExceededException" in throttle["ErrorEquals"]
+        assert throttle["JitterStrategy"] == "FULL"
+        assert throttle["MaxDelaySeconds"] <= 300
+    done = _state("MapA", "DocQueue", "OcrDone")
+    nexts = {c.get("StringEquals", "limit"): c["Next"] for c in done["Choices"]}
+    assert nexts == {
+        "SUCCEEDED": "OcrParse",
+        "FAILED": "OcrFailed",
+        "PARTIAL_SUCCESS": "OcrFailed",
+        "limit": "OcrFailed",
+    }
+    assert _state("MapA", "DocQueue", "OcrWait")["Seconds"] * 40 <= 1200
+    again = _state("MapA", "DocQueue", "OcrParse")
+    failed = _state("MapA", "DocQueue", "OcrFailed")
+    assert again["Next"] == failed["Next"] == "Parse"
+    assert again["Parameters"]["ocr_job_id.$"] == "$.ocr_job.job_id"
+    assert failed["Parameters"]["ocr_failed"] is True
+    for key in ("ocr_job_id", "ocr_failed"):
+        assert 'event.get("' + key + '"' in source

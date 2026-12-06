@@ -102,6 +102,7 @@ def test_parse_writes_outputs_review_and_summary(deps: h.Deps) -> None:
     assert out["version_basis"] == "collection"
     assert out["version_label"] == "제20001호"
     assert out["clause_count"] == 2
+    assert out["method"] == "law_kr"  # Q07: glue tells `baseline` results apart
     prefix = out["parsed_prefix"]
     assert (
         prefix

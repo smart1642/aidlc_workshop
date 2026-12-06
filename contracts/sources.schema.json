@@ -3,7 +3,7 @@
   "$id": "contracts/sources.schema.json",
   "x-schema-version": "1.1",
   "title": "config/sources.yaml",
-  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub. 다른 2차 칸(cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
+  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub, 파싱 method outline · parts_only(Q06). 다른 2차 칸(cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -502,8 +502,11 @@
             "webpage",
             "table_rows",
             "whole",
-            "baseline"
-          ]
+            "baseline",
+            "outline",
+            "parts_only"
+          ],
+          "description": "1.1: outline · parts_only 덧붙임(Q06, D-074)"
         },
         "header_patterns": {
           "type": "array",

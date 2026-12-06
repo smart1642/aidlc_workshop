@@ -519,10 +519,12 @@ class IngestStack(Stack):
             table_arn=data.registry.table_arn,
             key=data.key,
         )
+        roles.grant_ocr(sfn_role, data.bucket)
         acknowledge(
             sfn_role,
-            "Lambda version tails `:*` of the 3 functions and object ARNs ending in manifests/* "
-            "and staging/*; no action wildcard.",
+            "Lambda version tails `:*` of the 3 functions and object ARNs ending in manifests/*, "
+            "staging/* and parsed/*/_ocr/*; Textract async actions have no resource ARN (`*`, "
+            "Q06); no action wildcard.",
             "AwsSolutions-IAM5",
         )
         machine = IngestStateMachine(

@@ -272,11 +272,16 @@ def test_ingest_roles(dev: Synth) -> None:
         "bedrock:GetIngestionJob",
         "dynamodb:PutItem",
         "dynamodb:DeleteItem",
+        *roles.TEXTRACT_ACTIONS,
     }
     text = json.dumps(sfn)
     assert "job/rqa-glue-abox-load" in text
     assert "job/rqa-glue-curated-build" in text
     assert "rqa-load" not in text
+    textract = [st for st in sfn if "textract:StartDocumentAnalysis" in st["Action"]]
+    assert len(textract) == 1
+    assert textract[0]["Resource"] == "*"
+    assert "textract:AnalyzeDocument" not in _actions(sfn)  # async only (Q06)
 
 
 def test_ingest_needs_glue_and_kb(synth) -> None:  # type: ignore[no-untyped-def]

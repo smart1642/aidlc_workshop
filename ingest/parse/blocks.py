@@ -83,6 +83,7 @@ class AdapterOutput:
     api_fields: dict[str, Any] | None = None  # api_xml: dates for identify_dates (07 3 step 6)
     pages: int = 1
     scan_pages: list[int] = field(default_factory=list)
+    ocr_pages: list[int] = field(default_factory=list)  # scan pages read by Textract (Q06)
     labelled: bool = False  # True: number_label set from the structure (api_xml), no text labels
 
 

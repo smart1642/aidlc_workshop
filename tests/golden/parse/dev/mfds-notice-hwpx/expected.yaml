@@ -1,0 +1,31 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: MFDS/MFDS-VIRTUAL-STORE/제1조
+  start_text: 이 고시는 가상 보관소의 관리 기준을 정함을 목적으로
+  text_sha: sha256:f106da57a85f627188443dd15c990131d2ba1f8a8fe482429a78e3baafdd6167
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-STORE/제2조
+  start_text: 이 고시에서 쓰는 말의 뜻은 다음과 같다.
+  text_sha: sha256:ae4c04ee19c977739be7343d5688e2232e35c0196bc206f06f28bbedd0db1038
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-STORE/제3조
+  start_text: 보관소의 온도는 다음 표와 같이 관리한다.
+  text_sha: sha256:54b4d8a081466f88f4a3dacec4526ddc3ff8cde07350f619cfee52fffc52d40a
+  n_tables: 1
+  merged_cells: true
+- clause_key: MFDS/MFDS-VIRTUAL-STORE/제4조
+  start_text: 관리자는 점검 결과를 기록하고 3년간 보관하여야 한다.
+  text_sha: sha256:86a5c7558e94cf079f7922132258dc8d9ef0ebc08ee1c819d6bcb9ac84a39bb3
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-STORE/제5조
+  start_text: 이 고시는 3년마다 타당성을 검토한다.
+  text_sha: sha256:34916af7bc60ca54613778a8d043a64ad4dcf3ceec09bd468889d173e12f643f
+  n_tables: 0
+  merged_cells: false
+scan_pages: []
+status: draft

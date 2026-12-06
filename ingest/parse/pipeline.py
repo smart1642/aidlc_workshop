@@ -3,15 +3,25 @@
 No AWS here: the handler reads S3 / the registry and hands bytes and rows in; the CLI reads local
 files. Steps 2-7 of 07 3:
 
-2. adapter -> blocks, schema check 1 (a failure fails the version)
-3. running headers / footers, number labels
+2. adapter -> blocks, schema check 1 (a failure fails the version); scan pages of a PDF take the
+   Textract blocks of `_ocr/textract.json` when the handler hands it in (Q06)
+3. running headers / footers, the small text rules and line-end hyphens (`textfix`, Q06), the
+   method (`pick_method`: `outline` for outline-numbered documents), number labels; translation
+   blocks and the 신구조문 대비표 are left out of the split (coverage.known, report)
 4-5. split + clause_key (rqa_common.ids)
 6. final dates: `identify_dates` with the inputs collect used (api_fields, page_html, text head /
    tail, file_name, fetched_at, the `dates.*` limits; the text comes from the same extractors as
    collect, ingest.collect.core, and is cut by `rqa_common.dates.split_text`) -> version_id via
    `provisional_version` against the other versions of the document (`.rN` for a date already
    taken by another content hash)
-7. quality -> report.json, schema check 2
+4b. general-rule fallback (Q07, 07 15, D-040 / D-126): when the clauses drop (0, or below
+   `expected_clauses * parse.clause_drop_ratio`) the version is split again with the general
+   number chain (`numbered`, kept when it gives at least 2 valid clauses) or else `whole`; the
+   result is `method: baseline` and keeps the `rules_mismatch` review (reason `baseline`); a
+   version with no text to split stays a clause drop
+7. quality -> report.json, schema check 2 (+ `ocr_low_conf` for scan pages whose mean Textract
+   line confidence is below `parse.ocr_conf_min`; `rules_reviewed` = document row `reviewed_hash`
+   equals the content hash, when the row has one)
 
 A failed version (invalid / duplicate key, schema failure, adapter failure) gets blocks.json (when
 the adapter produced valid blocks) and report.json but no clauses.json.
@@ -32,18 +42,24 @@ from ingest.collect import core as collect_core
 from rqa_common import ids
 from rqa_common.dates import DateLimits, DateResult, identify_dates, split_text
 from rqa_common.enums import ReviewKind, VersionBasis
+from rqa_common.schemas import schema_version_of
 
 from .adapters import detect_format, run_adapter
+from .adapters.textract import page_confidence
 from .blocks import AdapterError, AdapterOutput
 from .headers import assign_labels, mark_headers
 from .quality import evaluate
 from .rules import Rules
-from .split import SplitContext, choose_method, split
+from .split import SplitContext, SplitResult, choose_method, pick_method, split
+from .textfix import cleanup_blocks, compared_table, dehyphenate, foreign_blocks
 from .version import parser_version
 
 LOG = logging.getLogger(__name__)
-SCHEMA_VERSION = "1.0"
+BLOCKS_SCHEMA_VERSION = schema_version_of("blocks.schema.json")
+CLAUSES_SCHEMA_VERSION = schema_version_of("clauses.schema.json")
 DOMESTIC = frozenset({"LAW", "MFDS"})
+BASELINE = "baseline"
+BASELINE_MIN_NUMBERED = 2  # the numbered chain is kept when it gives at least this many clauses
 KordocEngine = Callable[[bytes], Mapping[str, Any]]
 
 
@@ -60,6 +76,8 @@ class ParseInput:
     page_html: str | None = None
     prior_versions: Sequence[Mapping[str, Any]] = ()  # VER items of other content hashes
     extra_problems: Sequence[tuple[str, str]] = ()  # e.g. format_changed from the handler
+    content_hash: str | None = None  # manifest item (rules_reviewed, Q06)
+    ocr_doc: Mapping[str, Any] | None = None  # _ocr/textract.json of the file (Q06)
 
     @property
     def file_sha(self) -> str:
@@ -197,6 +215,7 @@ def parse_document(
             kordoc_engine=kordoc_engine,
             scan_min_chars=scan_min,
             content_type=inp.content_type,
+            ocr_doc=inp.ocr_doc,
         )
     except AdapterError as e:
         out = None
@@ -211,8 +230,6 @@ def parse_document(
         extra.append((ReviewKind.COLLECTION_BASIS.value, "collection_date"))
 
     if out is None:
-        from .split import SplitResult
-
         quality = evaluate(
             doc_id=inp.doc_id,
             version_id=version.version_id,
@@ -238,10 +255,13 @@ def parse_document(
         header_patterns=parse_cfg.get("header_patterns") or (),
         footer_patterns=parse_cfg.get("footer_patterns") or (),
     )
+    cleanup_blocks(out.blocks, rules)
+    dehyphenate(out.blocks)
+    method = pick_method(cfg, inp.doc_row, out.blocks, rules)
     if not out.labelled:
         assign_labels(out.blocks, rules.method(method))
     blocks_doc = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": BLOCKS_SCHEMA_VERSION,
         "doc_id": inp.doc_id,
         "file_sha": file_sha,
         "parser_version": pv,
@@ -259,9 +279,20 @@ def parse_document(
         published_at=api.get("published_at") or dates.published_at,
         effective_at=dates.effective_date or api.get("effective_date"),
     )
-    res = split(out.blocks, method, ctx, rules)
-    if out.scan_pages:
-        extra.append((ReviewKind.PARSE_BELOW.value, "scan_pages"))
+    cmp = compared_table(out.blocks, rules, rules.method(method))
+    left_out = {*foreign_blocks(out.blocks, rules), *cmp.block_ids}
+    res = split([b for b in out.blocks if b["block_id"] not in left_out], method, ctx, rules)
+    res.known_block_ids.extend(b["block_id"] for b in out.blocks if b["block_id"] in left_out)
+    if blocks_ok and dropped(len(res.drafts), expected, thresholds):
+        kept = [b for b in out.blocks if b["block_id"] not in left_out]
+        fallback = baseline_split(kept, method, ctx, rules)
+        if fallback.drafts:  # nothing to split at all: stays a clause drop, not loaded
+            fallback.known_block_ids.extend(
+                b["block_id"] for b in out.blocks if b["block_id"] in left_out
+            )
+            res, method = fallback, BASELINE
+    extra.extend(ocr_problems(inp.ocr_doc, out.ocr_pages, thresholds))
+    reviewed = rules_reviewed(inp.doc_row, inp.content_hash)
 
     clauses_doc: dict[str, Any] | None = None
     clauses_ok = not res.invalid_keys and not res.duplicated
@@ -278,6 +309,7 @@ def parse_document(
             parser_version=pv,
             method=method,
             lang=_lang(cfg, inp.source),
+            rules_reviewed=reviewed,
         )
         clauses_ok = not schema_errors("clauses.schema.json", clauses_doc)
         if not clauses_ok:
@@ -291,6 +323,8 @@ def parse_document(
         expected_clauses=expected,
         thresholds=thresholds,
         scan_pages=out.scan_pages,
+        ocr_pages=out.ocr_pages,
+        compared_table=cmp.report(),
         blocks_ok=blocks_ok,
         clauses_ok=clauses_ok,
         extra_problems=extra,
@@ -302,6 +336,49 @@ def parse_document(
         dates, blocks_doc if blocks_ok else None, None if failed else clauses_doc,
         quality.report, status, _summary_problems(quality.problems),
     )  # fmt: skip
+
+
+def dropped(count: int, expected: int | None, thresholds: Mapping[str, Any]) -> bool:
+    """07 7 조항 수 급감: no clause, or fewer than `expected * parse.clause_drop_ratio`."""
+    drop = float(thresholds.get("parse.clause_drop_ratio", 0.5))
+    return count == 0 or bool(expected and count < expected * drop)
+
+
+def baseline_split(
+    blocks: list[dict[str, Any]], method: str, ctx: SplitContext, rules: Rules
+) -> SplitResult:
+    """07 15: the general rules after a clause drop. The `numbered` chain is kept if it gives at
+    least BASELINE_MIN_NUMBERED clauses with valid, unique keys; otherwise `whole`. The result is
+    relabelled `baseline` (`method` is the document's own method, for the log only)."""
+    res = split(blocks, "numbered", ctx, rules)
+    if res.invalid_keys or res.duplicated or len(res.drafts) < BASELINE_MIN_NUMBERED:
+        res = split(blocks, "whole", ctx, rules)
+    LOG.info("clause drop with method %s: general rules gave %d clauses", method, len(res.drafts))
+    res.method = BASELINE
+    return res
+
+
+def ocr_problems(
+    ocr_doc: Mapping[str, Any] | None, ocr_pages: Sequence[int], thresholds: Mapping[str, Any]
+) -> list[tuple[str, str]]:
+    """`ocr_low_conf` when a Textract page's mean line confidence is below `parse.ocr_conf_min`."""
+    if not ocr_doc or not ocr_pages:
+        return []
+    floor = float(thresholds.get("parse.ocr_conf_min", 80))
+    conf = page_confidence(ocr_doc)
+    low = [p for p in ocr_pages if p in conf and conf[p] < floor]
+    if not low:
+        return []
+    return [(ReviewKind.OCR_LOW_CONF.value, "pages:" + ",".join(str(p) for p in low))]
+
+
+def rules_reviewed(doc_row: Mapping[str, Any] | None, content_hash: str | None) -> bool | None:
+    """07 14 검토한 판: False when the document row's `reviewed_hash` is not this content hash,
+    True when it is, None (field left out) when the row has none or the hash is unknown."""
+    reviewed = (doc_row or {}).get("reviewed_hash")
+    if not reviewed or not content_hash:
+        return None
+    return bool(reviewed == content_hash)
 
 
 def build_clauses(
@@ -317,9 +394,11 @@ def build_clauses(
     parser_version: str,
     method: str,
     lang: str,
+    rules_reviewed: bool | None = None,
 ) -> dict[str, Any]:
     clauses = []
     for d in drafts:
+        extra = {} if rules_reviewed is None else {"rules_reviewed": rules_reviewed}
         clauses.append(
             {
                 "clause_key": d.key,
@@ -341,10 +420,11 @@ def build_clauses(
                 "file_sha": file_sha,
                 "parser_version": parser_version,
                 "is_deleted": d.is_deleted,
+                **extra,
             }
         )
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": CLAUSES_SCHEMA_VERSION,
         "source": source,
         "doc_id": doc_id,
         "version_id": version_id,

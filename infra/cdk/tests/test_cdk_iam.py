@@ -32,7 +32,10 @@ RQA_ROLES = {
 }
 # Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
 # PutMetricData (namespace condition) of `rqa-qa-runtime`.
-STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset(roles.QA_RUNTIME_STAR_ACTIONS)
+# Actions without a resource-level ARN: the runtime's list and Textract async (Q06, H-102).
+STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset(
+    (*roles.QA_RUNTIME_STAR_ACTIONS, *roles.TEXTRACT_ACTIONS)
+)
 
 
 def _as_list(value: Any) -> list[Any]:

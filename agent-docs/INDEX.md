@@ -43,6 +43,7 @@
 | `scripts/lint-md.sh` | `markdownlint-cli2@0.24.2` via npx, 설정 `.markdownlint-cli2.yaml`(`inputs/*/**` 제외) |
 | `.githooks/pre-commit` · `commit-msg` | 위 두 스크립트 호출 |
 | `.github/workflows/ci.yml` | `policy`(+gitleaks v8.30.1 `go install`, `fetch-depth: 0`)·`pr-rules`·`build-test`(`make sync`·`check`·`audit`, setup-uv v9.0.0·uv 0.11.32)·`py39`(`make test-py39`). PR(develop·main 대상)·develop push·수동 (D-007, D-017, D-025) |
+| `.github/workflows/parse-ci.yml` | 잡 `golden`(`make sync`·`make golden`, ci.yml과 같은 Action SHA, `contents: read`). 파서·규칙·계약·골든셋을 바꾸는 PR에서만, 필수 체크 아님 [Q07, D-007 · D-126] |
 | `.github/dependabot.yml` · `pull_request_template.md` | github-actions · uv(`/`, `chore(deps)`) (D-008) · PR 칸 |
 | `.vscode/extensions.json` | 추천 확장: Claude Code, EditorConfig, markdownlint |
 | `.nvmrc` | 24.22.2 (Markdown 검사용, D-011) |
@@ -101,7 +102,8 @@
 | `ingest/sfn/collect.asl.json` | `rqa-collect` ASL(Targets → 출처 Map → Download Map(`map_concurrency`) → Finalize → `rqa-ingest` 시작(`--no-ingest`면 건너뜀)) [P02] |
 | `ingest/parse/adapters/` · `blocks.py` | 어댑터 4개 `kordoc`(SDK + CLI 엔진, `KORDOC_*`)·`pdfplumber`·`html`·`api_xml`(요소 이름 TODO(H-29) · H-68) → 공통 블록(`BlockList`, blocks 스키마) [P04, D-114] |
 | `ingest/parse/rules.py` · `headers.py` | `config/clause_rules.yaml` 로더(방식·번호 양식·순서 글자) · 반복 머리말·꼬리말 표시와 번호 표시 채우기 [P04] |
-| `ingest/parse/split/` | 분할 4방식 `law_kr`·`law_cfr`·`numbered`·`whole` + `common.py`(Draft·`finish`·제목 떼기) · `keys.py`(`clause_key` 정규화·부칙 짝) [P04] |
+| `ingest/parse/split/` | 분할 4방식 `law_kr`·`law_cfr`·`numbered`·`whole` + `common.py`(Draft·`finish`·제목 떼기) · `keys.py`(`clause_key` 정규화·부칙 짝) [P04] · `outline`(`numbered.py`)·`parts_only`·`table_rows`·`webpage`, `pick_method` [Q06, D-124] |
+| `ingest/parse/adapters/textract.py` · `tables.py` · `textfix.py` | Textract 출력 → 블록(`scan_pdf`·`merge_output`·`rqa-ocr-1`) · 표 → 행(머리행·쪽 넘김·기호) · 작은 규칙·하이픈·외국어 블록·신구조문 대비표 [Q06, D-124] |
 | `ingest/parse/quality.py` · `version.py` | 검사·`report.json`(조항 수·번호·누락·표·길이, `parse.*`) · `parser_version`(규칙 해시 h8 + 잠금 지문 `LOCK_FINGERPRINTS`) [P04] |
 | `ingest/parse/pipeline.py` · `cli.py` · `handler.py` | 한 문서 흐름(판 확정 → clauses.json) · 로컬 CLI(작업 폴더 안 경로만, 기본 출력 `eval/out/parse`) · `rqa-parse-lambda`(건너뛰기·불변 기록·`.rN`·검토 줄) [P04] |
 | `ingest/parse/Dockerfile` · `package.json` · `package-lock.json` · `/.dockerignore` | 파싱 이미지 정의(베이스 3개 digest, `uv export --group parse`, Node 24.22.2 + kordoc 4.25.45) · 빌드 문맥 허용 목록. 빌드·RIE는 사람(H-31) [P04] |
@@ -109,7 +111,7 @@
 | `eval/parse_report.py` · `docs/licenses.md` | 로컬 파싱 결과 → 문서별 표 · 의존성 라이선스 표 [P04] |
 | `ingest/manifest/handler.py` | `rqa-manifest-lambda`(`ValidateManifest`: 스키마·`kind`·`action` 거름·`doc_id` 묶음·잠금 시각) [P05] |
 | `ingest/compare/handler.py` · `pairing.py` · `classify.py` · `prompts/` | Map B `rqa-compare-lambda`(문서 하나 → `staging/change/` + `change_low_conf` 검토 줄) · 짝 찾기(번호 → Jaccard → 애매한 것) · 모델 짝 고르기·분류(`pair@1`·`classify@1`, `versions.lock`) [Q08, D-127] · 테스트 `tests/unit/ingest/test_compare.py` |
-| `ingest/sfn/ingest.asl.json` | `rqa-ingest` ASL(계정 검사 → 잠금 → MapA(문서 직렬) → MapB(문서마다 비교) → Glue `AboxLoad` → `CuratedBuild`(`.sync`) → KB 수집 1회·대기 → 표시·잠금 해제·`RUN` 기록, 실패 경로) [P05, D-115 · Q08, D-129] |
+| `ingest/sfn/ingest.asl.json` | `rqa-ingest` ASL(계정 검사 → 잠금 → MapA(문서 직렬) → MapB(문서마다 비교) → Glue `AboxLoad` → `CuratedBuild`(`.sync`) → KB 수집 1회·대기 → 표시·잠금 해제·`RUN` 기록, 실패 경로) [P05, D-115 · Q08, D-129] · `DocQueue` OCR 분기(`StartOcr`~`OcrDone`, 스로틀 재시도) [Q06, D-125] |
 | `glue/windows.py` · `model.py` · `invariants.py` | 판·조항 유효 구간 · 문서 적재 계획(`Plan`) · 구간·사슬·집합 불변식 [P05] (3.9 문법) |
 | `glue/clause_rows.py` · `abox_load.py` · `curated_build.py` · `doc_load.py` · `load.py` | `meta.clause` 행·지문 · 노드·간선 빌더·최소 검사·닫기 SQL · curated 조각·머리말·사이드카 · 문서 하나 쓰기(가드·검토 줄) · Glue 진입점(1~8단계·`--dry_run`·레지스트리 확정) [P05, D-115] |
 | `glue/textsim.py` · `change_load.py` | NFKC·공백 제거 글자 3-gram Jaccard · Map B 파일 검사·`meta.clause_change` upsert·판 판정·짝 링크(저장된 행 포함) [Q08, D-127 · D-128] (3.9 문법) |
@@ -133,11 +135,12 @@
 | `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
 | `tests/live/test_collect_live.py` | 실사이트 수동 확인(`RQA_LIVE=1`, `live` 마커, 자동 실행 안 함) [P02] |
 | `eval/kb_smoke.py` · `smoke_queries.yaml` | KB 스모크 6검사(사람이 실행, H-32) · 기관별 표본 질의 [P05, D-115] |
-| `tests/golden/` | 골든셋: `schema/{qa,dates,parse}.schema.json` · `qa/qa_gold.jsonl`·`dates/dates_gold.csv`(v0.1 변환, 전부 `draft`, H-36·H-94) · `*/template.*` 빈 틀 · `parse/{dev,holdout}/`(사례는 Q07) · `check_gold.py`(→ `eval.check_gold`) [P08, D-068~D-070] |
+| `tests/golden/` | 골든셋: `schema/{qa,dates,parse}.schema.json` · `qa/qa_gold.jsonl`·`dates/dates_gold.csv`(v0.1 변환, 전부 `draft`, H-36·H-94) · `*/template.*` 빈 틀 · `parse/{dev,holdout}/`(합성 사례 7건 `source.*`·`case.yaml`·`expected.yaml` draft, `test_parse_golden.py` = `make golden`, Q07 · D-126) · `check_gold.py`(→ `eval.check_gold`) [P08, D-068~D-070] |
 | `eval/golden.py` · `convert_v01.py` · `sources.py` · `check_gold.py` | 골든 로더·형식 검사·`golden_sha`·경로 검사 · v0.1 → 리포 형식 · 원문 읽기(픽스처·Aurora·`parsed/`) · 정답 인용 검사(EV-01) [P08] |
 | `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] |
 | `eval/run_dates.py` · `parse_gold.py` · `invariants.py` · `ablation.py` | 날짜 대조 행별 표(EV-06) · 파싱 대조 함수 · 적재 불변식(EV-08) · SEMANTIC 대 HYBRID(GR-17) [P08] |
 | `eval/rerank_compare.py` | 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율(`make eval-rerank`, 가짜 `OverlapRerank`·`--aws --yes`) [Q11, D-132] |
+| `eval/parse_ci.py` | 파싱 골든 실행기(사례 실행 → `parse_gold` 대조 + 빈 조항·표 모양·스캔 쪽, `python -m eval.parse_ci`) [Q07, D-126] |
 | `tests/unit/eval/` · `tests/unit/fixtures/{eval_source/,qa_sample.jsonl,results.csv,dates_gold.csv}` | 평가 테스트(손 계산 지표·메타 테스트 가짜 에이전트 4종·저장 값 일치) · 가짜 원문·골든·결과 픽스처 [P08] |
 | `local/` | 로컬 구성 [R17] |
 

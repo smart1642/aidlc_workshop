@@ -140,7 +140,7 @@ FAKE ?=
 YES ?=
 CSV ?=
 RUN ?=
-.PHONY: check-gold eval-qa eval-dates eval-rerank
+.PHONY: check-gold eval-qa eval-dates eval-rerank golden
 
 check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=, SOURCE=fixture|aurora)
 	$(UV) run python tests/golden/check_gold.py --qa $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
@@ -153,6 +153,9 @@ eval-qa: ## Q&A evaluation -> eval/out/<run_id>.json (GOLD=, SPLIT=dev|test|all,
 eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, SPLIT=, OUT=, FAKE=1 [FAIL_EVERY=N] or YES=1 for AWS)
 	$(UV) run python -m eval.rerank_compare --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
 	  --split $(SPLIT) $(if $(OUT),--out $(OUT),) $(if $(FAKE),--fake $(if $(FAIL_EVERY),--fail-every $(FAIL_EVERY),),--aws $(if $(YES),--yes,))
+
+golden: ## Parse golden set (tests/golden/parse, synthetic, no AWS) = the parse-ci workflow (Q07)
+	$(UV) run pytest -p no:cacheprovider tests/golden/parse
 
 eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
 	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \

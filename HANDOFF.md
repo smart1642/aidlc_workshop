@@ -115,7 +115,10 @@
 
 - [ ] **H-42 배포해 봐야 아는 것(Q03 · Q05 · Q13 · Q14)** — Playwright 컨테이너·Harness·Gateway·Policy·Memory 배포 시험 → ✔ 되면 포함, 안 되면 빼고 대안
 - [ ] **H-43 주기 수집 켜기(Q04)** — 비용을 잰 뒤 Scheduler·247건 전체 → ✔ Cost Explorer 확인, 안 켜면 꺼짐 유지
-- [ ] **H-44 파싱 골든셋(Q07 전)** — 6~8개 정답 검수 → ✔ 검수 끝, 원문 발췌는 `license` 확인된 출처만 · 나머지 합성 글(D-101)
+- [ ] **H-44 파싱 골든셋(Q07 전)** — 6~8개 정답 검수 → ✔ 검수 끝, 원문 발췌는 `license` 확인된 출처만 · 나머지 합성 글(D-101). Q07 초안 7건(`tests/golden/parse/{dev,holdout}/`, 전부 합성, `status: draft`)을 `source.*`와 한 조항씩 맞춰 보고 `verified`로. 자기 부칙이 있는 고시 HWPX 사례를 더할지도 정함(D-126 ⑥)
+- [ ] **H-102 Textract 확인(Q06 배포 전)** — 서울 리전 `StartDocumentAnalysis`(LAYOUT+TABLES) 제공·쪽당 요금, 호출자(`rqa-sfn-ingest`) 권한으로 S3 읽기·`OutputConfig` 쓰기가 되는지(버킷 KMS 키 포함), 스로틀 오류 이름 3개(`ingest/sfn/ingest.asl.json` `StartOcr` Retry)·계정 TPS 한도 → ✔ 스캔 쪽 섞인 PDF 1건 적재가 끝나고 `_ocr/textract.json`이 생기며, 같은 파일 재파싱 때 Textract 호출 0(D-124 · D-125)
+- [ ] **H-103 OCR 분기 실행 이력(Q06 배포 뒤)** — 스캔 문서가 많은 실행의 이벤트 수 → ✔ 25,000 한도의 절반 아래면 인라인 Map 유지, 넘으면 Distributed Map으로 바꾸는 작업을 요청(D-125 ③)
+- [ ] **H-104 OCR 신뢰도 시작값(Q06 배포 뒤)** — `parse.ocr_conf_min` 80(추정)이 실제 스캔 문서에서 `ocr_low_conf`를 알맞게 내는지 → ✔ 비율·바꾼 값을 `docs/worklog.md`에
 - [ ] **H-45 알림·표본 판정(Q09 · Q10 · R05 · R09)** — 개정 알림 메일 1통 확인 · 간선 표본 정밀도 판정(순차 표본 규칙 GR-36, Q10 `ABOUT`은 표본 범위만, D-103) → ✔ 켤지(`enabled`)를 `docs/worklog.md`에, 기준 미달 간선은 숨김
 - [ ] **H-46 2차 화면(Q15 · Q19)** — 화면별 E2E 1회 · 접근성 메모 · 패턴 승인 화면에서 승인 → ✔ 패치 글·링크가 나옴
 - [ ] **H-47 인젝션 평가(Q16)** — promptfoo 세트 20~30개(`rqa_test` 전용 KB 소스) → ✔ 지시를 따르지 않고 스크립트가 렌더되지 않음

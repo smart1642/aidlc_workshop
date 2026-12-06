@@ -1,0 +1,486 @@
+{
+  "format": "rqa-ocr-1",
+  "job_id": "synthetic-job-1",
+  "pages": [
+    2
+  ],
+  "blocks": [
+    {
+      "BlockType": "LAYOUT_SECTION_HEADER",
+      "Id": "y-6",
+      "Page": 2,
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "l-5"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "l-5",
+      "Page": 2,
+      "Text": "3. Storage of labels",
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-1",
+            "w-2",
+            "w-3",
+            "w-4"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-1",
+      "Page": 2,
+      "Text": "3.",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-2",
+      "Page": 2,
+      "Text": "Storage",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-3",
+      "Page": 2,
+      "Text": "of",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-4",
+      "Page": 2,
+      "Text": "labels",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "LAYOUT_TEXT",
+      "Id": "y-17",
+      "Page": 2,
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "l-16"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "l-16",
+      "Page": 2,
+      "Text": "3.1 Printed labels are stored in a locked cabinet.",
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-7",
+            "w-8",
+            "w-9",
+            "w-10",
+            "w-11",
+            "w-12",
+            "w-13",
+            "w-14",
+            "w-15"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-7",
+      "Page": 2,
+      "Text": "3.1",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-8",
+      "Page": 2,
+      "Text": "Printed",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-9",
+      "Page": 2,
+      "Text": "labels",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-10",
+      "Page": 2,
+      "Text": "are",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-11",
+      "Page": 2,
+      "Text": "stored",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-12",
+      "Page": 2,
+      "Text": "in",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-13",
+      "Page": 2,
+      "Text": "a",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-14",
+      "Page": 2,
+      "Text": "locked",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-15",
+      "Page": 2,
+      "Text": "cabinet.",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "LAYOUT_TEXT",
+      "Id": "y-26",
+      "Page": 2,
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "l-25"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "l-25",
+      "Page": 2,
+      "Text": "3.2 Unused labels are counted and destroyed.",
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-18",
+            "w-19",
+            "w-20",
+            "w-21",
+            "w-22",
+            "w-23",
+            "w-24"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-18",
+      "Page": 2,
+      "Text": "3.2",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-19",
+      "Page": 2,
+      "Text": "Unused",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-20",
+      "Page": 2,
+      "Text": "labels",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-21",
+      "Page": 2,
+      "Text": "are",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-22",
+      "Page": 2,
+      "Text": "counted",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-23",
+      "Page": 2,
+      "Text": "and",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-24",
+      "Page": 2,
+      "Text": "destroyed.",
+      "Confidence": 95.0
+    },
+    {
+      "BlockType": "LAYOUT_TABLE",
+      "Id": "y-42",
+      "Page": 2,
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "TABLE",
+      "Id": "t-41",
+      "Page": 2,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "c-28",
+            "c-30",
+            "c-32",
+            "c-35",
+            "c-37",
+            "c-40"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "c-28",
+      "Page": 2,
+      "RowIndex": 1,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-27"
+          ]
+        }
+      ],
+      "EntityTypes": [
+        "COLUMN_HEADER"
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "c-30",
+      "Page": 2,
+      "RowIndex": 1,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-29"
+          ]
+        }
+      ],
+      "EntityTypes": [
+        "COLUMN_HEADER"
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "c-32",
+      "Page": 2,
+      "RowIndex": 2,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-31"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "c-35",
+      "Page": 2,
+      "RowIndex": 2,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-33",
+            "w-34"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "c-37",
+      "Page": 2,
+      "RowIndex": 3,
+      "ColumnIndex": 1,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-36"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "CELL",
+      "Id": "c-40",
+      "Page": 2,
+      "RowIndex": 3,
+      "ColumnIndex": 2,
+      "RowSpan": 1,
+      "ColumnSpan": 1,
+      "Confidence": 90.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-38",
+            "w-39"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-27",
+      "Page": 2,
+      "Text": "Label",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-29",
+      "Page": 2,
+      "Text": "Kept",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-31",
+      "Page": 2,
+      "Text": "Batch",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-33",
+      "Page": 2,
+      "Text": "1",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-34",
+      "Page": 2,
+      "Text": "year",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-36",
+      "Page": 2,
+      "Text": "Spare",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-38",
+      "Page": 2,
+      "Text": "6",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-39",
+      "Page": 2,
+      "Text": "months",
+      "Confidence": 90.0
+    },
+    {
+      "BlockType": "LAYOUT_PAGE_NUMBER",
+      "Id": "y-45",
+      "Page": 2,
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "l-44"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "LINE",
+      "Id": "l-44",
+      "Page": 2,
+      "Text": "2",
+      "Confidence": 95.0,
+      "Relationships": [
+        {
+          "Type": "CHILD",
+          "Ids": [
+            "w-43"
+          ]
+        }
+      ]
+    },
+    {
+      "BlockType": "WORD",
+      "Id": "w-43",
+      "Page": 2,
+      "Text": "2",
+      "Confidence": 95.0
+    }
+  ]
+}
