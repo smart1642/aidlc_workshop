@@ -267,6 +267,10 @@ def build_summary(
         warnings.append("file size dropped under size.drop_ratio: " + ", ".join(dropped))
     hub_rows = [r for r in firsts if r.get("fetch_route") in HUB_ROUTES]
     browser_rows = [r for r in firsts if r.get("fetch_route") == "browser"]
+    assisted = [r for r in firsts if r.get("ai_assisted")]
+    blocked = sorted(r["site_code"] for r in assisted if r.get("reason") == R.AI_ASSIST_BLOCKED)
+    if blocked:  # 14.4 step 5: login / CAPTCHA / access block -> ops alert (SNS comes with Q18)
+        warnings.append("AI assist stopped at a login, CAPTCHA or block: " + ", ".join(blocked))
     return {
         "run_id": data["run_id"],
         "result_code": result_code,
@@ -315,6 +319,21 @@ def build_summary(
                 1 for r in browser_rows if r.get("browser_auto") and r["status"] in OK_STATUSES
             ),
             "rendered_again": sum(1 for r in firsts if r.get("rendered_again")),
+        },
+        "harness": {  # 14.4: AI-assisted rows (ai_assisted, collector.stage harness), not manual
+            "tried": len(assisted),
+            "ok": sum(1 for r in assisted if r["status"] in OK_STATUSES),
+            "failed": sum(1 for r in assisted if r.get("reason") == R.AI_ASSIST_FAILED),
+            "blocked": len(blocked),
+            "rows": [
+                {
+                    "site_code": r["site_code"],
+                    "status": r["status"],
+                    "reason": r.get("reason") or "",
+                    "rule_reason": (r.get("ai_assist") or {}).get("rule_reason"),
+                }
+                for r in assisted
+            ],
         },
         "warnings": warnings,
     }
@@ -415,6 +434,37 @@ def summary_md(s: Mapping[str, Any]) -> str:
             + "건 · 짧은 HTML을 브라우저로 다시 받은 행 "
             + str(browser["rendered_again"])
             + "건",
+        ]
+    ai = s.get("harness") or {}
+    if ai.get("tried"):
+        lines += [
+            "",
+            "## AI 보완 (Q05, Harness — 손으로 넣은 manual과 다름)",
+            "",
+            "- 규칙 수집이 실패해 Harness에 물은 행 "
+            + str(ai["tried"])
+            + "건 중 성공 "
+            + str(ai["ok"])
+            + "건 · 실패(ai_assist_failed) "
+            + str(ai["failed"])
+            + "건 · 로그인·차단(ai_assist_blocked) "
+            + str(ai["blocked"])
+            + "건",
+            "",
+            "| site_code | status | reason | 규칙 실패 사유 |",
+            "| --- | --- | --- | --- |",
+        ]
+        lines += [
+            "| "
+            + r["site_code"]
+            + " | "
+            + r["status"]
+            + " | "
+            + r["reason"]
+            + " | "
+            + str(r["rule_reason"] or "")
+            + " |"
+            for r in ai["rows"]
         ]
     if s.get("review_items"):
         lines += ["", "## 검토 항목 (review.jsonl, Q15에서 검토함에 싣는다)", ""]
