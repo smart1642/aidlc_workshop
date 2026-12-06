@@ -19,7 +19,7 @@ from rqa_common.config import Thresholds
 from rqa_common.enums import CheckNeeded, CollectorStage, CollectStatus, Kind, SameLabelPolicy
 from rqa_common.logging import RqaLogger, get_logger, mask_url
 
-from . import VERSION, conditional, core, guards, robots
+from . import VERSION, conditional, core, guards, renorm, robots
 from .config import SourcesConfig
 from .core import VERSIONED_KINDS, Prior, R
 from .http import DomainError, Fetcher, TransportError
@@ -557,6 +557,24 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
             scanned=check.needs_ocr,
         )
     judgement = core.judge(kind, file_sha, chash, prior)
+    judgement = renorm.rejudge(  # Q04 (7.1 · 14.1): hash_norm_version changed since a version
+        ctx.store,
+        t,
+        kind,
+        file_sha,
+        chash,
+        prior,
+        judgement,
+        renorm.HashRules(
+            mode=hash_cfg.get("mode", "text"),
+            strip_patterns=hash_cfg.get("strip_patterns") or [],
+            min_chars=t.get_int("collect.hash_min_text_chars"),
+            formats=formats,
+            unzip_max_bytes=int(cfg.get("unzip", {}).get("max_bytes", 209715200)),
+            scan_min_chars=int(cfg.get("scan", {}).get("min_chars_per_page", 50)),
+            html_sniff_bytes=t.get_int("collect.html_sniff_bytes"),
+        ),
+    )
     fetched = ctx.now()
     rec = _record(ctx, item, judgement.status)
     rec.file_sha, rec.content_hash, rec.hash_basis = file_sha, chash, basis
