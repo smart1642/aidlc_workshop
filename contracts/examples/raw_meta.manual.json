@@ -1,0 +1,21 @@
+{
+  "url": "https://docs.example.org/library/x",
+  "final_url": "https://docs.example.org/library/x",
+  "file_name": "x.pdf",
+  "http": null,
+  "fetched_at": "2026-12-10T05:00:00Z",
+  "run_id": "collect-2026-12-10-2",
+  "trigger": "manual",
+  "collector": {"stage": "manual", "version": "0.1.0"},
+  "ai_assisted": false,
+  "checks": {"signature": "pdf", "pages": 1, "encrypted": false, "scan_pages": 1},
+  "hash": {
+    "content_hash": "b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299",
+    "hash_basis": "file",
+    "hash_norm_version": "n1"
+  },
+  "version_provisional": {"version_id": "2026-12-10", "version_basis": "collection"},
+  "dates": {"date_basis": "collection"},
+  "license": "확인 필요",
+  "attribution": "출처: 예시"
+}

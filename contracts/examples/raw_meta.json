@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "url": "https://www.example.org/guidance/abc",
+  "final_url": "https://cdn.example.org/files/abc_20240801.pdf",
+  "file_name": "abc_20240801.pdf",
+  "http": {
+    "status": 200,
+    "content_type": "application/pdf",
+    "etag": "\"abc123\"",
+    "last_modified": "Thu, 01 Aug 2024 00:00:00 GMT",
+    "length": 12345
+  },
+  "fetched_at": "2026-12-10T01:02:03Z",
+  "run_id": "collect-2026-12-10",
+  "trigger": "manual",
+  "collector": {"stage": "download", "version": "0.1.0", "image": null},
+  "ai_assisted": false,
+  "checks": {"signature": "pdf", "pages": 3, "encrypted": false, "scan_pages": 0},
+  "hash": {
+    "content_hash": "5c853dc2af9c0e5fd618594d0cb159b4eab462a2dd8e73ed4f57df09a3564c01",
+    "hash_basis": "text",
+    "hash_norm_version": "n1"
+  },
+  "version_provisional": {"version_id": "2026-12-10", "version_basis": "collection", "version_label": null},
+  "dates": {"effective_date": null, "date_basis": "collection", "date_snippet": "", "confidence": 0.3},
+  "page": {
+    "url": "https://www.example.org/guidance/abc",
+    "file_sha": "b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299",
+    "s3_key": "raw/EMA/EMA-ABC/b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299.html"
+  },
+  "license": "확인 필요",
+  "attribution": "출처: 예시"
+}

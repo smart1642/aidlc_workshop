@@ -26,6 +26,7 @@ from rqa_common.enums import (
     ChangeClass,
     CheckNeeded,
     ClauseMethod,
+    CollectorStage,
     CollectStatus,
     DateBasis,
     DateFieldName,
@@ -36,6 +37,7 @@ from rqa_common.enums import (
     DocType,
     EnvelopeStatus,
     ErrorCode,
+    HashBasis,
     HashMode,
     Kind,
     Lang,
@@ -629,6 +631,75 @@ class SourcesFile(Contract):
     docs: Optional[list[DocRow]] = None
 
 
+# --- raw_meta (raw/{source}/{doc_id}/{file_sha}.meta.json, 06-collect-dates.md 8.2) ------------
+
+
+class RawMetaHttp(Contract):
+    status: int
+    content_type: Optional[str] = None
+    etag: Optional[str] = None
+    last_modified: Optional[str] = None
+    length: Optional[int] = None
+
+
+class RawMetaCollector(Contract):
+    stage: Annotated[str, EnumRef(CollectorStage)]
+    version: str
+    image: Optional[str] = None
+
+
+class RawMetaChecks(Contract):
+    signature: str
+    pages: Optional[int] = None
+    encrypted: Optional[bool] = None
+    scan_pages: Optional[int] = None
+
+
+class RawMetaHash(Contract):
+    content_hash: str
+    hash_basis: Annotated[str, EnumRef(HashBasis)]
+    hash_norm_version: str
+
+
+class RawMetaVersion(Contract):
+    version_id: str
+    version_basis: Annotated[str, EnumRef(VersionBasis)]
+    version_label: Optional[str] = None
+
+
+class RawMetaDates(Contract):
+    effective_date: Optional[str] = None
+    date_basis: Annotated[str, EnumRef(DateBasis)]
+    date_snippet: Optional[str] = None
+    confidence: Optional[float] = None
+
+
+class RawMetaPage(Contract):
+    url: str
+    file_sha: str
+    s3_key: str
+
+
+class RawMeta(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    url: str
+    final_url: str
+    file_name: Optional[str]
+    http: Optional[RawMetaHttp]
+    fetched_at: str
+    run_id: str
+    trigger: Annotated[str, EnumRef(Trigger)]
+    collector: RawMetaCollector
+    ai_assisted: bool
+    checks: RawMetaChecks
+    hash: RawMetaHash
+    version_provisional: RawMetaVersion
+    dates: RawMetaDates
+    page: Optional[RawMetaPage] = None
+    license: str
+    attribution: str
+
+
 # --- registry of contract files -> models -------------------------------------------------------
 
 # Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
@@ -644,6 +715,7 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "tool_outputs/get_clause.schema.json": GetClauseResult,
     "tool_outputs/revision_chain.schema.json": RevisionChainResult,
     "sources.schema.json": SourcesFile,
+    "raw_meta.schema.json": RawMeta,
 }
 SSE_SCHEMA = "sse_events.schema.json"
 
