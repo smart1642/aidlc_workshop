@@ -54,6 +54,8 @@
 
 ### Changed
 
+- 릴리즈: `v0.1.0`은 내지 않고 첫 릴리즈를 `v0.2.0`으로(D-173, 옛 DN-74). 1차 S0~S9 확인은 그대로, H-40은 확인만으로 닫음.
+
 - 그래프 관계 제안(kg-propose, Q10)이 적재 Guardrails G3(Q09)가 KB에서 뺀 조항을 모델에 보내지 않음 — 같은 실행의 `guardrails` 검토 줄을 읽어 거르고, 요약에 `guard_held` 건수.
 
 - Q10 — 적재 상태 기계에 Map B와 abox-load 사이 `KgPropose` 단계(실패해도 적재는 계속, 전체 상한 4시간), `kg.edge` 재적재가 `draft`·`l3_status`를 고침(사람 답이 있는 간선은 그대로), 에이전트 이미지에 `kg/` 포함, 개정 사슬 깊이는 `kg/kg_schema.yaml`에서 읽음 (D-153)

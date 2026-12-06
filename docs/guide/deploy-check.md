@@ -28,9 +28,9 @@
 
 ## 먼저 정할 것 2가지
 
-### 정할 것 1 — v0.1.0을 따로 낼지 (DN-74)
+### 정할 것 1 — v0.1.0을 따로 낼지 (정함)
 
-[`DECISIONS-NEEDED.md`](../../DECISIONS-NEEDED.md) DN-74. 추천은 **(가) v0.1.0 없이 바로 v0.2.0**. 정해지기 전에도 2단계(S0~S9)까지는 그대로 진행할 수 있고, 2단계 끝(H-40)에서 이 결정이 필요하다.
+**정함(D-173)**: `v0.1.0`은 내지 않고 첫 릴리즈를 `v0.2.0`으로 한다. 1차 S0~S9 확인(2단계)은 그대로 하고, H-40은 확인만으로 닫는다.
 
 ### 정할 것 2 — phase 1부터 할지, phase 2로 바로 갈지
 
@@ -242,7 +242,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 
 | # | H | 할 일 | 명령 | 원문 |
 | --- | --- | --- | --- | --- |
-| 1 | H-40 | S0~S9 증거·수치 정리(worklog). `v0.1.0` 부분은 DN-74를 따름 — (가)면 태그 없이 확인만으로 닫음 | `make leftovers` | [4절][h4] |
+| 1 | H-40 | S0~S9 증거·수치 정리(worklog). 태그 없이 확인만으로 닫음(D-173) | `make leftovers` | [4절][h4] |
 | 2 | — | 쉬기 | `make pause` | — |
 | 3 | H-41 | `make pause` 다음 날 남는 비용(월 4~8 USD 추정과 비교) | Cost Explorer | [4절][h4] |
 
@@ -402,9 +402,8 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 
 1. 사람 → 에이전트: Claude Code 세션에서 **"v0.2.0 릴리즈 준비"**라고 지시한다.
 2. 에이전트: `chore/release-v0.2.0` 브랜치(클라우드 세션이면 세션 브랜치, PR 제목 접두 `chore`)에서
-   - `CHANGELOG.md` "미배포" → `## [0.2.0] - YYYY-MM-DD`(DN-74 (가)면 "1차(P00~P08) 포함, v0.1.0은 내지 않음" 한 줄)
+   - `CHANGELOG.md` "미배포" → `## [0.2.0] - YYYY-MM-DD`("1차(P00~P08) 포함, v0.1.0은 내지 않음" 한 줄, D-173)
    - 매니페스트 버전(루트 `pyproject.toml` `version` 등)을 `0.2.0`으로
-   - DN-74 결과를 D-번호로 기록하고 `v0.1.0`을 말하는 문서를 고침
    - → `develop` 대상 PR. 정상 신호: CI `policy`·`pr-rules`·`build-test`·`py39`(+`pg`·`web`) 초록
 3. 사람: PR을 읽고 머지 지시(Merge commit).
 4. `develop` → `main` PR, 제목 **`release: v0.2.0`**, Merge commit(사람이 열거나 에이전트에게 지시, 머지는 사람 지시).
