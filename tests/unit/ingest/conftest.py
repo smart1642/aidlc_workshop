@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import socket
+import sys
 from typing import Any
 
 import pytest
+
+if sys.version_info < (3, 12):  # ingest/ is Python 3.12 code; `make test-py39` checks rqa_common
+    collect_ignore_glob = ["test_*.py"]
 
 
 class NetworkBlocked(RuntimeError):
