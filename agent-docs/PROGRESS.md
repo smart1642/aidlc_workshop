@@ -19,6 +19,7 @@
 
 | 기준 | 명령 | 결과 |
 | --- | --- | --- |
+| 2026-12-06 P06, 클라우드 작업 트리(같은 도구 + 로컬 PostgreSQL 16, Docker 없음, AWS·모델·사이트 호출 0 — 모델은 가짜 어댑터) | `make check` · `make test-py39` · `make test-pg`(DSN 로컬) · `python -m agent.cli ask … --fake` | check: OK(테스트 1316개 통과·2개 건너뜀, 줄 커버리지 97.86%, 계약 155개, synth 스택 5개(`RqaAgent` 추가)·nag 경고 0, check-policy OK(506 파일), Markdown 0 issue) · py39: 461 통과·20 건너뜀 · pg: 27 통과(92.26%) · CLI: `final` 인용 1개, 종료 0 |
 | 2026-12-06 P05, 클라우드 작업 트리(같은 도구 + 로컬 PostgreSQL 16, Docker 없음, AWS·모델·사이트 호출 0) | `make check` · `make test-py39` · `make test-pg`(DSN 로컬) · `make synth`(PHASE 1·2) | check: OK(테스트 1072개 통과·2개 건너뜀, 줄 커버리지 98.01%, 계약 136개, synth 스택 4개(`RqaData` KB·`RqaIngest` Glue·SF·Lambda 2개)·nag 경고 0, check-policy OK(430 파일), Markdown 0 issue) · py39: 389 통과·18 건너뜀(jsonschema 없는 계약 검사) · pg: 23 통과(92.37%) |
 | 2026-12-06 P03, 클라우드(같은 도구, Docker 없음, 네트워크 호출 0) | `make check` · `make test-py39` · `python -m rqa_common.collect_result --rows tests/fixtures/collect_result/rows.json --out build/p03_rows.csv` | check: OK(테스트 760개 통과, 줄 커버리지 98.31%, 계약 124개, synth 스택 4개, check-policy OK(329 파일), Markdown 0 issue) · 3.9: 262 통과·4 건너뜀 · CLI: 5행, 종료 0, 첫 바이트 BOM·머리 18칸 계약 순서 |
 | 2026-12-06 P04, 클라우드 작업 트리(같은 도구, Node 22.23.5 · npm 10.9.9, 네트워크 호출 0) | `make check` · `make test-py39` · `check-policy` · `lint-md` | check: OK(테스트 783개 통과·2개 건너뜀(엔진 스모크 2개, `KORDOC_CLI` 없음), 줄 커버리지 97.83%, synth 스택 4개) · py39: 191 통과·5 건너뜀 · check-policy OK(373 파일) · lint-md 0 issue. 로컬 Node 22에서 kordoc 실제 엔진으로 8개 영문 키 일치는 따로 봄 |
