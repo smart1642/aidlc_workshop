@@ -7,11 +7,12 @@ import copy
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator
 
-from rqa_common import schemas
-from rqa_common.enums import ClauseMethod, NumberSequence
-from tests.unit.helpers import CONTRACTS, load_json
+Draft202012Validator = pytest.importorskip("jsonschema").Draft202012Validator
+
+from rqa_common import schemas  # noqa: E402
+from rqa_common.enums import ClauseMethod, NumberSequence  # noqa: E402
+from tests.unit.helpers import CONTRACTS, load_json  # noqa: E402
 
 
 def _clauses(method: str) -> dict[str, Any]:
