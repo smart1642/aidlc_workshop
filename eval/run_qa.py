@@ -92,11 +92,19 @@ class LocalAgent:
         return dict(state.plan or {})
 
     def retrieve(
-        self, plan: Mapping[str, Any], as_of: str | None, top_k: int
+        self,
+        plan: Mapping[str, Any],
+        as_of: str | None,
+        top_k: int,
+        *,
+        call: Callable[[str, Mapping[str, Any]], dict[str, Any]] | None = None,
     ) -> tuple[list[str], dict[str, Any]]:
+        """Top k for the plan. `call` replaces the tool call (eval.rerank_compare records the
+        search passes through it); default the uncut in-process tools."""
         from agent.retrieve import retrieve_for_plan
 
         tools = self.wiring.deps.tools
+        call_tool = call or tools.call_full
         trace: dict[str, Any] = {}
         rrf_k = thresholds().get_int("search.rrf_k")
         plan_as_of = as_of or ((plan.get("filters") or {}).get("as_of"))
@@ -106,12 +114,12 @@ class LocalAgent:
             for sub in subs:
                 one = {**plan, "sub_questions": [sub]}
                 items = retrieve_for_plan(
-                    one, trace, call=tools.call_full, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
+                    one, trace, call=call_tool, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
                 )
                 out.extend(i["clause_ver_id"] for i in items[:top_k])
             return list(dict.fromkeys(out)), trace
         items = retrieve_for_plan(
-            plan, trace, call=tools.call_full, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
+            plan, trace, call=call_tool, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
         )
         return [str(i["clause_ver_id"]) for i in items[:top_k]], trace
 
