@@ -11,12 +11,15 @@ from typing import Any
 
 import pytest
 import test_web_collect_rows as COL
+import test_web_date_rules as DR
 import test_web_documents as DOC
 import test_web_eval as EV
 import test_web_reviews as REV
 import test_web_revisions as RVS
 from jsonschema import Draft202012Validator
 from web_helpers import REPO_ROOT, Env, RecordingSql
+
+from rqa_web.services.date_rules import rule_hash
 
 API = REPO_ROOT / "contracts" / "api"
 EXAMPLES = REPO_ROOT / "contracts" / "examples" / "api"
@@ -52,6 +55,19 @@ CALLS: dict[str, Callable[[], Any]] = {
     "eval_compare": lambda: _evals().get("/api/eval/compare", params={"a": EV.A, "b": EV.B}),
     "revisions": lambda: Env(registry=RVS._registry()).client().get("/api/revisions"),
     "admin_models": lambda: Env().client(groups=("admin",)).get("/api/admin/models"),
+    "admin_date_rules": lambda: (
+        Env(registry=COL._registry())
+        .client(groups=("reviewer",))
+        .get("/api/admin/sources/date-rules")
+    ),
+    "admin_date_rules_decision": lambda: (
+        Env(registry=COL._registry(), sql=RecordingSql())
+        .client(groups=("reviewer",))
+        .post(
+            "/api/admin/sources/MFDS/date-rules/decision",
+            json={"rule_hash": rule_hash(DR.RULES["MFDS"]), "decision": "approve"},
+        )
+    ),
     "admin_sources": lambda: (
         Env(registry=COL._registry()).client(groups=("admin",)).get("/api/admin/sources")
     ),

@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/admin_date_rules.schema.json",
+  "x-schema-version": "1.0",
+  "title": "AdminDateRules",
+  "description": "GET /api/admin/sources/date-rules (Q19 WB-14, reviewer+): 출처별 date_rules 초안·승인 상태·추출률·표본 행 3개(11-web.md 9.1)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "site_code": {
+            "type": "string",
+            "description": "sources.yaml 항목의 source 코드(D-172)"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_code_pattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "rule_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "description": "date_rules 키 정렬 JSON의 sha256 앞 16자"
+          },
+          "rules": {
+            "type": "object"
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "extraction": {
+            "type": "object",
+            "properties": {
+              "n_rows": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "n_dated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "날짜(제정·시행·개정 중 하나)가 채워진 행 비율. 행 없음 = null"
+              },
+              "samples": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "site_code": {
+                      "type": "string"
+                    },
+                    "version_name": {
+                      "type": "string"
+                    },
+                    "enacted_date": {
+                      "type": "string"
+                    },
+                    "effective_date": {
+                      "type": "string"
+                    },
+                    "revised_date": {
+                      "type": "string"
+                    },
+                    "date_basis": {
+                      "type": "string"
+                    },
+                    "date_snippet": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "site_code",
+                    "version_name",
+                    "enacted_date",
+                    "effective_date",
+                    "revised_date",
+                    "date_basis",
+                    "date_snippet"
+                  ]
+                },
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "n_rows",
+              "n_dated",
+              "rate",
+              "samples"
+            ]
+          }
+        },
+        "required": [
+          "site_code",
+          "name",
+          "site_code_pattern",
+          "approved",
+          "rule_hash",
+          "rules",
+          "run_id",
+          "extraction"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "items"
+  ]
+}

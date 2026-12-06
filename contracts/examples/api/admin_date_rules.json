@@ -1,0 +1,235 @@
+{
+  "schema_version": "1.2",
+  "run_id": "collect-2026-12-06",
+  "items": [
+    {
+      "site_code": "EC",
+      "name": "European Commission",
+      "site_code_pattern": "^PUB-EC-",
+      "approved": false,
+      "rule_hash": "5dfd32f3d30fbba0",
+      "rules": {
+        "approved": false,
+        "approved_by": null,
+        "fields": [
+          {
+            "name": "effective_date",
+            "where": "text",
+            "regex": "Deadline for coming into operation\\s*:?\\s*(?P<date>.{6,30})",
+            "pick": "latest",
+            "basis": "text_effective"
+          }
+        ]
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 0,
+        "n_dated": 0,
+        "rate": null,
+        "samples": []
+      }
+    },
+    {
+      "site_code": "EMA",
+      "name": "European Medicines Agency",
+      "site_code_pattern": "^PUB-EMA-",
+      "approved": false,
+      "rule_hash": "ab8092f28f454087",
+      "rules": {
+        "approved": false,
+        "approved_by": null,
+        "fields": [
+          {
+            "name": "effective_date",
+            "where": "text",
+            "regex": "Date (?:for|of) coming into effect\\s*:?\\s*(?P<date>.{6,30})",
+            "pick": "latest",
+            "basis": "text_effective"
+          },
+          {
+            "name": "version_label",
+            "where": "text",
+            "regex": "(?P<date>Rev(?:ision)?\\.?\\s*\\d+)",
+            "basis": "text"
+          }
+        ]
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 0,
+        "n_dated": 0,
+        "rate": null,
+        "samples": []
+      }
+    },
+    {
+      "site_code": "FDA",
+      "name": "U.S. Food and Drug Administration",
+      "site_code_pattern": "^PUB-FDA-",
+      "approved": false,
+      "rule_hash": "61500e3966b599db",
+      "rules": {
+        "approved": false,
+        "approved_by": null,
+        "fields": [
+          {
+            "name": "published_at",
+            "where": "text",
+            "regex": "Document issued on\\s*:?\\s*(?P<date>.{6,30})",
+            "basis": "text"
+          },
+          {
+            "name": "version_label",
+            "where": "text",
+            "regex": "(?P<date>Revision\\s+\\d+)",
+            "basis": "text"
+          }
+        ]
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 2,
+        "n_dated": 0,
+        "rate": 0.0,
+        "samples": [
+          {
+            "site_code": "PUB-FDA-001",
+            "version_name": "",
+            "enacted_date": "",
+            "effective_date": "",
+            "revised_date": "",
+            "date_basis": "",
+            "date_snippet": ""
+          },
+          {
+            "site_code": "PUB-FDA-002",
+            "version_name": "",
+            "enacted_date": "",
+            "effective_date": "",
+            "revised_date": "",
+            "date_basis": "",
+            "date_snippet": ""
+          }
+        ]
+      }
+    },
+    {
+      "site_code": "ICH",
+      "name": "International Council for Harmonisation",
+      "site_code_pattern": "^PUB-ICH-",
+      "approved": false,
+      "rule_hash": "f44ef3a6621fe196",
+      "rules": {
+        "approved": false,
+        "approved_by": null,
+        "fields": [
+          {
+            "name": "published_at",
+            "where": "text",
+            "regex": "(?:Step\\s*4\\s+version\\s+dated|Adopted\\s+on)\\s*(?P<date>.{6,30})",
+            "basis": "text"
+          },
+          {
+            "name": "version_label",
+            "where": "text",
+            "regex": "(?P<date>\\b[EMQS]\\d+[A-Z]?\\(R\\d+\\))",
+            "basis": "text"
+          }
+        ]
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 0,
+        "n_dated": 0,
+        "rate": null,
+        "samples": []
+      }
+    },
+    {
+      "site_code": "LAW",
+      "name": "국가법령정보센터",
+      "site_code_pattern": "^PUB-LAW-",
+      "approved": false,
+      "rule_hash": "e1c6ab7a967b86d6",
+      "rules": {
+        "approved": false,
+        "fields": []
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 0,
+        "n_dated": 0,
+        "rate": null,
+        "samples": []
+      }
+    },
+    {
+      "site_code": "MFDS",
+      "name": "식품의약품안전처",
+      "site_code_pattern": "^PUB-MFDS-",
+      "approved": false,
+      "rule_hash": "f4761ebc8c49fa8e",
+      "rules": {
+        "approved": false,
+        "approved_by": null,
+        "fields": [
+          {
+            "name": "version_label",
+            "where": "text",
+            "regex": "(?P<date>고시\\s*제\\s*\\d{4}-\\d+\\s*호)",
+            "basis": "text"
+          }
+        ]
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 1,
+        "n_dated": 1,
+        "rate": 1.0,
+        "samples": [
+          {
+            "site_code": "PUB-MFDS-001",
+            "version_name": "제2024-30호",
+            "enacted_date": "",
+            "effective_date": "2024-08-01",
+            "revised_date": "",
+            "date_basis": "text_effective",
+            "date_snippet": ""
+          }
+        ]
+      }
+    },
+    {
+      "site_code": "WHO",
+      "name": "World Health Organization",
+      "site_code_pattern": "^PUB-WHO-",
+      "approved": false,
+      "rule_hash": "284f19f2be9607ae",
+      "rules": {
+        "approved": false,
+        "approved_by": null,
+        "fields": [
+          {
+            "name": "enacted_date",
+            "where": "text",
+            "regex": "First issued\\s*:?\\s*(?P<date>.{6,30})",
+            "basis": "text"
+          },
+          {
+            "name": "version_label",
+            "where": "text",
+            "regex": "(?P<date>TRS\\s*(?:No\\.?\\s*)?\\d+(?:,?\\s*Annex\\s+\\d+)?)",
+            "basis": "text"
+          }
+        ]
+      },
+      "run_id": "collect-2026-12-06",
+      "extraction": {
+        "n_rows": 0,
+        "n_dated": 0,
+        "rate": null,
+        "samples": []
+      }
+    }
+  ]
+}
