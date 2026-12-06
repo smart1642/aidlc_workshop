@@ -25,10 +25,11 @@ RUN cd /tmp/lock \
  && rm -rf /tmp/lock /tmp/requirements.txt /usr/local/bin/uv
 
 # Sources at their repo paths; the bundle root is /opt/rqa (D-102). glue/ is for the evidence
-# cut (glue.curated_build); tools/ are the in-process tools of phase 1.
+# cut (glue.curated_build); kg/ is the TBox + graph SQL the graph tools use; tools/ are the in-process tools of phase 1.
 COPY config/ /opt/rqa/config/
 COPY contracts/ /opt/rqa/contracts/
 COPY glue/ /opt/rqa/glue/
+COPY kg/ /opt/rqa/kg/
 COPY tools/ /opt/rqa/tools/
 COPY agent/ /opt/rqa/agent/
 

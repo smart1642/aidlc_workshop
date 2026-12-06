@@ -157,7 +157,6 @@ tools:
   # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.
   kb_timeout_s: 5
   sql_timeout_s: 5
-  revision_max_depth: 20        # revisionMaxDepth (Q10 moves it to kg_schema.yaml defaults)
 
 eval:
   # 12-eval.md 5 · 6.1 · 7.1 · 9.3 (P08). Changing one: thresholds.yaml + the 7.1 table + a line in docs/worklog.md.

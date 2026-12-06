@@ -18,6 +18,7 @@ kg/graph_sql.py. Python 3.9 syntax.
 
 from __future__ import annotations
 
+import functools
 import json
 import pkgutil
 import re
@@ -398,3 +399,9 @@ def load(path: Union[str, Path, None] = None, presence: Optional[Mapping[str, An
         cite_patterns=list(data["cite_patterns"]),
         presence=checked,
     )
+
+
+@functools.lru_cache(maxsize=1)
+def bundled() -> TBox:
+    """The packaged TBox without presence, read once per process (the tools' default)."""
+    return load()
