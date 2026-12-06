@@ -9,7 +9,8 @@
 - Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
-  `cognito_domain_prefix`).
+  `cognito_domain_prefix`; Q18 adds `alarm_email` — the operations SNS subscription, -c only and
+  never committed — and `s3_export_expire_days`).
 """
 
 from __future__ import annotations
@@ -33,6 +34,8 @@ DOMAIN_PREFIX_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 # Cognito callback fallback (13 3.6): the CloudFront site root, https and a trailing slash.
 WEB_ORIGIN_RE = re.compile(r"^https://[a-z0-9.-]+\.[a-z]{2,}/$")
 DOMAIN_RESERVED = ("aws", "amazon", "cognito")
+# Operations SNS e-mail (13 2.1 `alarm_email`, Q18): passed with -c only and never committed.
+EMAIL_RE = re.compile(r"^[^@\s,;()<>]+@[^@\s,;()<>]+\.[a-zA-Z]{2,}$")
 # AgentCore Runtime session limits (13 2.1, received decision infra-R9: values written out).
 RUNTIME_IDLE_MAX = 28800
 
@@ -276,6 +279,8 @@ class Ctx:
     web_reserved_concurrency: int = 10
     web_origin: str = ""
     rerank_region: str = RERANK_REGION_DEFAULT
+    alarm_email: str = ""
+    s3_export_expire_days: int = 30
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -340,6 +345,12 @@ class Ctx:
             raise ContextError(
                 "context `rerank_region` is not a region name: " + repr(rerank_region)
             )
+        alarm_email = str(raw.get("alarm_email") or "").strip()
+        if alarm_email and (len(alarm_email) > 254 or not EMAIL_RE.match(alarm_email)):
+            raise ContextError("alarm_email must be one e-mail address")
+        export_days = _int(raw, "s3_export_expire_days", 30)
+        if not 1 <= export_days <= 365:
+            raise ContextError("s3_export_expire_days must be 1..365")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -369,6 +380,8 @@ class Ctx:
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
             rerank_region=rerank_region,
+            alarm_email=alarm_email,
+            s3_export_expire_days=export_days,
         )
 
     @classmethod
