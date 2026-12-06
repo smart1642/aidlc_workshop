@@ -1,0 +1,56 @@
+"""Resource names in one place (03-architecture.md 4.1, 13-infra-security-ops.md 1.1).
+
+`rqa-{area}-{role}` for regional names, `rqa-{use}-{account}` for globally unique S3 names,
+`rqa/{name}` for secrets, `/rqa/infra/{key}` for SSM (key rule shared with rqa_common.config).
+"""
+
+from __future__ import annotations
+
+import re
+
+from rqa_cdk.config import Ctx
+from rqa_common.config import infra_ssm_name
+
+PREFIX = "rqa"
+_PART_RE = re.compile(r"^[a-z][a-z0-9-]*[a-z0-9]$")
+
+
+def name(*parts: str) -> str:
+    """`name("aurora", "ddl")` -> `rqa-aurora-ddl`."""
+    for part in parts:
+        if not _PART_RE.match(part):
+            raise ValueError("name parts are lower case letters, digits and hyphens: " + part)
+    return "-".join((PREFIX, *parts))
+
+
+def bucket(ctx: Ctx, use: str) -> str:
+    """`bucket(ctx, "data")` -> `rqa-data-{account}`."""
+    return name(use) + "-" + ctx.account
+
+
+def secret(role: str) -> str:
+    """`secret("aurora-etl")` -> `rqa/aurora-etl`."""
+    if not _PART_RE.match(role):
+        raise ValueError("secret names are lower case letters, digits and hyphens: " + role)
+    return PREFIX + "/" + role
+
+
+def ssm_infra(env_var: str) -> str:
+    """`ssm_infra("RQA_DATA_BUCKET")` -> `/rqa/infra/data_bucket` (03-architecture.md 4.4)."""
+    return infra_ssm_name(env_var)
+
+
+# Fixed names used by more than one module.
+REGISTRY_TABLE = name("registry")
+AURORA_CLUSTER = name("aurora")
+AURORA_DATABASE = "rqa"
+DATA_KEY_ALIAS = "alias/" + name("data")
+# DB users -> secret names (04-data-model.md 5). Order is the table order there.
+DB_USERS: dict[str, str] = {
+    "rqa_kb": secret("aurora-kb"),
+    "rqa_etl": secret("aurora-etl"),
+    "rqa_app": secret("aurora-app"),
+    "rqa_logwriter": secret("aurora-logwriter"),
+    "rqa_readonly": secret("aurora-readonly"),
+}
+LAW_API_SECRET = secret("law-api")
