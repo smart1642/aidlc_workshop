@@ -19,10 +19,10 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 무엇 | 설계 기준선. `/aidlc` 워크플로 산출물이 아니다(intent·게이트·audit 없음) |
-| 쓰임 | 작업 단위의 intent를 시작할 때 **첫 입력**. 받은 문서보다 먼저 읽는다. 기준선이 답한 것은 다시 묻지 않는다 |
+| 무엇 | 설계 기준선. 이 리포(a)의 **유일한 정본**(D-105). AI-DLC 산출물이 아니다(AI-DLC는 b 리포) |
+| 쓰임 | 작업 카드를 시작할 때 **첫 입력**(계획 ①, `AGENTS.md` 6절). 받은 문서보다 먼저 읽는다. 기준선이 답한 것은 다시 묻지 않는다 |
 | 계약 본문 | DDL·JSON Schema 전문은 받은 `03_data_model.md`·`04_contracts.md` 그대로이고, 바뀐 곳은 `05-contracts.md` 덧붙이기 장부에 적은 덧붙임과 값 규칙 변경 1건(D-099)뿐. 코드(`contracts/`·`db/migrations/`)가 생기면 그 코드가 정본 |
-| intent와의 관계 | intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본. 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
+| 바꿀 때 | 기준선이 유일한 정본(D-105). 다르게 정해지면 새 D-번호와 함께 같은 PR에서 기준선을 고친다 |
 | 근거 순서 | 리포 정책(`AGENTS.md`·`CONTRIBUTING.md`·`inputs/README.md` 2·3절) → 결정 기록(`agent-docs/DECISIONS.md`) → 이 기준선 → 받은 13 → 14 → 판단 목록 0절 → 12 → 03·04·05 → 나머지 |
 | ID·이름·순서 | [`00-conventions.md`](00-conventions.md) 하나가 정본(D-020) |
 
@@ -44,7 +44,7 @@
 | 웹·평가·인프라 | [`11-web.md`](11-web.md) | 화면·API·SSE·인증, 2차 화면 |
 | | [`12-eval.md`](12-eval.md) | 골든셋, 평가 스크립트, 지표, CI 게이트 |
 | | [`13-infra-security-ops.md`](13-infra-security-ops.md) | CDK 스택·IAM, 배포 수명(`make deploy`·`pause`·`down`·`down-all`), 보안, 관찰, CI/CD, 비용 |
-| 구현 계획 | [`14-delivery-plan.md`](14-delivery-plan.md) | 작업 단위 전체 표·카드(P·Q·R), 의존·순서, AI-DLC 진행(scope·시작 문구), 사람이 할 일의 시점 |
+| 구현 계획 | [`14-delivery-plan.md`](14-delivery-plan.md) | 작업 단위 전체 표·카드(P·Q·R), 의존·순서, 작업 시작 방식(D-106), 사람이 할 일의 시점 |
 | | [`15-test-strategy.md`](15-test-strategy.md) | 테스트 층, 영역별 필수 테스트, 픽스처 규칙, CI 잡 |
 | | [`16-traceability.md`](16-traceability.md) | 요구 → 설계 → 작업 → 증거 추적표, 위험(`RISK`), 확인 필요 통합 |
 | 실험 | [`17-experiments.md`](17-experiments.md) | 실험 X01~X44 판단(로드맵·선택·조건부·합침·뺌), 먼저 해 볼 10개, 기록 양식 |

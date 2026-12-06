@@ -9,7 +9,7 @@
 | --- | --- |
 | 상시 브랜치 | `main`(릴리즈) · `develop`(통합, 기본 브랜치) |
 | 작업 | 기능·여러 파일 → 작업 브랜치 → PR → `develop`. 문서만·작은 수정 → `develop` 직접 push 가능 |
-| AI-DLC | intent 하나 = 작업 브랜치 하나 = PR 하나. 게이트 승인마다 1커밋 |
+| 작업 흐름 | 작업 카드 하나 = 작업 브랜치 하나 = PR 하나. 계획 승인 → 구현 지시 → PR → 머지 지시([`AGENTS.md`](AGENTS.md) 6절, D-106). AI-DLC는 쓰지 않는다(b 리포 `rqa-aidlc`, D-105) |
 | 커밋 | Conventional Commits, 요약은 **한글** — `feat(p02-collect): 수집 Lambda 추가` |
 | 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
 | 버전 | SemVer 태그 `vX.Y.Z`, `CHANGELOG.md` |
@@ -29,16 +29,16 @@
 
 | 종류 | 용도 | 따는 곳 → PR 대상 | 예 |
 | --- | --- | --- | --- |
-| `feat/` | 기능·AI-DLC intent(rqa 작업 단위) | develop → develop | `feat/p02-collect` |
+| `feat/` | 기능(rqa 작업 단위) | develop → develop | `feat/p02-collect` |
 | `fix/` | 버그 수정 | develop → develop | `fix/login-timeout` |
 | `design/` | 기능 변화 없는 화면·디자인(PR에 "기능 변화 없음") | develop → develop | `design/list-layout` |
 | `refactor/` · `test/` | 동작 변화 없는 코드 개선 · 테스트만 | develop → develop | `refactor/order-repo` |
 | `cr/` | 정해진 요구사항의 변경 요청 | develop → develop | `cr/cr-001-export-csv` |
 | `adopt/` | 외부 자료·샘플 반영(출처는 PR 본문) | develop → develop | `adopt/aws-sample-auth` |
-| `docs/` · `chore/` | 문서만 · 설정·CI·의존성·AI-DLC 버전·릴리즈 준비 | develop → develop | `chore/aidlc-2.11.3` |
+| `docs/` · `chore/` | 문서만 · 설정·CI·의존성·릴리즈 준비 | develop → develop | `chore/deps-bump` |
 | `hotfix/` | `main` 긴급 수정 | main → main, 이어서 `main` → `develop` PR | `hotfix/api-500` |
 
-- rqa 작업 단위의 브랜치는 이름 앞에 작업 ID를 붙인다: `feat/p02-collect` · `feat/q10-graph-tbox`. AI-DLC intent 라벨과 커밋 scope는 `/` 뒤와 같게(`p02-collect`) (D-020).
+- rqa 작업 단위의 브랜치는 이름 앞에 작업 ID를 붙인다: `feat/p02-collect` · `feat/q10-graph-tbox`. 커밋 scope는 `/` 뒤와 같게(`p02-collect`) (D-020).
 - 클라우드 세션이 정해 주는 `claude/…`, Dependabot의 `dependabot/…`는 이름 그대로(대상 `develop`). 종류는 PR 제목 접두사로.
 - `main`으로 PR할 수 있는 것: `develop`(릴리즈), `hotfix/…`.
 - 여러 날·여러 대화에 걸치는 일은 같은 브랜치에서 잇는다.
@@ -56,27 +56,26 @@
 ```
 
 - 요약: **한글**, 50자 안팎, 마침표 없음. Dependabot·GitHub가 만든 제목은 그대로.
-- `scope`(선택): 작업 라벨(브랜치 `/` 뒤, 예 `p02-collect`) 또는 영역 — `aidlc`, `ci`, `deps`, `design`.
+- `scope`(선택): 작업 라벨(브랜치 `/` 뒤, 예 `p02-collect`) 또는 영역 — `ci`, `deps`, `design`.
 - 호환이 깨지는 변경: `type!:` 또는 꼬리에 `BREAKING CHANGE:`.
 
 | type | 용도 |
 | --- | --- |
 | `feat` · `fix` | 기능 추가 · 버그 수정 |
-| `aidlc` | AI-DLC 산출물(`aidlc/spaces/…`)만 바뀐 커밋 — 게이트 승인 기록 |
 | `docs` · `design` | 그 밖의 문서 · 기능 변화 없는 화면 |
 | `refactor` · `perf` · `test` | 동작 변화 없는 개선 · 성능 · 테스트 |
 | `build` · `ci` · `chore` | 빌드·의존성 · CI · 기타 설정 |
 | `revert` · `release` | 되돌리기 · 릴리즈 PR(`release: v0.1.0`) |
 
 ```text
-aidlc(p02-collect): requirements 승인
 feat(p02-collect): 수집 Lambda와 판정 추가
-chore(aidlc): AI-DLC 2.11.3 설치
+test(p02-collect): 판정 경계 테스트 추가
+chore(deps): Actions 버전 올림
 ```
 
 ### 2.2 커밋 단위
 
-- **AI-DLC 게이트를 승인할 때마다 1커밋**(그 단계 산출물 + 코드). 한 커밋에 한 가지.
+- 한 커밋에 한 가지(층 하나 구현 + 그 테스트 단위 권장).
 - 이미 push한 커밋 제목은 고치지 않는다.
 - AI 에이전트 커밋은 꼬리에 세션이 정한 `Co-Authored-By` 줄.
 
@@ -84,7 +83,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 
 | 되는 것 | 안 되는 것(PR로) |
 | --- | --- |
-| 문서만 바뀐 변경, 한 가지 일의 작은 수정(`fix`·`chore` 성격) | 기능 구현, AI-DLC intent, 여러 파일에 걸친 코드 변경 |
+| 문서만 바뀐 변경, 한 가지 일의 작은 수정(`fix`·`chore` 성격) | 기능 구현(작업 카드), 여러 파일에 걸친 코드 변경 |
 
 1. 세션·작업 브랜치에서 커밋
 2. `git fetch origin develop && git merge origin/develop`
@@ -123,7 +122,6 @@ chore(aidlc): AI-DLC 2.11.3 설치
 - 작업 브랜치는 버전을 올리지 않고 `CHANGELOG.md` "미배포"에 한 줄(Added·Changed·Fixed·Removed + 결정 번호).
 - 릴리즈: ① `chore/release-vX.Y.Z` — "미배포" → `## [X.Y.Z] - YYYY-MM-DD`(P00 뒤에는 매니페스트 버전도) → `develop` ② `develop` → `main` PR `release: vX.Y.Z`, Merge commit ③ `main` 머지 커밋에 태그 `vX.Y.Z` push → GitHub Release(자동 노트).
 - 태그는 옮기거나 지우지 않는다(잘못 낸 릴리즈는 다음 PATCH). 사전 배포는 `X.Y.Z-rc.N`.
-- 플랫폼 버전은 AI-DLC 버전(2.11.3, [AI-DLC 설치](docs/guide/aidlc-setup.md))과 따로.
 
 ## 6. 비밀·공개 리포
 
@@ -139,7 +137,7 @@ chore(aidlc): AI-DLC 2.11.3 설치
 
 | Job | 내용 |
 | --- | --- |
-| `policy` | `scripts/check-policy.sh`(비밀·`.env`·AWS 계정 ID·Action SHA 고정·AI-DLC 승인 우회 변수) + gitleaks(전체 git 기록, v8.30.1 — 버전은 손으로 올림) + Markdown 검사 |
+| `policy` | `scripts/check-policy.sh`(비밀·`.env`·AWS 계정 ID·Action SHA 고정) + gitleaks(전체 git 기록, v8.30.1 — 버전은 손으로 올림) + Markdown 검사 |
 | `pr-rules` | 브랜치 이름·PR 대상, PR 제목 (PR만) |
 | 빌드·테스트 | **P00 PR에서 추가**: `build-test`(`make check`) · `py39`, 그 뒤 `pg`(P01) · `web`(P07). 필수 체크에 넣는 것은 사람(H-18) (D-025) |
 | 다른 워크플로 | `parse-ci.yml`(Q07, 경로 조건이라 필수 체크 아님) · `eval.yml`·`cd.yml`(Q17, **수동 실행만**, OIDC 역할, 머지 자동 배포 없음) (D-088) |

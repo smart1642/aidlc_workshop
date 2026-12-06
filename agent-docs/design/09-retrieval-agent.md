@@ -576,7 +576,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 
 - 작업 순서와 의존: Q11(P06) → Q12(P06 · Q11) → Q13(Q12 · Q10의 U1) → Q14(Q12)(D-083, 정본 `14-delivery-plan.md`).
 - P06 의존: P05 머지(KB 출력 이름 · `meta.clause` · `kg`, 받은 P06). P06이 넘길 것: P07이 부를 Runtime 호출 방식·토큰·`contracts/examples/sse/`, P08이 쓸 CLI·결과 형식·기록 재생·`retrieve_for_plan(plan, trace)`(2.1절).
-- `/aidlc`는 사람이 VS Code에서 진행한다.
+- 진행은 `AGENTS.md` 6절(계획 승인 → 구현 지시, D-106).
 
 ## 15. 결정 반영
 

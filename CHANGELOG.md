@@ -22,8 +22,13 @@
 
 ### Changed
 
+- 리포 분리 — AI-DLC로 개발하는 쪽을 비공개 리포 `rqa-aidlc`(b)로 복제하고, 이 리포(a)는 AI-DLC 없이 개발. 작업 흐름(계획 승인 → 구현 지시 → PR → 머지 지시, 실행·배포는 사람)과 코드·테스트 규칙을 `AGENTS.md` 6·8절에 둠. 설계 기준선은 그대로이며 a의 유일한 정본 (D-105 · D-106 · D-107)
 - 문서 정리 — 받은 설계 원본을 루트 `inputs/`로 옮겨 따로 보존(`docs/`는 사람용만), 사람용 rqa 요약 `docs/overview.md` 추가, 사람용 문서(README·HANDOFF·DECISIONS-NEEDED·CONTRIBUTING·SECURITY·가이드 3개·문서 지도)를 확정된 설계에 맞춰 간결하게 다시 씀 (D-104)
 - 설계 기준선 2차 재검토 — 문서 사이 모순·오류·빈칸 약 200건을 정본 쪽으로 맞춤(작업 의존 P04←P02·Q18←Q12·R01←Q10, 배포 확인은 다음 배포일, 계약 값은 `04-data-model.md` 정본 등). 남은 사람 결정 0건: 폐지 규정도 폐지 전 시점 질의에 답함 · 일과 뒤 기본 `make pause` · 파싱 골든셋은 이용 조건 확인된 출처만 발췌. 과도한 장치 정리(권한 경계·운영형 설정·2차 알람·통계 검정·피드백 테이블·접속 스택을 줄이거나 미룸, ABOUT 간선은 샘플 범위만) (D-099~D-103)
 - 사람이 정할 것 70건을 "꼭 정할 것만 빼고 추천대로" 지시로 확정: 설계 결정 D-022~D-098(`agent-docs/DECISIONS.md`에 주제별·작업별 색인). `DECISIONS-NEEDED.md`는 3건만 남음(DN-14 · DN-71 · DN-72) (D-019)
 - 기술 스택 확정(Python · uv · AWS CDK(Python) · 서울 리전 서버리스). P00은 다시 묻지 않고 뼈대를 만든다 (D-021)
 - 번호 통일: 문서별 `OQ-n`·`#n`을 없애고 `D`·`DN`·`H`·`RISK` 장부로, 구현 조각은 `CL`·`PI`·`KG`·`AG`·`WB`·`EV` 접두로, `HANDOFF.md` ①~⑮는 H-01~H-51로. 브랜치 이름에 작업 ID(`feat/p02-collect`) (D-020)
+
+### Removed
+
+- AI-DLC 런타임(`.claude/`·`aidlc/`)·설치 안내(→ `archive/docs/guide/aidlc-setup.md`)·커밋 type `aidlc`·AI-DLC 승인 우회 변수 검사. AI-DLC는 b 리포에서 쓴다 (D-105)

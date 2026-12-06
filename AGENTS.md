@@ -2,28 +2,25 @@
 
 이 리포에서 일하는 AI 에이전트(Claude Code)와 사람이 따르는 지침. **에이전트 지침은 이 파일 한 곳**(`CLAUDE.md`가 import).
 
-- 무엇: 동률의 **1인 개인 프로젝트**. AI-DLC **v2(2.11.3)**를 **VS Code + Claude Code**로 돌려 개발한다. 협업자 없음, Kiro 안 씀.
+- 무엇: 동률의 **1인 개인 프로젝트**. **AI-DLC 없이** Claude Code(클라우드 세션·로컬)로 개발하는 리포다(D-105). AI-DLC로 같은 제품을 만드는 쪽은 별도 비공개 리포 `smart1642/rqa-aidlc`(b)이고, 이 리포(a)와 산출물을 섞지 않는다. 리포 이름의 `aidlc`는 옛 이름이 남은 것이다.
 - 제품: **rqa — 외부 규제 문서 Q&A**(규제 사이트 수집 → 날짜·개정 이력 → 조항 파싱 → 검색·그래프 → 에이전트 → 웹 채팅 → 평가). 받은 설계 묶음 원본은 `inputs/`(보존, D-104), 사람용 요약은 `docs/overview.md`, 규칙은 7절 (D-015).
 - **작업 규칙(브랜치·커밋·PR·머지·릴리즈)의 원천은 [`CONTRIBUTING.md`](CONTRIBUTING.md)**. 여기에 다시 쓰지 않는다.
-- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018 · D-019)와 [`00-conventions.md`](agent-docs/design/00-conventions.md)(ID·이름 규칙, D-020), 받은 원문은 [`inputs/README.md`](inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
-- AI-DLC 설치가 `.gitignore`에 `BEGIN AI-DLC` 블록을 붙인다. 표시(marker) 블록 안은 AI-DLC 것이라 고치지 않는다.
+- 이어서 작업할 때 읽는 순서: 이 파일 → [`agent-docs/PROGRESS.md`](agent-docs/PROGRESS.md)(현재 상태) → [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) 맨 위 "현재 전제"와 색인 → 설계·구현 일이면 [`agent-docs/design/README.md`](agent-docs/design/README.md)(설계 기준선, D-018 · D-019)와 [`00-conventions.md`](agent-docs/design/00-conventions.md)(ID·이름 규칙, D-020), 받은 원문은 [`inputs/README.md`](inputs/README.md) → 필요하면 [`agent-docs/INDEX.md`](agent-docs/INDEX.md)(문서·코드 지도).
 
-## 1. AI-DLC와 이 지침의 관계
+## 1. 리포 분리와 설계 고정 (D-105)
 
-| 상황 | 따를 것 |
+| 항목 | 내용 |
 | --- | --- |
-| `/aidlc` 워크플로 진행 중 | AI-DLC 규칙(`.claude/`, `aidlc/spaces/default/memory/`)이 우선. 단계·스코프·게이트를 이 리포가 따로 정의하지 않는다 |
-| 리포 운영(문서·CI·설정·브랜치) | 이 파일 + `CONTRIBUTING.md` |
-| 설치·사용·버전 올리기 | [`docs/guide/aidlc-setup.md`](docs/guide/aidlc-setup.md) |
-
-- AI-DLC 런타임(`.claude/`의 agents·hooks·skills·tools·rules·knowledge·sensors·scopes, `.claude/CLAUDE.md`, `.claude/settings.json`)은 **공식 릴리스 그대로** 두고 고치지 않는다. 버전 교체는 `chore/aidlc-<버전>` PR로만.
-- 프로젝트 규칙·메모는 `aidlc/spaces/default/memory/project.md`(AI-DLC가 매 단계 읽음). 리포 운영 규칙은 거기 말고 여기.
-- 산출물은 `aidlc/spaces/default/intents/<YYMMDD>-<label>/`(`aidlc-state.md`, `audit/`, `<phase>/<stage>/`). 사람 답·승인 기록이라 손으로 고치지 않는다.
-- 받은 설계 문서는 `inputs/`(공개용 판, D-016). 넣은 뒤로는 고치지 않는다. 받은 문서와 이 리포 정책이 다르면 이 리포 정책(차이표 `inputs/README.md` 2절).
+| 출발점 | 두 리포 모두 `develop` 커밋 `ed4c28f`(설계 기준선 확정 + 문서 정리, 태그 `design-baseline-v1`)에서 갈라졌다 |
+| a (이 리포) | AI-DLC 없음. 설계 기준선(`agent-docs/design/`)이 **유일한 정본**. 작업 흐름은 6절 |
+| b (`rqa-aidlc`) | AI-DLC v2로 개발. 그 리포의 규칙을 따른다. 이 리포에서 b를 고치지 않는다 |
+| 설계 고정 | 기능·계약·범위·순서·스택 등 **전체 방향은 두 리포 모두 기준선 그대로**. 리포마다 다른 것은 환경(AWS 계정·개발 도구·진행 방식)뿐이고, 그건 각 리포 결정으로 덧붙인다 |
+| 서로 옮기기 | 한쪽에서 찾은 수정을 다른 쪽에 자동으로 옮기지 않는다. 옮길 때는 사람이 정한다 |
+| AWS | 두 리포는 AWS 계정을 따로 쓴다. 리전은 둘 다 서울(리랭크만 도쿄), 이름 규칙은 기준선 그대로 |
 
 ## 2. 원칙
 
-- 기술 스택은 **확정됐다**(D-021: Python·uv·AWS CDK(Python)·서울 리전 서버리스, 값은 `agent-docs/design/03-architecture.md` 2절). 스택 전용 파일(매니페스트·빌드 설정)은 **P00 intent에서 만든다** — 그 전에는 만들지 않는다. P00에서 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
+- 기술 스택은 **확정됐다**(D-021: Python·uv·AWS CDK(Python)·서울 리전 서버리스, 값은 `agent-docs/design/03-architecture.md` 2절). 스택 전용 파일(매니페스트·빌드 설정)은 **P00에서 만든다** — 그 전에는 만들지 않는다. P00에서 CI 빌드 잡·Dependabot·`.gitignore`·`.env.example`을 함께 맞춘다.
 - 정해진 설계 값은 `agent-docs/DECISIONS.md`(D-022~)와 기준선 문서에 있다. 문서가 답한 것은 다시 묻지 않고, 바꾸려면 새 D-번호로.
 - 사용자 식별·권한·비밀 처리처럼 안전에 걸리는 규칙은 코드 한 곳에만(모듈·어댑터 하나).
 - 파일 경로를 입력으로 받는 코드는 작업 폴더 안인지 검증한다.
@@ -36,9 +33,9 @@
 
 - **이 리포는 Public**: 회사 정보, 사내 시스템명·URL·계정, 실데이터를 코드·문서·커밋에 넣지 않는다. 데이터·예시는 전부 가짜.
 - `.env`·API 키·AWS 키·토큰 커밋 금지(`.env.example`만). AWS 계정 ID는 예시 `111111111111`·`123456789012`만. `bash scripts/check-policy.sh`와 CI gitleaks가 검사.
-- **사람 승인 장치를 우회하지 않는다**: AI-DLC 질문·게이트에 사람 대신 답하거나 승인하지 않고, 승인 메시지를 만들어 넣지 않는다. 승인 우회 변수(`AIDLC_SKIP_*`, `AIDLC_DISABLE_*`, `AIDLC_UNATTENDED`)를 설정하지 않는다(`.claude/settings*.json`의 `env` 포함). AI-DLC 훅을 끄지 않는다. 개발 에이전트를 전체 자동 승인 모드(`--dangerously-skip-permissions` 등)로 돌리지 않는다.
+- **사람 승인을 건너뛰지 않는다**: 6절의 계획 승인·구현 지시 없이 코드를 쓰거나 PR을 머지하지 않고, 승인 메시지를 만들어 넣지 않는다. 개발 에이전트를 전체 자동 승인 모드(`--dangerously-skip-permissions` 등)로 돌리지 않는다.
 - `main` 직접 push 금지, 모든 공유 브랜치 force push 금지.
-- 생성·테스트 코드에서 허가 없는 외부 호스트를 부르지 않는다(공식 예제는 근거를 문서에 적고 예외). AI-DLC MCP 서버는 꺼 둔 상태(`--mcp none`)가 기본.
+- 생성·테스트 코드에서 허가 없는 외부 호스트를 부르지 않는다(공식 예제는 근거를 문서에 적고 예외).
 - 이 세션에서 확인하지 않은 것을 "확인함"이라 쓰지 않는다. 미확인은 `HANDOFF.md`에 "할 일 → 체크 조건" 한 줄.
 
 ## 4. 문서 규칙
@@ -64,31 +61,57 @@
 | 시점 | 명령 |
 | --- | --- |
 | 커밋 | `pre-commit`(비밀·금지 파일)·`commit-msg`(형식) 훅 — clone마다 `git config core.hooksPath .githooks` |
-| push 전 | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (+ P00 뒤에는 `make check`, AI-DLC는 `bun .claude/tools/aidlc.ts --doctor`) |
+| push 전 | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` (+ P00 뒤에는 `make check`) |
 | PR | CI `policy`·`pr-rules` 초록 |
 
-- 안전 규칙(비밀 패턴·승인 우회 변수·브랜치 규칙)을 바꾸면 `scripts/` 검사도 함께 고치고, 일부러 어긴 예로 실패하는지 확인한다.
+- 안전 규칙(비밀 패턴·브랜치 규칙)을 바꾸면 `scripts/` 검사도 함께 고치고, 일부러 어긴 예로 실패하는지 확인한다.
 - 비용이 드는 모델·클라우드 호출 테스트보다 mock 테스트 우선.
 - 테스트에 `.only(`·조건 없는 `.skip(` 금지.
 
-## 6. 클라우드 세션 에이전트
+## 6. 작업 흐름 (D-106)
 
+작업 카드(`agent-docs/design/14-delivery-plan.md`의 P·Q·R·X) 하나를 아래 순서로 진행한다. **사람 승인은 ②·③ 두 곳**이고, 그 전에는 다음 단계로 가지 않는다.
+
+| # | 누가 | 할 일 | 끝나는 조건 |
+| --- | --- | --- | --- |
+| ① | 에이전트 | 카드·기준선·관련 D-번호를 읽고 **계획**을 사람에게 보인다: 목표 · 바꿀/만들 파일 · 테스트(무엇을 어떻게 증명하는지) · 기준선과 다르게 할 곳(있으면 이유) · 사람이 정할 것 · 사람이 할 일(배포·실행 등) | 계획을 보임. 코드는 쓰지 않음 |
+| ② | 사람 | 계획을 승인하거나 고칠 곳을 말한다 | "승인" |
+| ③ | 사람 | 구현을 지시한다(②와 같은 메시지여도 됨) | "구현해" 등 명시 지시 |
+| ④ | 에이전트 | 작업 브랜치(`<종류>/<작업 ID>-<이름>`, 클라우드 세션은 세션 브랜치)에서 구현 + 테스트 → 5절 검사 → PR(`develop` 대상) | CI 초록, 보고 4칸 |
+| ⑤ | 에이전트(사람 지시) | 사람이 머지를 지시하면 Squash 머지 | `develop`에 반영 |
+| ⑥ | 사람 | 구현 결과 **실행**(로컬 실행·배포·배포 확인)은 사람이 한다. 에이전트가 배포·실제 AWS 실행을 어디까지 할지는 DN-73(정해지기 전에는 7절 "AWS" 그대로) | `HANDOFF.md`에 결과 |
+
+- 계획이 기준선과 어긋나야 하면(계약·범위 변경) 구현하지 말고 묻는다(7절 "계약").
+- 진행 중 사람이 정해야 할 것이 생기면 멈추고 묻는다. 답을 추측해 진행하지 않는다.
 - 세션이 정해 준 `claude/…` 브랜치를 그대로 쓴다(PR 제목 접두사로 종류). 여러 대화에 걸친 일은 같은 브랜치에서 잇는다.
-- 문서만·작은 수정은 `CONTRIBUTING.md` 2.3 절차로 `develop`에 직접 push할 수 있다. 사람이 "push는 확인 후"라고 하면 따른다. 기능은 PR(사람이 요청할 때 만든다).
+- 문서만·작은 수정은 `CONTRIBUTING.md` 2.3 절차로 `develop`에 직접 push할 수 있다. 사람이 "push는 확인 후"라고 하면 따른다.
 - 거절되면 멈추고 사람에게 알린다. 코드가 든 브랜치는 사람이 정하기 전에 지우지 않는다.
-- 클라우드 세션은 `/aidlc` 워크플로를 사람 대신 진행하지 않는다(질문·게이트는 VS Code에서 사람이).
 
 ## 7. rqa 프로젝트 규칙
 
-받은 `kickoff/CLAUDE_draft.md`와 `design/13_personal_overrides.md` 2절을 이 리포 정책에 맞춰 옮긴 것. AI-DLC용 같은 내용은 `aidlc/spaces/default/memory/project.md`.
+받은 `kickoff/CLAUDE_draft.md`와 `design/13_personal_overrides.md` 2절을 이 리포 정책에 맞춰 옮긴 것.
 
 | 주제 | 규칙 |
 | --- | --- |
-| 설계 근거 | `agent-docs/design/`(설계 기준선, D-018) → `inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent의 설계 단계 산출물(`aidlc/`)이 그 intent의 정본이고, 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
+| 설계 근거 | `agent-docs/design/`(설계 기준선, D-018, **유일한 정본**) → `inputs/design/` 13 → 14 → `DECISIONS_FOR_DONGRYUL.md` 0절 → `12_rulings.md` → 03·04·05 → 나머지. 받은 문서는 참고, 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. 기준선과 다르게 정해지면 새 D-번호와 함께 같은 PR에서 기준선을 고친다 |
 | 범위 | 1차 + 2차 전부(P00~P09 → Q01~Q19), 그다음 3차(R01~R19), 실험 X는 Q19 뒤 선택(`agent-docs/design/17-experiments.md`). 1차·2차는 만드는 순서 |
 | 계약 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 말고 묻는다 |
 | 공개 리포 | 계정 ID·ARN·실제 버킷/테이블 이름·Cognito ID·도메인·이메일·비밀값·조직 이름·비공개 데이터 금지. `cdk.context.json`·`cdk-outputs.json`·`*.local.json` 커밋 금지. 수집 원문은 S3에만, 픽스처는 짧은 발췌 |
 | AWS | 에이전트는 호출·배포하지 않음(코드·단위 테스트·`cdk synth`까지). 배포는 사람이 로컬(WSL). Actions에는 OIDC만 |
 | 외부 사이트 | 규제 사이트는 자동 테스트에서 부르지 않음(`tests/live`는 수동). robots Disallow는 막음(예외는 Q02 이후 사유를 적어 PR로만) |
-| 진행 | intent 하나 = `<종류>/<작업 ID 소문자>-<이름>` 브랜치 하나(예 `feat/p02-collect`) = PR 하나(`develop` 대상). `/aidlc --scope …`는 사람이 VS Code에서(scope 추천·시작 문구는 `agent-docs/design/14-delivery-plan.md` 9절) |
+| 진행 | 작업 카드 하나 = `<종류>/<작업 ID 소문자>-<이름>` 브랜치 하나(예 `feat/p02-collect`) = PR 하나(`develop` 대상). 흐름은 6절 |
 | 보고 | 답·PR 본문은 한국어, 결론 먼저, 확인한 사실과 추정을 나눠 적는다. 보고 4칸: 한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것 |
+
+## 8. 코드·테스트 규칙 (D-107)
+
+AI-DLC 규칙 파일(옛 `aidlc/spaces/default/memory/`)에 있던 것 중 이 리포에 필요한 것을 옮겼다. 테스트 세부는 `agent-docs/design/15-test-strategy.md`.
+
+| 주제 | 규칙 |
+| --- | --- |
+| 방법론 | test-after: 한 층을 구현한 뒤 그 층의 테스트를 쓰고 돌린다. 테스트는 모든 작업의 산출물이다 |
+| 기준 | 줄 커버리지 80% 이상, CI 통과 뒤 머지. 통과시키려고 기준을 낮추지 않는다. `fix/`·`hotfix/`는 그 결함을 재현하는 회귀 테스트를 더하고 기존 테스트는 계속 초록 |
+| 테스트 | 정상 경로 + 오류·경계 2개 이상. 구현과 무관하게 항상 통과하는 테스트(`assert True` 같은 것) 금지. 문서에 적은 준비 말고 손으로 할 준비 없이 돌아야 한다 |
+| 완결성 | 돌아가는 완전한 파일만. 빈 stub·부분 구현 금지(꼭 필요하면 `TODO`와 이유). 깨진 import·없는 타입·끊긴 참조 금지 |
+| 오류 처리 | 경계(API·DB·파일·외부 서비스)마다 처리. 조용히 삼키지 않고 호출자에게 올리거나 로그. 재시도할 오류와 바로 실패할 오류를 나눈다 |
+| 보안 | 비밀은 환경 변수·SSM·Secrets Manager로만. 경계 입력은 검증. 인증·권한을 건너뛰는 코드는 표시하고 묻는다 |
+| 스타일 | 포매터·린터는 리포 설정(`ruff`·`mypy`, P00)을 따른다. 이름은 언어 관례(Python snake_case, TS camelCase) |

@@ -685,7 +685,7 @@ enums:
 - 조각 밖: Map B 짝 `SUPERSEDES` · 위치형 키 유사도 검사 · Glue 분리(abox-load · curated-build)는 Q08, 무효화 뒤 다시 잇기와 줄어듦 가드는 Q09, 그래프 도구 4종 추가와 `revision_chain`의 Lambda 이전은 Q13.
 - Q10은 Unit 3개다: U1 = KG-05~KG-09·KG-12 / U2 = KG-10 / U3 = KG-11. Q13이 기다리는 것은 U1뿐이다. U2·U3은 사람의 표본 판정이 끝날 때까지 `enabled: false`로 둘 수 있다(작업 카드의 정본은 `14-delivery-plan.md`).
 - KG-11은 표본 문서에만 `ABOUT`을 만들어 주제별 간선 수 분포를 본다. 파이프라인은 Haiku 제안 + Sonnet 검증 + 사람 표본 확인(H-45)이다. 전체 적용과 경유·필터·기관별 검색의 비교, Opus 감사는 실험 X41이다(D-103, `17-experiments.md`).
-- 작업 하나 = intent 하나 = 브랜치 `<종류>/<이름>`(예 `feat/q10-graph-tbox`) = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 연다.
+- 작업 카드 하나 = 브랜치 `<종류>/<이름>`(예 `feat/q10-graph-tbox`) 하나 = PR 하나(`develop` 대상). 진행은 `AGENTS.md` 6절(D-106).
 
 ### 13.2 포함 기준과 표본 판정(D-092, GR-36)
 

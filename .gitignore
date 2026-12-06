@@ -18,7 +18,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Claude Code personal settings (AI-DLC also adds its own block to this file on install)
+# Claude Code personal settings
 .claude/settings.local.json
 
 # Dependencies / build output (refine when the stack is decided)
@@ -34,7 +34,7 @@ cdk.out/
 # CDK account values and personal settings (inputs/design/13_personal_overrides.md 2)
 cdk.context.json
 cdk-outputs.json
-aidlc.settings.local.json
+*.local.json
 .aws-sam/
 .terraform/
 *.tfstate
@@ -45,31 +45,3 @@ aidlc.settings.local.json
 logs/
 test-results/
 playwright-report/
-
-# BEGIN AI-DLC:gitignore
-# AI-DLC: local working files
-aidlc/active-space
-aidlc/spaces/*/intents/active-intent
-aidlc/.aidlc-clone-id
-aidlc.settings.local.json
-aidlc/.aidlc-unit-scope.json
-aidlc/.aidlc-unit-parked
-aidlc/.aidlc-claim-generations.json
-aidlc/.aidlc-unit-participant
-aidlc/.aidlc-claim-registry.json
-aidlc/.aidlc-unit-releases/
-aidlc/.aidlc-unit-merges/
-aidlc/.aidlc-active-space-*.tmp
-aidlc/active-memory/
-aidlc/.aidlc-sessions/
-aidlc/.aidlc-request-text/
-aidlc/spaces/*/intents/.aidlc-*
-**/aidlc/spaces/*/intents/**/.aidlc-engine/
-**/aidlc/spaces/*/intents/**/.aidlc-sensors/
-aidlc/spaces/*/knowledge/documentkb/.journal/
-aidlc/spaces/*/knowledge/.sources.local.json
-aidlc/spaces/*/intents/*/runtime-graph.json
-aidlc/spaces/*/intents/*/.aidlc-*
-aidlc/diagnostics/
-.claude/settings.local.json
-# END AI-DLC:gitignore

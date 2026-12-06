@@ -9,9 +9,8 @@
 | --- | --- |
 | 지금 할 일 · 정할 것 | [`HANDOFF.md`](../HANDOFF.md) · [`DECISIONS-NEEDED.md`](../DECISIONS-NEEDED.md) |
 | rqa가 무엇이고 어떻게 만드는지 | [`overview.md`](overview.md) |
-| 작업 순서 · AI-DLC 시작 문구 | [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md) 2절 · 9절 |
+| 작업 순서 · 작업 카드 시작 문구 | [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md) 2절 · 9절 |
 | 브랜치·커밋·PR·머지·릴리즈 규칙 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
-| AI-DLC 켜기·쓰기·버전 올리기 | [`guide/aidlc-setup.md`](guide/aidlc-setup.md) |
 | 따라 치는 git 명령 | [`guide/git-commands.md`](guide/git-commands.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
 | 정해진 것 찾기 · 왜 그렇게 정했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md)(주제별·작업별 색인) |
@@ -21,7 +20,7 @@
 | 수집 대상 목록 | [`config/`](../config/targets_notes.md) |
 | 비밀을 올렸다 | [`SECURITY.md`](../SECURITY.md) |
 | 바뀐 것 | [`CHANGELOG.md`](../CHANGELOG.md) |
-| 지난 안(4인 협업·AI-DLC v1·Kiro) | [`archive/`](../archive/README.md) |
+| 지난 안(4인 협업·AI-DLC v1·Kiro) · 분리 전 결정 기록 · AI-DLC 설치 안내 | [`archive/`](../archive/README.md) |
 
 ## 2. 폴더
 
@@ -33,14 +32,12 @@ aidlc_workshop/
 ├── docs/                          ← 사람용 문서만
 │   ├── overview.md                ← rqa 한눈에
 │   ├── STRUCTURE.md               ← 이 지도
-│   └── guide/                     ← 따라하기: AI-DLC · GitHub 설정 · git 명령
+│   └── guide/                     ← 따라하기: GitHub 설정 · git 명령
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)
 ├── config/                        ← 수집 대상 247행 · 표본 50행 · 근거 (코드가 읽는 데이터)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
-├── aidlc/spaces/default/          ← AI-DLC: memory/(프로젝트 규칙) · intents/(작업별 산출물)
-├── .claude/                       ← AI-DLC 런타임 (공식 릴리스 그대로, 고치지 않음)
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기)
 ├── .github/                       ← CI · Dependabot · PR 양식
 └── (코드 폴더)                    ← P00부터 생김: common/ · ingest/ · glue/ · kg/ · tools/ · agent/ · web/
@@ -54,5 +51,4 @@ aidlc_workshop/
 | 사람용 | 루트 `*.md`, `docs/` | 핵심 먼저, 표·짧은 문장, 번호 절차·명령 |
 | 에이전트용 | `AGENTS.md`, `agent-docs/` | 자세함. 표·목록, 근거(D-번호·파일) |
 | 받은 원본 | `inputs/` | 고치지 않음. 근거 확인용 |
-| AI-DLC | `.claude/`, `aidlc/` | AI-DLC가 만듦. 사람은 질문·게이트에 답하고 `memory/project.md`만 고침 |
-| 기록 | `archive/` | 당시 그대로 |
+| 기록 | `archive/` | 당시 그대로. AI-DLC 런타임(`.claude/`·`aidlc/`)은 보관 없이 지움(b 리포·git 태그 `design-baseline-v1`에 있음) |

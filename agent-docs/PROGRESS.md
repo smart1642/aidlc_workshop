@@ -6,14 +6,14 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 전제 | 1인 개인 프로젝트, AI-DLC v2(2.11.3) + VS Code Claude Code, Kiro 안 씀 (D-013) |
+| 전제 | 1인 개인 프로젝트, **AI-DLC 없이** Claude Code(클라우드·로컬)로 개발하는 a 리포. AI-DLC 쪽은 비공개 b 리포 `smart1642/rqa-aidlc`(같은 출발점 `ed4c28f`에서 복제, D-105). 작업 흐름 `AGENTS.md` 6절(D-106), 코드·테스트 규칙 8절(D-107) |
 | 제품 | rqa — 외부 규제 문서 Q&A (D-015). 받은 설계 묶음 v10·골든셋 v0.1 원본은 `inputs/`(보존, D-104), 대상 CSV는 `config/`. 사람용 요약 `docs/overview.md` |
 | 순서 | 1차 P00~P09 → 2차 Q01~Q19 → 3차 R01~R19 → 실험 X01~X44(선택, `17-experiments.md`). 릴리즈 구분: 1차 끝 `v0.1.0` · 2차 끝 `v0.2.0` (D-098) |
-| 단계 | 설계 기준선 끝 + 재검토·결정 확정(`agent-docs/design/` 00~17, D-018 · D-019 — 클라우드 세션이 문서로 작성, `/aidlc` 산출물 아님). 설계 결정 D-022~D-103 확정(2차 재검토 D-099~D-103), 남은 사람 결정 없음. 다음은 사람이 VS Code `/aidlc --scope classic`으로 P00(`HANDOFF.md` 0절 · H-12). 리포 설정(ruleset·보안)은 사람 몫 |
-| AI-DLC | 2.11.3 설치됨(클라우드, `--doctor` 0 problems). VS Code 훅 승인·첫 `/aidlc`는 미확인(H-08). scope 추천·시작 문구는 `agent-docs/design/14-delivery-plan.md` 9절(D-097), `memory/project.md`에 Tech Stack·Decided·Scope Overrides 채움 |
+| 단계 | 설계 기준선 끝 + 재검토·결정 확정(`agent-docs/design/` 00~17, D-018 · D-019). 설계 결정 D-022~D-103 확정, 남은 사람 결정 없음. 리포 분리(D-105) 반영. 다음은 사람이 Claude Code 세션에서 P00 계획 요청(`HANDOFF.md` H-12). 리포 설정(ruleset·보안)은 사람 몫 |
+| 리포 분리 | b 리포 생성·`main`·`develop` push 완료(이 세션). 태그 `design-baseline-v1` push·b 기본 브랜치 변경은 세션 프록시가 막아 사람이(H-52 · H-53). a용 AWS 계정은 H-54 |
 | 스택 | 확정(D-021: Python·uv·CDK(Python)·서울 서버리스, 값은 `agent-docs/design/03-architecture.md` 2절). 스택 파일·빌드·테스트 CI는 P00 PR에서 만든다(아직 없음) |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` 0절 순서(H-03·04·05 → H-06·08 → H-14 → H-12), 그 뒤 H-16~H-51은 그 시점에 |
+| 사람 할 일 | `HANDOFF.md` 0절 순서(H-52·53 → H-03·04·05 → H-06 → H-14 → H-12), 그 뒤 H-16~H-54는 그 시점에 |
 
 ## 자동 검사 결과 (최신)
 
@@ -33,6 +33,7 @@
 
 ## 최근 변경
 
+- 리포 분리(D-105~D-107): AI-DLC 쪽을 비공개 `rqa-aidlc`(b)로 복제(`main`·`develop`), 이 리포(a)에서 `.claude/`·`aidlc/` 삭제, 설치 안내·옛 결정 기록은 `archive/`로. `DECISIONS.md` 새로 씀(맨 위 현재 전제, 설계 D-번호는 그대로, 대체된 D-001·004·006·013 제외). `AGENTS.md`(1·6·8절)·`CONTRIBUTING.md`·기준선의 진행 방식 문장·사람용 문서·스크립트(type `aidlc`·우회 변수 검사 삭제)를 새 흐름에 맞춤. 리전은 서울 유지(해외 IP로 법제처·식약처 연결 실패 확인).
 - 문서 정리(D-104): 받은 원본을 `docs/inputs/` → 루트 `inputs/`로 옮김(내용 그대로) · 사람용 문서를 설계 기준선에 맞춰 다시 씀(README·HANDOFF·DECISIONS-NEEDED·CONTRIBUTING·SECURITY·`docs/guide/` 3개·`docs/STRUCTURE.md`, 새 `docs/overview.md`) · 인덱스(INDEX·STRUCTURE·README·`inputs/README.md`)와 `AGENTS.md` 4절(문서 종류에 받은 원본) 정리. 리포 설정 상태를 GitHub API로 다시 봄: ruleset 없음·rebase 허용·auto-merge 꺼짐(H-03 그대로), 옛 초안 브랜치는 지워졌고 세션 브랜치 2개가 남음(H-05).
 - 설계 기준선 2차 재검토(D-099~D-103): 6개 영역을 다시 읽어 문서 사이 모순·오류·빈칸 약 200건을 판정해 고침(정본 쪽으로 맞춤, D-102). 남은 사람 결정 3건 닫음 — DN-14 → D-099(폐지 규정도 과거 시점 질의에 답함, 사람 선택) · DN-71 → D-100(일과 뒤 `make pause`, Cognito User Pool은 `RqaData`) · DN-72 → D-101(이용 조건 확인된 출처만 발췌). 과도한 장치 정리(D-103: 권한 경계·prodlike·2차 알람·Q16 통계·`app.feedback`·`RqaAccess`·ABOUT 전체 실행 등).
 - 설계 기준선 재검토(D-019~D-098): 영역 10개를 다시 읽어 오류·빈칸 수정, DN-01~70을 D-022~D-091로 확정(+ 재검토 신규 D-092~D-098), 번호·이름 규칙 통일(`00-conventions.md`, `OQ`·`#n`·①~⑮ 폐지 → `D`·`DN`·`H`·`RISK`, 구현 조각 `CL`·`PI`·`KG`·`AG`·`WB`·`EV`), 스택 확정(D-021), 새 문서 `17-experiments.md`(X01~X44 판단), 새 작업 R19, 배포 수명 명령(D-093), AI-DLC scope 추천(D-097). 남은 사람 결정 3건.

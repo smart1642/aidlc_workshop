@@ -684,7 +684,7 @@ num           = method별 번호(아래 표)
 | 적재 마무리 | 받은 05 §3.5의 `rqa-ingest-finalize` Lambda | 없음(SF SDK 통합) | 받은 12 #7 |
 | 건수 게이트 · 다시 잇기 | 받은 05 §3.5·받은 01 F4-04: 건수 게이트 1차 / 받은 07 §18: 다시 잇기 3차 | 건수 게이트는 2차(바닥 5행·해제 인자 추가), 다시 잇기는 Q09 | 받은 12 #6 · D-076 |
 | 적재 Guardrails G3 작업 | 받은 문서마다 Q09 또는 Q14 | Q09 | 적재 SF의 한 단계다 |
-| 산출물·기록 위치 | `aidlc-docs/`, `docs/design/` | `aidlc/`, `inputs/design/` | `inputs/README.md` 2절 |
+| 산출물·기록 위치 | `aidlc-docs/`, `docs/design/` | 산출물 폴더 없음(기준선이 정본, D-105), `inputs/design/` | `inputs/README.md` 2절 |
 
 ## 확인 필요
 

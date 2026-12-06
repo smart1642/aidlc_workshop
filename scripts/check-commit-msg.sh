@@ -20,7 +20,7 @@ case "$subject" in
   "Merge "*|"Revert \""*|"fixup! "*|"squash! "*|"amend! "*|"Initial commit"|"Bump "*) exit 0 ;;
 esac
 
-TYPES='feat|fix|aidlc|docs|design|refactor|perf|test|build|ci|chore|revert|release'
+TYPES='feat|fix|docs|design|refactor|perf|test|build|ci|chore|revert|release'
 re="^(${TYPES})(\([a-z0-9._/-]+\))?!?: [^ ].*"
 
 if ! printf '%s' "$subject" | grep -Eq -- "$re"; then

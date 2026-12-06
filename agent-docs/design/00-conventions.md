@@ -5,7 +5,7 @@
 
 | 정하는 것 | 정하지 않는 것(→ 문서) |
 | --- | --- |
-| 장부 4개와 ID 꼴 · 설계 ID 꼴 · 받은 문서 번호를 부르는 법 · 폐지한 ID와 대응 · 브랜치·intent·커밋 이름 · 표의 순서 · 문서 틀 · 표시 낱말 · 새 항목을 만드는 절차 | 브랜치·커밋·PR 규칙 본문(→ `CONTRIBUTING.md`) · 리소스·환경 변수 이름(→ `03-architecture.md` 4절) · 계약 ID 문법(`clause_key` 등 → `04-data-model.md` 7절) |
+| 장부 4개와 ID 꼴 · 설계 ID 꼴 · 받은 문서 번호를 부르는 법 · 폐지한 ID와 대응 · 브랜치·작업 라벨·커밋 이름 · 표의 순서 · 문서 틀 · 표시 낱말 · 새 항목을 만드는 절차 | 브랜치·커밋·PR 규칙 본문(→ `CONTRIBUTING.md`) · 리소스·환경 변수 이름(→ `03-architecture.md` 4절) · 계약 ID 문법(`clause_key` 등 → `04-data-model.md` 7절) |
 
 ## 0. 한눈에
 
@@ -69,6 +69,7 @@
 | `DN-01`~`DN-70` | `DECISIONS-NEEDED.md` | `D-022`~`D-091`. 대응은 `agent-docs/DECISIONS.md` 3절 "옛 ID" 칸. 한쪽이 남았던 `DN-14`와 그 뒤에 생긴 `DN-71`·`DN-72`는 `D-099`·`D-100`·`D-101`로 닫혔다. 남은 `DN` 없음, 새로 생기면 `DN-73`부터 |
 | `C1`~`C17` · `P1`~`P17` · `G1`~`G12` · `A1`~`A17` · `W1`~`W15` · `E1`~`E14` | 영역 문서의 받은 PR 단위 | 구현 조각 `CL-01`~ · `PI-01`~ · `KG-01`~ · `AG-01`~ · `WB-01`~ · `EV-01`~ (번호 같음) |
 | ①~⑮ | `HANDOFF.md` | `H-01`~`H-15` (번호 같음). 번호 없던 구현 단계 항목은 `H-16`~`H-51` |
+| `H-07` · `H-08` | `HANDOFF.md`(AI-DLC 설치·VS Code 첫 실행) | 없앰. a는 AI-DLC를 쓰지 않는다(D-105). 번호는 다시 쓰지 않는다 |
 | `AgentStack` 같은 줄인 스택 이름 | `14-delivery-plan.md` | `RqaSecurity` · `RqaNetwork` · `RqaData` · `RqaAgent` · `RqaIngest` · `RqaWeb` · `RqaObservability` |
 
 ## 5. 이름
@@ -76,8 +77,8 @@
 | 대상 | 규칙 | 예 |
 | --- | --- | --- |
 | 작업 브랜치 | `<종류>/<작업 ID 소문자>-<kebab 이름>` (`CONTRIBUTING.md` 1.2). 종류는 코드가 들면 `feat`(실험도), 결과 기록만이면 `docs`, P09에서 나온 결함은 `fix` | `feat/p02-collect` · `feat/q10-graph-tbox` · `feat/x07-contextual-retrieval` |
-| AI-DLC intent 라벨 | 브랜치의 `/` 뒤와 같게 | `p02-collect` → `aidlc/spaces/default/intents/<YYMMDD>-p02-collect/` |
-| 커밋·PR 제목 scope | intent 라벨 | `feat(p02-collect): 수집 경로 추가` · `aidlc(p02-collect): requirements 승인` |
+| 작업 라벨 | 브랜치의 `/` 뒤와 같게 | `feat/p02-collect` → `p02-collect` |
+| 커밋·PR 제목 scope | 작업 라벨 | `feat(p02-collect): 수집 경로 추가` · `docs(p02-collect): 계획 메모 정리` |
 | 기준선 문서 | `NN-kebab.md`(2자리). 번호는 읽는 순서. 가리킬 때는 파일 이름으로(맨 숫자 `09`는 받은 문서 번호와 섞인다) | `06-collect-dates.md` · 받은 문서는 `받은 09 §2` |
 | CDK 스택 | `Rqa` + 역할 | `RqaData` |
 | 숫자 기준 | `config/thresholds.yaml`의 `{영역}.{이름}`. 중간 묶음이 필요하면 `{영역}.{묶음}.{이름}`(D-102) | `kg.pair_sim_min` · `eval.gate.*` |

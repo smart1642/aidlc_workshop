@@ -660,7 +660,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 
 - P08 의존: P06 머지(에이전트 CLI·`compose_output`) · P03 결과 CSV 함수, P07과 병렬 가능. Q07은 P04·P08, Q16은 P08·Q12, Q17은 Q07·Q16에 의존한다(받은 P10).
 - P08이 하지 않는 것(받은 P08): 2차 전체 지표·신뢰구간·검정·promptfoo·CI 게이트·그래프 사용률, 3차 온라인 평가, 평가 대시보드 화면, 골든셋 지어내기, 참조 목록 커밋.
-- P08은 한 intent(브랜치 `feat/p08-eval` 하나·PR 하나)에서 EV-01~EV-08을 만든다. 순서는 받은 P08 작업 목록(스키마 → `check_gold` → 지표 함수 → `run_qa` → `judge` → `run_dates`·파싱 대조 → 저장·`make` 대상 → lint·test·contracts)을 따른다.
+- P08은 작업 카드 하나(브랜치 `feat/p08-eval` 하나·PR 하나)에서 EV-01~EV-08을 만든다. 순서는 받은 P08 작업 목록(스키마 → `check_gold` → 지표 함수 → `run_qa` → `judge` → `run_dates`·파싱 대조 → 저장·`make` 대상 → lint·test·contracts)을 따른다.
 - 다른 보강안이 P08에 얹는 측정 항목의 정본은 `10-graphrag-review.md`의 그 보강안이다: SEMANTIC 대 HYBRID r@5·상위 30 겹침(GR-17) · 필터 손실률(GR-14) 등. 이 문서의 점수 키에 덧붙인다(D-102).
 
 ### 11.2 비용 규칙

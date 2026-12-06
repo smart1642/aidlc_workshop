@@ -5,9 +5,9 @@
 
 | 정하는 것 | 정하지 않는 것(→ 문서) |
 | --- | --- |
-| 테스트 원칙 · 층별 도구·장소·AWS 호출 여부 · pytest 마커와 `make` 대상 · `tests/` 폴더 이름과 불변식 · 영역별 필수 테스트 목록(작업 ID별) · 픽스처·테스트 데이터 규칙 · 가짜 어댑터 사용법 · CI 잡 이름과 단계별 구성 · 사람이 하는 확인 목록 · 품질 기준과 커버리지 하한 · 테스트 금지 사항 | 골든셋 형식·`check_gold`·지표 계산식·게이트 계산(→ `12-eval.md`) · 계약 값(ID·경로·스키마·오류 코드·CSV 18칸, → `05-contracts.md`) · DDL·컬럼(→ `04-data-model.md`) · 파서·분할 규칙(→ `07-parse-ingest-kb.md`) · CDK 스택·IAM·배포 순서·워크플로 파일 본문(→ `13-infra-security-ops.md`) · `make` 대상의 구현·3.9 빌드 절차·import 방향 규칙 본문(→ `03-architecture.md`) · 작업 단위 카드와 의존·AI-DLC scope(→ `14-delivery-plan.md`) · 요구 → 테스트 추적(→ `16-traceability.md`) |
+| 테스트 원칙 · 층별 도구·장소·AWS 호출 여부 · pytest 마커와 `make` 대상 · `tests/` 폴더 이름과 불변식 · 영역별 필수 테스트 목록(작업 ID별) · 픽스처·테스트 데이터 규칙 · 가짜 어댑터 사용법 · CI 잡 이름과 단계별 구성 · 사람이 하는 확인 목록 · 품질 기준과 커버리지 하한 · 테스트 금지 사항 | 골든셋 형식·`check_gold`·지표 계산식·게이트 계산(→ `12-eval.md`) · 계약 값(ID·경로·스키마·오류 코드·CSV 18칸, → `05-contracts.md`) · DDL·컬럼(→ `04-data-model.md`) · 파서·분할 규칙(→ `07-parse-ingest-kb.md`) · CDK 스택·IAM·배포 순서·워크플로 파일 본문(→ `13-infra-security-ops.md`) · `make` 대상의 구현·3.9 빌드 절차·import 방향 규칙 본문(→ `03-architecture.md`) · 작업 단위 카드와 의존(→ `14-delivery-plan.md`) · 요구 → 테스트 추적(→ `16-traceability.md`) |
 
-근거: `AGENTS.md` 3·5·7절 · `CONTRIBUTING.md` 7절 · `.github/workflows/ci.yml` · 받은 02 §3·§3.1·§4.9 · 받은 11 §8·§9·§11~§13 · 받은 06 §9-7 · 받은 07 §13 · 받은 08 단위 테스트 필수 · 받은 09 §4 · 받은 10 수용 기준 · 받은 05 · 받은 prompts README §4·§5 · 받은 P00~P08 · 받은 골든셋 v0.1 README · `aidlc/spaces/default/memory/org.md` Testing Posture · D-015·D-016·D-017·D-018·D-019
+근거: `AGENTS.md` 3·5·7·8절 · `CONTRIBUTING.md` 7절 · `.github/workflows/ci.yml` · 받은 02 §3·§3.1·§4.9 · 받은 11 §8·§9·§11~§13 · 받은 06 §9-7 · 받은 07 §13 · 받은 08 단위 테스트 필수 · 받은 09 §4 · 받은 10 수용 기준 · 받은 05 · 받은 prompts README §4·§5 · 받은 P00~P08 · 받은 골든셋 v0.1 README · D-015·D-016·D-017·D-018·D-019
 
 ## 0. 한눈에
 
@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | 1 | 비용이 드는 모델·클라우드 호출보다 mock 테스트를 먼저 쓴다 | `AGENTS.md` 5절 |
 | 2 | 자동 테스트는 AWS와 외부 규제 사이트를 부르지 않는다. `tests/live`는 사람이 수동으로만 | `AGENTS.md` 3·7절, 받은 11 §8 |
-| 3 | 새 코드에는 단위 테스트를 같이 쓴다(같은 PR). 순서는 구현 뒤 테스트(`org.md` 기본값 test-after) | 받은 02 §6 테스트, 받은 P00~P08 "테스트와 함께" |
+| 3 | 새 코드에는 단위 테스트를 같이 쓴다(같은 PR). 순서는 구현 뒤 테스트(test-after, `AGENTS.md` 8절 · D-107) | 받은 02 §6 테스트, 받은 P00~P08 "테스트와 함께" |
 | 4 | 계약(스키마·ID·S3 경로·CSV 18칸)은 스키마와 예제 검증으로 지킨다. 글자 하나까지 같은지 테스트로 본다 | 받은 P00, 받은 05 수용 기준 |
 | 5 | 테스트는 문서의 수용 기준에서 나온다. 수용 기준 한 줄에 증거(테스트·명령)가 하나 이상 있어야 한다 | 받은 prompts README §4 |
 | 6 | LLM·KB·SQL·S3·레지스트리는 포트 뒤에 두어 가짜로 바꿔 끼운다. 가짜도 진짜와 같은 계약 테스트를 통과한다(D-027) | 받은 02 §4.9, 받은 P06·P08 |
@@ -48,7 +48,7 @@
 
 | 층 | 무엇을 | 도구 | 어디서 | AWS 호출 | 처음 만드는 작업 |
 | --- | --- | --- | --- | --- | --- |
-| 정적 검사 | 코드 형식·문법·타입 · 폴더 import 방향 · 비밀·계정 ID·승인 우회 변수·픽스처 크기 · Markdown | `make lint`(`ruff check` + `ruff format --check`, SPA는 `eslint`) · `make typecheck` · `import-linter`(D-026) · `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | 클라우드 세션 · PC · CI | 없음 | 정책 검사는 있음 · 나머지는 [1차] P00 |
+| 정적 검사 | 코드 형식·문법·타입 · 폴더 import 방향 · 비밀·계정 ID·픽스처 크기 · Markdown | `make lint`(`ruff check` + `ruff format --check`, SPA는 `eslint`) · `make typecheck` · `import-linter`(D-026) · `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | 클라우드 세션 · PC · CI | 없음 | 정책 검사는 있음 · 나머지는 [1차] P00 |
 | 단위 | 순수 함수(표본 뽑기·날짜·판정·`clause_key`·분할·인용 검증·SSE 파서·ID 규칙·SQL 공통 WHERE·지표) | `make test` · `vitest`(SPA) | 클라우드 세션 · PC(재확인) · PR CI `build-test` | 없음 | [1차] P00 |
 | 3.9 런타임 | 공용·Glue 코드가 Python 3.9에서 도는가 | `make test-py39`(마커 `py39`, 절차는 `03-architecture.md`) | PC · PR CI `py39` | 없음 | [1차] P00 |
 | 계약 | `contracts/*.schema.json` 자체 검사 · `examples/*.json` 검사 · `rqa_common.schemas`와 일치 · 스키마 이력 하위 호환(첫 MINOR 올림 PR부터, D-027 · D-103) | `jsonschema` · `make contracts` | 클라우드 세션 · PC · PR CI `build-test` | 없음 | [1차] P00 |
@@ -335,7 +335,7 @@
 
 | 시점 | 워크플로·잡 | 내용 | AWS | 작업 |
 | --- | --- | --- | --- | --- |
-| 있음 | `ci.yml` `policy` | `scripts/check-policy.sh`(비밀·`.env`·계정 ID·Action SHA 고정·승인 우회 변수 · P00부터 픽스처 크기·형식) + gitleaks(전체 git 기록, v8.30.1) + Markdown 검사 | 없음 | 지금 |
+| 있음 | `ci.yml` `policy` | `scripts/check-policy.sh`(비밀·`.env`·계정 ID·Action SHA 고정 · P00부터 픽스처 크기·형식) + gitleaks(전체 git 기록, v8.30.1) + Markdown 검사 | 없음 | 지금 |
 | 있음 | `ci.yml` `pr-rules` | 브랜치 이름·PR 대상 · PR 제목(PR만) | 없음 | 지금 |
 | PR·push | `ci.yml` `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `infra/cdk` `npm ci`(P01부터) → `make check`(`lint` · `typecheck` · `test`(커버리지 80% 미만이면 실패) · `contracts` · `synth` = `npx cdk synth`(자리표시 계정, `infra/cdk`가 비면 "건너뜀"으로 성공) · `check-policy` · `lint-md`) → `audit` 단계(`pip-audit`·라이선스, `03-architecture.md`) | 없음 | [1차] P00(synth 실질은 P01 뒤) |
 | PR·push | `ci.yml` `py39` | `make test-py39` | 없음 | [1차] P00 |
@@ -387,10 +387,10 @@
 | 대상 | 기준 | 근거 |
 | --- | --- | --- |
 | `make lint` · `make typecheck` | 오류 0 | 받은 prompts README §4 |
-| `make test` | 실패 0 · AWS 호출 0 · 줄 커버리지 80% 이상(9.3절) | 받은 prompts README §4, `org.md` |
+| `make test` | 실패 0 · AWS 호출 0 · 줄 커버리지 80% 이상(9.3절) | 받은 prompts README §4, `AGENTS.md` 8절 |
 | `make contracts` | 스키마·예제·Pydantic 대조 통과(스키마 이력 하위 호환은 첫 MINOR 올림 PR부터) | 받은 prompts README §4, D-027 · D-103 |
 | `make synth` | 오류 0, 경고(cdk-nag 포함)는 PR에 적음 | 받은 prompts README §4 |
-| Construction 단계 규칙 | 테스트는 정상 경로 + 오류·경계 2개 이상, 구현과 무관하게 항상 통과하는 테스트 금지 | `aidlc/spaces/default/memory/phases/construction.md` |
+| 코드·테스트 규칙 | 테스트는 정상 경로 + 오류·경계 2개 이상, 구현과 무관하게 항상 통과하는 테스트 금지 | `AGENTS.md` 8절(D-107) |
 | `check_gold` | 탈락 20% 이하(`eval.check_gold_max_fail: 0.2`, 초과면 문항부터 고침) | 받은 11 §9 단계 S9 |
 | KB 스모크 | 기관 층화 표본 20개 중 19개 이상 자기 1위 · 기관별 질의 결과 1건 이상 · 실패 문서 0 · 과거 `as_of` 누수 0 | 받은 07 §13, D-094 |
 | 검색 경보 | r@5 0.6 미만이면 후보 재현율·`doc5`로 원인 가르기(`eval.r5_alert: 0.6`). r@5는 분모 수와 함께 적고 분모 10 미만이면 참고값 | 받은 11 §9 단계 S6, D-094 |
@@ -408,13 +408,13 @@
 - 수용 기준마다 증거(테스트 이름·명령·수치)를 PR 본문 "한 일"에 적는다. 커버리지 수치도 적는다. 증거 없이 "확인함"이라 쓰지 않는다(`AGENTS.md` 3절).
 - 이 세션에서 하지 못한 시험(실 AWS·실사이트·실모델)은 "못 한 일"과 `HANDOFF.md`의 "할 일 → 체크 조건" 한 줄(`H-nn`)로 넘긴다.
 - 시작값 하나를 바꾸는 PR에는 `thresholds.yaml` · 그 값을 적은 문서의 표 · `docs/worklog.md` 한 줄이 같이 바뀐다.
-- AI-DLC Construction의 검증 명령 추천은 `make check`다. 고르고 승인하는 것은 사람이다(`14-delivery-plan.md`).
+- PR 전 검증 명령은 `make check`다(`AGENTS.md` 5절 · `14-delivery-plan.md` 9.3절).
 
 ### 9.3 커버리지
 
 | 항목 | 값 |
 | --- | --- |
-| 하한 | 줄 커버리지 80%. scope와 무관하게 리포 전체에 CI로 건다 |
+| 하한 | 줄 커버리지 80%. 작업 종류와 무관하게 리포 전체에 CI로 건다 |
 | Python | `pytest-cov`. `make test`가 `--cov --cov-fail-under=80`으로 돈다. 설정은 `pyproject.toml` 한 곳(`[tool.coverage]`) |
 | SPA | `vitest --coverage`, 줄 80%(`web` 잡) |
 | 측정 대상 | 리포의 Python 패키지 전부(폴더 정본은 `03-architecture.md`) |
@@ -422,15 +422,15 @@
 | 재는 실행 | `--cov`는 `make test`에서만 붙는다(`build-test`). pg 전용 모듈은 `pg` 잡에서 따로 재고 하한은 같은 80%. `py39` 잡은 재지 않는다(D-102) |
 | 낮추기 | 하한·제외 목록을 느슨하게 바꾸는 PR은 사유를 본문에 적고 사람이 승인한다. 초록을 만들려고 낮추지 않는다(10절 #3) |
 
-- `org.md` Testing Posture와의 관계: `classic` scope의 기본값이 80% 줄 커버리지 + 병합 전 CI 실행이고, 1차 작업 대부분이 `classic`이다(scope 표는 `14-delivery-plan.md`). `express`·`poc`·`refactor`는 `org.md` 기본값에 새 하한이 없지만 리포의 CI 하한 80%는 그대로 걸린다. `bugfix`·`security-patch`는 여기에 그 결함의 회귀 테스트를 더한다. `org.md`의 기본값보다 느슨한 곳은 없다.
-- 방법론은 `org.md` 기본값(test-after: 층을 구현한 뒤 그 층의 테스트를 쓰고 돌린다)이다. `team.md`에 더 엄격한 방식을 적는 것은 사람이 AI-DLC 단계에서 한다.
+- `AGENTS.md` 8절(D-107)과의 관계: 줄 커버리지 80% + 병합 전 CI 실행이 모든 작업에 걸린다. 결함 수정(`fix/` 브랜치)은 여기에 그 결함의 회귀 테스트를 더한다. 8절보다 느슨한 곳은 없다.
+- 방법론은 test-after(층을 구현한 뒤 그 층의 테스트를 쓰고 돌린다, `AGENTS.md` 8절)다. 더 엄격한 방식으로 바꾸려면 새 D-번호로 `AGENTS.md` 8절을 고친다.
 
 ## 10. 금지
 
 | # | 금지 | 근거 |
 | --- | --- | --- |
 | 1 | 테스트에 `.only(`·조건 없는 `.skip(` | `AGENTS.md` 5절 |
-| 2 | 구현과 무관하게 항상 통과하는 테스트(`assert True` 같은 것) | `aidlc/spaces/default/memory/phases/construction.md` |
+| 2 | 구현과 무관하게 항상 통과하는 테스트(`assert True` 같은 것) | `AGENTS.md` 8절(D-107) |
 | 3 | 초록을 만들려고 테스트·검사·훅을 끄거나 기준·커버리지 하한을 낮추기. 기준을 바꿀 때는 9.2절 절차 | `AGENTS.md` 3절, 받은 11 §9-1 |
 | 4 | 자동 테스트에서 AWS 실호출(`aws` 마커 테스트를 기본 실행에 넣기 포함) | `AGENTS.md` 7절 |
 | 5 | 자동 테스트에서 규제 사이트·허가 없는 외부 호스트 호출. `tests/live`는 수동만 | `AGENTS.md` 3·7절 |
@@ -478,7 +478,7 @@
 | D-087 | 평가 게이트 값 | 적중 문항 2개 이상 감소 · 정답 인용률 < 0.7 · 거절 재현율 < 1.0 · 거짓 거절률 > 0.2 · promptfoo 실패 > 0 | 9.1절 |
 | D-088 | 배포·평가 워크플로 | 수동 실행만 | 7절 |
 | D-094 | 1차 수용 기준 보정 | KB 스모크 20개 중 19개 · r@5 분모 표기 · 결과 CSV 날짜 규칙 | 4.3 · 8 · 9.1절 |
-| D-097 | AI-DLC scope와 테스트 | 1차 대부분 `classic` · 검증 명령 추천 `make check` | 9.2 · 9.3절 |
+| D-107 | 코드·테스트 규칙(옛 D-097 scope 연결 대체) | `AGENTS.md` 8절 · PR 전 검증 명령 `make check` | 9.2 · 9.3절 |
 | D-099 | 폐지 문서의 판·조항 | 사이드카·`meta.clause`·`kg.node`에서 `final` + `valid_to = 폐지일` | 4.5절 |
 | D-100 | 모델 ID 정본 | `config/models.yaml`, 기본을 바꾸면 PR(H-38) | 8절 |
 | D-101 | 파싱 골든셋 원문 | H-28에서 이용 조건을 확인한 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글 | 5 · 8절 |
@@ -497,7 +497,7 @@
 | 마커 | 받은 02 §3: `unit`·`golden`·`live`·`aws` | `live`·`aws`·`golden`·`pg`·`py39`, `make test`는 `golden`·`pg`도 뺀다 | 원문·DB·PostgreSQL이 없는 곳에서도 기본 실행이 돈다(D-025) |
 | DB 시험 | 받은 02 §3·받은 11 §8: `rqa_test` 스키마(Aurora) | PR CI의 PostgreSQL 컨테이너 + 배포 뒤 Aurora 스모크 | CI와 세션에 자격 증명이 없어 SQL이 사람 PC에서만 검증되는 구멍을 메운다(D-050) |
 | 가짜 어댑터 | 받은 P00: "있으면 쓴다" 수준 | 가짜와 진짜가 같은 계약 테스트 묶음을 통과 | 가짜가 틀려 초록이 나오는 위험을 줄인다(D-027) |
-| 커버리지 | 받은 문서에 값 없음 | 줄 80%를 CI로 강제 | `org.md` 기본값과 맞추고 검증 수단을 둔다(D-019) |
+| 커버리지 | 받은 문서에 값 없음 | 줄 80%를 CI로 강제 | `AGENTS.md` 8절과 맞추고 검증 수단을 둔다(D-019 · D-107) |
 | 파싱 골든셋 원문 | 받은 11 §11: 실제 문서 6~8개 | 이용 조건을 확인한 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글 | 공개 리포의 이용 조건(H-28, D-101) |
 | 평가 출력 폴더 | 받은 P08 `eval/results/` | `eval/out/` | 설계 문서 우선(받은 prompts README §4) |
 | 수치 기록 | 받은 11: `docs/metrics.md`·`docs/playbook.md` | `docs/worklog.md` 하나 | D-024 |
