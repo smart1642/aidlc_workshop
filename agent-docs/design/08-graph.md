@@ -201,6 +201,7 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | 전제 | 표본에 같은 문서의 개정 전후 판 쌍이 있어야 `SUPERSEDES`가 생긴다(받은 문서 기준 확인) |
 
 - 답에서 `confidence` 0.8 미만(시작값 `kg.possible_below`) 간선은 "가능성"으로만 쓴다. 낮춘 0.6(Q08부터)과 짝 0.75가 여기에 걸린다.
+- [2차] Q08 구현(D-127 · D-128): Map B 짝 간선은 규칙 짝이 없는 새 조항에만 만들고, 이번 실행이 비교하지 않은 판 쌍의 짝은 저장된 `meta.clause_change` 행(`from_key`)에서 다시 만든다. 빌더는 `glue/abox_load.py` `build_graph(…, links, sim_min, pair_conf)`.
 - [2차] Q08 Map B는 번호 짝을 유사도가 문턱을 넘을 때만 받고 나머지는 유사도 정렬로 보낸다. 판 → 판 `SUPERSEDES`는 Q10 U1이고, 한쪽 판의 `window_state`가 `conflict`면 `props.conflict = true`로 만든다.
 
 ## 5. 적재 절차 1차

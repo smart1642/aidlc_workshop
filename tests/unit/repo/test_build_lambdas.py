@@ -33,6 +33,13 @@ def test_sources_keep_repo_paths(tmp_path: Path) -> None:
     assert (tmp_path / "manifest/ingest/manifest/handler.py").is_file()
     assert (tmp_path / "manifest/config/thresholds.yaml").is_file()
     assert not (tmp_path / "manifest/ingest/collect").exists()
+    compare = tmp_path / "compare"
+    assert (compare / "ingest/compare/handler.py").is_file()
+    assert (compare / "ingest/compare/prompts/versions.lock").is_file()
+    assert (compare / "glue/change_load.py").is_file()
+    assert (compare / "kg/ids.py").is_file()
+    assert (compare / "config/models.yaml").is_file()
+    assert not (compare / "kg/tests").exists()
     assert (glue_out / "glue.json").is_file()
     root = tmp_path / "collect"
     for name in ("targets", "discover", "download", "finalize"):

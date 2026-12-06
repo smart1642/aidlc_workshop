@@ -70,6 +70,7 @@ def test_every_file_is_named_and_paired() -> None:
     assert len(numbers) == len(set(numbers))
     # 0007 · 0008 left for P04 (04-data-model.md 4.1); 2nd-phase cards add theirs after 0009
     assert [n for n in numbers if n < 10] == [1, 2, 3, 4, 5, 6, 9]
+    assert 40 in numbers  # Q08 meta.clause_change.from_key (D-128)
     assert 50 in numbers  # Q11 meta.clause.codes
 
 

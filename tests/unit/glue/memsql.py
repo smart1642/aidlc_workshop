@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from typing import Any, Optional
 
 from glue import abox_load as A
+from glue import change_load as CH
 from glue import clause_rows as R
 from glue import doc_load as D
 
@@ -22,6 +23,7 @@ class MemSql:
         self.executes: list[tuple[str, dict[str, Any]]] = []
         self.stored: dict[str, list[dict[str, Any]]] = {}  # doc_id -> fingerprint rows
         self.stored_ids: dict[str, dict[str, list[str]]] = {}  # doc_id -> {node|edge: ids}
+        self.stored_changes: dict[str, list[dict[str, Any]]] = {}  # doc_id -> clause_change rows
         self.close_rowcount = 0
         self.transactions = 0
         self.fail_on: Optional[str] = None
@@ -33,6 +35,8 @@ class MemSql:
         p = dict(params or {})
         if sql == R.FINGERPRINT_SQL:
             return list(self.stored.get(p["doc_id"], []))
+        if sql == CH.STORED_SQL:
+            return list(self.stored_changes.get(p["doc_id"], []))
         for kind in ("node", "edge"):
             if sql == A.STORED_IDS_SQL[kind]:
                 ids = self.stored_ids.get(p["scope"]["doc_id"], {}).get(kind, [])

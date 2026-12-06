@@ -1,5 +1,5 @@
 {
-  "Comment": "rqa-ingest 1st phase (agent-docs/design/07-parse-ingest-kb.md 8). ${...} = CDK DefinitionSubstitutions; MapA MaxConcurrency is set from context map_concurrency by the CDK construct. ingest_run_id = the execution name.",
+  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name.",
   "StartAt": "ValidateManifest",
   "TimeoutSeconds": 12600,
   "States": {
@@ -371,14 +371,114 @@
           "Next": "ReleaseLockOnError"
         }
       ],
-      "Next": "Load"
+      "Next": "MapB"
     },
-    "Load": {
+    "MapB": {
+      "Comment": "Map B (07 16, Q08): rqa-compare-lambda per document; inside a document the Lambda compares the adjacent final pairs in version order. A failed document leaves no staging/change file: abox-load reports it in compare_missing and keeps the version status.",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.groups",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "doc_id.$": "$$.Map.Item.Value.doc_id",
+        "ingest_run_id.$": "$$.Execution.Name"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "Compare",
+        "States": {
+          "Compare": {
+            "Type": "Task",
+            "Resource": "${CompareFunctionArn}",
+            "TimeoutSeconds": 900,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 5,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "CompareFailed"
+              }
+            ],
+            "End": true
+          },
+          "CompareFailed": {
+            "Type": "Pass",
+            "Parameters": {
+              "doc_id.$": "$.doc_id",
+              "status": "failed"
+            },
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "AboxLoad"
+    },
+    "AboxLoad": {
       "Type": "Task",
       "Resource": "arn:aws:states:::glue:startJobRun.sync",
-      "TimeoutSeconds": 3600,
+      "TimeoutSeconds": 2700,
       "Parameters": {
-        "JobName": "${GlueJobName}",
+        "JobName": "${AboxJobName}",
+        "Arguments": {
+          "--run_id.$": "$$.Execution.Name",
+          "--manifest_key.$": "$.manifest.manifest_key"
+        }
+      },
+      "ResultSelector": {
+        "job_run_id.$": "$.Id",
+        "state.$": "$.JobRunState"
+      },
+      "ResultPath": "$.abox",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "CuratedBuild"
+    },
+    "CuratedBuild": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "TimeoutSeconds": 900,
+      "Parameters": {
+        "JobName": "${CuratedJobName}",
         "Arguments": {
           "--run_id.$": "$$.Execution.Name",
           "--manifest_key.$": "$.manifest.manifest_key"

@@ -7,10 +7,12 @@ Per bundle: `uv export --only-group <group>` -> `uv pip install --target build/l
 rqa_common wheel, then the source folders copied at their repo paths
 (build/lambda/collect/ingest/collect/...) plus the data files read through bundle_path().
 `--sources-only` skips the dependency install (CDK synth tests: the asset only has to exist).
-Bundles: `collect` (P02, the 4 rqa-collect-* functions share it) and `manifest` (P05). The parse
+Bundles: `collect` (P02, the 4 rqa-collect-* functions share it), `manifest` (P05) and `compare`
+(Q08, Map B: ingest/compare + glue/ + kg/, the `manifest` dependency group). The parse
 Lambda is a container image (ingest/parse/Dockerfile), not a bundle here.
 
-P05 also writes the Glue `rqa-load` assets to build/glue (03-architecture.md 3.3): the script
+P05 also writes the Glue assets (Q08: one bundle for `rqa-glue-abox-load` and
+`rqa-glue-curated-build`) to build/glue (03-architecture.md 3.3): the script
 `load.py`, `rqa_glue.zip` (glue/ + kg/ + config/, read by `glue.load.ensure_bundle_root`), the
 rqa_common wheel (skipped with `--sources-only`) and `glue.json` (the file list and the
 `--additional-python-modules` pins from common/constraints-glue.txt) that the CDK reads.
@@ -57,6 +59,14 @@ BUNDLES = (
         name="manifest",
         group="manifest",
         packages=("ingest/manifest",),
+        data=("config/*.yaml", "config/*.csv", "contracts/*.schema.json"),
+    ),
+    # Map B (Q08, rqa-compare-lambda): ingest/compare reuses glue/ (plan, change file format)
+    # and kg/ (key stability); the prompts come with the ingest/compare folder.
+    Bundle(
+        name="compare",
+        group="manifest",
+        packages=("ingest/compare", "glue", "kg"),
         data=("config/*.yaml", "config/*.csv", "contracts/*.schema.json"),
     ),
 )

@@ -70,3 +70,13 @@ def test_constants_cover_the_first_phase() -> None:
         assert how in kid.HOW_VALUES
         assert source in kid.SOURCE_VALUES
         assert evidence
+
+
+def test_pair_rules_stay_inside_the_closed_lists() -> None:
+    """Q08 Map B pair edges (08-graph.md 4.3): values from the closed how / source lists."""
+    assert set(kid.PAIR_RULES) == {"similarity", "llm"}
+    for how, source, evidence in kid.PAIR_RULES.values():
+        assert how in kid.HOW_VALUES
+        assert source in kid.SOURCE_VALUES
+        assert evidence
+    assert kid.POSITIONAL_LOW_CONFIDENCE < kid.RULE_CONFIDENCE

@@ -132,6 +132,12 @@
 - [ ] **H-99 표본 재실행 가짜 새 판 0(Q02, H-98 뒤)** — 같은 입력으로 수집 2회(같은 날 · 다음 날) → ✔ 두 번째 실행 summary의 NEW·CHANGED가 0(실제 개정 제외), reason별 `shrink`·`reverted`·`host_skipped`·`hub_mapping_missing` 건수와 "허브 매칭" 줄(자동이 된 행 수)을 `docs/worklog.md`에(14-delivery-plan 6.2절 "다음에 넘길 것")
 - [ ] **H-100 robots 예외 검사 완화(Q02, H-28 판단 뒤)** — 기준선(06 14.2절)은 `scripts/check-policy.sh`의 `robots_override` 검사를 "Q02 전 금지"에서 "`reason` 없는 예외 금지"로 바꾸라고 한다. 안전 검사를 바꾸는 일이라 이 세션은 고치지 않았다(지금은 `config/sources*.yaml`의 `robots_override`를 전부 막음 — 더 엄격). 코드·스키마는 준비됨(`robots_override: true`면 `reason` 필수, 결과·요약에 건수). 예외가 필요한 출처가 생기면 → 검사 수정 + 일부러 어긴 예(사유 없는 예외)로 실패 확인 + 그 문서 행 PR → ✔ 사유 있는 예외만 통과
 - [ ] **H-101 phase 2 배포 값·`review/` 정리(Q02 뒤 첫 배포)** — CDK `phase` 기본이 2가 됐다(`cdk.json`·`Makefile`·`Ctx`). 1차 모양으로 배포하려면 `-c phase=1`. `review/same_label/…`(D-073 "결정 뒤 90일 삭제")는 결정 시각이 검토함(Q15)에 생기므로 수명 주기 규칙을 아직 두지 않았다 → ✔ 첫 phase 2 `make diff`에서 바뀌는 스택·리소스를 확인하고 배포, Q15에서 90일 삭제 방법(태그 기반 수명 주기 등)을 정함
+- [ ] **H-108 Glue 2개 첫 실행(Q08 배포 뒤)** — `make deploy STACKS="RqaIngest"` 뒤 적재 1회: `rqa-glue-abox-load`·`rqa-glue-curated-build`가 제한 시간(45분·15분, SF 2,700초·900초) 안에 끝나고 옛 `rqa-load` 작업이 없어졌는지 → ✔ 두 작업 걸린 시간을 `docs/worklog.md`에. curated-build만 실패하면 판은 이미 확정이므로 같은 매니페스트로 다시 돌려 맞춰지는지 확인(D-129)
+- [ ] **H-109 compare 모델(Q08)** — SSM `/rqa/models/compare` 값(`config/models.yaml` 노드 `compare`, Haiku 전역 프로필 — H-76과 같은 ID 확인)과 `effort: low` 구조화 호출이 Bedrock에서 받아지는지 → ✔ Map B Lambda 로그에 `CONFIG_ERROR`·`INVALID` 없음
+- [ ] **H-110 Map B 동시성·스로틀(Q08)** — 판 2개 이상 문서 여러 개로 적재: Map B `MaxConcurrency` = `map_concurrency`, 문서당 모델 호출 상한 200(`compare.max_llm_calls`) → ✔ `THROTTLED` 재시도로 끝나고 `change_low_conf`의 `llm_budget`·`llm_error`가 드묾. 많으면 `map_concurrency`를 낮춤
+- [ ] **H-111 Map B·GR-03 시작값(Q08)** — 실제 판 쌍에서 `props.sim` 분포와 `compare.*`·`kg.pair_sim_min` 0.3·`kg.pair_conf` 0.75가 맞는지(표본 몇 쌍 눈으로) → ✔ 바꾸면 `docs/worklog.md`에 값과 이유(`AGENTS.md` 7절), 그대로면 "확인"
+- [ ] **H-112 Q08 배포 확인(change_type)** — 판 2개 실제 문서 1건: `meta.clause_change` 행(`change_type`·`change_class`·`from_key`) · 레지스트리 판 `status` `REVISED`/`EDITORIAL`/`UNCHANGED`·`revision_counts` · `summary.json` `fingerprints`·`compare_missing` 빈 목록 · 검토함 `change_low_conf` → ✔ 증거를 `docs/worklog.md`에(14 Q08 "배포 확인")
+- [ ] **H-113 다시 비교한 쌍의 옛 행(Q08 한계)** — 같은 판 쌍을 다시 비교해 짝이 바뀌면 사라진 짝의 `meta.clause_change` 행이 남는다(`rqa_etl`에 DELETE 없음, D-128). 3차 R10(무효화 정리)까지 이대로 둘지 → ✔ 이대로면 "확인", 아니면 `DECISIONS-NEEDED.md`에 올림
 
 ## 6. 3차·실험 (R01~R19 · X)
 

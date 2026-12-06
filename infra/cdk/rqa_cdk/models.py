@@ -93,6 +93,25 @@ def runtime_model_ids(path: Path = MODELS_FILE) -> list[str]:
     return [m[len(BEDROCK_PREFIX) :] if m.startswith(BEDROCK_PREFIX) else m for m in ids]
 
 
+def node_model_ids(nodes: Iterable[str], path: Path = MODELS_FILE) -> list[str]:
+    """Bedrock IDs (without `bedrock/`) of the given `nodes` entries (Q08: `compare` for
+    rqa-compare-lambda). Each must be in `allowed[]` (D-060)."""
+    data = load_models(path)
+    table = data.get("nodes") or {}
+    allowed = {str(m) for m in data.get("allowed") or []}
+    out: list[str] = []
+    for node in nodes:
+        model_id = (table.get(node) or {}).get("model_id") if isinstance(table, dict) else None
+        if not isinstance(model_id, str) or model_id not in allowed:
+            raise ContextError(
+                "config/models.yaml: node " + node + " needs a model_id that is in allowed[]"
+            )
+        bare = model_id[len(BEDROCK_PREFIX) :] if model_id.startswith(BEDROCK_PREFIX) else model_id
+        if bare not in out:
+            out.append(bare)
+    return out
+
+
 def invoke_arns(stack: Stack, model_ids: Iterable[str]) -> list[str]:
     """ARNs for `bedrock:InvokeModel*`: a `global.` / `apac.` profile in this account and region,
     plus the foundation model behind it in any region (the profile routes the call; H-77)."""

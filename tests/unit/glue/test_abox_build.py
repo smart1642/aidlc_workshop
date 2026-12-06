@@ -91,7 +91,72 @@ def test_supersedes_window_is_the_new_end_and_key_stability_is_marked() -> None:
     renum = supersedes(graph("renumbered"))
     assert renum
     assert {e["props"]["key_stability"] for e in renum} == {"positional"}
-    assert {e["confidence"] for e in renum} == {0.95}  # lowering is Q08
+    # GR-03 (Q08): positional pairs carry props.sim; these short texts stay at the limit 0.3
+    assert {e["props"]["sim"] for e in renum} == {0.3333}
+    assert {e["confidence"] for e in renum} == {0.95}
+    assert all("sim" not in e["props"] for e in supersedes(late))  # stable keys: no check
+
+
+def test_shifted_numbers_get_no_rule_confidence_on_unrelated_pairs() -> None:
+    """D-103: a pair version where every number moved -> the same-key pairs are unrelated
+    texts, so none of them keeps 0.95 (08-graph.md 4.4)."""
+    sups = supersedes(graph("shifted"))
+    same_key = [e for e in sups if e["evidence"] == kid.EVIDENCE_SAME_CLAUSE_KEY]
+    assert len(same_key) == 5
+    assert {e["confidence"] for e in same_key} == {kid.POSITIONAL_LOW_CONFIDENCE}
+    assert all(e["props"]["sim"] < 0.3 for e in same_key)
+    # the new key 1.6 has no same-key pair and no Map B pair here -> no edge
+    assert not [e for e in sups if "/1.6@" in e["src"]]
+
+
+def test_threshold_decides_the_lowering() -> None:
+    plan = plan_for("renumbered")
+    low = supersedes(A.build_graph(plan, "ingest-2026-12-10", STABILITY, sim_min=0.34))
+    assert {e["confidence"] for e in low} == {kid.POSITIONAL_LOW_CONFIDENCE}
+    high = supersedes(A.build_graph(plan, "ingest-2026-12-10", STABILITY, sim_min=0.3333))
+    assert {e["confidence"] for e in high} == {kid.RULE_CONFIDENCE}
+
+
+def test_map_b_pairs_link_new_keys_only() -> None:
+    plan = plan_for("shifted")
+    key = "MFDS/KGT-SHIFT/"
+    links = [
+        A.PairLink(key + "1.6", "2026-05-01", key + "1.5", "2024-05-01", "similarity"),
+        A.PairLink(key + "1.2", "2026-05-01", key + "1.1", "2024-05-01", "similarity"),
+        A.PairLink(key + "1.6", "2025-01-01", key + "1.5", "2024-05-01", "similarity"),
+        A.PairLink(key + "9.9", "2026-05-01", key + "1.1", "2024-05-01", "similarity"),
+    ]
+    rows = A.build_graph(plan, "ingest-2026-12-10", STABILITY, links, pair_conf=0.75)
+    sups = supersedes(rows)
+    (pair,) = [e for e in sups if e["evidence"] == kid.EVIDENCE_SIMILARITY]
+    assert pair["src"] == "Clause:" + key + "1.6@2026-05-01"
+    assert pair["dst"] == "Clause:" + key + "1.5@2024-05-01"
+    assert (pair["how"], pair["source"], pair["confidence"]) == ("rule", "clauses", 0.75)
+    assert pair["props"]["sim"] == 1.0
+    assert pair["props"]["same_text"] is True
+    assert pair["props"]["skipped"] == 0
+    # 1.2 already has its same-key rule pair: the Map B pair is dropped (one edge per node)
+    assert len([e for e in sups if e["src"].endswith("/1.2@2026-05-01")]) == 1
+    assert A.minimum_check(rows) == []
+    assert invariants.chain_problems(plan, rows.edges) == []
+
+
+def test_llm_pair_and_stale_old_clause() -> None:
+    plan = plan_for("shifted")
+    key = "MFDS/KGT-SHIFT/"
+    llm = [A.PairLink(key + "1.6", "2026-05-01", key + "1.5", "2024-05-01", "llm")]
+    (pair,) = [
+        e
+        for e in supersedes(A.build_graph(plan, "r", STABILITY, llm))
+        if e["evidence"] == kid.EVIDENCE_CHANGE_LLM
+    ]
+    assert (pair["how"], pair["source"]) == ("llm", "llm")
+    assert pair["id"] == kid.edge_id("SUPERSEDES", pair["src"], pair["dst"], "llm")
+    stale = [A.PairLink(key + "1.6", "2026-05-01", key + "7.7", "2024-05-01", "llm")]
+    other = [A.PairLink(key + "1.6", "2026-05-01", key + "1.5", "2024-05-01", "number")]
+    for links in (stale, other):
+        rows = A.build_graph(plan, "r", STABILITY, links)
+        assert not [e for e in supersedes(rows) if "/1.6@" in e["src"]]
 
 
 def test_repealed_document_keeps_final_and_closes_at_the_repeal_date() -> None:

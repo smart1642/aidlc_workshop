@@ -31,14 +31,21 @@ EDGE_LABELS = (HAS_VERSION, HAS_CLAUSE, SUPERSEDES)
 
 # --- closed value lists (08-graph.md 4.1 · 4.3) ---------------------------------------------------
 HOW_RULE = "rule"
+HOW_LLM = "llm"
 HOW_VALUES = ("rule", "llm", "human")
 SOURCE_REGISTRY = "registry"
 SOURCE_CLAUSES = "clauses"
+SOURCE_LLM = "llm"
 SOURCE_VALUES = ("registry", "clauses", "cite_patterns", "llm", "human")
 EVIDENCE_REGISTRY_VER = "registry:VER"
 EVIDENCE_CLAUSES_JSON = "clauses.json"
 EVIDENCE_SAME_CLAUSE_KEY = "rule:same_clause_key"
 RULE_CONFIDENCE = 0.95
+# Q08 (08-graph.md 4.3 · 4.4, D-048 · D-127): a Map B pair (number changed) and the lowered
+# confidence of a positional same-key pair whose texts are not alike.
+EVIDENCE_SIMILARITY = "rule:similarity"
+EVIDENCE_CHANGE_LLM = "clause_change:llm"
+POSITIONAL_LOW_CONFIDENCE = 0.6
 
 # Node doc_status / window_state values the minimum check accepts (D-046). `invalid` is a
 # meta.clause value only; graph rows that disappear are closed with in_source = false.
@@ -55,6 +62,11 @@ EDGE_RULES = {
     HAS_VERSION: (HOW_RULE, SOURCE_REGISTRY, EVIDENCE_REGISTRY_VER),
     HAS_CLAUSE: (HOW_RULE, SOURCE_CLAUSES, EVIDENCE_CLAUSES_JSON),
     SUPERSEDES: (HOW_RULE, SOURCE_CLAUSES, EVIDENCE_SAME_CLAUSE_KEY),
+}
+# Map B pair method -> (how, source, evidence) of its clause SUPERSEDES (08-graph.md 4.3, Q08).
+PAIR_RULES = {
+    "similarity": (HOW_RULE, SOURCE_CLAUSES, EVIDENCE_SIMILARITY),
+    "llm": (HOW_LLM, SOURCE_LLM, EVIDENCE_CHANGE_LLM),
 }
 
 
