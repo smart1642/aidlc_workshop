@@ -1,0 +1,13 @@
+{
+  "name": "rqa-parse-engine",
+  "private": true,
+  "description": "kordoc engine for the parse Lambda container (07-parse-ingest-kb.md 2, D-039 · D-041). Exact pin; +kordoc-{v} of parser_version reads it.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "kordoc": "4.25.45"
+  },
+  "engines": {
+    "node": ">=24.22.1",
+    "npm": ">=12.2.1"
+  }
+}
