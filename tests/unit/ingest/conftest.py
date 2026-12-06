@@ -21,3 +21,13 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect_ex", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
+
+
+@pytest.fixture
+def deps(monkeypatch: pytest.MonkeyPatch, repo_root: Any) -> Any:
+    """Collect handler dependencies on moto + the fake site (tests/unit/ingest/flow.py)."""
+    pytest.importorskip("moto")
+    from tests.unit.ingest.flow import make_deps
+
+    with make_deps(monkeypatch, repo_root) as d:
+        yield d
