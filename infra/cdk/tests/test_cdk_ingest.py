@@ -11,7 +11,7 @@ from conftest import Synth
 
 from rqa_cdk.config import ContextError
 from rqa_cdk.constructs import roles
-from rqa_cdk.constructs.sfn_collect import ASL_FILE, definition
+from rqa_cdk.constructs.sfn_collect import ASL_FILE, definition, item_states
 from rqa_cdk.stacks import ingest
 
 FUNCTIONS = [
@@ -215,6 +215,43 @@ def test_browser_lambda(synth) -> None:  # type: ignore[no-untyped-def]
         synth(browser_memory_mb="1024")
 
 
+def _queue(asl_text: str) -> dict[str, Any]:
+    asl = json.loads(asl_text)
+    return dict(
+        asl["States"]["Download"]["Iterator"]["States"]["SourceQueue"]["Iterator"]["States"]
+    )
+
+
+def test_harness_states_are_cut_without_a_harness() -> None:
+    on = _queue(definition(5))
+    assert on["NeedsRender"]["Default"] == "NeedsAssist"
+    assert on["AskHarness"]["Next"] == "DownloadDocument"
+    off_text = definition(5, harness=False)
+    off = _queue(off_text)
+    assert not {"NeedsAssist", "AskHarness"} & set(off)
+    assert off["NeedsRender"]["Default"] == "NeedsReason"
+    assert "HarnessArn" not in off_text
+    assert "invokeHarness" not in off_text
+    both = _queue(definition(5, browser=False, harness=False))
+    assert both["Spacing"]["Next"] == "DownloadDocument"
+    assert both["DownloadDocument"]["Next"] == "NeedsReason"
+    assert set(both) == {
+        "Spacing",
+        "DownloadDocument",
+        "NeedsReason",
+        "ReasonSummary",
+        "ReasonFailed",
+        "Downloaded",
+        "DownloadFailed",
+    }
+
+
+def test_item_states_finds_the_loop_by_name() -> None:
+    nested = {"States": {"A": {"ItemProcessor": {"States": {"DownloadDocument": {}}}}}}
+    assert set(item_states(nested)) == {"DownloadDocument"}
+    assert item_states({"States": {"A": {"Type": "Pass"}}}) == {}
+
+
 def test_browser_states_follow_the_feature(synth) -> None:  # type: ignore[no-untyped-def]
     on = json.loads(definition(5))
     queue = on["States"]["Download"]["Iterator"]["States"]["SourceQueue"]["Iterator"]["States"]
@@ -223,7 +260,7 @@ def test_browser_states_follow_the_feature(synth) -> None:  # type: ignore[no-un
     queue = off["States"]["Download"]["Iterator"]["States"]["SourceQueue"]["Iterator"]["States"]
     assert not {"NeedsBrowser", "RenderPage", "NeedsRender"} & set(queue)
     assert queue["Spacing"]["Next"] == "DownloadDocument"
-    assert queue["DownloadDocument"]["Next"] == "NeedsReason"
+    assert queue["DownloadDocument"]["Next"] == "NeedsAssist"  # Q05 states stay
     assert "BrowserFunctionArn" not in json.dumps(off)
     s = synth(features="-playwright")
     assert "rqa-collect-browser" not in _functions(s)

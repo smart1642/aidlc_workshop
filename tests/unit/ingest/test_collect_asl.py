@@ -21,6 +21,7 @@ SUBSTITUTIONS = {
     "IngestStateMachineArn",
     "ReasonFunctionArn",
     "BrowserFunctionArn",
+    "HarnessArn",
 }
 
 
@@ -192,7 +193,8 @@ def _after_download(result: dict[str, Any]) -> str:
 def test_reason_step_only_for_new_versions(result: dict[str, Any], expected: str) -> None:
     # Q01 (06-collect-dates.md 14.5): after the date step, NEW / CHANGED versions only
     assert _state("Download", "SourceQueue", "DownloadDocument")["Next"] == "NeedsRender"
-    assert _choose("NeedsRender", result) == "NeedsReason"
+    assert _choose("NeedsRender", result) == "NeedsAssist"
+    assert _choose("NeedsAssist", result) == "NeedsReason"
     assert _after_download(result) == expected
 
 
@@ -239,11 +241,57 @@ def test_render_task_writes_rendered_and_falls_through_to_download() -> None:
     ("result", "expected"),
     [
         ({"render_again": True, "url": "u"}, "RenderPage"),
-        ({"render_again": True, "rendered": {}}, "NeedsReason"),  # rendered once already
-        ({"render_again": True, "rendered_error": {}}, "NeedsReason"),
-        ({"render_again": False}, "NeedsReason"),
-        ({"status": "NEW", "kind": "regulation"}, "NeedsReason"),
+        ({"render_again": True, "rendered": {}}, "NeedsAssist"),  # rendered once already
+        ({"render_again": True, "rendered_error": {}}, "NeedsAssist"),
+        ({"render_again": False}, "NeedsAssist"),
+        ({"status": "NEW", "kind": "regulation"}, "NeedsAssist"),
     ],
 )
 def test_short_http_body_is_rendered_once(result: dict[str, Any], expected: str) -> None:
     assert _choose("NeedsRender", result) == expected
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ({"assist": {"reason": "link_not_found", "prompt": "{}"}}, "AskHarness"),
+        ({"assist": {}, "harness": {}}, "NeedsReason"),  # asked once already
+        ({"assist": {}, "harness_error": {}}, "NeedsReason"),
+        ({"status": "NOT_FOUND", "reason": "link_not_found"}, "NeedsReason"),  # feature off
+        ({"status": "NEW", "kind": "regulation"}, "NeedsReason"),
+    ],
+)
+def test_rule_failure_is_asked_to_the_harness_once(result: dict[str, Any], expected: str) -> None:
+    # Q05 (06-collect-dates.md 14.4)
+    assert _choose("NeedsRender", result) == "NeedsAssist"
+    assert _choose("NeedsAssist", result) == expected
+
+
+def test_harness_task_is_request_response_and_falls_through_to_download() -> None:
+    task = _state("Download", "SourceQueue", "AskHarness")
+    assert task["Resource"] == "arn:aws:states:::bedrockagentcore:invokeHarness"  # no .sync
+    params = task["Parameters"]
+    assert params["HarnessArn"] == "${HarnessArn}"
+    assert params["RuntimeSessionId.$"] == "States.UUID()"
+    assert params["Messages"] == [{"Role": "user", "Content": [{"Text.$": "$.assist.prompt"}]}]
+    assert set(params) == {"HarnessArn", "RuntimeSessionId.$", "Messages"}  # no model override
+    assert task["TimeoutSeconds"] <= 900  # the invokeHarness Task limit (15 minutes)
+    assert task["ResultPath"] == "$.harness"  # the item is kept for download
+    assert task["Next"] == "DownloadDocument"
+    assert task["Catch"] == [
+        {"ErrorEquals": ["States.ALL"], "ResultPath": "$.harness_error", "Next": "DownloadDocument"}
+    ]
+    assert task["Retry"][0]["ErrorEquals"] == ["BedrockAgentCore.ThrottlingException"]
+
+
+def test_assist_request_is_what_download_returns() -> None:
+    import inspect
+
+    from ingest.collect import pipeline
+
+    source = inspect.getsource(pipeline.assist_request)
+    assert '"assist"' in source
+    assert '"prompt"' in source
+    fetch = inspect.getsource(pipeline.fetch_harness)
+    assert 'item.get("harness")' in fetch
+    assert 'item.get("harness_error")' in fetch
