@@ -1,0 +1,347 @@
+"""Ctx: CDK context -> typed, checked values (13-infra-security-ops.md 1.2 · 2).
+
+- `account` and `allowed_accounts` are required and come from `-c` only (never cdk.json).
+- The region string lives here once (REGION_DEFAULT); code reads `ctx.region`.
+- `phase` picks a preset of layers (stacks / big switches) and features (switches inside stacks);
+  `layers` replaces the preset, `features` adds (`+x` or `x`) or removes (`-x`) from it.
+- A resource exists only when its feature AND that feature's layer are on (rule 1). Unknown names
+  (rule 3) and broken dependencies (rule 4) fail before any stack is built.
+- Keys of later cards are added by those cards (P01 reads only what its stacks use).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from aws_cdk import aws_logs as logs
+from constructs import Node
+
+REGION_DEFAULT = "ap-northeast-2"
+ACCOUNT_RE = re.compile(r"^\d{12}$")
+REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
+
+ENVS = ("dev", "stg", "prod")
+PROFILES = ("dev", "prodlike")
+VECTORS = ("aurora", "s3vectors")
+NAG_LEVELS = ("warn", "error")
+_R = logs.RetentionDays
+LOG_RETENTION: dict[int, logs.RetentionDays] = {
+    1: _R.ONE_DAY,
+    3: _R.THREE_DAYS,
+    5: _R.FIVE_DAYS,
+    7: _R.ONE_WEEK,
+    14: _R.TWO_WEEKS,
+    30: _R.ONE_MONTH,
+    60: _R.TWO_MONTHS,
+    90: _R.THREE_MONTHS,
+    120: _R.FOUR_MONTHS,
+    150: _R.FIVE_MONTHS,
+    180: _R.SIX_MONTHS,
+    365: _R.ONE_YEAR,
+    400: _R.THIRTEEN_MONTHS,
+    545: _R.EIGHTEEN_MONTHS,
+    731: _R.TWO_YEARS,
+    1827: _R.FIVE_YEARS,
+    3653: _R.TEN_YEARS,
+}
+
+LAYERS = ("base", "aurora", "kb", "agent", "ingest", "web", "obs", "harness")
+# Layer -> layer it needs (2.2: kb needs aurora).
+LAYER_DEPENDS = {"kb": "aurora"}
+PHASE_LAYERS: dict[int, frozenset[str]] = {
+    1: frozenset({"base", "aurora", "kb", "agent", "ingest", "web"}),
+    2: frozenset({"base", "aurora", "kb", "agent", "ingest", "web", "obs"}),
+}
+
+# Feature -> the layer whose stack holds it (2.2 table).
+FEATURE_LAYER: dict[str, str] = {
+    "kb_main": "kb",
+    "ddl": "aurora",
+    "cognito": "base",
+    "runtime": "agent",
+    "ssm_models": "agent",
+    "collect_sfn": "ingest",
+    "ingest_sfn": "ingest",
+    "glue_load": "ingest",
+    "web_api": "web",
+    "spa": "web",
+    "gateway": "agent",
+    "policy": "agent",
+    "tool_lambdas": "agent",
+    "memory": "agent",
+    "guardrails": "agent",
+    "ingest_guard": "agent",
+    "harness": "harness",
+    "playwright": "ingest",
+    "scheduler": "ingest",
+    "textract": "ingest",
+    "map_b": "ingest",
+    "glue_split": "ingest",
+    "sns_revision": "ingest",
+    "oidc_ci": "base",
+    "pretoken_lambda": "base",
+    "s3_tables": "base",
+    "kb_compare": "kb",
+}
+# Feature -> feature it needs (rule 4). ddl -> layer aurora holds through FEATURE_LAYER.
+FEATURE_DEPENDS = {
+    "policy": "gateway",
+    "gateway": "tool_lambdas",
+    "kb_main": "ddl",
+    "scheduler": "collect_sfn",
+    "map_b": "ingest_guard",
+    "glue_split": "glue_load",
+}
+_PHASE1_FEATURES = frozenset(
+    {
+        "kb_main",
+        "ddl",
+        "cognito",
+        "runtime",
+        "ssm_models",
+        "collect_sfn",
+        "ingest_sfn",
+        "glue_load",
+        "web_api",
+        "spa",
+    }
+)
+PHASE_FEATURES: dict[int, frozenset[str]] = {
+    1: _PHASE1_FEATURES,
+    2: _PHASE1_FEATURES
+    | {
+        "gateway",
+        "policy",
+        "tool_lambdas",
+        "memory",
+        "guardrails",
+        "ingest_guard",
+        "playwright",
+        "scheduler",
+        "textract",
+        "map_b",
+        "glue_split",
+        "sns_revision",
+        "oidc_ci",
+    },
+}
+
+
+class ContextError(ValueError):
+    """A context value that must stop `cdk synth`."""
+
+
+def _text(raw: Mapping[str, Any], key: str, default: str | None = None) -> str:
+    value = raw.get(key, default)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ContextError("context `" + key + "` is required (pass -c " + key + "=...)")
+    if not isinstance(value, (str, int)) or isinstance(value, bool):
+        raise ContextError("context `" + key + "` must be a string")
+    return str(value).strip()
+
+
+def _int(raw: Mapping[str, Any], key: str, default: int) -> int:
+    value = raw.get(key, default)
+    if isinstance(value, bool):
+        raise ContextError("context `" + key + "` must be an integer")
+    try:
+        return int(str(value).strip())
+    except ValueError:
+        raise ContextError("context `" + key + "` must be an integer, got " + repr(value)) from None
+
+
+def _float(raw: Mapping[str, Any], key: str, default: float) -> float:
+    value = raw.get(key, default)
+    if isinstance(value, bool):
+        raise ContextError("context `" + key + "` must be a number")
+    try:
+        return float(str(value).strip())
+    except ValueError:
+        raise ContextError("context `" + key + "` must be a number, got " + repr(value)) from None
+
+
+def _bool(raw: Mapping[str, Any], key: str, default: bool) -> bool:
+    value = raw.get(key, default)
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in ("true", "1", "yes"):
+        return True
+    if text in ("false", "0", "no"):
+        return False
+    raise ContextError("context `" + key + "` must be true or false, got " + repr(value))
+
+
+def _list(raw: Mapping[str, Any], key: str) -> list[str] | None:
+    """Comma-separated string (`-c layers=base,aurora`) or a JSON list; None when absent."""
+    value = raw.get(key)
+    if value is None:
+        return None
+    items = value if isinstance(value, list) else str(value).split(",")
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
+def _choice(value: str, key: str, allowed: tuple[str, ...]) -> str:
+    if value not in allowed:
+        raise ContextError("context `" + key + "` must be one of " + ", ".join(allowed))
+    return value
+
+
+def resolve_layers(phase: int, given: list[str] | None) -> frozenset[str]:
+    layers = frozenset(given) if given is not None else PHASE_LAYERS[phase]
+    unknown = sorted(layers - set(LAYERS))
+    if unknown:
+        raise ContextError("unknown layers: " + ", ".join(unknown))
+    if "base" not in layers:
+        raise ContextError("layer `base` cannot be turned off (RqaSecurity and RqaData need it)")
+    for layer, needs in LAYER_DEPENDS.items():
+        if layer in layers and needs not in layers:
+            raise ContextError("layer `" + layer + "` needs layer `" + needs + "`")
+    return layers
+
+
+def resolve_features(phase: int, given: list[str] | None) -> frozenset[str]:
+    features = set(PHASE_FEATURES[phase])
+    for item in given or []:
+        sign, name = (item[0], item[1:]) if item[0] in "+-" else ("+", item)
+        if name not in FEATURE_LAYER:
+            raise ContextError("unknown feature: " + name)
+        if sign == "+":
+            features.add(name)
+        else:
+            features.discard(name)
+    return frozenset(features)
+
+
+def check_dependencies(layers: frozenset[str], features: frozenset[str]) -> None:
+    def effective(name: str) -> bool:
+        return name in features and FEATURE_LAYER[name] in layers
+
+    for feature, needs in FEATURE_DEPENDS.items():
+        if effective(feature) and not effective(needs):
+            raise ContextError("feature `" + feature + "` needs feature `" + needs + "`")
+
+
+def check_snapshot_key(final_snapshot: bool, key_retained: bool) -> None:
+    """A final Aurora snapshot is useless once its KMS key is deleted (6.4)."""
+    if final_snapshot and not key_retained:
+        raise ContextError("aurora_final_snapshot=true needs the KMS key removal policy RETAIN")
+
+
+@dataclass(frozen=True)
+class Ctx:
+    account: str
+    allowed_accounts: tuple[str, ...]
+    region: str = REGION_DEFAULT
+    env: str = "dev"
+    profile: str = "dev"
+    phase: int = 1
+    layers: frozenset[str] = PHASE_LAYERS[1]
+    features: frozenset[str] = PHASE_FEATURES[1]
+    vector: str = "aurora"
+    aurora_engine_version: str = "16.6"
+    aurora_min_acu: float = 0.0
+    aurora_max_acu: float = 4.0
+    aurora_auto_pause_seconds: int = 300
+    aurora_final_snapshot: bool = False
+    log_retention_days: int = 14
+    s3_noncurrent_days: int = 7
+    nag_level: str = "warn"
+
+    @classmethod
+    def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
+        account = _text(raw, "account")
+        if not ACCOUNT_RE.match(account):
+            raise ContextError("context `account` must be 12 digits")
+        allowed = _list(raw, "allowed_accounts")
+        if not allowed:
+            raise ContextError("context `allowed_accounts` is required (comma-separated)")
+        for item in allowed:
+            if not ACCOUNT_RE.match(item):
+                raise ContextError("every `allowed_accounts` entry must be 12 digits")
+        region = _text(raw, "region", REGION_DEFAULT)
+        if not REGION_RE.match(region):
+            raise ContextError("context `region` is not a region name: " + repr(region))
+        phase = _int(raw, "phase", 1)
+        if phase not in PHASE_LAYERS:
+            raise ContextError("context `phase` must be 1 or 2")
+        layers = resolve_layers(phase, _list(raw, "layers"))
+        features = resolve_features(phase, _list(raw, "features"))
+        check_dependencies(layers, features)
+        min_acu = _float(raw, "aurora_min_acu", 0.0)
+        max_acu = _float(raw, "aurora_max_acu", 4.0)
+        if not 0 <= min_acu <= max_acu or max_acu < 1 or (min_acu * 2) % 1 or (max_acu * 2) % 1:
+            raise ContextError("aurora ACU: 0 <= min <= max, max >= 1, steps of 0.5")
+        pause = _int(raw, "aurora_auto_pause_seconds", 300)
+        if not 300 <= pause <= 86400:
+            raise ContextError("aurora_auto_pause_seconds must be 300..86400")
+        retention = _int(raw, "log_retention_days", 14)
+        if retention not in LOG_RETENTION:
+            raise ContextError("log_retention_days must be a CloudWatch retention value")
+        noncurrent = _int(raw, "s3_noncurrent_days", 7)
+        if noncurrent < 1:
+            raise ContextError("s3_noncurrent_days must be at least 1")
+        engine = _text(raw, "aurora_engine_version", "16.6")
+        if not re.match(r"^\d+\.\d+$", engine):
+            raise ContextError("aurora_engine_version must look like 16.6")
+        return cls(
+            account=account,
+            allowed_accounts=tuple(allowed),
+            region=region,
+            env=_choice(_text(raw, "env", "dev"), "env", ENVS),
+            profile=_choice(_text(raw, "profile", "dev"), "profile", PROFILES),
+            phase=phase,
+            layers=layers,
+            features=features,
+            vector=_choice(_text(raw, "vector", "aurora"), "vector", VECTORS),
+            aurora_engine_version=engine,
+            aurora_min_acu=min_acu,
+            aurora_max_acu=max_acu,
+            aurora_auto_pause_seconds=pause,
+            aurora_final_snapshot=_bool(raw, "aurora_final_snapshot", False),
+            log_retention_days=retention,
+            s3_noncurrent_days=noncurrent,
+            nag_level=_choice(_text(raw, "nag_level", "warn"), "nag_level", NAG_LEVELS),
+        )
+
+    @classmethod
+    def from_node(cls, node: Node) -> Ctx:
+        """Read every key this class knows from the app's context."""
+        keys = list(cls.__dataclass_fields__)
+        raw = {key: node.try_get_context(key) for key in keys}
+        return cls.from_mapping({k: v for k, v in raw.items() if v is not None})
+
+    def assert_allowed_account(self) -> None:
+        if self.account not in self.allowed_accounts:
+            raise ContextError("account is not in allowed_accounts: synth stopped")
+
+    def on(self, layer: str) -> bool:
+        if layer not in LAYERS:
+            raise ContextError("unknown layer: " + layer)
+        return layer in self.layers
+
+    def feature(self, name: str) -> bool:
+        if name not in FEATURE_LAYER:
+            raise ContextError("unknown feature: " + name)
+        return name in self.features and FEATURE_LAYER[name] in self.layers
+
+    @property
+    def log_retention(self) -> logs.RetentionDays:
+        return LOG_RETENTION[self.log_retention_days]
+
+    @property
+    def prodlike(self) -> bool:
+        return self.profile == "prodlike"
+
+    @property
+    def key_retained(self) -> bool:
+        """KMS key RETAIN: prodlike, or a final snapshot that needs the key (6.4)."""
+        return self.prodlike or self.aurora_final_snapshot
+
+    @property
+    def availability_zones(self) -> tuple[str, str]:
+        """The two subnet AZs (2a · 2c in Seoul), built from the region so no lookup is needed."""
+        return (self.region + "a", self.region + "c")
