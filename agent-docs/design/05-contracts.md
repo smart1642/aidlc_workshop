@@ -526,7 +526,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · 출처 행 `hub{code_pattern, file_id_pattern}` · `match.attach_pattern` · `review.item.kind` `same_label_changed` · `hub_mapping_missing`. `sources.schema.json` 1.1(구현됨, 옛 사본 `contracts/examples/history/sources@1.0.*`) | D-072 · D-122 |
 | Q03 | `sources.yaml` · raw_meta | 칸 `fetch.wait_for` · `fetch.main_link` · `fetch.version`(문서 행 `fetch`에 선택 칸, `sources.schema.json` 1.1에 같이 덧붙임 — 1.1이 아직 배포 전이라 MINOR를 따로 올리지 않음) · 브라우저 화면에서 `match.link_pattern` · `match.attach_pattern` 쓰기 시작 · `collector.stage = playwright` 쓰기 시작(구현됨) | D-139 |
 | Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 판·`LATEST` 속성 `last_checked_at` | D-102 |
-| Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작 | — |
+| Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작(구현됨, 스키마 변경 없음, D-160) | — |
 | Q06 | blocks · report · S3 | `src.adapter = textract` · `blocks[].ocr_conf` · `report.scan_pages` 쓰기 시작 · S3 `_ocr/textract.json` · `review.item.kind` `ocr_low_conf`. `parser_version`에는 마디를 더하지 않는다(semver를 올린다 — D-039) | — |
 | Q06 | clauses | `method` 값 `outline` · `parts_only` 추가(MINOR) · `table_rows` · `webpage` 쓰기 시작 | D-074 |
 | Q07 | clauses | `method = baseline` 쓰기 시작 · `clauses[].rules_reviewed` | — |

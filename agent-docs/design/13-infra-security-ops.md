@@ -111,6 +111,7 @@ infra/cdk/
 | `runtime_idle_seconds` · `runtime_max_lifetime_seconds` | int | `900` · `28800` | Runtime 세션(받은 결정 인프라-R9: 값 명시) | [1차] |
 | `cognito_domain_prefix` | str | `rqa-{env}-{account 뒤 4자}` | Hosted UI. context로 덮을 수 있다 | [1차] |
 | `collector_contact` | str | 없음 | 수집 User-Agent의 `{contact}`. 수집 Lambda 환경 변수로만 주입, 커밋 금지. 비면 이름·버전만(D-028, H-25) | [1차] |
+| `harness_timeout_seconds` · `harness_max_iterations` | int | `600` · `30` | Harness `rqa_collect_harness` 한도. `60`~`900`(SF `invokeHarness` Task 15분 안) · `1`~`100`(`06-collect-dates.md` 14.4절, D-160) | [2차] Q05 |
 | `browser_memory_mb` | int | `2048` | `rqa-collect-browser` 메모리. `2048`·`3008`·`4096`만. Chromium이 모자라면 4096(`06-collect-dates.md` 14.3절, D-139, H-131) | [2차] Q03 |
 | `nag_level` | str | `warn` | cdk-nag. `warn`·`error`(prodlike) | [1차] |
 | `web_origin` | str | 없음 | Cognito 콜백 폴백(3.6절). 커스텀 리소스가 안 될 때만 | [1차] |
@@ -243,7 +244,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | Memory | — | USER_PREFERENCE만. SUMMARIZATION은 끄고 답 본문을 저장하지 않는다(D-084) | [2차] Q14(배포 때 문서 확인) |
 | Guardrails G1·G2 | `rqa-input-guard` · `rqa-output-guard` | Standard tier(`apac.guardrail.v1:0`) | [2차] Q14 |
 | Guardrails G3 | `rqa-ingest-guard` | 프롬프트 공격 필터만. 적재가 쓰지만 `RqaAgent`에 둔다 | [2차] Q09 |
-| Harness | `rqa-collect-harness` | `CfnHarness`, 역할 `rqa-collect-runtime`, 제한 시간 ≤ 15분 | [2차] 조건부 Q05 |
+| Harness | `rqa_collect_harness`(서비스 이름 제약, D-160) | `CfnHarness`, 역할 `rqa-collect-runtime`, 제한 시간 context `harness_timeout_seconds`(≤ 15분), 모델 `config/models.yaml` `harness`, 도구 관리형 Browser 하나(`allowedTools: ["@browser"]`), 공용 네트워크·메모리 없음 | [2차] 조건부 Q05 |
 
 ### 3.5 RqaIngest
 
@@ -376,7 +377,7 @@ SSM 인프라 키(`/rqa/infra/{키}`, 키 = 환경 변수 이름에서 `RQA_`를
 | 역할 | 주체 | 핵심 권한 | 단계 |
 | --- | --- | --- | --- |
 | `rqa-collect-reason` | lambda | `s3:GetObject` `raw/*`, 레지스트리 `dynamodb:GetItem/UpdateItem`, SSM `/rqa/models/reason` 읽기, `bedrock:InvokeModel`(허용 모델), KMS(`kms:ViaService` s3·dynamodb), 로그. S3 쓰기·시크릿·Aurora 없음 | [2차] Q01(D-121, 구현됨) |
-| `rqa-collect-runtime` | bedrock-agentcore | Browser 세션, Haiku. 쓰기 0 | [2차] 조건부 Q05 |
+| `rqa-collect-runtime` | bedrock-agentcore | 관리형 Browser 세션(`StartBrowserSession` 등), `harness` 모델 `InvokeModel*`, 자기 로그·X-Ray·지표(네임스페이스 조건)·워크로드 토큰. 데이터 쓰기 0(S3·레지스트리 권한 없음, D-160) | [2차] 조건부 Q05 |
 | `rqa-scheduler` | scheduler(`SourceArn`=스케줄) | `states:StartExecution`(수집 SF 1개) | [2차] Q04 |
 | `rqa-gateway` | bedrock-agentcore(`SourceArn`=gateway/*) | `lambda:InvokeFunction`(도구 2개), `bedrock-agentcore:AuthorizeAction`·`PartiallyAuthorizeActions`·`GetPolicyEngine` | [2차] Q13 |
 | `rqa-tool-lambda` | lambda | `bedrock:Retrieve`(KB), `bedrock:Rerank`(도쿄 조건, Q11), `bedrock:InvokeModel`(도쿄 rerank 모델·Haiku), `rds-data` + 시크릿 `rqa/aurora-readonly`, `dynamodb:GetItem/Query`, `s3:GetObject` `kg/presence.json`(D-079), KMS | [2차] Q13 |

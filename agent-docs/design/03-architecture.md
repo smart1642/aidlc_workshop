@@ -117,7 +117,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 벡터 검색 | Bedrock KB 메인(역할 `rqa-kb-main`): Aurora pgvector, Titan V2 1024차원, 청킹 NONE, 데이터 소스 `curated/kb/`(RETAIN) | `RqaData` | [1차] P05 | `07-parse-ingest-kb.md` |
 | 수집 | Step Functions `rqa-collect` + Lambda `rqa-collect-targets`·`rqa-collect-discover`·`rqa-collect-download`·`rqa-collect-finalize`(Python zip, ARM64) | `RqaIngest` | [1차] P02 · 날짜·결과 행 P03 | `06-collect-dates.md` |
 | 근거 요약 | 사유 요약 Lambda `rqa-collect-reason`(D-121). 수집 SF의 날짜 단계 뒤 한 단계, 레지스트리·결과 CSV에만 쓴다. 모델 SSM `/rqa/models/reason`(D-102) | `RqaIngest` | [2차] Q01 | `06-collect-dates.md` |
-| 수집 보강 | Playwright 컨테이너 Lambda `rqa-collect-browser` · EventBridge Scheduler `rqa-collect-daily`(기본 꺼짐) · Harness `rqa-collect-harness`(리소스는 `RqaAgent`) | `RqaIngest` | [2차] Q03 · Q04 · Q05 | `06-collect-dates.md` |
+| 수집 보강 | Playwright 컨테이너 Lambda `rqa-collect-browser` · EventBridge Scheduler `rqa-collect-daily`(기본 꺼짐) · Harness `rqa_collect_harness`(리소스는 `RqaAgent`, D-160) | `RqaIngest` | [2차] Q03 · Q04 · Q05 | `06-collect-dates.md` |
 | 파싱·적재 | Step Functions `rqa-ingest` + Lambda `rqa-manifest-lambda`·`rqa-parse-lambda`(컨테이너) + Glue Python Shell `rqa-load`. 마무리는 SF SDK 통합(전용 Lambda 없음, 받은 12 #7) | `RqaIngest` | [1차] 파싱 코드 P04 · 스택·적재 P05 | `07-parse-ingest-kb.md` · `08-graph.md` |
 | 적재 보강 | Textract(SF 서비스 통합) · Map B `rqa-compare-lambda` · Glue `rqa-glue-abox-load`·`rqa-glue-curated-build` · Glue `rqa-glue-kg-propose`(Q10 U3) · SNS `rqa-revision` · 건수 게이트(받은 12 #6) | `RqaIngest` | [2차] Q06 · Q08 · Q09 · Q10 | `07-parse-ingest-kb.md` · `08-graph.md` |
 | 적재 가드 | Guardrails G3 `rqa-ingest-guard`(프롬프트 공격 필터만). 적재가 쓰지만 리소스는 `RqaAgent`에 둔다 | `RqaAgent` | [2차] Q09 | `07-parse-ingest-kb.md` |
@@ -431,6 +431,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_GIT_SHA` | 빌드한 커밋(zip은 CDK가 환경 변수로, 이미지는 빌드 인자로). 로그 칸 `git_sha` | 전부 | [1차] P02 |
 | `RQA_COLLECTOR_CONTACT` | User-Agent 연락처. CDK context `collector_contact`에서만 주입(커밋 금지, D-028) | 수집 | [1차] P02 |
 | `RQA_COLLECT_BROWSER` | `on`이면 browser 행을 `rqa-collect-browser`로(feature `playwright`, 기본 `off`). CDK가 수집 Lambda에 넣는다(`06-collect-dates.md` 14.3절, D-139) | 수집 | [2차] Q03 |
+| `RQA_COLLECT_HARNESS` | `on`이면 보완 대상 실패를 SF에 돌려 Harness에 묻는다(feature `harness`, 기본 `off`). CDK가 수집 Lambda에 넣는다(`rqa-collect-browser` 제외, `06-collect-dates.md` 14.4절, D-160) | 수집 | [2차] Q05 |
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
 | `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
