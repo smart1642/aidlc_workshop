@@ -62,7 +62,7 @@ def write(store: Store, event: Mapping[str, Any], outcome: reason.Outcome) -> st
     for sk, extra in ((vsk, {"reason_verdict": outcome.verdict}), (rsk, {})):
         item = store.registry.get(pk, sk) or {}
         codes = check_codes([*(item.get("check_codes") or []), *outcome.check_codes])
-        values = {
+        values: dict[str, Any] = {
             "reason_summary": outcome.summary,
             "reason_quote": outcome.quote,
             "check_codes": codes,
