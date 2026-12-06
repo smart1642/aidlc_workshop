@@ -15,6 +15,18 @@ TABLE_RE = re.compile(r"CREATE TABLE (?:IF NOT EXISTS )?([a-z_]+\.[a-z_]+) \((.*
 NOT_COLUMNS = ("PRIMARY", "UNIQUE", "CHECK", "CONSTRAINT", "FOREIGN", "EXCLUDE")
 SCHEMAS = ("meta", "kg", "review", "app", "bedrock_integration")
 USERS = ("rqa_kb", "rqa_etl", "rqa_app", "rqa_logwriter", "rqa_readonly")
+# Tables added by later cards outside the received DDL (11-web.md 9.1, D-090 · D-172).
+ADDED_TABLES = {
+    "app.pattern_decision": [
+        "site_code",
+        "rule_hash",
+        "decision",
+        "memo",
+        "pr_url",
+        "user_sub",
+        "ts",
+    ]
+}
 
 
 def _sql_files() -> list[Path]:
@@ -72,6 +84,7 @@ def test_every_file_is_named_and_paired() -> None:
     assert [n for n in numbers if n < 10] == [1, 2, 3, 4, 5, 6, 9]
     assert 40 in numbers  # Q08 meta.clause_change.from_key (D-128)
     assert 50 in numbers  # Q11 meta.clause.codes
+    assert 170 in numbers  # Q19 app.pattern_decision
 
 
 def test_column_parser_reads_a_table() -> None:
@@ -83,8 +96,8 @@ def test_tables_and_columns_match_received_ddl() -> None:
     received = _received_tables()
     ours = _migration_tables()
     assert received, "no CREATE TABLE found in inputs 03"
-    assert sorted(ours) == sorted(received)
-    for table, columns in received.items():
+    assert sorted(ours) == sorted([*received, *ADDED_TABLES])
+    for table, columns in {**received, **ADDED_TABLES}.items():
         assert ours[table] == columns, table
 
 
@@ -156,3 +169,17 @@ def test_q18_daily_count_index_is_additive() -> None:
         "CREATE INDEX IF NOT EXISTS query_log_user_ts_idx ON app.query_log (user_sub, ts DESC)"
     ]
     assert "DROP INDEX IF EXISTS app.query_log_user_ts_idx;" in back
+
+
+def test_q19_pattern_decision_is_one_table_and_one_insert_grant() -> None:
+    forward = _strip_comments(
+        (MIGRATIONS / "20261206_0170_pattern_decision.sql").read_text("utf-8")
+    )
+    back = _strip_comments(
+        (MIGRATIONS / "20261206_0170_pattern_decision_rollback.sql").read_text("utf-8")
+    )
+    grants = [line for line in forward.splitlines() if line.startswith("GRANT")]
+    assert grants == ["GRANT INSERT ON app.pattern_decision TO rqa_app;"]
+    assert "PRIMARY KEY (site_code, rule_hash, ts)" in forward
+    assert not re.search(r"UPDATE|DELETE", forward)
+    assert "DROP TABLE IF EXISTS app.pattern_decision;" in back
