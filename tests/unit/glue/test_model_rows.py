@@ -98,6 +98,41 @@ def test_row_fingerprint_changes_with_any_column() -> None:
         ("valid_to", 1),
         ("section_path", ["x"]),
         ("text_html", "<b>"),
+        ("rules_reviewed", False),
+        ("codes", ["x"]),
     ):
         assert R.row_fingerprint(dict(row, **{col: value})) != base
     assert len(base) == 32
+    # NULL and False differ (SQL boolean::text), as do False and True; [] and NULL codes agree
+    reviewed = dict(row, rules_reviewed=False)
+    assert R.row_fingerprint(reviewed) != R.row_fingerprint(dict(row, rules_reviewed=True))
+    assert R.row_fingerprint(dict(row, codes=None)) == R.row_fingerprint(dict(row, codes=[]))
+
+
+def _with_clause(name: str, **fields: object):  # type: ignore[no-untyped-def]
+    fx = load(name)
+    v = version_doc(fx, "v1")
+    clauses = [dict(c, **fields) for c in v.clauses]
+    return plan_document(doc_facts(fx), [dataclasses.replace(v, clauses=clauses)])
+
+
+def test_rules_reviewed_comes_from_the_clause() -> None:
+    # Q06 · Q07: clauses[].rules_reviewed -> meta.clause.rules_reviewed (07 15)
+    for value in (True, False):
+        rows = R.clause_rows(_with_clause("insert_middle", rules_reviewed=value), "run")
+        assert {r["rules_reviewed"] for r in rows} == {value}
+    assert {r["rules_reviewed"] for r in R.clause_rows(plan_for("insert_middle"), "run")} == {None}
+    rows = R.clause_rows(_with_clause("insert_middle", rules_reviewed="yes"), "run")
+    assert {r["rules_reviewed"] for r in rows} == {None}  # only a JSON boolean counts
+
+
+def test_codes_from_the_clause_number() -> None:
+    # Q11 (D-130): rqa_common.codes.clause_codes(number), NULL without a number
+    rows = R.clause_rows(plan_for("renumbered"), "run")
+    first = next(r for r in rows if r["number"] == "1.1")
+    assert first["codes"] == ["1.1", "1"]
+    rows = R.clause_rows(_with_clause("insert_middle", number="211.100(a)"), "run")
+    assert rows[0]["codes"] == ["211.100.a", "211.100", "211"]
+    for blank in (None, "", "  "):
+        rows = R.clause_rows(_with_clause("insert_middle", number=blank), "run")
+        assert {r["codes"] for r in rows} == {None}
