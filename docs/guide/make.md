@@ -73,6 +73,15 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
    - 정상 신호: `error`가 `null`, `status` 200, `html_bytes` > 0, 본체 링크 규칙이 있으면 `link`가 채워짐. 화면 글자에 한글이 깨지지 않음(`html_gz`를 풀어 확인)
 3. 배포 뒤 browser 행이 든 표본을 한 번 돌려 기관마다 1건씩 `NEW`인지, 빌드 시간·메모리(2GB에서 모자라면 `-c browser_memory_mb=4096`)를 `docs/worklog.md`에(H-131)
 
+## 1.0.4 Harness 수집 보완 (사람만, WSL, H-170 · H-42)
+
+기본은 꺼짐이다. 켜려면 layer와 feature를 둘 다 준다(D-160).
+
+1. `CDK_CTX`에 `-c layers=base,aurora,kb,agent,ingest,web,obs,harness -c features=+harness`를 더해 `make synth` → `make deploy STACKS="RqaAgent RqaIngest"`
+   - 정상 신호: `RqaAgent`에 `rqa_collect_harness`·역할 `rqa-collect-runtime`, `rqa-collect` 정의에 `AskHarness` 상태, 수집 Lambda 환경 변수 `RQA_COLLECT_HARNESS=on`
+   - 실패하면 오류 메시지를 `docs/worklog.md`에 적고 두 `-c`를 빼고 다시 배포(Harness 없이 1차 동작)
+2. 규칙으로 못 받는 행이 든 표본을 한 번 돌려 summary "AI 보완" 절 수치와 받은 문서를 대조(H-172). 한도는 `-c harness_timeout_seconds=`(60~900) · `-c harness_max_iterations=`(1~100)
+
 ## 1.1 배포 수명 대상 (사람만, WSL)
 
 에이전트는 실행하지 않는다. 먼저 `aws sso login`과 `export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c phase=2"`(커밋 금지. `phase` 기본은 2 — Q01부터, 1차 모양만 배포하려면 `phase=1`). 대상마다 현재 계정이 `allowed_accounts`에 있는지 먼저 본다. 정본 [`13-infra-security-ops.md`](../../agent-docs/design/13-infra-security-ops.md) 6.2절, 스크립트 `scripts/ops.sh`.
