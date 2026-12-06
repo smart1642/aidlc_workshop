@@ -1,0 +1,287 @@
+"""`rqa-collect-finalize` (06-collect-dates.md 6.4): manifest, run summary, missing rows.
+
+- rows of FAILED sources -> ERROR(discover_failed); other input rows without a result ->
+  NOT_FOUND(missing_result) and counts.partial = true;
+- `dup_of` rows copy the first row's result row (site_code and url replaced);
+- manifests/{run_id}.json with NEW/CHANGED versioned items only (schema-checked before writing,
+  schema_version = the manifest schema's current version);
+- RUN#{run_id}/META, and RUN/LATEST unless the run is COLLECT_FAILED;
+- staging/crawl/run_id=…/summary.json and summary.md (the first screen a person reads).
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from rqa_common import s3keys
+from rqa_common.config import bundle_path
+from rqa_common.enums import ResultCode
+from rqa_common.schemas import MANIFEST_SCHEMA_VERSION
+
+from ..core import VERSIONED_KINDS, R
+from ..pipeline import Early, early_result
+from ..store import manifest_items, res_sk
+from ..targets import AUTO_ROUTES
+from .deps import Deps, as_list, from_env, iso
+
+STATUSES = ("NEW", "CHANGED", "UNCHANGED", "QUARANTINED", "BLOCKED", "NOT_FOUND", "ERROR")
+OK_STATUSES = ("NEW", "CHANGED", "UNCHANGED")
+FIRST_STRATA = ("MFDS", "ICH")  # hand-put order (4.4, H-27): these strata, then golden, then rest
+
+
+def summary_key(run_id: str, ext: str) -> str:
+    return s3keys.staging_prefix("crawl", run_id) + "summary." + ext
+
+
+def golden_codes() -> set[str]:
+    try:
+        text = bundle_path("config/golden_docs.csv").read_text(encoding="utf-8-sig")
+    except OSError:
+        return set()
+    return {r["site_code"] for r in csv.DictReader(io.StringIO(text, newline=""))}
+
+
+def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
+    data = deps.store.get_json(str(event["targets_key"]))
+    run_id, trigger = data["run_id"], data["trigger"]
+    discovered = as_list(event.get("discovered"))
+    failed = {d.get("source") for d in discovered if d.get("status") == "FAILED"}
+    results: list[dict[str, Any]] = [r for d in discovered for r in as_list(d.get("results"))]
+    done = {r["site_code"] for r in results}
+    partial = False
+    for item in data["items"]:
+        if item["site_code"] in done:
+            continue
+        reason = R.DISCOVER_FAILED if item["source"] in failed else R.MISSING_RESULT
+        status = "ERROR" if reason == R.DISCOVER_FAILED else "NOT_FOUND"
+        partial = partial or reason == R.MISSING_RESULT
+        ctx = deps.context(run_id, trigger, item["source"])
+        res = early_result(ctx, item, Early(status, reason))
+        results.append(
+            {**res, "stratum": item.get("stratum"), "fetch_route": item.get("fetch_route")}
+        )
+    results += _copy_dups(deps, run_id, data["dups"], results, data["rows"])
+    counts = {s.lower(): sum(1 for r in results if r["status"] == s) for s in STATUSES}
+    counts.update(discovered=len(data["items"]), partial=partial)
+    sources = {i["source"] for i in data["items"]}
+    ratio = deps.thresholds.get_float("collect.failed_source_ratio")
+    result_code = (
+        ResultCode.COLLECT_FAILED.value
+        if sources and len(failed) / len(sources) >= ratio
+        else ResultCode.OK.value
+    )
+    items = manifest_items([r for r in results if not r.get("dup_of")])  # a document once
+    manifest_key = ""
+    if items:
+        manifest_key = deps.store.write_manifest(
+            {
+                "schema_version": MANIFEST_SCHEMA_VERSION,
+                "run_id": run_id,
+                "trigger": trigger,
+                **(
+                    {"target_account": data["target_account"]} if data.get("target_account") else {}
+                ),
+                "created_at": iso(deps.now()),
+                "items": items,
+            }
+        )
+    summary = build_summary(data, results, counts, result_code, failed, golden_codes())
+    deps.store.put_json(summary_key(run_id, "json"), summary)
+    deps.store.objects.put(
+        summary_key(run_id, "md"),
+        summary_md(summary).encode("utf-8"),
+        content_type="text/markdown; charset=utf-8",
+    )
+    deps.store.write_run(
+        run_id,
+        {
+            "counts": counts,
+            "result_code": result_code,
+            "trigger": trigger,
+            "started_at": data.get("started_at", ""),
+            "finished_at": iso(deps.now()),
+        },
+        update_latest=result_code != ResultCode.COLLECT_FAILED.value,
+    )
+    return {
+        "manifest_key": manifest_key,
+        "summary_key": summary_key(run_id, "json"),
+        "n_items": len(items),
+        "counts": counts,
+        "result_code": result_code,
+        "ingest_run_id": "ingest-" + run_id.split("-", 1)[1],
+    }
+
+
+def _copy_dups(
+    deps: Deps,
+    run_id: str,
+    dups: Sequence[Mapping[str, str]],
+    results: Sequence[Mapping[str, Any]],
+    rows: Sequence[Mapping[str, str]],
+) -> list[dict[str, Any]]:
+    by_site = {r["site_code"]: r for r in results}
+    urls = {r["site_code"]: r["url"] for r in rows}
+    out = []
+    for dup in dups:
+        first = by_site.get(dup["dup_of"])
+        if first is None:
+            continue
+        pk = "DOC#" + first["source"] + "#" + first["doc_id"]
+        item = deps.store.registry.get(pk, res_sk(run_id, dup["dup_of"]))
+        if item is None:
+            continue
+        item.update(
+            SK=res_sk(run_id, dup["site_code"]),
+            site_code=dup["site_code"],
+            url=urls.get(dup["site_code"], item["url"]),
+        )
+        deps.store.registry.transact([{"Put": {"Item": item}}])
+        out.append(
+            {
+                **first,
+                "site_code": dup["site_code"],
+                "url": item["url"],
+                "dup_of": dup["dup_of"],
+                "status": first["status"],
+                "change_type": None,
+            }
+        )
+    return out
+
+
+def build_summary(
+    data: Mapping[str, Any],
+    results: Sequence[Mapping[str, Any]],
+    counts: Mapping[str, Any],
+    result_code: str,
+    failed: set[Any],
+    golden: set[str],
+) -> dict[str, Any]:
+    """summary.json (06 6.4)."""
+    table: dict[str, dict[str, int]] = {}
+    reasons: dict[str, int] = {}
+    for r in results:
+        row = table.setdefault(str(r.get("stratum") or "?"), dict.fromkeys(STATUSES, 0))
+        row[r["status"]] += 1
+        if r.get("reason"):
+            reasons[r["reason"]] = reasons.get(r["reason"], 0) + 1
+    auto = [r for r in results if r.get("fetch_route") in AUTO_ROUTES and not r.get("dup_of")]
+    auto_ok = sum(1 for r in auto if r["status"] in OK_STATUSES)
+    in_raw = sorted(
+        {
+            str(r.get("stratum"))
+            for r in results
+            if r["status"] in OK_STATUSES and r.get("kind") in VERSIONED_KINDS
+        }
+    )
+    manual = [r for r in results if r.get("reason") == R.MANUAL_REQUIRED]
+    manual.sort(
+        key=lambda r: (
+            0 if r.get("stratum") in FIRST_STRATA else 1 if r["site_code"] in golden else 2,
+            r["site_code"],
+        )
+    )
+    mismatch = [
+        {
+            "site_code": r["site_code"],
+            "fetch_route": r.get("fetch_route"),
+            "kind": r.get("kind"),
+            "reason": r["reason"],
+        }
+        for r in results
+        if r.get("reason") in (R.LINK_RULE_MISSING, R.LINK_NOT_FOUND)
+    ]
+    warnings = []
+    if data.get("user_agent_contact_missing"):
+        warnings.append("user_agent contact is empty (CDK context collector_contact, H-25)")
+    if failed:
+        warnings.append("discover FAILED for sources: " + ", ".join(sorted(map(str, failed))))
+    return {
+        "run_id": data["run_id"],
+        "result_code": result_code,
+        "counts": dict(counts),
+        "strata": table,
+        "reasons": dict(sorted(reasons.items())),
+        "automation": {
+            "auto_targets": len(auto),
+            "auto_ok": auto_ok,
+            "rate": round(auto_ok / len(auto), 4) if auto else None,
+        },
+        "strata_in_raw": in_raw,
+        "manual_rows": [
+            {
+                "site_code": r["site_code"],
+                "url": r["url"],
+                "reason": r["reason"],
+                "golden": r["site_code"] in golden,
+                "stratum": r.get("stratum"),
+            }
+            for r in manual
+        ],
+        "manual_put": (
+            "python ingest/collect/manual_put.py --site-code <site_code> --url <url> "
+            "--file <path> --result-run-id " + str(data["run_id"])
+        ),
+        "input_mismatch": mismatch,
+        "warnings": warnings,
+    }
+
+
+def summary_md(s: Mapping[str, Any]) -> str:
+    lines = [
+        "# 수집 실행 요약 " + str(s["run_id"]),
+        "",
+        "- result_code: `" + str(s["result_code"]) + "`",
+        "- 자동 대상 "
+        + str(s["automation"]["auto_targets"])
+        + "건 중 성공 "
+        + str(s["automation"]["auto_ok"])
+        + "건 (수집 자동화율 "
+        + str(s["automation"]["rate"])
+        + ")",
+        "- raw/에 1건 이상 있는 층: " + (", ".join(s["strata_in_raw"]) or "없음"),
+        "",
+        "## 층 x status",
+        "",
+        "| 층 | " + " | ".join(STATUSES) + " |",
+        "| --- |" + " --- |" * len(STATUSES),
+    ]
+    for stratum, row in s["strata"].items():
+        lines.append("| " + stratum + " | " + " | ".join(str(row[x]) for x in STATUSES) + " |")
+    lines += ["", "## reason별 건수", "", "| reason | 건수 |", "| --- | --- |"]
+    lines += ["| " + k + " | " + str(v) + " |" for k, v in s["reasons"].items()]
+    lines += [
+        "",
+        "## 손으로 받을 행 (H-27)",
+        "",
+        "명령 틀: `" + s["manual_put"] + "`",
+        "",
+        "| site_code | 층 | 골든 | url |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [
+        "| "
+        + r["site_code"]
+        + " | "
+        + str(r["stratum"])
+        + " | "
+        + ("Y" if r["golden"] else "")
+        + " | "
+        + r["url"]
+        + " |"
+        for r in s["manual_rows"]
+    ]
+    if s["input_mismatch"]:
+        lines += ["", "## 입력 값과 어긋난 응답 (링크 규칙 확인, H-27)", ""]
+        lines += ["- " + m["site_code"] + ": " + m["reason"] for m in s["input_mismatch"]]
+    if s["warnings"]:
+        lines += ["", "## 경고", ""] + ["- " + w for w in s["warnings"]]
+    return "\n".join(lines) + "\n"
+
+
+def handler(event: Mapping[str, Any], context: Any = None) -> dict[str, Any]:
+    return run(event, from_env())
