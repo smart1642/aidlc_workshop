@@ -113,7 +113,7 @@
 | `ingest/compare/handler.py` · `pairing.py` · `classify.py` · `prompts/` | Map B `rqa-compare-lambda`(문서 하나 → `staging/change/` + `change_low_conf` 검토 줄) · 짝 찾기(번호 → Jaccard → 애매한 것) · 모델 짝 고르기·분류(`pair@1`·`classify@1`, `versions.lock`) [Q08, D-127] · 테스트 `tests/unit/ingest/test_compare.py` |
 | `ingest/sfn/ingest.asl.json` | `rqa-ingest` ASL(계정 검사 → 잠금 → MapA(문서 직렬) → MapB(문서마다 비교) → Glue `AboxLoad` → `CuratedBuild`(`.sync`) → KB 수집 1회·대기 → 표시·잠금 해제·`RUN` 기록, 실패 경로) [P05, D-115 · Q08, D-129] · `DocQueue` OCR 분기(`StartOcr`~`OcrDone`, 스로틀 재시도) [Q06, D-125] |
 | `glue/windows.py` · `model.py` · `invariants.py` | 판·조항 유효 구간 · 문서 적재 계획(`Plan`) · 구간·사슬·집합 불변식 [P05] (3.9 문법) |
-| `glue/clause_rows.py` · `abox_load.py` · `curated_build.py` · `doc_load.py` · `load.py` | `meta.clause` 행·지문 · 노드·간선 빌더·최소 검사·닫기 SQL · curated 조각·머리말·사이드카 · 문서 하나 쓰기(가드·검토 줄) · Glue 진입점(1~8단계·`--dry_run`·레지스트리 확정) [P05, D-115] |
+| `glue/clause_rows.py` · `abox_load.py` · `curated_build.py` · `doc_load.py` · `load.py` | `meta.clause` 행·지문 · 노드·간선 빌더·최소 검사·닫기 SQL · curated 조각·머리말·사이드카 · 문서 하나 쓰기(가드·검토 줄) · Glue 진입점(1~8단계·`--dry_run`·레지스트리 확정) [P05, D-115] · `baseline` 판 싣기·`rules_reviewed`·`codes`·사이드카 `codes`·`dup_group` [D-136] |
 | `glue/textsim.py` · `change_load.py` | NFKC·공백 제거 글자 3-gram Jaccard · Map B 파일 검사·`meta.clause_change` upsert·판 판정·짝 링크(저장된 행 포함) [Q08, D-127 · D-128] (3.9 문법) |
 | `tests/unit/glue/` | 구간·빌더·curated·불변식·진입점(가짜 저장소, `memsql.py`) + `pg` 마커 문서 쓰기·적재 끝까지 [P05] · GR-03·Map B 행·분리 = `rqa-load` 지문 대조 [Q08] |
 | `web/api/rqa_web/main.py` · `deps.py` · `errors.py` · `schemas.py` | FastAPI 앱(`/api` 접두, 가짜 모드에서만 `/api/dev/token`, uvicorn `rqa_web.main:app`) · 환경 변수 → 어댑터(가짜·AWS)·`web.*` 시작값 · 웹 오류 → 8종(05 7.3) · 요청 모델 [P07, D-119] |

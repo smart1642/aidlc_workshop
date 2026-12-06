@@ -141,6 +141,7 @@
 - [ ] **H-111 Map B·GR-03 시작값(Q08)** — 실제 판 쌍에서 `props.sim` 분포와 `compare.*`·`kg.pair_sim_min` 0.3·`kg.pair_conf` 0.75가 맞는지(표본 몇 쌍 눈으로) → ✔ 바꾸면 `docs/worklog.md`에 값과 이유(`AGENTS.md` 7절), 그대로면 "확인"
 - [ ] **H-112 Q08 배포 확인(change_type)** — 판 2개 실제 문서 1건: `meta.clause_change` 행(`change_type`·`change_class`·`from_key`) · 레지스트리 판 `status` `REVISED`/`EDITORIAL`/`UNCHANGED`·`revision_counts` · `summary.json` `fingerprints`·`compare_missing` 빈 목록 · 검토함 `change_low_conf` → ✔ 증거를 `docs/worklog.md`에(14 Q08 "배포 확인")
 - [ ] **H-113 다시 비교한 쌍의 옛 행(Q08 한계)** — 같은 판 쌍을 다시 비교해 짝이 바뀌면 사라진 짝의 `meta.clause_change` 행이 남는다(`rqa_etl`에 DELETE 없음, D-128). 3차 R10(무효화 정리)까지 이대로 둘지 → ✔ 이대로면 "확인", 아니면 `DECISIONS-NEEDED.md`에 올림
+- [ ] **H-126 결합 뒤 첫 적재의 전체 다시 쓰기(D-136, H-117 · H-108 뒤)** — 0050 적용 뒤 첫 적재 1회 → ✔ `summary.json`의 upsert 수가 기존 `meta.clause` 행 수와 같고(지문에 `rules_reviewed`·`codes`가 더해져 한 번 모두 다시 씀), 그다음 적재는 0. curated 사이드카도 한 번 모두 바뀌어 KB 수집이 전체 1회(시간·비용 확인). `meta.clause.codes`가 번호 있는 조항에 채워지고 사이드카에 `codes`·`dup_group`이 있음. 대체 경로(`method: baseline`) 판은 `held[]`가 아니라 실리고 검토 줄이 남음
 
 ## 6. 3차·실험 (R01~R19 · X)
 

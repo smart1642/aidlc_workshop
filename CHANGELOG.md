@@ -6,6 +6,7 @@
 
 ### Added
 
+- 갈래 결합(Q06·Q07 · Q08 · Q11) — Glue가 대체 경로(`method: baseline`) 판을 빼지 않고 싣고 검토에 남김, 파싱의 `rules_reviewed`를 `meta.clause`로 옮김, 조항번호 코드(`meta.clause.codes`·사이드카 `codes`)와 중복 묶음 키(사이드카 `dup_group`)를 적재가 채움. 합친 뒤 첫 적재는 기존 행·사이드카를 한 번 모두 다시 씀(KB 전체 재수집 1회)
 - Q11 검색 품질 — 도쿄 Cohere 리랭크(재시도 1회, 실패하면 KB 순서 + `rerank_fallback`, 리전·모델은 설정), 번역 질의를 도구 안에서 함께 조회해 RRF로 합침, 조항번호 코드 채널(`meta.clause.codes`, 마이그레이션 0050), 중복 문서 접기(`dup_members`), 기관 필터 결과가 모자라면 완화. 리랭크 앞뒤 r@5·폴백 비율 비교 `make eval-rerank`(가짜 데이터로 돌고, 실측은 사람 H-115). 계약 `search_clauses` 1.2·`kb_metadata` 1.1(덧붙이기만) (D-130~D-132)
 - Q02 가짜 개정·차단 대응 — 본문 급감(이전 2,000자 이상 → 20% 미만) 차단, 하루 빠졌다 돌아온 본문은 과거 판으로 되돌림(새 판 없음), 같은 날짜·다른 본문의 두 방식(`same_label_policy`: 기본 `auto_r2` = `.r2` 판, `review` = 판 없이 `review/same_label/`에 보관 + 검토 항목), 같은 호스트 연속 실패 2회면 그 실행의 남은 요청 생략, 표 화면 해시 `rows`, `robots_override`(사유 필수, 검사 완화는 H-100), 허브·게시판 검색 매칭(문서 코드·제목으로 링크 1건만, 0·2건 이상은 `hub_mapping_missing` + 검토 항목, 받은 첨부는 다시 받지 않음), 파일 크기 급감 경고, 실행 요약에 검토 항목·robots 예외·허브 매칭 줄과 `review.jsonl`. 출처 설정 스키마 1.1. 같은 픽스처 재실행 가짜 새 판 0 테스트 (D-122)
 - Q01 사유 요약 — 수집 SF에 새·바뀐 판만 도는 Lambda `rqa-collect-reason`: 본문의 개정 이유 절을 재료로 모델이 요약·인용을 쓰고, 인용이 원문에 그대로 있는지(8자 이상)·요약의 숫자가 원문에 있는지 검사(실패면 1번 더), 별도 검증 호출(CORRECT·WRONG·UNSURE — WRONG 버림, UNSURE는 `check_needed = unsure`). 모델 ID는 `config/models.yaml` → SSM `/rqa/models/reason`. 실행 요약에 인용 대조 통과율(0.7 미만 경고). 테스트는 가짜 모델만 (D-121)
