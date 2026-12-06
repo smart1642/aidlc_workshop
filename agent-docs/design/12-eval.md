@@ -223,7 +223,7 @@ python tests/golden/check_gold.py --qa tests/golden/qa/qa_gold.jsonl \
 | `expected_check_needed` | 없음 | 비워 둔다. 사람이 필요한 행에 채운다(정답 값) |
 | `snippet` · `raw_key` | `basis`(날짜를 읽은 자리), `history`(판 이력 요약) | `basis`는 문구가 아니라 자리 설명이라 `snippet`이 아니다. 사람이 원문 구절과 `raw_key`를 적는다. `basis`·`history`는 보존 칸 |
 | `annotator` · `checked_at` · `note` | `checked_at` · `verified` | `annotator = owner`, `checked_at` 그대로. `verified`는 `src_verified`로 보존 |
-| 보존 칸 | `site` · `규정명` · `version` · `status` · `history` | `status`는 이름을 `src_status`로 바꿔 보존한다. 점수에 쓰지 않는다 |
+| 보존 칸 | `site` · `규정명` · `version` · `status` · `history` | `status`는 이름을 `src_status`로, `규정명`은 `title`로 바꿔 보존한다(칸 이름은 영어, D-120). 점수에 쓰지 않는다 |
 
 - `src_status` 값은 `EFFECTIVE`(14) · `DRAFT`(2) · `SUPERSEDED`(1) · 빈칸(2, 미확인)이다. 결과 CSV의 `status`(수집 판정)와 뜻이 달라 이름을 나눴다(결과 CSV는 `05-contracts.md` 4절).
 - `YYYY-MM` 값은 3건이다(`PUB-FDA-036` 제정·최신, `PUB-FDA-066` 제정). 받은 11의 날짜 형식 검사를 통과하지 못하므로 `skip_fields`로 뺀다. 사람이 일까지 확인하면 값을 고치고 `skip_fields`에서 지운다.
@@ -346,7 +346,8 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 근거 확인 | 결과 `date_snippet`이 같은 원문(`raw_key`)에 글자 그대로 있는가(`--csv`만 주면 원문을 읽지 못하므로 이 지표는 null) |
 | 확인 필요 적절성 | 골든 `expected_check_needed`와 결과 `check_needed` 비교(한 값끼리, 빈 값끼리는 일치) |
 | 출력 | 행별 일치·불일치 표(받은 P08 증거 `make eval-dates`) + `eval/out/{run_id}.json` |
-| 골든 경로 | 인자로 받는다. 기본은 리포의 `tests/golden/dates/dates_gold.csv`이고 저장소 밖 경로도 받는다(받은 P08) |
+| 골든 경로 | 인자로 받는다. 기본은 리포의 `tests/golden/dates/dates_gold.csv`이고 저장소 밖 경로도 받는다(받은 P08). 단 실행 위치(작업 폴더) 안이어야 해서 저장소 밖 파일은 그 폴더에서 실행한다(D-120) |
+| 평가 `run_id` | `--run-id`는 수집 실행이라 평가 실행 번호는 `--eval-run-id`(비우면 `eval-dates-…`를 만든다, D-120) |
 
 ### 4.4 `--ref-list` (항상 빈 값인 참고 칸)
 
@@ -701,6 +702,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | D-101 | 파싱 골든셋 원문(DN-72) | H-28로 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖(확인 전 포함)은 직접 쓴 합성 글. Q07부터 | 1 · 1.3 · 9.2절 |
 | D-102 | 정합성 보정 | 탈락률 정의(`doc_not_collected` 따로) · 기준선 `qa_all.json`과 1차 커밋 단계 · null·참고값 게이트 처리 · `norm`은 09 함수 · 불변식 "final 판 수 = 그 `parser_version`의 폴더 수" · `golden` 마커와 `make golden` · parse-ci 필수 체크 아님 · 1차 r@5만 · 답 없음 최소 3 · 그래프 지표 정의 · EV 의존 칸 · 평가 역할 권한·저장소 secret · `cd.yml`은 `cdk deploy`만 · 배포 확인은 다음 배포일 | 1 · 2 · 6.3 · 7 · 8 · 9 · 11절 |
 | D-103 | 과도 정리 | Q16 검정은 Wilson + 갈리는 문항 수(정확 McNemar)만 · 언어 4칸 표는 50문항 이상 · 시점 부분셋 자동 생성은 X44 · R12는 배포일 질문 전수 채점 · `exp.adopt.*`는 `verified` 30문항 이상일 때 | 7.1 · 9.1 · 10.1절 |
+| D-120 | P08 구현 값 | 평가 `run_id` 형식 · 경로 검사 · v0.1 변환 세부 · `--eval-run-id` · KB `search_type` · 결과 CSV 읽기 | 3.3 · 4.1 · 4.3절 |
 
 - 남은 사람 결정: 없음.
 
