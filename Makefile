@@ -51,7 +51,7 @@ test-py39: ## rqa_common wheel in a Python 3.9 venv + tests marked py39
 	$(UV) pip install --quiet --python $(PY39_DIR)/venv/bin/python \
 	  -c common/constraints-glue.txt $(PY39_DIR)/dist/rqa_common-*.whl pyyaml $(PY39_PYTEST)
 	$(PY39_DIR)/venv/bin/python -m pytest -m py39 -p no:cacheprovider \
-	  -o addopts="--strict-markers -ra" tests/unit
+	  -o addopts="--strict-markers -ra" tests/unit kg/tests
 
 test-pg: ## pg tests (migrations apply/rollback/apply, pg_local) on RQA_TEST_PG_DSN, coverage 80%
 	@test -n "$${RQA_TEST_PG_DSN:-}" || { echo "test-pg: RQA_TEST_PG_DSN 필요 (docs/guide/make.md)"; exit 2; }

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kg/schema/presence.schema.json",
+  "x-schema-version": "1.0",
+  "title": "kg/presence.json (08-graph.md 11.2, D-047 · D-081 · D-102)",
+  "description": "Row counts per node label and edge label. P05 writes nodes and edges only; edges_draft, edges_by_source, degree_max and props are the Q10 additions.",
+  "type": "object",
+  "required": ["schema_version", "generated_at", "run_id", "nodes", "edges"],
+  "additionalProperties": false,
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "node_label": {"enum": ["Regulation", "RegulationVersion", "Clause", "Agency", "Topic", "ExternalRef"]},
+    "edge_label": {"type": "string", "pattern": "^[A-Z][A-Z_]*$"}
+  },
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "generated_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "run_id": {"type": "string", "pattern": "^ingest-\\d{4}-\\d{2}-\\d{2}(-\\d+)?$"},
+    "nodes": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/node_label"},
+      "additionalProperties": {"$ref": "#/$defs/count"}
+    },
+    "edges": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/edge_label"},
+      "additionalProperties": {"$ref": "#/$defs/count"}
+    },
+    "edges_draft": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/edge_label"},
+      "additionalProperties": {"$ref": "#/$defs/count"}
+    },
+    "edges_by_source": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/edge_label"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {"$ref": "#/$defs/count"}
+      }
+    },
+    "degree_max": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/edge_label"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["out", "in"],
+        "additionalProperties": false,
+        "properties": {"out": {"$ref": "#/$defs/count"}, "in": {"$ref": "#/$defs/count"}}
+      }
+    },
+    "props": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/node_label"},
+      "additionalProperties": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+    }
+  }
+}
