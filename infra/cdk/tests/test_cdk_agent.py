@@ -45,6 +45,8 @@ def test_runtime_properties(dev: Synth) -> None:
         "RQA_AURORA_READONLY_SECRET_ARN",
         "RQA_AURORA_DATABASE",
         "RQA_LOG_LEVEL",
+        "RQA_RERANK_REGION",  # phase 2 default: Q11 rerank is on (D-130)
+        "RQA_RERANK_MODEL_ARN",
     }
     assert env["RQA_RUNTIME_PROFILE"] == "aws"
     assert "logwriter" in json.dumps(env["RQA_AURORA_SECRET_ARN"])
@@ -130,14 +132,17 @@ def test_agent_layer_and_feature_switches(synth: Any) -> None:
     assert "RqaAgent" not in synth(phase="1", layers="base,aurora,kb,ingest").stack_ids()
     with pytest.raises(ContextError, match="ingest_guard"):
         synth(layers="base,aurora,kb,ingest")  # phase 2: map_b needs ingest_guard
-    s = synth(features="-runtime,-web_api")  # RqaWeb's API needs the Runtime (P07)
+    # RqaWeb's API (P07) and Rerank (Q11) need the Runtime
+    s = synth(features="-runtime,-web_api,-rerank")
     assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
     assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == 6
     with pytest.raises(ContextError, match="cognito"):
         synth(features="-cognito")
     with pytest.raises(ContextError, match="kb_main"):
         synth(features="-kb_main,-ingest_sfn")
-    s = synth(features="-cognito,-runtime,-web_api,-spa", layers="base,aurora,kb,agent,ingest")
+    s = synth(
+        features="-cognito,-runtime,-web_api,-rerank,-spa", layers="base,aurora,kb,agent,ingest"
+    )
     assert s.resources("RqaData", "AWS::Cognito::UserPool") == {}
 
 
@@ -203,9 +208,14 @@ def test_rerank_feature_adds_region_condition_model_and_env(synth: Any) -> None:
 
 
 def test_rerank_is_off_in_phase_1_and_the_region_is_a_context_value(dev: Synth, synth: Any) -> None:
-    env = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    phase1 = synth(phase="1")  # phase 1 shapes name the phase (D-123)
+    env = _one(phase1, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
     assert "RQA_RERANK_REGION" not in env
-    assert not any(st["Action"] == "bedrock:Rerank" for st in _policy_statements(dev))
+    assert not any(st["Action"] == "bedrock:Rerank" for st in _policy_statements(phase1))
+    # phase 2 (the default) turns rerank on in the default rerank region
+    env = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert env["RQA_RERANK_REGION"] == "ap-northeast-1"
+    assert any(st["Action"] == "bedrock:Rerank" for st in _policy_statements(dev))
     s = synth(features="+rerank", rerank_region="us-west-2")
     env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
     assert env["RQA_RERANK_REGION"] == "us-west-2"

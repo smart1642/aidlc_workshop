@@ -219,9 +219,9 @@ def test_web_context_errors(key: str, value: Any) -> None:
 def test_web_layer_needs_cognito_and_runtime(synth: Any) -> None:
     assert "RqaWeb" not in synth(layers="base,aurora,kb,agent,ingest").stack_ids()
     with pytest.raises(ContextError, match="runtime"):
-        synth(features="-runtime")
+        synth(features="-runtime,-rerank")  # web_api still needs the Runtime
     with pytest.raises(ContextError, match="cognito"):
-        synth(features="-cognito,-runtime,-web_api")
+        synth(features="-cognito,-runtime,-web_api,-rerank")
     only_api = synth(features="-spa")
     assert only_api.resources("RqaWeb", "AWS::S3::Bucket") == {}
     assert "CacheBehaviors" not in _distribution(only_api)
