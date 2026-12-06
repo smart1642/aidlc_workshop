@@ -15,7 +15,7 @@ source is named in the summary warnings.
 - RUN#{run_id}/META, and RUN/LATEST unless the run is COLLECT_FAILED;
 - staging/crawl/run_id=…/summary.json and summary.md (the first screen a person reads);
 - [2차] Q02: staging/crawl/run_id=…/review.jsonl (collect review lines, `review.item` shape;
-  loading them is Q15) and the summary sections review items · robots exceptions · size
+  the next load puts them in review.item, Q15) and the summary sections review items · robots exceptions · size
   warnings · hub matching (06 14.2).
 - [2차] Q18 (CL-16): one EMF line per source (`ingest/collect/metrics.py`).
 """
@@ -489,7 +489,7 @@ def summary_md(s: Mapping[str, Any]) -> str:
             for r in ai["rows"]
         ]
     if s.get("review_items"):
-        lines += ["", "## 검토 항목 (review.jsonl, Q15에서 검토함에 싣는다)", ""]
+        lines += ["", "## 검토 항목 (review.jsonl, 다음 적재가 검토함에 싣는다)", ""]
         lines += [
             "- " + x["kind"] + ": " + x["doc_id"] + " (" + x["reason"] + ")"
             for x in s["review_items"]

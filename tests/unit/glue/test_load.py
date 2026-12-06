@@ -272,6 +272,33 @@ def test_staged_review_lines_go_in_the_document_transaction() -> None:
     assert w.sql.transactions == 2  # the document + the leftover lines of KGT-OTHER
 
 
+def test_collect_review_lines_are_loaded_once_per_line() -> None:
+    """Q15 (06 14.2, D-170): staging/crawl/run_id=*/review.jsonl -> review.item (ON CONFLICT)."""
+    w = World()
+    w.version("insert_middle", "v1")
+    w.seal()
+    held: dict[str, Any] = {"id": "rv-held1", "kind": "same_label_changed"}
+    held.update(reason="same_label_held", doc_id="FDA-Q7", run_id="collect-2026-12-09")
+    held["payload"] = {"file_sha": "a"}
+    hub = dict(held, id="rv-hub1", kind="hub_mapping_missing", reason="hub_mapping_missing")
+    older = s3keys.staging_prefix("crawl", "collect-2026-12-09") + "review.jsonl"
+    w.store.put(older, (json.dumps(held) + "\n\n" + "{not json\n").encode("utf-8"))
+    w.store.put(older.replace("12-09", "12-10"), (json.dumps(hub) + "\n" + "{}\n").encode("utf-8"))
+    w.store.put(s3keys.staging_prefix("crawl", "collect-2026-12-10") + "summary.json", b"{}")
+    s = w.run()
+    assert (s["n_collect_review"], s["collect_review_bad"]) == (2, 2)
+    got = {r["id"]: r for r in w.sql.reviews()}
+    assert set(got) == {"rv-held1", "rv-hub1"}
+    assert got["rv-held1"]["run_id"] == "collect-2026-12-09"
+    assert got["rv-held1"]["payload"] == {"file_sha": "a"}
+    assert "ON CONFLICT (id) DO NOTHING" in D.REVIEW_INSERT_SQL
+
+
+def test_no_collect_review_files() -> None:
+    lines, bad = L.read_collect_reviews(World().store)
+    assert (lines, bad) == ([], 0)
+
+
 def test_dry_run_writes_only_the_plan() -> None:
     w = World()
     w.version("insert_middle", "v1")

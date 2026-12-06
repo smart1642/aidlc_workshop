@@ -186,6 +186,7 @@ def test_glue_role(dev: Synth) -> None:
     (listing,) = [st for st in statements if st["Action"] == "s3:ListBucket"]
     assert "staging/change/*" in listing["Condition"]["StringLike"]["s3:prefix"]
     assert "kg/staging/*" in listing["Condition"]["StringLike"]["s3:prefix"]
+    assert "staging/crawl/*" in listing["Condition"]["StringLike"]["s3:prefix"]  # Q15 (D-170)
     (delete,) = [st for st in statements if st["Action"] == "s3:DeleteObject"]
     assert "curated/kb/*" in json.dumps(delete["Resource"])
 
