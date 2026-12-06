@@ -34,6 +34,7 @@ def test_defaults_are_phase_1_dev_in_seoul() -> None:
     assert not c.feature("gateway")
     assert not c.prodlike
     assert not c.key_retained
+    assert (c.map_concurrency, c.collector_contact) == (5, "")
 
 
 def test_comma_lists_and_typed_strings() -> None:
@@ -74,6 +75,11 @@ def test_comma_lists_and_typed_strings() -> None:
         {"s3_noncurrent_days": "0"},
         {"aurora_engine_version": "16"},
         {"nag_level": "off"},
+        {"map_concurrency": "0"},
+        {"map_concurrency": "41"},
+        {"collector_contact": "a\nb"},
+        {"collector_contact": "x (y)"},
+        {"collector_contact": "x" * 201},
     ],
 )
 def test_bad_values_fail(raw: dict[str, Any]) -> None:

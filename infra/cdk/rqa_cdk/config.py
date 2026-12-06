@@ -6,7 +6,9 @@
   `layers` replaces the preset, `features` adds (`+x` or `x`) or removes (`-x`) from it.
 - A resource exists only when its feature AND that feature's layer are on (rule 1). Unknown names
   (rule 3) and broken dependencies (rule 4) fail before any stack is built.
-- Keys of later cards are added by those cards (P01 reads only what its stacks use).
+- Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
+  `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
+  never committed, D-028).
 """
 
 from __future__ import annotations
@@ -250,6 +252,8 @@ class Ctx:
     log_retention_days: int = 14
     s3_noncurrent_days: int = 7
     nag_level: str = "warn"
+    map_concurrency: int = 5
+    collector_contact: str = ""
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -284,6 +288,12 @@ class Ctx:
         noncurrent = _int(raw, "s3_noncurrent_days", 7)
         if noncurrent < 1:
             raise ContextError("s3_noncurrent_days must be at least 1")
+        map_concurrency = _int(raw, "map_concurrency", 5)
+        if not 1 <= map_concurrency <= 40:
+            raise ContextError("map_concurrency must be 1..40")
+        contact = str(raw.get("collector_contact") or "").strip()
+        if len(contact) > 200 or any(c in contact for c in "\r\n()"):
+            raise ContextError("collector_contact: one short line without parentheses")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -305,6 +315,8 @@ class Ctx:
             log_retention_days=retention,
             s3_noncurrent_days=noncurrent,
             nag_level=_choice(_text(raw, "nag_level", "warn"), "nag_level", NAG_LEVELS),
+            map_concurrency=map_concurrency,
+            collector_contact=contact,
         )
 
     @classmethod
