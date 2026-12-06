@@ -234,6 +234,8 @@ def test_ingest_roles(dev: Synth) -> None:
 
 def test_ingest_needs_glue_and_kb(synth) -> None:  # type: ignore[no-untyped-def]
     with pytest.raises(Exception, match="needs feature glue_load"):
+        synth(phase="1", features="-glue_load")
+    with pytest.raises(Exception, match="glue_split"):  # phase 2: Glue split needs the load job
         synth(features="-glue_load")
     with pytest.raises(Exception, match="kb_main"):
         synth(features="-kb_main")

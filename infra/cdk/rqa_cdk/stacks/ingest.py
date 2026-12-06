@@ -35,6 +35,7 @@ from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import roles
 from rqa_cdk.constructs.sfn_collect import INGEST_STATE_MACHINE, CollectStateMachine
 from rqa_cdk.constructs.sfn_ingest import IngestStateMachine
+from rqa_cdk.models import invoke_arns, runtime_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
 
@@ -57,10 +58,13 @@ COLLECT_FUNCTIONS: dict[str, tuple[int, int]] = {
     "download": (1024, 300),
     "finalize": (512, 300),
 }
+# Q01 (06 14.5): reason summary, own role; shorter than the state machine task timeout (150 s)
+REASON_FUNCTION = "reason"
+REASON_SIZE = (1024, 120)
 
 
 def check_bundle(path: Path) -> Path:
-    for name in COLLECT_FUNCTIONS:
+    for name in [*COLLECT_FUNCTIONS, REASON_FUNCTION]:
         if not (path / "ingest" / "collect" / "handlers" / (name + ".py")).is_file():
             raise ContextError(
                 "collect Lambda bundle missing in " + str(path) + ": run `make build-lambdas`"
@@ -169,6 +173,7 @@ class IngestStack(Stack):
             "`/index/*` and the log groups' `:*` streams; no action wildcard.",
             "AwsSolutions-IAM5",
         )
+        self.functions[REASON_FUNCTION] = self._reason(ctx, data, code, env, removal)
         sfn_role = roles.collect_sfn_role(
             self,
             function_arns=[f.function_arn for f in self.functions.values()],
@@ -176,7 +181,7 @@ class IngestStack(Stack):
         )
         acknowledge(
             sfn_role,
-            "Lambda version tails `:*` of the 4 collect functions and `rqa-ingest:*` executions.",
+            "Lambda version tails `:*` of the 5 collect functions and `rqa-ingest:*` executions.",
             "AwsSolutions-IAM5",
         )
         machine = CollectStateMachine(
@@ -208,6 +213,61 @@ class IngestStack(Stack):
             string_value=self.collect_sfn.state_machine_arn,
             description="rqa infra value (03-architecture.md 4.4)",
         )
+
+    def _reason(
+        self,
+        ctx: Ctx,
+        data: DataStack,
+        code: lambda_.Code,
+        env: dict[str, str],
+        removal: RemovalPolicy,
+    ) -> lambda_.Function:
+        """`rqa-collect-reason` (Q01, 06 14.5): one step after the date step, own role."""
+        name = naming.name("collect", REASON_FUNCTION)
+        group = logs.LogGroup(
+            self,
+            "Logs-" + REASON_FUNCTION,
+            log_group_name="/aws/lambda/" + name,
+            retention=ctx.log_retention,
+            removal_policy=removal,
+        )
+        role = roles.collect_reason_role(
+            self,
+            bucket=data.bucket,
+            table_arn=data.registry.table_arn,
+            key=data.key,
+            model_arns=invoke_arns(self, runtime_model_ids()),
+            log_group=group,
+        )
+        acknowledge(
+            role,
+            "raw/* objects, the log group's `:*` streams and the foundation models behind the "
+            "inference profile in any region (the profile routes the call); no action wildcard.",
+            "AwsSolutions-IAM5",
+        )
+        memory, timeout = REASON_SIZE
+        fn = lambda_.Function(
+            self,
+            "Collect-" + REASON_FUNCTION,
+            function_name=name,
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            architecture=lambda_.Architecture.ARM_64,
+            handler="ingest.collect.handlers." + REASON_FUNCTION + ".handler",
+            code=code,
+            role=role,
+            memory_size=memory,
+            timeout=Duration.seconds(timeout),
+            log_group=group,
+            environment={k: v for k, v in env.items() if k != "RQA_COLLECTOR_CONTACT"}
+            | {"RQA_REGION": self.region},
+            description="rqa collect reason summary (06-collect-dates.md 14.5)",
+        )
+        acknowledge(
+            fn,
+            "Python 3.12 is the pinned Lambda runtime of the stack (03-architecture.md 2.1).",
+            "AwsSolutions-L1",
+        )
+        return fn
 
     def _log_group(self, ctx: Ctx, construct_id: str, name: str) -> logs.LogGroup:
         return logs.LogGroup(

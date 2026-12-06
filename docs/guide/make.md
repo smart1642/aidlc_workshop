@@ -69,7 +69,7 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
 
 ## 1.1 배포 수명 대상 (사람만, WSL)
 
-에이전트는 실행하지 않는다. 먼저 `aws sso login`과 `export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c phase=1"`(커밋 금지). 대상마다 현재 계정이 `allowed_accounts`에 있는지 먼저 본다. 정본 [`13-infra-security-ops.md`](../../agent-docs/design/13-infra-security-ops.md) 6.2절, 스크립트 `scripts/ops.sh`.
+에이전트는 실행하지 않는다. 먼저 `aws sso login`과 `export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c phase=2"`(커밋 금지. `phase` 기본은 2 — Q01부터, 1차 모양만 배포하려면 `phase=1`). 대상마다 현재 계정이 `allowed_accounts`에 있는지 먼저 본다. 정본 [`13-infra-security-ops.md`](../../agent-docs/design/13-infra-security-ops.md) 6.2절, 스크립트 `scripts/ops.sh`.
 
 | 명령 | 언제 | 하는 일 | 지우는 것 |
 | --- | --- | --- | --- |

@@ -43,6 +43,13 @@ nodes:
     model_id: bedrock/global.anthropic.claude-haiku-5-5
     effort: low
     max_tokens: 2000
+  # Q01 (06-collect-dates.md 14.5): reason summary and its separate verify call in the collect
+  # state machine (Lambda rqa-collect-reason). Not a Runtime node.
+  reason:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1000
 
 # Allow list (D-060): an SSM value whose model_id is not here falls back to the node default above
 # and logs CONFIG_ERROR. Sonnet is here for the compose comparison of P08 (D-057, H-38).

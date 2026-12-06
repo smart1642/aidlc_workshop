@@ -58,7 +58,11 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
             rules = robots_for(ctx, host) if host in cfg["allowed_domains"] else None
             if rules is not None and rules.unreachable:
                 item["skip"] = core.R.ROBOTS_UNREACHABLE
-            elif rules is not None and not rules.allowed(item["url"]):
+            elif (
+                rules is not None
+                and not rules.allowed(item["url"])
+                and not item.get("robots_override")  # a reviewed exception (14.2, H-28)
+            ):
                 item["skip"] = core.R.ROBOTS_DISALLOW
             elif rules is not None:
                 delay = rules.crawl_delay

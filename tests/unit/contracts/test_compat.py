@@ -142,3 +142,12 @@ def test_p06_bumps_have_1_0_copies() -> None:
         assert (hist / (name + "@1.0.json")).is_file(), name
         # 1.1 from P06; search_clauses is 1.2 since Q11
         assert load_json(CONTRACTS / (name + ".schema.json"))["x-schema-version"] in ("1.1", "1.2")
+
+
+def test_q02_sources_bump_has_a_1_0_copy() -> None:
+    # Q02 (05-contracts.md 10 · 11): sources.schema.json 1.1 adds optional keys only
+    hist = CONTRACTS / "examples/history"
+    assert (hist / "sources@1.0.schema.json").is_file()
+    assert (hist / "sources@1.0.json").is_file()
+    assert load_json(CONTRACTS / "sources.schema.json")["x-schema-version"] == "1.1"
+    assert cc.check(CONTRACTS) == []

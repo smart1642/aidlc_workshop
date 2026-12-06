@@ -20,6 +20,7 @@ RQA_ROLES = {
     roles.DDL_LAMBDA_ROLE,
     roles.COLLECT_LAMBDA_ROLE,
     roles.COLLECT_SFN_ROLE,
+    roles.COLLECT_REASON_ROLE,
     roles.MANIFEST_LAMBDA_ROLE,
     roles.PARSE_LAMBDA_ROLE,
     roles.GLUE_ROLE,

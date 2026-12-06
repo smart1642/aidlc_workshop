@@ -520,10 +520,10 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | P06 | SSM · 설정 | `/rqa/models/{node}` 5개(`query`·`router`·`compose`·`grader`·`evaluate`)를 함께 만듦 · 값의 선택 키 `effort` · `max_tokens` · `config/models.yaml`의 `allowed[]`. 값의 정본은 `config/models.yaml`이고 SSM은 배포 때 그 값으로 만든다 | D-096 · D-060 · D-100 |
 | P07 | 웹 API | 응답 헤더 `X-Query-Id` · HTTP 오류 본문의 선택 칸 `detail` · 웹 계층 오류 → 8종 표 · `/api/auth/me` 응답 선택 칸 `collected_at` | D-026 · D-054 · D-019 |
 | P07 | 헤더 | Runtime 세션 헤더 값 `sha256(sub + ":" + session_id)` hex | D-065 |
-| Q01 | collect_result · 레지스트리 · SSM | CSV 13·14칸 값 · `check_needed = unsure` 쓰기 시작 · 속성 `reason_verdict` · SSM 키 `/rqa/models/reason` | — |
-| Q02 | 레지스트리 | 항목 `HOST#{host}`/`STATE` · `ATT#{기관 파일 ID}` · 판 `status = WITHDRAWN` 쓰기 시작 · `DOC` 속성 `pending_review{file_sha, content_hash, s3_key, run_id}` · `DOC` 속성 `doc_status`(문서 상태, 폐지면 `withdrawn`) | D-095 · D-072 · D-099 |
+| Q01 | collect_result · 레지스트리 · SSM | CSV 13·14칸 값 · `check_needed = unsure` 쓰기 시작 · 속성 `reason_verdict` · SSM 키 `/rqa/models/reason`(모델 노드 `reason`, `rqa_common.models.NODES`) | D-121 |
+| Q02 | 레지스트리 | 항목 `HOST#{host}`/`STATE` · `ATT#{기관 파일 ID}` · 판 `status = WITHDRAWN` 쓰기 시작 · `DOC` 속성 `pending_review{file_sha, content_hash, s3_key, run_id}` · `DOC` 속성 `doc_status`(문서 상태, 폐지면 `withdrawn`) · 판·`LATEST` 속성 `text_chars`·`fmt`·`bytes`(급감 비교값, 구현됨) | D-095 · D-072 · D-099 · D-122 |
 | Q02 | S3 | 접두사 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(결정 뒤 90일 삭제) · 수집 쪽 검토 항목 파일 `staging/crawl/run_id={run_id}/review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15) | D-073 · D-019 |
-| Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · `review.item.kind` `same_label_changed` · `hub_mapping_missing` | D-072 |
+| Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · 출처 행 `hub{code_pattern, file_id_pattern}` · `match.attach_pattern` · `review.item.kind` `same_label_changed` · `hub_mapping_missing`. `sources.schema.json` 1.1(구현됨, 옛 사본 `contracts/examples/history/sources@1.0.*`) | D-072 · D-122 |
 | Q03 | `sources.yaml` · raw_meta | 칸 `fetch.wait_for` · `fetch.main_link` · `fetch.version` · `match.link_pattern` · `match.attach_pattern` · `collector.stage = playwright` | — |
 | Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 판·`LATEST` 속성 `last_checked_at` | D-102 |
 | Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작 | — |

@@ -49,6 +49,25 @@ def raw_meta_key(source: str, doc_id: str, file_sha: str) -> str:
     return "raw/" + _doc(source, doc_id, file_sha) + ".meta.json"
 
 
+def review_same_label_key(run_id: str, source: str, doc_id: str, file_sha: str, ext: str) -> str:
+    """`review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` (Q02, D-073)."""
+    return (
+        "review/same_label/run_id="
+        + _run_id(run_id)
+        + "/"
+        + _doc(source, doc_id, file_sha)
+        + "."
+        + _ext(ext)
+    )
+
+
+def review_same_label_meta_key(run_id: str, source: str, doc_id: str, file_sha: str) -> str:
+    """The `.meta.json` next to a held same-label body (Q02, D-073)."""
+    return (
+        "review/same_label/run_id=" + _run_id(run_id) + "/" + _doc(source, doc_id, file_sha)
+    ) + ".meta.json"
+
+
 def quarantine_prefix(run_id: str) -> str:
     """`raw/_quarantine/{run_id}/`."""
     return "raw/_quarantine/" + _run_id(run_id) + "/"

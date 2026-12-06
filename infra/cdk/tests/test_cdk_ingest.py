@@ -18,6 +18,7 @@ FUNCTIONS = [
     "rqa-collect-discover",
     "rqa-collect-download",
     "rqa-collect-finalize",
+    "rqa-collect-reason",
     "rqa-collect-targets",
 ]
 
@@ -53,7 +54,7 @@ def _actions(statements: list[dict[str, Any]]) -> set[str]:
     return out
 
 
-def test_four_collect_lambdas(dev: Synth) -> None:
+def test_collect_lambdas(dev: Synth) -> None:
     fns = _functions(dev)
     assert sorted(fns) == FUNCTIONS
     for name, props in fns.items():
@@ -67,12 +68,19 @@ def test_four_collect_lambdas(dev: Synth) -> None:
         assert "RQA_COLLECTOR_CONTACT" not in env  # no context value -> not set (D-028)
     assert fns["rqa-collect-download"]["MemorySize"] == 1024
     assert fns["rqa-collect-download"]["Timeout"] == 300
+    # Q01: the reason Lambda runs inside the state machine task timeout (150 s)
+    assert fns["rqa-collect-reason"]["Timeout"] == 120
+    assert fns["rqa-collect-reason"]["Environment"]["Variables"]["RQA_REGION"] == "ap-northeast-2"
 
 
 def test_contact_comes_from_context_only(synth) -> None:  # type: ignore[no-untyped-def]
     s = synth(collector_contact="ops@example.test")
-    for props in _functions(s).values():
-        assert props["Environment"]["Variables"]["RQA_COLLECTOR_CONTACT"] == "ops@example.test"
+    for name, props in _functions(s).items():
+        env = props["Environment"]["Variables"]
+        if name == "rqa-collect-reason":  # makes no HTTP request: no User-Agent contact
+            assert "RQA_COLLECTOR_CONTACT" not in env
+        else:
+            assert env["RQA_COLLECTOR_CONTACT"] == "ops@example.test"
 
 
 def test_state_machine_definition(synth) -> None:  # type: ignore[no-untyped-def]
@@ -87,6 +95,7 @@ def test_state_machine_definition(synth) -> None:  # type: ignore[no-untyped-def
         "DiscoverFunctionArn",
         "DownloadFunctionArn",
         "FinalizeFunctionArn",
+        "ReasonFunctionArn",
         "IngestStateMachineArn",
     }
     assert "stateMachine:rqa-ingest" in json.dumps(subs["IngestStateMachineArn"])
@@ -122,7 +131,34 @@ def test_collect_lambda_role(dev: Synth) -> None:
     text = json.dumps(statements)
     for prefix in ("raw/*", "staging/crawl/*", "manifests/*"):
         assert prefix in text
-    assert "review/*" not in text  # Q02
+    assert "review/*" not in text  # only the Q02 sub-prefix, write only (D-073)
+    review = [s for s in statements if "review/same_label/*" in json.dumps(s)]
+    assert len(review) == 1
+    assert review[0]["Action"] == "s3:PutObject"
+
+
+def test_collect_reason_role(dev: Synth) -> None:
+    props, statements = _role(dev, roles.COLLECT_REASON_ROLE)
+    assert props["AssumeRolePolicyDocument"]["Statement"][0]["Principal"] == {
+        "Service": "lambda.amazonaws.com"
+    }
+    actions = _actions(statements)
+    assert actions == {
+        "s3:GetObject",
+        "dynamodb:GetItem",
+        "dynamodb:UpdateItem",
+        "ssm:GetParameter",
+        "bedrock:InvokeModel",
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+    }
+    text = json.dumps(statements)
+    assert "parameter/rqa/models/reason" in text
+    assert "inference-profile/global.anthropic" in text
+    assert "secretsmanager" not in text  # no secret, no Aurora (D-102)
+    assert "rds-data" not in text
 
 
 def test_collect_sfn_role(dev: Synth) -> None:
@@ -143,7 +179,7 @@ def test_collect_sfn_role(dev: Synth) -> None:
 
 
 def test_feature_off_or_layer_off(synth) -> None:  # type: ignore[no-untyped-def]
-    s = synth(features="-collect_sfn,-ingest_sfn,-glue_load")
+    s = synth(phase="1", features="-collect_sfn,-ingest_sfn,-glue_load")
     s.template("RqaIngest").resource_count_is("AWS::Lambda::Function", 0)
     assert "RqaIngest" not in synth(layers="base,aurora").stack_ids()
 

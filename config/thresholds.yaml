@@ -59,6 +59,17 @@ collect:
   hash_min_text_chars: 200      # below: content_hash = file_sha, hash_basis = file
   failed_source_ratio: 0.5      # FAILED sources / sources >= this -> COLLECT_FAILED
   html_sniff_bytes: 1024        # head scanned for <html / <!DOCTYPE
+  # [2차] Q02 (06 14.2, D-122)
+  shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
+  shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
+  host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
+
+reason:
+  # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.
+  quote_min_chars: 8            # reason_quote shorter than this is refused
+  quote_pass_min: 0.7           # quote check pass rate below this -> warning in the run summary
+  summary_max_chars: 300        # reason_summary longer than this is refused (1~2 lines)
+  material_max_chars: 4000      # agency reason text sent to the model, from the first heading
 
 dates:
   # 06-collect-dates.md 10.1 · 10.2 · 10.4 · 10.5 (P03). Changing one: a line in docs/worklog.md.

@@ -392,10 +392,18 @@ class SourceFormat(_StrEnum):
 
 
 class HashMode(_StrEnum):
-    """`hash.mode` of phase 1 (`rows` is Q02)."""
+    """`hash.mode`: `text` · `file` (phase 1), `rows` (Q02: sorted normalized lines)."""
 
     TEXT = "text"
     FILE = "file"
+    ROWS = "rows"
+
+
+class SameLabelPolicy(_StrEnum):
+    """`same_label_policy` of sources.yaml (Q02, D-072). Q15 moves the default to `review`."""
+
+    AUTO_R2 = "auto_r2"
+    REVIEW = "review"
 
 
 class HashBasis(_StrEnum):

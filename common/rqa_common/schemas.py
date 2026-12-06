@@ -50,6 +50,7 @@ from rqa_common.enums import (
     PairMethod,
     QuestionType,
     ReportVerdict,
+    SameLabelPolicy,
     ScoreSource,
     SearchMatch,
     SourceFormat,
@@ -69,6 +70,7 @@ SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
 # key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
 SCHEMA_VERSIONS: dict[str, str] = {
     "manifest.schema.json": "1.1",
+    "sources.schema.json": "1.1",
     "sse_events.schema.json": "1.1",
     "tool_outputs/search_clauses.schema.json": "1.2",
     "tool_outputs/get_clause.schema.json": "1.1",
@@ -606,6 +608,12 @@ class UnzipCfg(Contract):
 
 class MatchCfg(Contract):
     link_pattern: Optional[str] = None
+    attach_pattern: Optional[str] = None
+
+
+class HubCfg(Contract):
+    code_pattern: Optional[str] = None
+    file_id_pattern: Optional[str] = None
 
 
 class ParseCfg(Contract):
@@ -657,10 +665,11 @@ class SourceDefaults(Contract):
     robots: Optional[Robots] = None
     hash: Optional[HashCfg] = None
     formats: Optional[list[Format]] = None
-    size: Optional[dict[str, list[int]]] = None
+    size: Optional[dict[str, Union[list[int], float]]] = None  # formats + drop_ratio (1.1)
     scan: Optional[ScanCfg] = None
     unzip: Optional[UnzipCfg] = None
     block_patterns: Optional[list[str]] = None
+    same_label_policy: Optional[Annotated[str, EnumRef(SameLabelPolicy)]] = None
 
 
 class SourceRow(SourceDefaults):
@@ -678,6 +687,7 @@ class SourceRow(SourceDefaults):
     date_rules: Optional[DateRules] = None
     parse: Optional[ParseCfg] = None
     kind_default: Optional[Annotated[str, EnumRef(Kind)]] = None
+    hub: Optional[HubCfg] = None
 
 
 class DocRow(Contract):
@@ -701,6 +711,8 @@ class DocRow(Contract):
     fetch: Optional[FetchCfg] = None
     expected_clauses: Optional[int] = None
     sets: Optional[list[str]] = None
+    robots_override: Optional[bool] = None
+    reason: Optional[str] = None
 
 
 class SourcesFile(Contract):
