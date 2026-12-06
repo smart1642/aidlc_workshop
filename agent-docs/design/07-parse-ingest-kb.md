@@ -428,7 +428,7 @@ num           = method별 번호(아래 표)
 | `language` | str | 조항의 `lang`(`ko` · `en`) |
 | `clause_key` · `clause_ver_id` · `piece_no` · `file_sha` | str·num | 조각이 1개여도 `piece_no = 1` |
 | `trust` | str | 판 항목 `trust`(받은 03 §5 표가 1차에 둠) |
-| 2차 추가 | — | `codes` · `dup_group`만(Q11, D-075). `rules_reviewed`는 `meta.clause`에만 둔다 |
+| 2차 추가 | — | `codes` · `dup_group`만(Q11, D-075). curated-build(`glue/curated_build.py` `sidecar`)가 `rqa_common.codes.clause_codes(number)`·`dup_group(title)`로 채우고, 값이 없으면 키를 뺀다. `rules_reviewed`는 `meta.clause`에만 둔다 |
 
 - 사이드카 테스트는 스키마 통과, 필수 칸 누락 0(`published_at`만 선택), 날짜 칸이 정수인지를 확인한다(받은 P05 증거).
 

@@ -8,7 +8,10 @@
 - context header `[agency | title | date 시행/발행 | path (i/n)]` + head sentence from piece 2
   on (GR-20, `header_version` h1). No model-written context.
 - sidecar `{"metadataAttributes": {...}}` = contracts/kb_metadata.schema.json, checked before it
-  is written; window integers are the clause window shared with meta.clause and kg.
+  is written; window integers are the clause window shared with meta.clause and kg. 2nd phase
+  keys (Q11, D-075 · D-130 · D-131): `codes` = `rqa_common.codes.clause_codes(number)` (the same
+  values as meta.clause.codes) and `dup_group` = `rqa_common.codes.dup_group(title)`; a key
+  without a value is left out.
 Writes skip files whose bytes are unchanged; files missing from the new list are deleted.
 """
 
@@ -23,7 +26,7 @@ from html.parser import HTMLParser
 from typing import Any, Optional
 
 from glue.model import Plan, VersionDoc
-from rqa_common import ids, lifecycle, s3keys
+from rqa_common import codes, ids, lifecycle, s3keys
 from rqa_common.errors import InvalidError
 from rqa_common.ports import ObjectStore
 
@@ -49,6 +52,7 @@ REQUIRED_META = (
     "trust",
 )
 _INT_META = ("valid_from", "valid_to", "piece_no", "published_at")
+OPTIONAL_META = ("published_at", "codes", "dup_group")  # left out when unknown / empty
 _KO_SOURCES = ("LAW", "MFDS")
 _WIDE_RE = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힣㐀-䶿一-鿿]")
 _PLACEHOLDER_RE = re.compile(r"\[표 (\d+)\]")
@@ -267,6 +271,12 @@ def sidecar(plan: Plan, v: VersionDoc, clause: Mapping[str, Any], piece_no: int)
     published = ids.ymd_int(v.published_at) if v.published_at else None
     if published is not None:  # unknown -> no key (never null or 0)
         attrs["published_at"] = published
+    clause_codes = codes.clause_codes(clause.get("number"))
+    if clause_codes:
+        attrs["codes"] = clause_codes
+    group = codes.dup_group(plan.doc.title)
+    if group:
+        attrs["dup_group"] = group
     meta = {"metadataAttributes": attrs}
     check_sidecar(meta)
     return meta
@@ -280,12 +290,20 @@ def check_sidecar(meta: Mapping[str, Any]) -> None:
     missing = [k for k in REQUIRED_META if attrs.get(k) in (None, "")]
     if missing:
         raise InvalidError("sidecar misses " + ", ".join(missing))
-    unknown = sorted(set(attrs) - set(REQUIRED_META) - {"published_at"})
+    unknown = sorted(set(attrs) - set(REQUIRED_META) - set(OPTIONAL_META))
     if unknown:
         raise InvalidError("sidecar has unknown keys " + ", ".join(unknown))
     for key in _INT_META:
         if key in attrs and (isinstance(attrs[key], bool) or not isinstance(attrs[key], int)):
             raise InvalidError("sidecar " + key + " must be an integer")
+    if "codes" in attrs:
+        value = attrs["codes"]
+        if not isinstance(value, list) or not value:
+            raise InvalidError("sidecar codes must be a non-empty list")
+        if not all(isinstance(c, str) and c for c in value):
+            raise InvalidError("sidecar codes must be non-empty strings")
+    if "dup_group" in attrs and (not isinstance(attrs["dup_group"], str) or not attrs["dup_group"]):
+        raise InvalidError("sidecar dup_group must be a non-empty string")
     if attrs["doc_status"] not in ("final", "draft"):
         raise InvalidError("sidecar doc_status must be final or draft")
 

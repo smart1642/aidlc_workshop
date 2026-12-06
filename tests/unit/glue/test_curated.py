@@ -58,6 +58,40 @@ def test_published_at_only_when_known() -> None:
     assert all("published_at" not in m["metadataAttributes"] for m in sidecars("late_clause"))
 
 
+def test_codes_and_dup_group_in_the_sidecar() -> None:
+    # Q11 (D-075 · D-130 · D-131): codes = clause_codes(number), dup_group = dup_group(title)
+    from rqa_common import codes
+
+    plan = plan_for("renumbered")
+    for meta in sidecars("renumbered"):
+        attrs = meta["metadataAttributes"]
+        clause = next(
+            c
+            for v in plan.versions
+            for c in v.clauses
+            if c["clause_ver_id"] == attrs["clause_ver_id"]
+        )
+        assert attrs["codes"] == codes.clause_codes(clause["number"])
+        assert attrs["dup_group"] == codes.dup_group(plan.doc.title)
+        assert attrs["dup_group"].startswith("title:")
+    fx = load("insert_middle")
+    v = version_doc(fx, "v1")
+    bare = [dict(c, number=None) for c in v.clauses]
+    facts = dataclasses.replace(doc_facts(fx), title="ab")  # too short for a dup_group
+    plan = plan_document(facts, [dataclasses.replace(v, clauses=bare)])
+    for f in C.build_files(plan):
+        if f.key.endswith(s3keys.METADATA_SUFFIX):
+            attrs = json.loads(f.data)["metadataAttributes"]
+            assert "codes" not in attrs
+            assert "dup_group" not in attrs
+    ich = dataclasses.replace(doc_facts(fx), title="ICH Q7 Fake GMP guide")
+    plan = plan_document(ich, [v])
+    metas = [
+        json.loads(f.data) for f in C.build_files(plan) if f.key.endswith(s3keys.METADATA_SUFFIX)
+    ]
+    assert {m["metadataAttributes"]["dup_group"] for m in metas} == {"ich:Q7"}
+
+
 def test_header_and_markdown_table() -> None:
     files = C.build_files(plan_for("draft"))
     txt = next(f for f in files if "2026-08-01" in f.key and f.key.endswith(".txt")).data.decode()
@@ -118,6 +152,10 @@ def test_table_grid_handles_spans() -> None:
         ({"valid_from": "20250101"}, "must be an integer"),
         ({"piece_no": True}, "must be an integer"),
         ({"doc_status": "invalid"}, "final or draft"),
+        ({"codes": []}, "non-empty list"),
+        ({"codes": "제1조"}, "non-empty list"),
+        ({"codes": ["제1조", ""]}, "non-empty strings"),
+        ({"dup_group": ""}, "dup_group"),
     ],
 )
 def test_check_sidecar_rejects(change: dict[str, Any], message: str) -> None:
