@@ -250,6 +250,8 @@ def test_ingest_roles(dev: Synth) -> None:
     _, manifest = _role(dev, "RqaIngest", roles.MANIFEST_LAMBDA_ROLE)
     assert _actions(manifest) == {
         "s3:GetObject",
+        "dynamodb:GetItem",  # Q09: invalidation targets
+        "dynamodb:Query",
         "kms:Decrypt",
         "logs:CreateLogStream",
         "logs:PutLogEvents",

@@ -16,6 +16,12 @@ Ingest part (P05):
   `rqa-compare-lambda` (Map B, zip, build/lambda/compare, role `rqa-parse-lambda` + compare
   permissions) -> state machine `rqa-ingest` (role `rqa-sfn-ingest`) -> SSM
   `/rqa/infra/ingest_sfn_arn`. Needs `glue_load` and the KB (`kb_main`) of RqaData.
+
+Q09 (07 17): `rqa-guard-lambda` (Guardrails G3, zip, build/lambda/guard, role `rqa-parse-lambda`
++ guard permissions; with feature `ingest_guard` it gets the `rqa-ingest-guard` id and version of
+RqaAgent, without it the Lambda answers `off`), feature `sns_revision`: SNS topic `rqa-revision`
+(aws/sns key, TLS only, published by `rqa-sfn-ingest` only; no subscription here, the person adds
+the email, H-147). The load-held notice goes to `rqa-ops` (RqaObservability) by its name-rule ARN.
 """
 
 from __future__ import annotations
@@ -28,9 +34,11 @@ from aws_cdk import Duration, RemovalPolicy, Size, Stack
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_glue as glue
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3_deployment as s3deploy
+from aws_cdk import aws_sns as sns
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
@@ -41,12 +49,14 @@ from rqa_cdk.constructs.sfn_collect import INGEST_STATE_MACHINE, CollectStateMac
 from rqa_cdk.constructs.sfn_ingest import IngestStateMachine
 from rqa_cdk.models import invoke_arns, node_model_ids, runtime_model_ids
 from rqa_cdk.nag import acknowledge
+from rqa_cdk.stacks.agent import AgentStack
 from rqa_cdk.stacks.data import DataStack
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 COLLECT_BUNDLE = REPO_ROOT / "build" / "lambda" / "collect"
 MANIFEST_BUNDLE = REPO_ROOT / "build" / "lambda" / "manifest"
 COMPARE_BUNDLE = REPO_ROOT / "build" / "lambda" / "compare"
+GUARD_BUNDLE = REPO_ROOT / "build" / "lambda" / "guard"
 GLUE_BUNDLE = REPO_ROOT / "build" / "glue"
 PARSE_DOCKERFILE = "ingest/parse/Dockerfile"
 # stage of glue/load.py -> (job name, timeout min, description); 07 16, 13 3.5, D-129
@@ -67,6 +77,11 @@ COMPARE_FUNCTION = naming.name("compare", "lambda")
 # (memory MB, timeout s) of Map B (07 16: one document per call, model calls inside)
 COMPARE_SIZE = (1024, 900)
 COMPARE_MODEL_NODES = ("compare",)
+# Q09 (07 17.3): Guardrails G3, one document per call; shorter than the GuardMap task (240 s)
+GUARD_FUNCTION = naming.name("guard", "lambda")
+GUARD_SIZE = (512, 225)
+REVISION_TOPIC = naming.name("revision")
+OPS_TOPIC = naming.name("ops")  # RqaObservability (Q18); referenced by name (13 5 rule 5)
 MANIFEST_FUNCTION = naming.name("manifest", "lambda")
 PARSE_FUNCTION = naming.name("parse", "lambda")
 # (memory MB, timeout s, ephemeral MB) of the parse container (03 3.3, 07 8.2 Lambda Task limits)
@@ -109,6 +124,14 @@ def check_compare_bundle(path: Path) -> Path:
     return path
 
 
+def check_guard_bundle(path: Path) -> Path:
+    if not (path / "ingest" / "guard" / "handler.py").is_file():
+        raise ContextError(
+            "guard Lambda bundle missing in " + str(path) + ": run `make build-lambdas`"
+        )
+    return path
+
+
 def read_glue_bundle(path: Path) -> dict[str, Any]:
     """build/glue/glue.json, checked: every file it names exists next to it."""
     manifest_file = path / "glue.json"
@@ -129,11 +152,14 @@ class IngestStack(Stack):
         *,
         ctx: Ctx,
         data: DataStack,
+        agent: AgentStack | None = None,
         bundle: Path | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         self.ctx = ctx
+        self.agent = agent
+        self.revision_topic: sns.Topic | None = None
         self.functions: dict[str, lambda_.Function] = {}
         self.glue_jobs: dict[str, glue.CfnJob] = {}
         if ctx.feature("collect_sfn"):
@@ -342,6 +368,57 @@ class IngestStack(Stack):
         )
         return fn
 
+    def _guard(
+        self, ctx: Ctx, data: DataStack, env: dict[str, str], parse_role: iam.Role
+    ) -> lambda_.Function:
+        """Guardrails G3 `rqa-guard-lambda` on the parse role (07 17.3, Q09)."""
+        guard_logs = self._log_group(ctx, "Logs-guard", "/aws/lambda/" + GUARD_FUNCTION)
+        guard = self.agent.ingest_guard if self.agent and ctx.feature("ingest_guard") else None
+        roles.add_guard_permissions(
+            parse_role,
+            bucket=data.bucket,
+            guardrail_arns=guard.apply_arns() if guard else [],
+            log_group=guard_logs,
+        )
+        guard_env = dict(env)
+        if guard:
+            guard_env["RQA_INGEST_GUARD_ID"] = guard.guardrail_id
+            guard_env["RQA_INGEST_GUARD_VERSION"] = guard.version_number
+        memory, timeout = GUARD_SIZE
+        fn = lambda_.Function(
+            self,
+            "Guard",
+            function_name=GUARD_FUNCTION,
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            architecture=lambda_.Architecture.ARM_64,
+            handler="ingest.guard.handler.handler",
+            code=lambda_.Code.from_asset(str(check_guard_bundle(GUARD_BUNDLE))),
+            role=parse_role,
+            memory_size=memory,
+            timeout=Duration.seconds(timeout),
+            log_group=guard_logs,
+            environment=guard_env,
+            description="rqa load Guardrails G3 -> staging/review/ (07 17.3)",
+        )
+        acknowledge(
+            fn,
+            "Python 3.12 is the pinned Lambda runtime of the stack (03-architecture.md 2.1).",
+            "AwsSolutions-L1",
+        )
+        return fn
+
+    def _revision_topic(self) -> sns.Topic:
+        """`rqa-revision` (07 17.3, 13 3.5): no subscription in code (the email is the person's)."""
+        topic = sns.Topic(
+            self,
+            "RevisionTopic",
+            topic_name=REVISION_TOPIC,
+            display_name="rqa revision notice",
+            master_key=kms.Alias.from_alias_name(self, "SnsKey", "alias/aws/sns"),
+            enforce_ssl=True,
+        )
+        return topic
+
     def _glue(self, ctx: Ctx, data: DataStack, path: Path) -> dict[str, glue.CfnJob]:
         """`glue-assets/load/` + Glue jobs abox-load and curated-build (07 9 · 16, 13 3.5 · 5.1)."""
         if data.cluster is None:
@@ -446,7 +523,11 @@ class IngestStack(Stack):
         }
         manifest_logs = self._log_group(ctx, "Logs-manifest", "/aws/lambda/" + MANIFEST_FUNCTION)
         manifest_role = roles.manifest_lambda_role(
-            self, bucket=data.bucket, key=data.key, log_group=manifest_logs
+            self,
+            bucket=data.bucket,
+            key=data.key,
+            log_group=manifest_logs,
+            table_arn=data.registry.table_arn,  # Q09: invalidation targets
         )
         memory, timeout = MANIFEST_SIZE
         manifest_fn = lambda_.Function(
@@ -497,9 +578,16 @@ class IngestStack(Stack):
             description="rqa parse: adapter -> blocks -> clauses (07 3 · 4)",
         )
         compare_fn = self._compare(ctx, data, env, parse_role)
+        guard_fn = self._guard(ctx, data, env, parse_role)
+        notice = ctx.feature("sns_revision")
+        if notice:
+            self.revision_topic = self._revision_topic()
+        revision_arn = self.format_arn(service="sns", resource=REVISION_TOPIC)
+        ops_arn = self.format_arn(service="sns", resource=OPS_TOPIC)
         self.functions["manifest"] = manifest_fn
         self.functions["parse"] = parse_fn
         self.functions["compare"] = compare_fn
+        self.functions["guard"] = guard_fn
         for role in (manifest_role, parse_role):
             acknowledge(
                 role,
@@ -512,17 +600,19 @@ class IngestStack(Stack):
                 manifest_fn.function_arn,
                 parse_fn.function_arn,
                 compare_fn.function_arn,
+                guard_fn.function_arn,
             ],
             glue_job_names=[job_name for job_name, _, _ in GLUE_JOBS.values()],
             kb_arn=data.kb.kb_arn,
             bucket=data.bucket,
             table_arn=data.registry.table_arn,
             key=data.key,
+            topic_arns=[revision_arn, ops_arn] if notice else [ops_arn],
         )
         roles.grant_ocr(sfn_role, data.bucket)
         acknowledge(
             sfn_role,
-            "Lambda version tails `:*` of the 3 functions and object ARNs ending in manifests/*, "
+            "Lambda version tails `:*` of the 4 functions and object ARNs ending in manifests/*, "
             "staging/* and parsed/*/_ocr/*; Textract async actions have no resource ARN (`*`, "
             "Q06); no action wildcard.",
             "AwsSolutions-IAM5",
@@ -540,10 +630,16 @@ class IngestStack(Stack):
                 "CuratedJobName": GLUE_JOBS["curated"][0],
                 "KbId": data.kb.kb_id,
                 "KbDataSourceId": data.kb.data_source_id,
+                "GuardFunctionArn": guard_fn.function_arn,
+                "RevisionTopicArn": revision_arn,
+                "OpsTopicArn": ops_arn,
             },
             role=sfn_role,
             map_concurrency=ctx.map_concurrency,
+            notice=notice,
         )
+        if self.revision_topic is not None:
+            machine.state_machine.node.add_dependency(self.revision_topic)
         for job in self.glue_jobs.values():
             machine.state_machine.node.add_dependency(job)
         self.ingest_sfn = machine.state_machine
