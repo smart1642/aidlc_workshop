@@ -60,9 +60,11 @@ def _ocr_doc(conf: float = 95.0) -> dict[str, Any]:
 
 def test_merge_output_maps_pages_and_rejects_bad_parts() -> None:
     doc = _ocr_doc()
-    assert doc["format"] == FORMAT and doc["pages"] == [2] and doc["job_id"] == "job-1"
+    assert doc["format"] == FORMAT
+    assert doc["pages"] == [2]
+    assert doc["job_id"] == "job-1"
     assert {b["Page"] for b in doc["blocks"]} == {2}
-    with pytest.raises(AdapterError, match="outside scan.pdf"):
+    with pytest.raises(AdapterError, match=r"outside scan\.pdf"):
         merge_output([tf.response(tf.layout("LAYOUT_TEXT", ["x"], 2), 2)], [5], "j")
     failed = dict(tf.scan_page_response(), JobStatus="FAILED")
     with pytest.raises(AdapterError, match="job status"):
@@ -79,7 +81,8 @@ def test_blocks_from_textract_types_confidence_and_merged_table() -> None:
     assert all(b["ocr_conf"] is not None for b in blocks)
     table = next(b for b in blocks if b["type"] == "table")
     rows = read_table(table["table"])
-    assert rows[0][0].header and [c.text for c in rows[1]] == ["A", "25 C"]
+    assert rows[0][0].header
+    assert [c.text for c in rows[1]] == ["A", "25 C"]
     merged = tf.response(tf.table([["H1", "H2"], ["a", "b"], ["", "c"]], 1, merge=(2, 3, 1, 1)), 1)
     doc = merge_output([merged], [1], "j")
     html = next(b for b in blocks_from_textract(doc) if b["type"] == "table")["table"]
@@ -123,7 +126,8 @@ def test_run_adapter_puts_ocr_blocks_in_page_order() -> None:
     data = _pdf()
     assert scan_pages(data) == [2]
     plain = run_adapter(data, kordoc_engine=_boom)
-    assert plain.scan_pages == [2] and plain.ocr_pages == []
+    assert plain.scan_pages == [2]
+    assert plain.ocr_pages == []
     out = run_adapter(data, kordoc_engine=_boom, ocr_doc=_ocr_doc())
     assert out.ocr_pages == [2]
     assert [b["page"] for b in out.blocks] == sorted(b["page"] for b in out.blocks)
@@ -228,10 +232,12 @@ def test_handler_asks_for_ocr_then_parses_and_reuses_the_result(deps: h.Deps) ->
     deps.store.put(base + "out/job-9/1", json.dumps(tf.scan_page_response()).encode())
     deps.store.put(base + "out/job-9/.s3_access_check", b"")
     out = h.run(_event(item, ocr=True, ocr_job_id="job-9"), deps)
-    assert out["status"] in ("ok", "review") and out["clause_count"] == 4
+    assert out["status"] in ("ok", "review")
+    assert out["clause_count"] == 4
     key = ocr_key("EMA", "EMA-VIRTUAL-STORE", item["file_sha"])
     saved = json.loads(deps.store.get(key))
-    assert saved["job_id"] == "job-9" and saved["pages"] == [2]
+    assert saved["job_id"] == "job-9"
+    assert saved["pages"] == [2]
     # a new parse of the same file (results removed): textract.json is read, no new OCR request
     for k in list(deps.store.list(out["parsed_prefix"])):
         deps.store.delete(k)
@@ -243,11 +249,13 @@ def test_handler_asks_for_ocr_then_parses_and_reuses_the_result(deps: h.Deps) ->
 def test_handler_without_ocr_or_after_a_failed_job(deps: h.Deps) -> None:
     item = _item(deps, _pdf())
     off = h.run(_event(item), deps)  # no `ocr` flag (CLI / old state machine): phase 1 behavior
-    assert off["status"] == "review" and "parse_below" in off["review_kinds"]
+    assert off["status"] == "review"
+    assert "parse_below" in off["review_kinds"]
     for k in list(deps.store.list(off["parsed_prefix"])):
         deps.store.delete(k)
     failed = h.run(_event(item, ocr=True, ocr_failed=True), deps)
-    assert failed["status"] == "review" and "parse_below" in failed["review_kinds"]
+    assert failed["status"] == "review"
+    assert "parse_below" in failed["review_kinds"]
     for k in list(deps.store.list(failed["parsed_prefix"])):
         deps.store.delete(k)
     broken = h.run(_event(item, ocr=True, ocr_job_id="missing"), deps)  # no output files

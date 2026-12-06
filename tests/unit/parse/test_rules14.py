@@ -30,6 +30,8 @@ THRESHOLDS = parse_thresholds((REPO_ROOT / "config/thresholds.yaml").read_text(e
 SOURCES = load_sources(REPO_ROOT / "config/sources.yaml")
 KST = timezone(timedelta(hours=9))
 
+CROSS = "\u00d7"  # multiplication sign, a symbol-matrix cell
+
 
 def _blocks(*items: tuple[str, str] | tuple[str, str, dict[str, Any]]) -> list[dict[str, Any]]:
     bl = BlockList("html")
@@ -64,14 +66,14 @@ def test_two_header_rows_carry_left_values_and_spans() -> None:
 def test_continuation_rows_repeated_headers_and_symbols() -> None:
     rows = [
         [Cell("항목", header=True), Cell("A형", header=True), Cell("B형", header=True)],
-        [Cell("세척"), Cell("○"), Cell("×")],
+        [Cell("세척"), Cell("○"), Cell(CROSS)],
         [Cell(""), Cell("주 1회"), Cell("")],  # page break: belongs to the row above
         [Cell("항목", header=True), Cell("A형", header=True), Cell("B형", header=True)],
         [Cell("소독"), Cell("△"), Cell("○")],
     ]
     t = normalize(rows)
-    assert t.rows == [["세척", "○ 주 1회", "×"], ["소독", "△", "○"]]
-    symbols = {"○": "해당", "×": "해당 없음", "△": "조건부"}
+    assert t.rows == [["세척", "○ 주 1회", CROSS], ["소독", "△", "○"]]
+    symbols = {"○": "해당", CROSS: "해당 없음", "△": "조건부"}
     assert row_lines(t.columns, t.rows[1], symbols) == ["항목: 소독", "A형: 조건부", "B형: 해당"]
     assert row_lines([], ["a", "", "b"], symbols) == ["a | b"]
 
@@ -98,7 +100,8 @@ def test_merge_page_tables_joins_a_table_split_by_a_page() -> None:
     )
     merged = merge_page_tables(blocks)
     tables = [b for b in merged if b["type"] == "table"]
-    assert len(tables) == 2 and tables[0]["pages"] == [3, 4]
+    assert len(tables) == 2
+    assert tables[0]["pages"] == [3, 4]
     assert normalize_rows(tables[0]["table"]) == [["가", "1"], ["나", "2"]]
     assert blocks[0]["table"] == t1  # inputs untouched
 
@@ -121,7 +124,8 @@ def test_table_rows_split_keys(rules: Any) -> None:
     res = split(blocks, "table_rows", SplitContext("MFDS", "MFDS-VIRTUAL-TBL", None), rules)
     assert _keys(res) == ["0", "별표1/0", "별표1/r.1.1", "별표1/r.1.2"]
     assert res.drafts[3].text == "항목: 점검\n주기: 해당"
-    assert not res.invalid_keys and not res.duplicated
+    assert not res.invalid_keys
+    assert not res.duplicated
 
 
 # --- text rules ----------------------------------------------------------------------------------
@@ -169,10 +173,12 @@ def _compared(n: int) -> list[dict[str, Any]]:
 def test_compared_table_needs_the_name_and_five_lines(rules: Any) -> None:
     method = rules.method("law_kr")
     found = compared_table(_compared(5), rules, method)
-    assert found.found and len(found.block_ids) == 2
+    assert found.found
+    assert len(found.block_ids) == 2
     assert found.report() == {"found": True, "blocks": 2, "article_lines": 5, "diff_lines": 10}
     short = compared_table(_compared(4), rules, method)
-    assert not short.found and short.report()["found"] is False  # type: ignore[index]
+    assert not short.found
+    assert short.report()["found"] is False
     none = compared_table(_blocks(("paragraph", "본문")), rules, method)
     assert none.report() is None
 
@@ -212,9 +218,12 @@ def test_outline_is_picked_and_split(rules: Any) -> None:
     res = split(blocks, "outline", SplitContext("FDA", "FDA-VIRTUAL-GUIDE", None), rules)
     keys = _keys(res)
     assert keys[:2] == ["I", "II.A"]
-    assert "II.B.1" in keys and "II.H" in keys and "II.I" in keys  # I. after H. is a capital
+    assert "II.B.1" in keys
+    assert "II.H" in keys
+    assert "II.I" in keys
     assert keys[-1] == "III"
-    assert not res.invalid_keys and not res.duplicated
+    assert not res.invalid_keys
+    assert not res.duplicated
 
 
 def test_parts_only_keys(rules: Any) -> None:
