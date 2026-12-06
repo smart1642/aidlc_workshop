@@ -89,6 +89,10 @@ def test_comma_lists_and_typed_strings() -> None:
         {"collector_contact": "a\nb"},
         {"collector_contact": "x (y)"},
         {"collector_contact": "x" * 201},
+        {"harness_timeout_seconds": "901"},
+        {"harness_timeout_seconds": "30"},
+        {"harness_max_iterations": "0"},
+        {"harness_max_iterations": "101"},
     ],
 )
 def test_bad_values_fail(raw: dict[str, Any]) -> None:
@@ -133,6 +137,7 @@ def test_unknown_names_fail(raw: dict[str, Any]) -> None:
         ({"features": "+glue_split,-glue_load"}, "glue_split"),
         ({"layers": "base,kb"}, "aurora"),
         ({"layers": "aurora"}, "base"),
+        ({"layers": "base,aurora,kb,ingest,harness"}, "agent"),  # Q05: the Harness is in RqaAgent
     ],
 )
 def test_dependencies_fail(raw: dict[str, Any], message: str) -> None:
@@ -167,3 +172,13 @@ def test_from_node_reads_app_context() -> None:
     assert Ctx.from_node(app.node).env == "stg"
     with pytest.raises(ContextError, match="account"):
         Ctx.from_node(App().node)
+
+
+def test_harness_is_off_until_turned_on() -> None:
+    # 13 2.2: layer harness and feature harness are one switch; off in both phases (H-42).
+    assert not ctx().feature("harness")
+    assert not ctx(features="+harness").feature("harness")  # layer still off
+    on = ctx(layers="base,aurora,kb,agent,ingest,web,obs,harness", features="+harness")
+    assert on.feature("harness")
+    assert (on.harness_timeout_seconds, on.harness_max_iterations) == (600, 30)
+    assert ctx(harness_timeout_seconds="900").harness_timeout_seconds == 900

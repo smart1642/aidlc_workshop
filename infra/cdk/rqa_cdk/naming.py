@@ -63,6 +63,10 @@ SPA_CALLBACK_LOCAL = "http://localhost:5173/"
 # AgentCore Runtime (P06, 13 3.4). The service takes [a-zA-Z][a-zA-Z0-9_]{0,47} only, so the
 # runtime itself is `rqa_qa_runtime`; its role keeps the hyphen name `rqa-qa-runtime` (D-118).
 RUNTIME_NAME = "rqa_qa_runtime"
+# Harness of the collect AI assist (Q05, 06 14.4). The service takes [a-zA-Z][a-zA-Z0-9_]{0,39}
+# only, so the baseline name `rqa-collect-harness` becomes `rqa_collect_harness` (D-160, as
+# D-118); its role keeps the hyphen name `rqa-collect-runtime`.
+HARNESS_NAME = "rqa_collect_harness"
 # Web (P07, 13 3.6): FastAPI Lambda (make pause / resume use this name too, scripts/ops.sh) and
 # the CognitoCallback custom resource handler.
 WEB_API_FUNCTION = name("web", "api")

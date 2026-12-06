@@ -10,7 +10,8 @@
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
   `cognito_domain_prefix`; Q03 adds `browser_memory_mb` — 2048, raised to 4096 if Chromium runs
-  out of memory, 06-collect-dates.md 14.3).
+  out of memory, 06-collect-dates.md 14.3; Q05 adds `harness_timeout_seconds` and
+  `harness_max_iterations` of the Harness rqa_collect_harness, 14.4).
 """
 
 from __future__ import annotations
@@ -28,6 +29,10 @@ REGION_DEFAULT = "ap-northeast-2"
 PHASE_DEFAULT = 2
 # rqa-collect-browser memory (Q03, 06 14.3): 2 GB, 4 GB when Chromium runs out (H-42)
 BROWSER_MEMORY_MB = (2048, 3008, 4096)
+# Harness rqa_collect_harness (Q05, 06 14.4): the invokeHarness Task stops at 15 minutes, so the
+# Harness's own limit stays under it (it keeps running after the Task times out).
+HARNESS_TIMEOUT_MAX = 900
+HARNESS_ITERATIONS_MAX = 100
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -65,7 +70,7 @@ LOG_RETENTION: dict[int, logs.RetentionDays] = {
 
 LAYERS = ("base", "aurora", "kb", "agent", "ingest", "web", "obs", "harness")
 # Layer -> layer it needs (2.2: kb needs aurora).
-LAYER_DEPENDS = {"kb": "aurora"}
+LAYER_DEPENDS = {"kb": "aurora", "harness": "agent"}  # harness lives in RqaAgent (Q05)
 PHASE_LAYERS: dict[int, frozenset[str]] = {
     1: frozenset({"base", "aurora", "kb", "agent", "ingest", "web"}),
     2: frozenset({"base", "aurora", "kb", "agent", "ingest", "web", "obs"}),
@@ -275,6 +280,8 @@ class Ctx:
     web_reserved_concurrency: int = 10
     web_origin: str = ""
     browser_memory_mb: int = 2048
+    harness_timeout_seconds: int = 600
+    harness_max_iterations: int = 30
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -337,6 +344,12 @@ class Ctx:
         browser_memory = _int(raw, "browser_memory_mb", 2048)
         if browser_memory not in BROWSER_MEMORY_MB:
             raise ContextError("browser_memory_mb must be 2048, 3008 or 4096")
+        harness_timeout = _int(raw, "harness_timeout_seconds", 600)
+        if not 60 <= harness_timeout <= HARNESS_TIMEOUT_MAX:
+            raise ContextError("harness_timeout_seconds must be 60..900 (invokeHarness Task limit)")
+        harness_iterations = _int(raw, "harness_max_iterations", 30)
+        if not 1 <= harness_iterations <= HARNESS_ITERATIONS_MAX:
+            raise ContextError("harness_max_iterations must be 1..100")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -366,6 +379,8 @@ class Ctx:
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
             browser_memory_mb=browser_memory,
+            harness_timeout_seconds=harness_timeout,
+            harness_max_iterations=harness_iterations,
         )
 
     @classmethod
