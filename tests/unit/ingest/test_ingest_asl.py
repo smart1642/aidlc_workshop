@@ -18,7 +18,9 @@ SUBSTITUTIONS = {
     "ParseFunctionArn",
     "RegistryTableName",
     "DataBucketName",
-    "GlueJobName",
+    "CompareFunctionArn",
+    "AboxJobName",
+    "CuratedJobName",
     "KbId",
     "KbDataSourceId",
 }
@@ -85,7 +87,10 @@ def test_state_order_follows_the_design() -> None:
         "AcquireLock",
         "MapA",
         "WriteMapAResults",
-        "Load",
+        "MapB",
+        "AboxLoad",
+        "CuratedBuild",
+        "ReadSummary",
         "HasKbChanges",
         "StartIngestion",
         "WaitIngestion",
@@ -111,7 +116,8 @@ def test_every_task_has_a_timeout_and_a_catch() -> None:
         if name not in NO_CATCH:
             assert state.get("Catch"), name + " has no Catch"
     assert ASL["TimeoutSeconds"] == 12600
-    budget = 60 * 8 + 900 + 3600 + 30 * 120 + 600
+    # SDK steps + Map A + Map B (one Lambda wave) + abox-load + curated-build + KB wait + rest
+    budget = 60 * 8 + 900 + 900 + 2700 + 900 + 30 * 120 + 600
     assert budget < ASL["TimeoutSeconds"]
 
 
@@ -121,12 +127,14 @@ def test_run_ids_come_from_the_execution_name() -> None:
         "manifest_key.$": "$.manifest_key",
         "ingest_run_id.$": "$$.Execution.Name",
     }
-    load = _state("Load")
-    assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
-    assert load["Parameters"]["Arguments"] == {
-        "--run_id.$": "$$.Execution.Name",
-        "--manifest_key.$": "$.manifest.manifest_key",
-    }
+    for name, job in (("AboxLoad", "${AboxJobName}"), ("CuratedBuild", "${CuratedJobName}")):
+        load = _state(name)
+        assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
+        assert load["Parameters"]["JobName"] == job
+        assert load["Parameters"]["Arguments"] == {
+            "--run_id.$": "$$.Execution.Name",
+            "--manifest_key.$": "$.manifest.manifest_key",
+        }
     write = _state("WriteMapAResults")["Parameters"]
     assert write["Key.$"].startswith("States.Format('staging/parse/run_id={}/results.json'")
     assert write["Body.$"] == "States.JsonToString($.mapA)"
@@ -178,6 +186,31 @@ def test_map_a_feeds_the_parse_handler_and_marks_failures() -> None:
     failed = _state("MapA", "DocQueue", "FailedSummary")["Parameters"]
     assert failed["status"] == "failed"
     assert {"doc_id.$", "file_sha.$"} <= set(failed)
+
+
+def test_map_b_feeds_the_compare_handler_then_the_two_glue_jobs() -> None:
+    """Q08 (07 16): Map B per document -> abox-load -> curated-build -> summary.json."""
+    import inspect
+
+    from ingest.compare import handler
+
+    map_b = _state("MapB")
+    assert map_b["ItemsPath"] == "$.manifest.groups"
+    assert map_b["ResultPath"] is None  # the Lambda writes staging/change itself
+    assert map_b["Next"] == "AboxLoad"
+    assert map_b["Catch"][0]["Next"] == "ReleaseLockOnError"
+    source = inspect.getsource(handler.run)
+    for key in map_b["ItemSelector"]:
+        assert 'event.get("' + key.removesuffix(".$") + '"' in source
+    compare = _state("MapB", "Compare")
+    assert compare["Resource"] == "${CompareFunctionArn}"
+    assert compare["Retry"][0]["MaxAttempts"] == 2  # 07 16: "2회"
+    assert compare["Catch"][0]["Next"] == "CompareFailed"
+    assert _state("MapB", "CompareFailed")["Parameters"]["status"] == "failed"
+    assert _state("AboxLoad")["Next"] == "CuratedBuild"
+    assert _state("CuratedBuild")["Next"] == "ReadSummary"
+    assert _state("CuratedBuild")["ResultPath"] == "$.load"
+    assert "Load" not in ASL["States"]
 
 
 def test_summary_fields_used_by_the_machine_exist() -> None:
