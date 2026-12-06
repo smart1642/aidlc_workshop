@@ -60,6 +60,7 @@ extend-exclude = ["inputs", "archive"]
 "glue/**/*.py" = "py39"
 "kg/**/*.py" = "py39"
 "tests/unit/common/**/*.py" = "py39"
+"tests/unit/test_dates.py" = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]
