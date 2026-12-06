@@ -2,5 +2,6 @@
   "type": "error",
   "code": "UNAVAILABLE",
   "retryable": true,
-  "message": "잠시 후 다시 시도해 주세요."
+  "message": "잠시 후 다시 시도해 주세요.",
+  "detail": "runtime_unavailable"
 }

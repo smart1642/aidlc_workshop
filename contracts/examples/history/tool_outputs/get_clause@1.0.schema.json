@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/get_clause.schema.json",
+  "type": "object",
+  "required": [
+    "found",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "found": {
+      "type": "boolean"
+    },
+    "clause": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "clause_ver_id",
+        "clause_key",
+        "doc_id",
+        "version_id",
+        "text",
+        "text_sha",
+        "valid_from",
+        "valid_to",
+        "doc_status",
+        "version_basis",
+        "window_state"
+      ],
+      "properties": {
+        "clause_ver_id": {
+          "type": "string"
+        },
+        "clause_key": {
+          "type": "string"
+        },
+        "doc_id": {
+          "type": "string"
+        },
+        "agency": {
+          "type": "string"
+        },
+        "section_path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "number": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version_id": {
+          "type": "string"
+        },
+        "version_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "text_html": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_sha": {
+          "type": "string"
+        },
+        "valid_from": {
+          "type": "string"
+        },
+        "valid_to": {
+          "type": "string"
+        },
+        "published_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effective_override": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "doc_status": {
+          "type": "string"
+        },
+        "version_basis": {
+          "type": "string"
+        },
+        "window_state": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file_sha": {
+          "type": "string"
+        },
+        "trust": {
+          "type": "string"
+        }
+      }
+    },
+    "nearest_prior": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "그날 판이 없을 때 가장 가까운 앞 판 요약(clause_ver_id·version_id·valid_from) — version_not_found 후보(그래프-R5)"
+    },
+    "not_confirmed": {
+      "type": "boolean"
+    }
+  }
+}

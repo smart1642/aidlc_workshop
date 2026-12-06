@@ -1,6 +1,6 @@
 # Container build context = repo root (03-architecture.md 3.3). Everything is left out except the
 # folders an image copies, so a commit elsewhere does not change the image hash. Each image adds
-# its own folders here (P04: ingest/parse/Dockerfile; P06 agent/, P07 web/api/).
+# its own folders here (P04: ingest/parse/Dockerfile; P06: agent/Dockerfile; P07 web/api/).
 *
 !pyproject.toml
 !uv.lock
@@ -11,6 +11,9 @@
 !ingest/__init__.py
 !ingest/collect/
 !ingest/parse/
+!glue/
+!tools/
+!agent/
 **/__pycache__/
 **/*.pyc
 **/node_modules/

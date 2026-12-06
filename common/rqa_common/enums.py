@@ -327,6 +327,30 @@ class ChangeClass(_StrEnum):
     EDITORIAL = "editorial"
 
 
+class AsOfSource(_StrEnum):
+    """SSE `meta.as_of_source` (D-056): where the applied as_of came from, in priority order."""
+
+    REQUEST = "request"
+    QUESTION = "question"
+    MEMORY = "memory"
+    DEFAULT = "default"
+
+
+class NoticeReason(_StrEnum):
+    """`search_clauses.notices[].reason` (D-045)."""
+
+    WITHDRAWN = "withdrawn"
+    REPLACED = "replaced"
+
+
+class PairMethod(_StrEnum):
+    """`revision_chain.steps[].pair_method`: how the SUPERSEDES pair was made (first: null)."""
+
+    RULE = "rule"
+    SIMILARITY = "similarity"
+    LLM = "llm"
+
+
 class FetchRoute(_StrEnum):
     """Input CSV column `fetch` (called fetch_route in code, D-032)."""
 

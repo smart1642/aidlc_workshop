@@ -1,0 +1,11 @@
+{
+  "doc": {"source": "MFDS", "doc_id": "KGT-PRE", "title": "가상 선수집 고시", "doc_type": "regulation", "lang": "ko", "issuer": "MFDS"},
+  "method": "law_kr",
+  "versions": {
+    "v1": {"version_id": "2025-06-01", "version_basis": "effective", "effective_at": "2025-06-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "현행 판의 목적."}]},
+    "v2": {"version_id": "2027-01-01", "version_basis": "effective", "effective_at": "2027-01-01", "published_at": "2026-11-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "시행 전에 받은 판의 목적."}]}
+  },
+  "runs": [["v1", "v2"]]
+}

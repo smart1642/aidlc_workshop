@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "as_of": "2026-12-10",
   "applied_filter": {
     "valid_on": 20261210,
@@ -39,5 +39,14 @@
   ],
   "not_confirmed": false,
   "truncated": false,
-  "next_offset": null
+  "next_offset": null,
+  "notices": [
+    {
+      "doc_id": "MFDS-OLD-GUIDE",
+      "doc_status": "withdrawn",
+      "valid_to": "2025-01-01",
+      "replaced_by_doc_id": "MFDS-GMP-REG",
+      "reason": "replaced"
+    }
+  ]
 }

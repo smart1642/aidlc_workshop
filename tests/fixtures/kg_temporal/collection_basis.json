@@ -1,0 +1,11 @@
+{
+  "doc": {"source": "WHO", "doc_id": "KGT-COLLECT", "title": "Fake collection basis note", "doc_type": "guidance", "lang": "en", "issuer": "WHO"},
+  "method": "whole",
+  "versions": {
+    "v1": {"version_id": "2025-02-01", "version_basis": "label",
+           "clauses": [{"loc": "h.1", "text": "The first fake note."}]},
+    "v2": {"version_id": "2026-12-07", "version_basis": "collection",
+           "clauses": [{"loc": "h.1", "text": "The second fake note without any date."}]}
+  },
+  "runs": [["v1", "v2"]]
+}

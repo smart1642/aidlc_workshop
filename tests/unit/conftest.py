@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from tests.unit.helpers import EXAMPLES, REPO_ROOT, load_json
+
+# The agent tests need the `agent` group (strands, bedrock-agentcore); the Python 3.9 venv of
+# `make test-py39` has only the rqa_common wheel, so it does not collect them.
+collect_ignore = [] if importlib.util.find_spec("strands") else ["agent"]
 
 
 @pytest.fixture

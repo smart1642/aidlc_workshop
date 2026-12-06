@@ -1,7 +1,9 @@
 """Backward-compatibility check of the contracts (05-contracts.md 1.3, D-027 · D-103).
 
 A MINOR bump copies the previous schema and example to contracts/examples/history/ as
-`{name}@{version}.schema.json` and `{name}@{version}.json` (never edited afterwards). This check:
+`{name}@{version}.schema.json` and `{name}@{version}.json` (never edited afterwards). A schema in a
+sub-folder keeps that folder under history/ (`history/tool_outputs/get_clause@1.0.json` for
+`tool_outputs/get_clause.schema.json`). This check:
 
 - every history example passes the current schema;
 - history schema vs current schema: no `required` change, no property dropped, no type change,
@@ -117,25 +119,25 @@ def check(contracts: Path) -> list[str]:
     history = contracts / HISTORY
     findings: list[str] = []
     latest: dict[str, int] = {}
-    for path in sorted(history.glob("*.json")) if history.is_dir() else []:
+    for path in sorted(history.rglob("*.json")) if history.is_dir() else []:
+        label = path.relative_to(history).as_posix()
         m = _HISTORY_RE.match(path.name)
         if not m:
-            findings.append(path.name + ": not {name}@{1.x}[.schema].json")
+            findings.append(label + ": not {name}@{1.x}[.schema].json")
             continue
-        name, version = m.group("name"), m.group("version")
+        folder = path.parent.relative_to(history)
+        name, version = (folder / m.group("name")).as_posix(), m.group("version")
         current_path = contracts / (name + ".schema.json")
         if not current_path.is_file():
-            findings.append(path.name + ": no current schema " + current_path.name)
+            findings.append(label + ": no current schema " + current_path.name)
             continue
         current = _load(current_path)
         latest[name] = max(latest.get(name, -1), _minor(version))
         if m.group("schema"):
-            findings.extend(path.name + " " + f for f in compare(_load(path), current))
+            findings.extend(label + " " + f for f in compare(_load(path), current))
         else:
             errors = [e.message for e in _validator(current).iter_errors(_load(path))]
-            findings.extend(
-                path.name + ": old example fails the current schema: " + e for e in errors
-            )
+            findings.extend(label + ": old example fails the current schema: " + e for e in errors)
     for name, minor in sorted(latest.items()):
         current = _load(contracts / (name + ".schema.json"))
         version = current.get("x-schema-version", "1.0")

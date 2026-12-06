@@ -19,6 +19,27 @@ parse:
 curated:
   # 07-parse-ingest-kb.md 11.3 (read by P04 report.length, used by curated-build in P05).
   piece_max_tokens: 1500        # body tokens per piece; tokens = Hangul/Han chars + ceil(rest / 4)
+  head_sentence_max_chars: 200  # head sentence repeated from piece 2 on (GR-20); longer -> cut + …
+
+load:
+  # 07-parse-ingest-kb.md 9 (P05, Glue rqa-load). Changing one: a line in docs/worklog.md.
+  close_ratio_max: 0.5          # closing more than this share of a document's current rows -> no close, rules_mismatch
+  batch_rows: 200               # Data API batch: rows per call ...
+  batch_bytes: 1000000          # ... or request bytes, whichever comes first
+
+ingest:
+  # 07-parse-ingest-kb.md 8.2 (P05, state machine rqa-ingest).
+  lock_ttl_s: 14400             # LOCK#INGEST lifetime; longer than the state machine timeout (12,600 s)
+
+kg:
+  # 08-graph.md 5 (P05). Changing one: a line in docs/worklog.md.
+  close_ratio_max: 0.5          # graph rows closed per document over this share of its current rows -> no close
+  batch_size: 200               # rows per BatchExecuteStatement
+
+kb:
+  # 07-parse-ingest-kb.md 12.2 (P05, eval/kb_smoke.py, run by a person).
+  smoke_sample: 20              # agency-stratified sample of current final pieces (seed = run_id)
+  smoke_self_top1_min: 19       # pieces whose own clause_ver_id must rank first
 
 collect:
   # 06-collect-dates.md 5.2 · 6.3 · 7.1 · 9.2 (P02). Changing one: a line in docs/worklog.md.
@@ -49,3 +70,44 @@ dates:
     text: 0.8
     file_name: 0.7
     collection: 0.3
+
+agent:
+  # 09-retrieval-agent.md 1.2 · 5.1 · 5.3 (P06, Runtime rqa_qa_runtime). Changing one: a line in docs/worklog.md.
+  timeout_s: 60                 # whole request; over -> abort{time_limit}
+  router_deadline_s: 35         # from request start; the router stops and compose uses what it has
+  compose_min_remaining_s: 15   # compose (or recompose) does not start with less time left -> abort
+  max_tool_calls: 5             # tool calls the router LLM makes (ko + en search counts once)
+  max_code_calls: 8             # code lookups: evidence full text, today re-search (5.2)
+  max_llm_calls: 12             # retries included; 2 kept for compose (router gets remaining - 2)
+  low_evidence_max: 0.5         # confidence below this -> low_evidence
+  edge_low_confidence: 0.8      # revision edge below this -> "possibly" and low_evidence
+  llm_timeout_s:
+    query: 10
+    router: 15                  # per call
+    compose: 25
+  evidence:
+    max_clauses: 8
+    max_chars_per_clause: 4000
+    max_chars_total: 24000
+    fallback_top: 5             # router `used` empty or broken -> top scores
+    head_chars: 200             # head sentence kept when a long clause is cut around its pieces
+  checks:
+    enforce: false              # 5.3 code checks: record only until the false-positive rate is known
+
+search:
+  # 09-retrieval-agent.md 2.1 (P06 search_clauses). Q11 adds rerank values.
+  kb_results: 30                # numberOfResults of one HYBRID Retrieve
+  rrf_k: 60                     # ko + en merge (agent/tools_local.py)
+  per_doc_max: 3                # off with doc_id, revision_history or filter.agency
+  code_max: 5                   # code lookup channel rows
+  excerpt_chars: 600
+  tau:
+    rerank: 0.3                 # not checked while score_source = kb
+  rerank:
+    enabled: false              # Q11
+
+tools:
+  # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.
+  kb_timeout_s: 5
+  sql_timeout_s: 5
+  revision_max_depth: 20        # revisionMaxDepth (Q10 moves it to kg_schema.yaml defaults)

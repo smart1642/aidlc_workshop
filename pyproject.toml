@@ -35,6 +35,8 @@ collect = [
   "pyyaml==6.0.4",
   "urllib3==2.8.0",
 ]
+# Manifest Lambda (P05, ingest/manifest): reads the manifest and thresholds only.
+manifest = ["pyyaml==6.0.4"]
 # Parse Lambda (P04, ingest/parse): container image (ingest/parse/Dockerfile) installs this group.
 # kordoc is the Python SDK (MIT, no dependencies) of the Node engine pinned in
 # ingest/parse/package.json; pdfplumber is the PDF helper (D-039: Python deps belong to the semver).
@@ -44,6 +46,16 @@ parse = [
   "kordoc==0.2.1",
   "pdfplumber==0.11.11",
   "pyyaml==6.0.4",
+]
+
+# Agent Runtime (P06, agent/ + tools/): container image (agent/Dockerfile) installs this group.
+# strands-agents: the router agent (09 3.1); bedrock-agentcore: the Runtime entry point (09 6).
+agent = [
+  "bedrock-agentcore==1.30.0",
+  "boto3==1.44.19",
+  "jsonschema==4.26.0",
+  "pyyaml==6.0.4",
+  "strands-agents==1.69.0",
 ]
 
 [tool.uv]
@@ -71,6 +83,7 @@ extend-exclude = ["inputs", "archive"]
 "kg/**/*.py" = "py39"
 "tests/unit/common/**/*.py" = "py39"
 "tests/unit/test_dates.py" = "py39"
+"tests/unit/glue/**/*.py" = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]
@@ -84,11 +97,12 @@ keep-runtime-typing = true
 "kg/tests/**/*.py" = ["S101"]
 "infra/cdk/tests/**/*.py" = ["S101", "S105", "S106"]
 "web/api/tests/**/*.py" = ["S101"]
+"tests/unit/agent/*.py" = ["S101", "RUF001"]  # look-alike characters are the test data
 
 [tool.ruff.lint.isort]
 known-first-party = ["rqa_common", "rqa_cdk", "kg", "tools", "agent", "ingest", "glue", "eval"]
 
-# --- mypy (strict: rqa_common and rqa_cdk, 03-architecture.md 2.1, D-110) ---------------------
+# --- mypy (strict: rqa_common, rqa_cdk, glue, kg, tools, agent; 03-architecture.md 2.1, D-110) -------
 # mypy 2.x cannot target 3.9 (lowest is 3.10). 3.9 syntax is enforced by ruff's per-file target
 # and the 3.9 runtime tests (make test-py39) instead (D-109).
 [tool.mypy]
@@ -96,10 +110,10 @@ python_version = "3.10"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "common:infra/cdk"
-packages = ["rqa_common", "rqa_cdk"]
+packages = ["rqa_common", "rqa_cdk", "glue", "kg", "tools", "agent"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "jsonschema", "jsonschema.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
@@ -125,7 +139,7 @@ markers = [
 
 [tool.coverage.run]
 branch = false
-source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval"]
+source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval", "glue", "kg", "tools", "agent"]
 # pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
 omit = ["common/rqa_common/adapters/pg_local.py"]
 
@@ -139,7 +153,7 @@ exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]
 # rqa_common <- kg <- tools / glue / ingest <- agent <- eval. Packages that do not exist yet are
 # allowed to be missing (include_external_packages keeps the contract valid as folders appear).
 [tool.importlinter]
-root_packages = ["rqa_common"]
+root_packages = ["rqa_common", "tools", "agent"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -147,4 +161,11 @@ name = "rqa_common imports no application package"
 type = "forbidden"
 source_modules = ["rqa_common"]
 forbidden_modules = ["kg", "tools", "agent", "ingest", "glue", "eval", "web"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "tools import no agent (one implementation for every entry point, 09 3.1)"
+type = "forbidden"
+source_modules = ["tools"]
+forbidden_modules = ["agent", "ingest", "glue", "eval", "web"]
 allow_indirect_imports = true

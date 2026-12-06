@@ -1,0 +1,173 @@
+"""RqaAgent (Runtime, SSM models) and Cognito in RqaData (13 3.3 · 3.4, 09 6 · 7 · 8, P06)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from aws_cdk import App, Stack
+from conftest import ACCOUNT, Synth
+
+from rqa_cdk import models, naming
+from rqa_cdk.config import ContextError, Ctx
+from rqa_common.models import ssm_parameter_values
+
+
+def _one(s: Synth, stack_id: str, type_: str) -> dict[str, Any]:
+    found = list(s.resources(stack_id, type_).values())
+    assert len(found) == 1, type_
+    return dict(found[0]["Properties"])
+
+
+def test_runtime_properties(dev: Synth) -> None:
+    props = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")
+    assert props["AgentRuntimeName"] == "rqa_qa_runtime"
+    assert props["NetworkConfiguration"] == {"NetworkMode": "PUBLIC"}
+    assert props["ProtocolConfiguration"] == "HTTP"
+    assert props["RequestHeaderConfiguration"] == {"RequestHeaderAllowlist": ["Authorization"]}
+    assert props["LifecycleConfiguration"] == {
+        "IdleRuntimeSessionTimeout": 900,
+        "MaxLifetime": 28800,
+    }
+    jwt = props["AuthorizerConfiguration"]["CustomJWTAuthorizer"]
+    assert "UserPoolSpaClient" in json.dumps(jwt["AllowedClients"])
+    assert "/.well-known/openid-configuration" in json.dumps(jwt["DiscoveryUrl"])
+    env = props["EnvironmentVariables"]
+    assert set(env) == {
+        "RQA_ENV",
+        "RQA_RUNTIME_PROFILE",
+        "RQA_REGION",
+        "RQA_KB_ID",
+        "RQA_AURORA_CLUSTER_ARN",
+        "RQA_AURORA_SECRET_ARN",
+        "RQA_AURORA_READONLY_SECRET_ARN",
+        "RQA_AURORA_DATABASE",
+        "RQA_LOG_LEVEL",
+    }
+    assert env["RQA_RUNTIME_PROFILE"] == "aws"
+    assert "logwriter" in json.dumps(env["RQA_AURORA_SECRET_ARN"])
+    assert "readonly" in json.dumps(env["RQA_AURORA_READONLY_SECRET_ARN"])
+    assert "RQA_AUTH_MODE" not in env
+    assert "Fn::Sub" in props["AgentRuntimeArtifact"]["ContainerConfiguration"]["ContainerUri"]
+
+
+def test_runtime_context_values(synth: Any) -> None:
+    s = synth(runtime_idle_seconds=600, runtime_max_lifetime_seconds=3600)
+    props = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")
+    assert props["LifecycleConfiguration"] == {
+        "IdleRuntimeSessionTimeout": 600,
+        "MaxLifetime": 3600,
+    }
+
+
+def test_ssm_models_and_runtime_arn(dev: Synth) -> None:
+    params = {
+        p["Properties"]["Name"]: p["Properties"]["Value"]
+        for p in dev.resources("RqaAgent", "AWS::SSM::Parameter").values()
+    }
+    expected = ssm_parameter_values()
+    assert {k: v for k, v in params.items() if k.startswith("/rqa/models/")} == expected
+    assert set(expected) == {
+        "/rqa/models/" + n for n in ("query", "router", "compose", "grader", "evaluate")
+    }
+    assert "/rqa/infra/runtime_arn" in params
+
+
+def test_runtime_role_models_and_scope(dev: Synth) -> None:
+    text = json.dumps(dev.raw("RqaAgent"))
+    allowed = models.load_models()["allowed"]
+    grader = models.load_models()["nodes"]["grader"]["model_id"].split("/", 1)[1]
+    assert "inference-profile/" + grader not in text  # Opus is the eval script's, not the Runtime's
+    assert sum(1 for m in allowed if "inference-profile/" + m.split("/", 1)[1] in text) == 2
+    assert "rqa/aurora-etl" not in text
+    for banned in ("temperature", "topP", "top_p"):
+        assert banned not in text
+
+
+def test_cognito_in_data(dev: Synth) -> None:
+    pool = _one(dev, "RqaData", "AWS::Cognito::UserPool")
+    assert pool["UserPoolName"] == "rqa-users"
+    assert pool["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"] is True
+    assert pool["MfaConfiguration"] == "OPTIONAL"
+    assert pool["EnabledMfas"] == ["SOFTWARE_TOKEN_MFA"]
+    client = _one(dev, "RqaData", "AWS::Cognito::UserPoolClient")
+    assert client["ClientName"] == "rqa-spa"
+    assert client["GenerateSecret"] is False
+    assert client["AllowedOAuthFlows"] == ["code"]
+    assert client["CallbackURLs"] == ["http://localhost:5173/"]
+    assert client["LogoutURLs"] == ["http://localhost:5173/"]
+    assert client["AccessTokenValidity"] == 30
+    assert client["RefreshTokenValidity"] == 480
+    groups = dev.resources("RqaData", "AWS::Cognito::UserPoolGroup").values()
+    ranks = {g["Properties"]["GroupName"]: g["Properties"]["Precedence"] for g in groups}
+    assert ranks == {"admin": 0, "dev": 1, "reviewer": 2, "user": 3}
+    domain = _one(dev, "RqaData", "AWS::Cognito::UserPoolDomain")
+    assert domain["Domain"] == "rqa-dev-" + ACCOUNT[-4:]
+    data = dev.stack("RqaData")
+    digest = data.spa_client_config_hash  # type: ignore[attr-defined]
+    assert isinstance(digest, str)
+    assert len(digest) == 64
+
+
+def test_cognito_domain_prefix_override_and_checks(synth: Any) -> None:
+    s = synth(cognito_domain_prefix="rqa-test-login")
+    assert _one(s, "RqaData", "AWS::Cognito::UserPoolDomain")["Domain"] == "rqa-test-login"
+    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT}
+    for bad in ("Rqa-Upper", "my-cognito-x", "-x", "a" * 64):
+        with pytest.raises(ContextError, match="cognito_domain_prefix"):
+            Ctx.from_mapping({**base, "cognito_domain_prefix": bad})
+    for idle, life in ((30, 900), (1000, 900), (900, 99999)):
+        with pytest.raises(ContextError, match="runtime"):
+            Ctx.from_mapping(
+                {**base, "runtime_idle_seconds": idle, "runtime_max_lifetime_seconds": life}
+            )
+
+
+def test_agent_layer_and_feature_switches(synth: Any) -> None:
+    assert "RqaAgent" not in synth(layers="base,aurora,kb,ingest").stack_ids()
+    s = synth(features="-runtime")
+    assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
+    assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == 5
+    with pytest.raises(ContextError, match="cognito"):
+        synth(features="-cognito")
+    with pytest.raises(ContextError, match="kb_main"):
+        synth(features="-kb_main,-ingest_sfn")
+    s = synth(features="-cognito,-runtime")
+    assert s.resources("RqaData", "AWS::Cognito::UserPool") == {}
+
+
+def test_runtime_model_ids_and_errors(tmp_path: Path) -> None:
+    ids = models.runtime_model_ids()
+    assert ids
+    assert all(not m.startswith("bedrock/") for m in ids)
+    bad = tmp_path / "m.yaml"
+    bad.write_text("nodes: {}\n", encoding="utf-8")
+    with pytest.raises(ContextError, match="allowed"):
+        models.runtime_model_ids(bad)
+    bad.write_text(
+        "nodes:\n  query: {model_id: bedrock/x}\nallowed: [bedrock/y]\n", encoding="utf-8"
+    )
+    with pytest.raises(ContextError, match="not in allowed"):
+        models.runtime_model_ids(bad)
+
+
+def test_invoke_arns_forms() -> None:
+    stack = Stack(App(), "S", env={"account": ACCOUNT, "region": "ap-northeast-2"})
+    arns = [
+        stack.resolve(a) for a in models.invoke_arns(stack, ["global.v.m-1", "apac.v.m-2", "v.m-3"])
+    ]
+    text = json.dumps(arns)
+    assert "inference-profile/global.v.m-1" in text
+    assert ":bedrock:::foundation-model/v.m-1" in text
+    assert "inference-profile/apac.v.m-2" in text
+    assert ":bedrock:*::foundation-model/v.m-2" in text
+    assert "foundation-model/v.m-3" in text
+    assert len(arns) == 6
+
+
+def test_naming_constants() -> None:
+    assert naming.USER_POOL == "rqa-users"
+    assert naming.SPA_CLIENT == "rqa-spa"
+    assert naming.RUNTIME_NAME.replace("_", "").isalnum()

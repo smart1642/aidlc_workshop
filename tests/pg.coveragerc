@@ -5,6 +5,10 @@ branch = False
 include =
     */rqa_common/adapters/pg_local.py
     */rqa_cdk/ddl/migrate.py
+    */glue/abox_load.py
+    */glue/clause_rows.py
+    */glue/doc_load.py
+    */tools/graph/impl.py
 
 [report]
 fail_under = 80

@@ -1,0 +1,13 @@
+{
+  "doc": {"source": "MFDS", "doc_id": "KGT-LATE", "title": "가상 늦은 시행 고시", "doc_type": "regulation", "lang": "ko", "issuer": "MFDS"},
+  "method": "law_kr",
+  "versions": {
+    "v1": {"version_id": "2025-01-01", "version_basis": "effective", "effective_at": "2025-01-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "가상의 목적을 정한다."},
+                       {"loc": "제2조", "title": "기록", "text": "기록은 1년 보관한다."}]},
+    "v2": {"version_id": "2026-03-01", "version_basis": "effective", "effective_at": "2026-03-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "가상의 목적을 정한다."},
+                       {"loc": "제2조", "title": "기록", "text": "기록은 3년 보관한다.", "effective_override": "2026-09-01"}]}
+  },
+  "runs": [["v1", "v2"]]
+}

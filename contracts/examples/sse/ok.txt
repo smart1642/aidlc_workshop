@@ -1,0 +1,30 @@
+event: stage
+data: {"type":"stage","node":"query","status":"start"}
+
+event: meta
+data: {"type":"meta","schema_version":"1.1","query_id":"22222222-2222-4222-8222-222222222222","as_of":"2026-03-01","as_of_source":"default","version_basis":null,"filters":{"agency":null,"doc_type":null,"include_draft":false}}
+
+event: stage
+data: {"type":"stage","node":"query","status":"done"}
+
+event: stage
+data: {"type":"stage","node":"router","status":"start"}
+
+event: stage
+data: {"type":"stage","node":"router","status":"done","tool_calls":1}
+
+event: stage
+data: {"type":"stage","node":"compose","status":"start"}
+
+event: stage
+data: {"type":"stage","node":"compose","status":"done"}
+
+event: stage
+data: {"type":"stage","node":"verify","status":"start"}
+
+event: stage
+data: {"type":"stage","node":"verify","status":"done"}
+
+event: final
+data: {"type":"final","answer":"수집한 문서에 따르면 “제조업자는 제조 공정에서 중대한 일탈이 발생한 경우 지체 없이 품질책임자에게 보고하고 그 기록을 3년간 보관하여야 한다.”입니다 [1].","citations":[{"n":1,"clause_ver_id":"MFDS/MFDS-GMP-REG/제12조의2@2024-08-01","clause_key":"MFDS/MFDS-GMP-REG/제12조의2","version_id":"2024-08-01","version_label":"2024-08-01 시행","valid_from":"2024-08-01","valid_to":"9999-12-31","published_at":"2024-07-15","version_basis":"effective","doc_status":"final","source_url":"https://example.org/mfds-gmp-reg","text_sha":"sha256:3ebe2a682589eed50804e3e085c6ae1a419b9b64042c91c4a900f3d5dbe2413f","trust":"web_official","agency":"MFDS","section_path":["제3장 품질 관리","제12조의2(일탈 보고)"],"quote":"제조업자는 제조 공정에서 중대한 일탈이 발생한 경우 지체 없이 품질책임자에게 보고하고 그 기록을 3년간 보관하여야 한다."}],"confidence":0.7,"low_evidence":false,"cannot_answer":false,"cannot_answer_reason":null,"candidates":[],"question_type":"clause_search","prompt_version":"compose@1"}
+

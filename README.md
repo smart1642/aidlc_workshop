@@ -9,9 +9,9 @@
 | 항목 | 상태 |
 | --- | --- |
 | 설계 | **끝.** 설계 기준선 18개 문서([`agent-docs/design/`](agent-docs/design/README.md)), 설계 결정 D-022~D-103 확정, 남은 결정 없음 |
-| 코드 | P00 바닥: 빌드·검사(`make check`)·공통 패키지 `rqa_common` 골격·계약 파일 `contracts/`·폴더 골격. 기능 코드는 P01부터 |
+| 코드 | P00~P02 머지(바닥·CDK 기반·수집) · P03~P06 구현(날짜·결과 CSV·파싱·적재·KB·에이전트, `develop` 반영 전). 상세는 [`CHANGELOG.md`](CHANGELOG.md) |
 | 리포·도구 | 규칙·CI(`policy`·`pr-rules`·`build-test`·`py39`, gitleaks 포함). AI-DLC는 쓰지 않음(D-105) |
-| 다음 | P00 PR 확인(H-55) → 새 CI 잡을 필수 체크에(H-18) → P01 ([`HANDOFF.md`](HANDOFF.md)) |
+| 다음 | P06 PR 확인 → P07 웹 ([`HANDOFF.md`](HANDOFF.md)) |
 
 ## 한눈에
 

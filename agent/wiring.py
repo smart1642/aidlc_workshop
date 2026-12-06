@@ -1,0 +1,141 @@
+"""Building the agent's ports per mode (09-retrieval-agent.md 1.1 · 8.1, 03-architecture.md 5).
+
+- `fake_wiring()`: `RuleLLM` + the fake corpus behind `Sql` / `VectorSearch`; models from
+  config/models.yaml without SSM. No network.
+- `aws_wiring()`: profile `aws` (`config/runtime.aws.yaml`: llm -> bedrock, vector_search ->
+  bedrock_kb) and two Data API clients: `rqa/aurora-readonly` for the tools,
+  `rqa/aurora-logwriter` (RQA_AURORA_SECRET_ARN) for `app.query_log` only. Only the Runtime uses
+  it; tests never do.
+- `Recorder` / `Replayer`: `--record` writes every port call result as JSONL, `--replay` gives
+  them back in order, so a prompt change can be re-run at no cost (only fake-made records are
+  kept in the repository).
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict, deque
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from agent.fake import CorpusKb, CorpusSql, RuleLLM, load_corpus
+from agent.flow import AgentDeps
+from agent.tools_local import LocalTools
+from rqa_common.errors import ConfigError
+from rqa_common.models import StaticModels, default_store
+from rqa_common.ports import Sql
+from tools.common import ToolDeps
+
+RECORDED = {"llm": ("converse", "structured"), "sql": ("query",), "kb": ("retrieve",)}
+
+
+@dataclass
+class Wiring:
+    deps: AgentDeps
+    log_sql: Sql | None
+    wake: Sql | None = None  # readonly Sql used for `SELECT 1` at request start (8.1)
+
+
+class Recorder:
+    """Proxy that appends `{port, method, result}` lines for the methods in RECORDED."""
+
+    def __init__(self, port: str, inner: Any, out: Any) -> None:
+        self._port, self._inner, self._out = port, inner, out
+
+    def __getattr__(self, name: str) -> Any:
+        attr = getattr(self._inner, name)
+        if name not in RECORDED.get(self._port, ()):
+            return attr
+
+        def call(*args: Any, **kwargs: Any) -> Any:
+            result = attr(*args, **kwargs)
+            line = {"port": self._port, "method": name, "result": result}
+            self._out.write(json.dumps(line, ensure_ascii=False, default=str) + "\n")
+            return result
+
+        return call
+
+
+class Replayer:
+    """Gives back recorded results per (port, method) in order; runs out -> ConfigError."""
+
+    def __init__(self, path: Path) -> None:
+        self._queues: dict[tuple[str, str], deque[Any]] = defaultdict(deque)
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                item = json.loads(line)
+                self._queues[(item["port"], item["method"])].append(item["result"])
+
+    def port(self, port: str) -> Any:
+        replayer = self
+
+        class _Port:
+            def __getattr__(self, name: str) -> Any:
+                def call(*args: Any, **kwargs: Any) -> Any:
+                    queue = replayer._queues.get((port, name))
+                    if not queue:
+                        raise ConfigError("replay file has no more " + port + "." + name + " calls")
+                    return queue.popleft()
+
+                return call
+
+        return _Port()
+
+
+def fake_wiring(corpus_path: Path | None = None) -> tuple[Wiring, CorpusSql, CorpusKb]:
+    corpus = load_corpus(corpus_path) if corpus_path else load_corpus()
+    sql, kb = CorpusSql(corpus), CorpusKb(corpus)
+    tools = LocalTools(ToolDeps(sql=sql, kb=kb))
+    deps = AgentDeps(llm=RuleLLM(), tools=tools, models=StaticModels())
+    return Wiring(deps=deps, log_sql=sql, wake=sql), sql, kb
+
+
+def with_record(wiring: Wiring, out: Any) -> Wiring:
+    tools = wiring.deps.tools.deps
+    new_tools = LocalTools(
+        ToolDeps(
+            sql=Recorder("sql", tools.sql, out), kb=Recorder("kb", tools.kb, out), today=tools.today
+        )
+    )
+    deps = AgentDeps(
+        llm=Recorder("llm", wiring.deps.llm, out),
+        tools=new_tools,
+        models=wiring.deps.models,
+        clock=wiring.deps.clock,
+        today=wiring.deps.today,
+    )
+    return Wiring(deps=deps, log_sql=None, wake=None)
+
+
+def replay_wiring(path: Path) -> Wiring:
+    rep = Replayer(path)
+    tools = LocalTools(ToolDeps(sql=rep.port("sql"), kb=rep.port("kb")))
+    deps = AgentDeps(llm=rep.port("llm"), tools=tools, models=StaticModels())
+    return Wiring(deps=deps, log_sql=None, wake=None)
+
+
+def aws_wiring() -> Wiring:  # pragma: no cover - needs AWS (the Runtime container)
+    from rqa_common.aurora import DataApi
+    from rqa_common.config import settings, thresholds
+    from rqa_common.ports import runtime
+
+    s = settings()
+    rt = runtime("aws")
+    if rt.llm is None or rt.vector_search is None:
+        raise ConfigError(
+            "runtime.aws.yaml needs llm and vector_search", hint="config/runtime.aws.yaml"
+        )
+    retries = thresholds().get_int("aurora.resume_retries")
+    readonly = DataApi(
+        s.aurora_cluster_arn,
+        s.aurora_readonly_secret_arn,
+        s.aurora_database,
+        resume_retries=retries,
+    )
+    logwriter = DataApi(
+        s.aurora_cluster_arn, s.aurora_secret_arn, s.aurora_database, resume_retries=retries
+    )
+    tools = LocalTools(ToolDeps(sql=readonly, kb=rt.vector_search))
+    deps = AgentDeps(llm=rt.llm, tools=tools, models=default_store())
+    return Wiring(deps=deps, log_sql=logwriter, wake=readonly)
