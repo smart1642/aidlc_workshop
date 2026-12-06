@@ -3,6 +3,10 @@
 KG-02 (pure): `build_graph` turns a Plan into Regulation / RegulationVersion / Clause nodes and
 HAS_VERSION / HAS_CLAUSE / SUPERSEDES edges; `minimum_check` is the 1st-phase TBox stand-in
 (dangling edge · duplicate ID · value outside the lists · empty evidence = 0).
+Q08 (GR-03, D-048 · D-127): a positional same-key SUPERSEDES gets `props.sim` (glue/textsim.py)
+and confidence 0.6 below `kg.pair_sim_min`; a new clause without a same-key pair gets the Map B
+pair of the adjacent final versions (`PairLink`: similarity or LLM, confidence `kg.pair_conf`), so
+one clause node still has at most one outgoing SUPERSEDES (the rule pair wins).
 KG-03 (SQL through the `Sql` port): upsert, reconcile counts, difference close, presence counts.
 IDs come from kg/ids.py only. Python 3.9 syntax.
 """
@@ -16,6 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from glue import textsim
 from glue.model import Plan
 from kg import ids as kid
 from rqa_common import ids, lifecycle
@@ -30,6 +35,17 @@ PRESENCE_SCHEMA_VERSION = "1.0"
 class GraphRows:
     nodes: list[dict[str, Any]]
     edges: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class PairLink:
+    """A Map B pair whose number changed: new `to_key@to_ver` replaces old `from_key@from_ver`."""
+
+    to_key: str
+    to_ver: str
+    from_key: str
+    from_ver: str
+    method: str  # similarity | llm (kid.PAIR_RULES)
 
 
 def key_stability(method: str, clause_key: str, rules: Mapping[str, str]) -> str:
@@ -63,9 +79,16 @@ def _drop_none(props: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _edge(
-    label: str, src: str, dst: str, props: dict[str, Any], window: tuple[int, int], run_id: str
+    label: str,
+    src: str,
+    dst: str,
+    props: dict[str, Any],
+    window: tuple[int, int],
+    run_id: str,
+    rule: Optional[tuple[str, str, str]] = None,
+    confidence: float = kid.RULE_CONFIDENCE,
 ) -> dict[str, Any]:
-    how, source, evidence = kid.EDGE_RULES[label]
+    how, source, evidence = rule or kid.EDGE_RULES[label]
     return {
         "id": kid.edge_id(label, src, dst, source),
         "label": label,
@@ -74,7 +97,7 @@ def _edge(
         "props": props,
         "how": how,
         "source": source,
-        "confidence": kid.RULE_CONFIDENCE,
+        "confidence": confidence,
         "evidence": evidence,
         "draft": False,
         "valid_from": window[0],
@@ -83,7 +106,14 @@ def _edge(
     }
 
 
-def build_graph(plan: Plan, run_id: str, stability: Mapping[str, str]) -> GraphRows:
+def build_graph(
+    plan: Plan,
+    run_id: str,
+    stability: Mapping[str, str],
+    links: Sequence[PairLink] = (),
+    sim_min: float = 0.3,
+    pair_conf: float = 0.75,
+) -> GraphRows:
     """Nodes and edges of one document, rebuilt from scratch (08-graph.md 5 steps 2~3)."""
     doc = plan.doc
     repealed = plan.repealed_date()
@@ -193,44 +223,89 @@ def build_graph(plan: Plan, run_id: str, stability: Mapping[str, str]) -> GraphR
                     run_id,
                 )
             )
-    edges.extend(_supersedes(plan, node_of, run_id, stability))
+    edges.extend(_supersedes(plan, node_of, run_id, stability, links, sim_min, pair_conf))
     return GraphRows(nodes, edges)
 
 
 def _supersedes(
-    plan: Plan, node_of: Mapping[str, str], run_id: str, stability: Mapping[str, str]
+    plan: Plan,
+    node_of: Mapping[str, str],
+    run_id: str,
+    stability: Mapping[str, str],
+    links: Sequence[PairLink],
+    sim_min: float,
+    pair_conf: float,
 ) -> list[dict[str, Any]]:
-    """New clause -> the same clause_key in the nearest earlier final version (08-graph.md 4.4)."""
+    """New clause -> the same clause_key in the nearest earlier final version (08-graph.md 4.4);
+    a clause without one -> its Map B pair in the adjacent earlier final version (Q08)."""
     finals = plan.finals()
     keyed = [{str(c["clause_key"]): c for c in v.clauses} for v in finals]
+    by_new = {(lk.to_key, lk.to_ver): lk for lk in links if lk.method in kid.PAIR_RULES}
     out = []
     for rank in range(1, len(finals)):
         new_v = finals[rank]
         for c in new_v.clauses:
             key = str(c["clause_key"])
+            stab = key_stability(new_v.method, key, stability)
+            found = False
             for back in range(rank - 1, -1, -1):
                 old = keyed[back].get(key)
                 if old is None:
                     continue
                 cw = plan.clause_window(c)
+                props: dict[str, Any] = {
+                    "doc_id": plan.doc.doc_id,
+                    "from_ver": finals[back].version_id,
+                    "to_ver": new_v.version_id,
+                    "same_text": c["text_sha"] == old["text_sha"],
+                    "skipped": rank - 1 - back,
+                    "key_stability": stab,
+                }
+                confidence = kid.RULE_CONFIDENCE
+                if stab == POSITIONAL:  # GR-03 (D-048): similarity check of a positional key
+                    props["sim"] = textsim.jaccard(str(c["text"]), str(old["text"]))
+                    if props["sim"] < sim_min:
+                        confidence = kid.POSITIONAL_LOW_CONFIDENCE
                 out.append(
                     _edge(
                         kid.SUPERSEDES,
                         node_of[str(c["clause_ver_id"])],
                         node_of[str(old["clause_ver_id"])],
-                        {
-                            "doc_id": plan.doc.doc_id,
-                            "from_ver": finals[back].version_id,
-                            "to_ver": new_v.version_id,
-                            "same_text": c["text_sha"] == old["text_sha"],
-                            "skipped": rank - 1 - back,
-                            "key_stability": key_stability(new_v.method, key, stability),
-                        },
+                        props,
                         (cw.valid_from, cw.valid_to),
                         run_id,
+                        confidence=confidence,
                     )
                 )
+                found = True
                 break
+            link = by_new.get((key, new_v.version_id))
+            if found or link is None or link.from_ver != finals[rank - 1].version_id:
+                continue
+            old = keyed[rank - 1].get(link.from_key)
+            if old is None:  # a stale pair (the old clause is not in this plan)
+                continue
+            cw = plan.clause_window(c)
+            out.append(
+                _edge(
+                    kid.SUPERSEDES,
+                    node_of[str(c["clause_ver_id"])],
+                    node_of[str(old["clause_ver_id"])],
+                    {
+                        "doc_id": plan.doc.doc_id,
+                        "from_ver": link.from_ver,
+                        "to_ver": new_v.version_id,
+                        "same_text": c["text_sha"] == old["text_sha"],
+                        "skipped": 0,
+                        "key_stability": stab,
+                        "sim": textsim.jaccard(str(c["text"]), str(old["text"])),
+                    },
+                    (cw.valid_from, cw.valid_to),
+                    run_id,
+                    rule=kid.PAIR_RULES[link.method],
+                    confidence=pair_conf,
+                )
+            )
     return out
 
 
