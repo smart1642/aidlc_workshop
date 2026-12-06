@@ -78,6 +78,9 @@ collect:
   shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
   shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
   host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
+  # [2차] Q04 (06 14.1, D-157 · D-158)
+  tolerated_failure_pct: 20     # Download Distributed Map: failed child executions (sources) tolerated
+  renorm_max_versions: 5        # hash_norm_version changed: at most this many past raw/ bodies re-hashed per document
 
 reason:
   # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.

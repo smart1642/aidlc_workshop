@@ -410,6 +410,14 @@ class SameLabelPolicy(_StrEnum):
     REVIEW = "review"
 
 
+class Cycle(_StrEnum):
+    """`cycle` of sources.yaml (Q04, 06-collect-dates.md 14.1): how often a scheduled run fetches."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+
+
 class HashBasis(_StrEnum):
     """What `content_hash` was made from (7.1)."""
 
