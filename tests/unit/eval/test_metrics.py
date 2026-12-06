@@ -163,3 +163,18 @@ def test_gate_and_delta() -> None:
 def test_top_overlap() -> None:
     assert M.top_overlap(["a", "b", "c"], ["b", "c", "d"]) == 0.5
     assert M.top_overlap([], []) is None
+
+
+def test_router_recall_and_summary() -> None:
+    assert M.router_recall(None, ["search_clauses"]) is None
+    assert M.router_recall([], ["search_clauses"]) is None
+    assert M.router_recall(["search_clauses"], ["search_clauses", "get_clause"]) == 1.0
+    assert M.router_recall(["search_clauses", "revision_chain"], ["search_clauses"]) == 0.5
+    assert M.router_recall(["revision_chain"], None) == 0.0
+    rows = [
+        {"scores": {"router_recall": 1.0}, "router_ok": True},
+        {"scores": {"router_recall": 0.5}, "router_ok": False},
+        {"scores": {"router_recall": None}, "router_ok": None},
+    ]
+    assert M.router_summary(rows) == {"router_recall": 0.75, "router_ok_rate": 0.5, "router_n": 2}
+    assert M.router_summary([]) == {"router_recall": None, "router_ok_rate": None, "router_n": 0}

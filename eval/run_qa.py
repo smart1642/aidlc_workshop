@@ -138,6 +138,7 @@ class LocalAgent:
             "end": dict(state.end_event or {}),
             "n_tool_calls": state.budget.tool_calls,
             "n_llm_calls": state.budget.llm_calls,
+            "tools": [t.tool for t in state.tool_log if t.by == "llm"],  # router_ok (Q12)
             "tokens": {"in": state.budget.tokens_in, "out": state.budget.tokens_out},
             "latency_ms": int((time.monotonic() - started) * 1000),
         }
@@ -229,6 +230,8 @@ def _actual(
         actual["cannot_answer_reason"] = end.get("cannot_answer_reason")
     for key in ("n_tool_calls", "n_llm_calls", "tokens", "latency_ms"):
         actual[key] = run.get(key)
+    if run.get("tools") is not None:
+        actual["tools"] = list(run["tools"])
     return actual, plan
 
 
@@ -298,6 +301,7 @@ def score_items(
         s = metrics.score_item(item, actual, lookup, grades.get(qid))
         scores.append(s)
         grade = grades.get(qid)
+        recall = metrics.router_recall(item.get("expected_tools"), actual.get("tools"))
         rows.append(
             {
                 "q_id": qid,
@@ -307,8 +311,12 @@ def score_items(
                     "alt_gold": item.get("alt_gold") or [],
                 },
                 "actual": actual,
-                "scores": {**s.to_dict(), **({"grade": dict(grade)} if grade else {})},
-                "router_ok": None,
+                "scores": {
+                    **s.to_dict(),
+                    "router_recall": recall,
+                    **({"grade": dict(grade)} if grade else {}),
+                },
+                "router_ok": None if recall is None else recall == 1.0,
                 "all_agencies_cited": all_agencies_cited(item, actual),
                 "passed": metrics.passed(s),
             }
@@ -331,6 +339,7 @@ def _finish(
 ) -> dict[str, Any]:
     t = thresholds()
     m = metrics.summarize(scores, min_denominator=t.get_int("eval.min_denominator"))
+    m.update(metrics.router_summary(rows))
     m["judge_errors"] = judge_errors
     ok = error_rate_ok(judge_errors, graded, t.get_float("eval.judge_error_max"))
     baseline_file = Path(cfg.baseline) if cfg.baseline else store.baseline_path("qa", cfg.split)
