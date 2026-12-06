@@ -13,7 +13,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 단위 | 작업 카드 하나 = 브랜치 하나(`<종류>/<작업 ID>-<이름>`, `develop`에서 땀) = PR 하나(`develop` 대상, Squash). 작업 라벨 = 브랜치의 `/` 뒤 |
+| 단위 | 작업 카드 하나 = 브랜치 하나(`<종류>/<작업 ID>-<이름>`, `develop`에서 땀) = PR(`develop` 대상, Merge commit). PR 하나에 카드 하나 이상을 묶을 수 있고 커밋은 자잘하게(D-111). 작업 라벨 = 브랜치의 `/` 뒤 |
 | 순서 | [1차] P00 → P01 → P02 → (P03 ∥ P04) → P05 → P06 → P07 · P08 → P09(사람의 전체 재확인, `v0.1.0`) → [2차] Q01 → Q19(의존 우선, `v0.2.0`) → [3차] R(11.1절 순서) → [실험] X(`17-experiments.md`) |
 | 직렬 | 1인 프로젝트라 기본은 직렬이다. P03 ∥ P04(둘 다 P02 뒤), P07 ∥ P08은 병렬이 가능한 조합일 뿐이다(3.2절, D-102) |
 | 확인 | 머지한 작업의 단계 S를 다음 배포일에 확인한다. 배포일 묶음 추천은 P03·P05·P08 뒤, P09는 전체 재확인(D-037 보정 · D-102, 5.1절) |
@@ -33,7 +33,7 @@
 | 4 | 에이전트 | 작업 브랜치(`feat/p02-collect`, 클라우드 세션은 세션 브랜치)에서 코드·단위 테스트·`cdk synth`까지 쓴다. 커밋은 `feat(<라벨>): …` 형식(`CONTRIBUTING.md` 2) |
 | 5 | 에이전트 | `make check`를 통과시키고(9.3절) `git fetch origin && git merge origin/develop` 뒤 PR을 올린다. 제목은 커밋 형식(`feat(p02-collect): 수집 경로 추가`), 본문은 템플릿 칸 + 12절 보고 4칸 |
 | 6 | 사람 | diff 전체를 한 번 읽는다(`CONTRIBUTING.md` 3) |
-| 7 | 사람 → 에이전트 | CI `policy`·`pr-rules`와 빌드·테스트 잡이 초록이면 사람이 머지를 지시하고 에이전트가 Squash 머지한다(`AGENTS.md` 6절 ⑤) |
+| 7 | 사람 → 에이전트 | CI `policy`·`pr-rules`와 빌드·테스트 잡이 초록이면 사람이 머지를 지시하고 에이전트가 Merge commit으로 머지(D-111)한다(`AGENTS.md` 6절 ⑤) |
 | 8 | 사람 | 머지한 작업의 단계 S를 다음 배포일에 WSL에서 확인한다(5.1절, D-102). 수치는 `docs/worklog.md` |
 
 ### 1.2 이 기준선의 위치
@@ -792,7 +792,7 @@ R15 → R04 → R16 → R17 → R18 → R11 → R07 → R08 → R06 → R05 → 
 | --- | --- |
 | 언어 | 답·PR 본문은 한국어, 결론 먼저, 확인한 사실과 추정을 나눈다(`AGENTS.md` 7) |
 | PR 본문 | `.github/pull_request_template.md` 칸(요약·종류·연결·확인)을 채우고, 요약 아래에 보고 4칸을 붙인다. 연결에 작업 ID와 결정 번호 |
-| PR 제목 | 커밋 형식, 요약은 한글(`feat(p02-collect): 수집 경로 추가`). Squash 때 그대로 `develop` 커밋이 된다 |
+| PR 제목 | 커밋 형식, 요약은 한글(`feat(p02-collect): 수집 경로 추가`). Merge commit 제목이 된다(D-111) |
 | 기록 | `CHANGELOG.md` "미배포"에 한 줄 · `agent-docs/PROGRESS.md` "최근 변경" 10줄 · 확인하지 못한 것은 `HANDOFF.md`에 "할 일 → 체크 조건" |
 
 ## 13. 결정 반영
@@ -847,7 +847,7 @@ R15 → R04 → R16 → R17 → R18 → R11 → R07 → R08 → R06 → R05 → 
 | 실험 | 받은 14: R 사이 아무 때나, 먼저 해 볼 10개 X01~X10 | Q19 뒤, 10개 재선정, X41~X44 추가 | D-098 · `17-experiments.md` |
 | 배포 확인 시점 | 받은 P09: P00~P08 머지 뒤 S0~S9를 한 번에 | 머지한 작업의 단계를 다음 배포일에 확인 + P09 전체 재확인 | D-037 · D-102 |
 | 마무리 삭제 | 받은 P09: 6개 스택 역순 삭제 | 기본 `make pause`(스택 전부 남김). 오래 안 쓰면 반출 뒤 `make down-all`, `make down`은 고장·재설치용 | D-093 · D-100 |
-| 머지 | 받은 prompts/README §3: 머지는 사람만(방식 없음) | 사람이 지시하면 에이전트가 머지(1.1절 7단계). 작업 브랜치 → `develop` Squash, `develop` → `main` Merge commit | `CONTRIBUTING.md` 4절 |
+| 머지 | 받은 prompts/README §3: 머지는 사람만(방식 없음) | 사람이 지시하면 에이전트가 머지(1.1절 7단계). 작업 브랜치 → `develop`·`develop` → `main` 모두 Merge commit(D-111) | `CONTRIBUTING.md` 4절 |
 | P00 범위 | AI-DLC 설치·`CLAUDE.md` 작성·gitleaks 워크플로·`aidlc-docs/` 폴더, 스택은 제안 | 뺌. 스택은 확정(D-021), CI 잡·Dependabot·검사 장치를 넣음 | `AGENTS.md` 2 · D-013·D-017·D-025~D-027 |
 | Pydantic 모델 위치 | 받은 P00·P01~P08 본문의 `rqa_common.models` | `rqa_common.schemas`(`models`는 SSM 모델 설정 전용) | 받은 12 #9 |
 | 결과 CSV 함수 이름 | 받은 P07: "P03의 `build_results_csv`" | `collect_result.py`의 `rows_for_run`·`to_csv` | 받은 P03 · CL-09 |

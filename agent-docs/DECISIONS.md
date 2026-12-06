@@ -6,7 +6,7 @@
 > D-099~D-103은 2차 재검토(사람 지시 "전체 설계 리뷰, 꼭 정할 것만 빼고 추천대로")에서 정했다. D-099는 사람이 직접 고른 값이다.
 > D-022~D-098은 사람 지시 "꼭 정할 것만 빼고 추천대로"(D-019)로 한 번에 확정한 **설계 결정**이다. 값의 정본은 "정본 문서" 칸의 기준선 문서이고, 이 표는 찾기용 한 줄이다. 다르게 하고 싶으면 D-번호로 알려 주면 새 D-번호로 바꾼다.
 
-## 0. 현재 전제 (D-105~D-108)
+## 0. 현재 전제 (D-105~D-108 · D-111)
 
 | D | 결정 | 이유 | 출처 | 상태 |
 | --- | --- | --- | --- | --- |
@@ -14,6 +14,7 @@
 | **D-106** | **a의 작업 흐름**: 카드 하나마다 ① 에이전트가 계획(목표·파일·테스트·기준선과 다른 곳·사람이 정할 것·사람이 할 일)을 보임 ② 사람 승인 ③ 사람이 구현 지시 ④ 에이전트 구현·테스트·PR ⑤ 사람이 지시하면 에이전트가 Squash 머지 ⑥ 실행(로컬 실행·배포·배포 확인)은 사람. 에이전트의 배포·실행 범위는 DN-73. 정본 `AGENTS.md` 6절 | AI-DLC 게이트 대신 사람 승인 지점 2곳(계획·구현 지시) | 사람 | |
 | **D-107** | **코드·테스트 규칙을 `AGENTS.md` 8절로 옮김**(옛 AI-DLC `org.md` Testing Posture·`phases/construction.md`): test-after · 줄 커버리지 80%·CI 통과 · 정상 + 오류·경계 2개 이상 · `assert True` 금지 · 빈 stub 금지 · 경계 오류 처리 · 비밀은 환경 변수·SSM | 기준선(`15-test-strategy.md`)이 이 규칙을 AI-DLC 파일로 가리켰음 | 사람 | |
 | **D-108** | **상시 승인(작업 흐름 D-106 보정).** 사람 지시 "계획에 따라 순서대로 개발, 단계별로 커밋을 묶어 PR 생성·머지까지, 내가 꼭 확인할 것 빼고 자동으로"로, 카드마다의 ② 계획 승인·③ 구현 지시·⑤ 머지 지시를 이 지시가 대신한다. 에이전트는 카드 순서(14-delivery-plan)대로 계획을 PR 본문에 적고 구현·테스트·PR·CI 초록 확인 뒤 Squash 머지한다. 그대로 사람 몫인 것: 계약 변경·기준선과 어긋나는 범위 변경(멈추고 물음), 새 사람 결정(DN), 사람 확인·승인 값(H-번호: `date_rules` 승인·골든셋 검수·이용 조건 등), 배포·실제 AWS·모델·규제 사이트 실행(DN-73 전까지 7절 "AWS" 그대로). 사람이 멈추라고 하면 원래 흐름(D-106)으로 돌아간다 | 1인 프로젝트에서 카드마다 승인 대기 없이 진행. 안전에 걸리는 지점은 남김 | 사람 | |
+| **D-111** | **커밋은 자잘하게, PR은 묶어서, 머지는 Merge commit**(D-005 · D-106 보정). 한 커밋 = 한 가지 변경. PR 하나에 작업 카드 하나 이상(의존·병렬 규칙상 이어지는 카드는 묶을 수 있음, 예 P03 + P04 · P05 + P06 · P07 + P08). 작업 브랜치 → `develop`도 **Merge commit**(작은 커밋을 `develop`에 남겨 중간으로 되돌리기 쉽게). Squash는 쓰지 않음 | 한 PR = 한 커밋이면 커밋이 너무 커서 되돌리기 어렵고, PR이 너무 잘면 머지가 잦음 | 사람 | |
 
 ## 색인
 
@@ -62,7 +63,7 @@
 | --- | --- | --- | --- | --- |
 | D-002 | 브랜치: `main`·`develop`(기본) + `<종류>/<kebab>`(`feat·fix·design·refactor·test·cr·adopt·docs·chore`, `hotfix`는 main). `claude/`·`dependabot/` 이름 그대로 | 형제와 같은 접두사 + 커밋 type과 1:1 | 형제·에이전트 | 보정(D-013: `inception/` 삭제, develop 직접 push 허용) |
 | D-003 | 커밋: Conventional Commits, 한글 요약, type 13종(`feat fix aidlc docs design refactor perf test build ci chore revert release`). 게이트 승인마다 1커밋. `commit-msg` 훅 + CI가 PR 제목 검사 | Squash라 PR 제목 = `develop` 커밋 | 초안·형제·에이전트 | 보정(D-105: type `aidlc` 삭제, "게이트 승인마다 1커밋" 없음) |
-| D-005 | 머지: 작업 → `develop` Squash, `develop` → `main`·hotfix Merge commit, rebase 끔, 자동 삭제·auto-merge 켬 | `develop` 기록 정리 + 두 브랜치 기록이 갈라지지 않게 | 초안·에이전트 | |
+| D-005 | 머지: 작업 → `develop` Squash, `develop` → `main`·hotfix Merge commit, rebase 끔, 자동 삭제·auto-merge 켬 | `develop` 기록 정리 + 두 브랜치 기록이 갈라지지 않게 | 초안·에이전트 | 보정(D-111: 작업 → `develop`도 Merge commit) |
 | D-007 | CI: 모든 PR(develop·main 대상)·수동, paths 필터 없음. 잡 `policy`(정책+Markdown), `pr-rules`(브랜치·제목) | Public이라 Actions 무제한 → 형제의 분 절약 규칙 불필요. 필수 체크는 항상 보고해야 함 | 형제·에이전트 | 보정(D-013: push는 develop만) |
 | D-008 | Dependabot: github-actions만, `develop` 대상, 월 07:00 KST, minor·patch 묶음. 앱 생태계는 스택 확정 뒤 | 형제와 같은 조용한 설정 | 형제 | |
 | D-009 | `scripts/check-policy.sh`(bash+git): `.env`, 비밀 패턴, 사내 폴더, AI-DLC 승인 우회 변수 대입, Action SHA 고정, write 권한 | 스택 무관하게 지금부터 | 형제 | 보정(D-013: Kiro 키 패턴 삭제, `.claude/` 런타임은 우회 변수 검사만 제외) · 보정(D-105: AI-DLC 승인 우회 변수 검사 삭제) |

@@ -13,7 +13,7 @@
 Settings → General → Pull Requests
 
 - [ ] **Allow merge commits**: 켬 (`develop` → `main`, hotfix 반영)
-- [ ] **Allow squash merging**: 켬 — Default commit message: **Pull request title and description**
+- [ ] **Allow squash merging**: 끔(D-111, 전부 Merge commit)
 - [ ] **Allow rebase merging**: **끔** (지금 켜져 있음)
 - [ ] **Allow auto-merge**: **켬** (지금 꺼져 있음. CI가 끝나면 자동 머지 예약)
 - [ ] **Automatically delete head branches**: 켬 (켜져 있음)
