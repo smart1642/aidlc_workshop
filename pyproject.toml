@@ -103,7 +103,7 @@ markers = [
 
 [tool.coverage.run]
 branch = false
-source = ["common/rqa_common", "infra/cdk/rqa_cdk"]
+source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval"]
 # pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
 omit = ["common/rqa_common/adapters/pg_local.py"]
 

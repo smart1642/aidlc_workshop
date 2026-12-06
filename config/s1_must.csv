@@ -1,0 +1,15 @@
+site_code,reason
+PUB-EMA-002,not_a_regulation
+PUB-EMA-005,revision_pair
+PUB-EMA-024,list_page
+PUB-FDA-036,core_gmp
+PUB-FDA-065,draft_status
+PUB-ICH-006,revision_pair
+PUB-ICH-019,core_gmp
+PUB-ICH-026,revision_pair
+PUB-ICH-034,revision_pair
+PUB-LAW-028,revision_pair
+PUB-LAW-029,revision_pair
+PUB-MFDS-012,core_gmp
+PUB-WHO-011,core
+PUB-WHO-014,list_page
