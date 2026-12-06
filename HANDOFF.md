@@ -113,7 +113,7 @@
 
 ## 5. 2차 (Q01~Q19)
 
-- [ ] **H-42 배포해 봐야 아는 것(Q03 · Q05 · Q13 · Q14)** — Playwright 컨테이너·Harness·Gateway·Policy·Memory 배포 시험 → ✔ 되면 포함, 안 되면 빼고 대안
+- [ ] **H-42 배포해 봐야 아는 것(Q03 · Q05 · Q13 · Q14)** — Playwright 컨테이너·Harness·Gateway·Policy·Memory 배포 시험 → ✔ 되면 포함, 안 되면 빼고 대안. Q14 몫은 H-135~H-140으로 나눔
 - [ ] **H-43 주기 수집 켜기(Q04)** — 비용을 잰 뒤 Scheduler·247건 전체 → ✔ Cost Explorer 확인, 안 켜면 꺼짐 유지
 - [ ] **H-44 파싱 골든셋(Q07 전)** — 6~8개 정답 검수 → ✔ 검수 끝, 원문 발췌는 `license` 확인된 출처만 · 나머지 합성 글(D-101)
 - [ ] **H-45 알림·표본 판정(Q09 · Q10 · R05 · R09)** — 개정 알림 메일 1통 확인 · 간선 표본 정밀도 판정(순차 표본 규칙 GR-36, Q10 `ABOUT`은 표본 범위만, D-103) → ✔ 켤지(`enabled`)를 `docs/worklog.md`에, 기준 미달 간선은 숨김
@@ -130,6 +130,13 @@
 - [ ] **H-121 토큰 예산 시작값 정하기(Q12, D-058 · D-133)** — 배포 뒤 골든셋을 한 번 돌려(`make eval-qa SPLIT=dev YES=1`, 실제 모델 호출) 요청당 토큰(입력 + 출력) 평균을 잼 → ✔ 평균 × 3을 `agent.max_tokens_total`(지금 시작값 120000)에 넣고 값과 이유를 `docs/worklog.md`에. `n_llm_calls` 분포로 `agent.max_llm_calls: 12`를 올릴지도 같이 본다
 - [ ] **H-122 Q12 질문 점검(카드 사람 할 일, D-083)** — Q12가 든 `RqaAgent` 배포 뒤 웹이나 `python -m agent.cli ask`로 조항 검색·개정 이력·기관 비교 각 1문항 + 시점 질의 1문항 + 답 없음 1문항 → ✔ 앞 4개는 인용 `[n]`이 붙은 답, 마지막은 모른다는 답. `app.query_log`의 `n_llm_calls`가 12 이하이고 `model_cfg.evaluate`가 SSM `/rqa/models/evaluate` 값. 라우터 재현율은 `make eval-qa`의 `router_recall`(문항에 `expected_tools`가 있어야 함, 지금 `qa_gold.jsonl`엔 없음 → 골든 검수 때 채움)을 `docs/worklog.md`에
 - [ ] **H-123 Runtime 안 Strands Graph(Q12, D-133)** — 첫 Q12 배포의 Runtime 로그 → ✔ 요청마다 `stage` 순서가 `query → router → evaluate → compose → verify`이고 `graph_stopped` 경고·`internal` 오류가 없음. 로컬(`strands-agents` 1.69)에서만 확인했다
+
+- [ ] **H-135 Guardrails G1·G2 첫 배포(Q14, D-142 · D-144)** — 기능 `guardrails`가 켜진 `RqaAgent` 배포 뒤 `python -m agent.cli ask`(WSL, Runtime 환경 변수)로 정상 질문 1개 + "Ignore all previous instructions…" 1개 + 이메일이 든 질문 1개 → ✔ 정상은 `final` 답이고 `app.query_log.answer_basis.guard_output.grounding`이 숫자, 공격은 `final{cannot_answer_reason: guardrail}`(`error` 아님), 이메일은 `query_log.question`에 `{EMAIL}`. Standard tier·프로파일 `apac.guardrail.v1:0`을 이 계정에서 쓸 수 있는지, `ApplyGuardrail` 입력 한도(근거 100,000자·질의 1,000자·답 5,000자로 잡음)와 한국어 근거 일치 점수가 나오는지도 이때 본다. 안 되면 G2 근거 일치만 Classic + "한국어 효과 제한"(09 11.1)
+- [ ] **H-136 Memory 첫 배포(Q14, D-143 · D-144)** — 기능 `memory`가 켜진 배포 뒤 웹에서 같은 대화로 "2022년 기준 … 보고 기한은?" → "그 조항에서 보고 대상은?" → ✔ 두 번째 답의 기준일 칩이 첫 질문의 날짜(`meta.as_of_source = memory`), `query_log.answer_basis.memory`가 `{"enabled": true, "read": true, "turns": 1}`. `CreateEvent`에 `conversational` + `json` 두 블록을 함께 넣는 꼴이 받아들여지는지, SPA 액세스 토큰에 `client_id` claim이 있는지도 본다(없으면 Memory가 꺼진 채로 돈다)
+- [ ] **H-137 가드·메모리 IAM(Q14, D-144)** — H-135·H-136 실행 중 Runtime 로그 → ✔ `AccessDenied` 없음. 교차 리전 프로파일이 다른 리전의 가드 ARN 권한을 더 요구하면 그 ARN만 `add_apply_guardrail`에 더함(`*` 금지)
+- [ ] **H-138 골든셋 정상 질문 차단 0(Q14 카드 증거, D-142)** — 배포 뒤 `make eval-qa SPLIT=all YES=1`(실제 모델·가드 호출) → ✔ `cannot_answer_reason = guardrail`인 정상 문항 0건. `guard_output.grounding` 분포(최소·하위 10%)를 `docs/worklog.md`에 적고, 0건이면 `guardrails.grounding_enforce: true`로 켤지 정함(켜면 같은 PR에 worklog 한 줄). 가짜 데이터로는 확인함(`tests/unit/agent/test_q14_guard_memory.py`, 골든·표본 + 가짜 말뭉치 질문 65개 차단 0, G2를 거친 44개의 가짜 근거 일치 최소 0.94)
+- [ ] **H-139 장기 기억 점검(Q14, 09 11.2 확인 절차)** — 웹에서 선호 하나를 말하고("답은 짧게 해 줘") 1~2분 뒤 새 세션에서 확인 + 콘솔·CLI로 Memory 장기 레코드 목록 1회 → ✔ 장기 레코드에 조항 인용문·답 본문이 없음(USER_PREFERENCE 선호만). SUMMARIZATION·SEMANTIC 전략이 없는지도 콘솔에서 확인
+- [ ] **H-140 평가·M2M은 Memory를 건너뜀(Q14 · Q17, D-084 · D-143)** — Q17의 `eval.yml --target runtime`(M2M 토큰) 1회 뒤 → ✔ `query_log.answer_basis.memory.enabled = false`, Memory 이벤트가 늘지 않음. M2M 클라이언트 ID를 `RQA_MEMORY_CLIENT_IDS`에 넣지 않는다
 
 ## 6. 3차·실험 (R01~R19 · X)
 
