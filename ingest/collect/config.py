@@ -19,6 +19,7 @@ from typing import Any
 import yaml
 
 from rqa_common.config import bundle_path
+from rqa_common.dates import check_rules
 from rqa_common.errors import ConfigError
 
 from . import PRODUCT
@@ -146,6 +147,11 @@ def validate(data: Any, *, schema_path: Path | None = None) -> SourcesConfig:
             problems.append(doc["doc_id"] + ": source " + doc["source"] + " not in sources")
         elif not cfg.matches(doc["source"], doc["site_code"]):
             problems.append(doc["doc_id"] + ": site_code does not match source " + doc["source"])
+    for row in [*data["sources"], *(data.get("docs") or [])]:
+        try:  # 10.4: regexes compile with the group `date`, selectors in the supported subset
+            check_rules(row.get("date_rules"))
+        except ConfigError as e:
+            problems.append(str(row.get("doc_id") or row["source"]) + ": " + e.message)
     for doc in data.get("docs") or []:
         parent = doc.get("version_of")
         if parent is not None:
