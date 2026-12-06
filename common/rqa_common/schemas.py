@@ -1,0 +1,515 @@
+"""Contract models: one Pydantic model per contract (05-contracts.md 1.1, received 12 #9).
+
+The source is contracts/*.schema.json; tests/unit/contracts checks the four rules of D-026:
+examples pass the schema, examples parse into these models, `dump()` output passes the schema,
+and property names / required lists / enum values are the same.
+
+Reader rules (D-074): unknown fields are ignored (`extra="ignore"`) and enum fields are plain
+strings, so an unknown enum value never fails a read. The allowed values live in
+rqa_common.enums and are attached as `EnumRef` metadata; writers validate against the schema.
+`schema_version` follows `^1\\.[0-9]+$`; readers accept every `1.x`.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Annotated, Any, Literal, Optional, TypeVar, Union
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from rqa_common.enums import (
+    AbortReason,
+    BlockAdapter,
+    BlockType,
+    CannotAnswerReason,
+    ChangeClass,
+    CheckNeeded,
+    ClauseMethod,
+    CollectStatus,
+    DateBasis,
+    DocStatus,
+    EnvelopeStatus,
+    ErrorCode,
+    Kind,
+    Lang,
+    ManifestAction,
+    ManifestChangeType,
+    QuestionType,
+    ReportVerdict,
+    ScoreSource,
+    StageNode,
+    StageStatus,
+    StepChangeType,
+    Trigger,
+    Trust,
+    VersionBasis,
+)
+from rqa_common.errors import InvalidError
+
+SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
+
+
+class EnumRef:
+    """Metadata: the str Enum that holds the allowed values of a string field.
+
+    `empty=True` means the contract also allows "" (the source left it empty).
+    """
+
+    def __init__(self, enum: type[Enum], *, empty: bool = False) -> None:
+        self.enum = enum
+        self.empty = empty
+
+    def __repr__(self) -> str:
+        return "EnumRef(" + self.enum.__name__ + (", empty=True" if self.empty else "") + ")"
+
+
+class Contract(BaseModel):
+    """Base of every contract model: tolerant reader, schema-shaped writer."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    def dump(self) -> dict[str, Any]:
+        """JSON-ready dict with only the fields that were set (explicit nulls are kept)."""
+        return self.model_dump(mode="json", exclude_unset=True)
+
+
+SchemaVersion = Annotated[str, Field(pattern=SCHEMA_VERSION_PATTERN)]
+C = TypeVar("C", bound=Contract)
+
+# --- manifest -----------------------------------------------------------------------------------
+
+
+class ManifestItem(Contract):
+    source: str
+    doc_id: str
+    url: Optional[str] = None
+    s3_key: str
+    meta_key: Optional[str] = None
+    mime: Optional[str] = None
+    file_sha: str
+    content_hash: Optional[str] = None
+    prev_content_hash: Optional[str] = None
+    change_type: Optional[Annotated[str, EnumRef(ManifestChangeType)]] = None
+    version_id_provisional: Optional[str] = None
+    version_basis_provisional: Optional[Annotated[str, EnumRef(VersionBasis)]] = None
+    action: Annotated[str, EnumRef(ManifestAction)]
+    doc_status: Optional[Annotated[str, EnumRef(DocStatus)]] = None
+    needs_ocr: Optional[bool] = None
+    ai_assisted: Optional[bool] = None
+    force_reprocess: Optional[bool] = None
+    version_id: Optional[str] = None
+    reason: Optional[str] = None
+    kind: Optional[Annotated[str, EnumRef(Kind)]] = None
+    trust: Optional[Annotated[str, EnumRef(Trust)]] = None
+    status: Optional[str] = None
+
+
+class Manifest(Contract):
+    schema_version: SchemaVersion
+    run_id: str
+    trigger: Annotated[str, EnumRef(Trigger)]
+    target_account: Optional[str] = None
+    created_at: Optional[str] = None
+    items: list[ManifestItem]
+
+
+# --- blocks -------------------------------------------------------------------------------------
+
+
+class BlockSrc(Contract):
+    adapter: Optional[Annotated[str, EnumRef(BlockAdapter)]] = None
+    ref: Optional[str] = None
+
+
+class Block(Contract):
+    block_id: str
+    type: Annotated[str, EnumRef(BlockType)]
+    text: str
+    level: Optional[int] = None
+    number_label: Optional[str] = None
+    page: Optional[int] = None
+    table: Optional[str] = None
+    src: Optional[BlockSrc] = None
+    ocr_conf: Optional[float] = None
+
+
+class BlocksFile(Contract):
+    schema_version: SchemaVersion
+    source: Optional[str] = None
+    doc_id: str
+    file_sha: str
+    parser_version: str
+    blocks: list[Block]
+
+
+# --- clauses ------------------------------------------------------------------------------------
+
+
+class Clause(Contract):
+    clause_key: str
+    clause_ver_id: str
+    source: str
+    doc_id: str
+    version_id: str
+    version_basis: Annotated[str, EnumRef(VersionBasis)]
+    published_at: Optional[str] = None
+    effective_at: Optional[str] = None
+    effective_override: Optional[str] = None
+    section_path: list[str]
+    number: Optional[str] = None
+    text: str
+    text_sha: str
+    tables: Optional[list[str]] = None
+    lang: Optional[Annotated[str, EnumRef(Lang)]] = None
+    page: Optional[int] = None
+    file_sha: str
+    parser_version: str
+    is_deleted: Optional[bool] = None
+    rules_reviewed: Optional[bool] = None
+
+
+class ClausesFile(Contract):
+    schema_version: SchemaVersion
+    source: Optional[str] = None
+    doc_id: str
+    version_id: str
+    file_sha: str
+    parser_version: str
+    method: Optional[Annotated[str, EnumRef(ClauseMethod)]] = None
+    clauses: list[Clause]
+
+
+# --- report -------------------------------------------------------------------------------------
+
+
+class ReportNumbering(Contract):
+    skipped: Optional[int] = None
+    duplicated: Optional[int] = None
+
+
+class ReportCoverage(Contract):
+    pages_low: Optional[list[int]] = None
+    missing: int
+    moved: Optional[int] = None
+    known: Optional[int] = None
+
+
+class ReportLength(Contract):
+    median_tokens: Optional[float] = None
+    p95_tokens: Optional[float] = None
+    pieces: Optional[int] = None
+
+
+class ReportTables(Contract):
+    count: Optional[int] = None
+    merged: Optional[int] = None
+    row_col_mismatch: Optional[int] = None
+
+
+class ReportSchemaOk(Contract):
+    blocks: Optional[bool] = None
+    clauses: Optional[bool] = None
+
+
+class Report(Contract):
+    schema_version: SchemaVersion
+    doc_id: str
+    version_id: str
+    parser_version: str
+    method: Optional[str] = None
+    clause_count: int
+    expected_clauses: Optional[int] = None
+    numbering: Optional[ReportNumbering] = None
+    empty_clauses: Optional[int] = None
+    coverage: ReportCoverage
+    length: Optional[ReportLength] = None
+    tables: Optional[ReportTables] = None
+    scan_pages: Optional[list[int]] = None
+    schema_ok: ReportSchemaOk
+    verdict: Annotated[str, EnumRef(ReportVerdict)]
+    review_kinds: Optional[list[str]] = None
+
+
+# --- collect_result (18 CSV columns in order, then API-only fields) -----------------------------
+
+
+class CollectResultRow(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    site_code: str
+    url: str
+    kind: Annotated[str, EnumRef(Kind)]
+    version_name: Optional[str] = None
+    enacted_date: Optional[str] = None
+    effective_date: Optional[str] = None
+    revised_date: Optional[str] = None
+    date_basis: Optional[Annotated[str, EnumRef(DateBasis, empty=True)]] = None
+    date_snippet: Optional[str] = None
+    confidence: Optional[Union[float, str]] = None
+    is_current: Optional[bool] = None
+    status: Annotated[str, EnumRef(CollectStatus)]
+    reason_summary: Optional[str] = None
+    reason_quote: Optional[str] = None
+    source_url: Optional[str] = None
+    check_needed: Annotated[str, EnumRef(CheckNeeded, empty=True)]
+    ref_enfc: Optional[str] = None
+    diff_vs_ref: Optional[str] = None
+    history: Optional[list[Any]] = None
+
+
+# --- sse_events ---------------------------------------------------------------------------------
+
+
+class SseFilters(Contract):
+    agency: Optional[list[Any]] = None
+    doc_type: Optional[list[Any]] = None
+    include_draft: Optional[bool] = None
+
+
+class SseMeta(Contract):
+    type: Literal["meta"]
+    schema_version: Optional[SchemaVersion] = None
+    query_id: str
+    as_of: str
+    version_basis: Optional[str] = None
+    filters: Optional[SseFilters] = None
+
+
+class SseStage(Contract):
+    type: Literal["stage"]
+    node: Annotated[str, EnumRef(StageNode)]
+    status: Annotated[str, EnumRef(StageStatus)]
+    tool_calls: Optional[int] = None
+
+
+class Citation(Contract):
+    n: int
+    clause_ver_id: str
+    clause_key: str
+    version_id: str
+    version_label: Optional[str] = None
+    valid_from: str
+    valid_to: Optional[str] = None
+    published_at: Optional[str] = None
+    effective_override: Optional[str] = None
+    version_basis: Optional[str] = None
+    doc_status: str
+    source_url: str
+    text_sha: str
+    trust: Optional[Annotated[str, EnumRef(Trust)]] = None
+    quote: Optional[str] = None
+    agency: Optional[str] = None
+    section_path: Optional[list[str]] = None
+
+
+class Candidate(Contract):
+    clause_ver_id: Optional[str] = None
+    title: Optional[str] = None
+
+
+class SseFinal(Contract):
+    type: Literal["final"]
+    answer: str
+    citations: list[Citation]
+    confidence: Optional[float] = None
+    low_evidence: Optional[bool] = None
+    cannot_answer: bool
+    cannot_answer_reason: Optional[Annotated[str, EnumRef(CannotAnswerReason)]] = None
+    candidates: Optional[list[Candidate]] = None
+    question_type: Optional[Annotated[str, EnumRef(QuestionType)]] = None
+    prompt_version: Optional[str] = None
+
+
+class SseAbort(Contract):
+    type: Literal["abort"]
+    reason: Annotated[str, EnumRef(AbortReason)]
+
+
+class SseError(Contract):
+    type: Literal["error"]
+    code: str
+    retryable: bool
+    message: Optional[str] = None
+
+
+SseEvent = Union[SseMeta, SseStage, SseFinal, SseAbort, SseError]
+SSE_EVENT_MODELS: dict[str, type[Contract]] = {
+    "meta": SseMeta,
+    "stage": SseStage,
+    "final": SseFinal,
+    "abort": SseAbort,
+    "error": SseError,
+}
+
+
+def parse_sse_event(data: dict[str, Any]) -> Optional[Contract]:
+    """Read one SSE `data` object. An unknown event type is ignored (None, D-074)."""
+    model = SSE_EVENT_MODELS.get(str(data.get("type")))
+    if model is None:
+        return None
+    return parse(model, data)
+
+
+# --- compose_output -----------------------------------------------------------------------------
+
+
+class ComposeCitation(Contract):
+    n: int
+    clause_ver_id: str
+    clause_key: Optional[str] = None
+    version_id: Optional[str] = None
+    valid_from: Optional[str] = None
+    published_at: Optional[str] = None
+    version_basis: Optional[str] = None
+    source_url: Optional[str] = None
+    trust: Optional[str] = None
+    quote: str
+
+
+class ComposeOutput(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    question_type: Annotated[str, EnumRef(QuestionType)]
+    answer: str
+    citations: list[ComposeCitation]
+    confidence: Optional[float] = None
+    cannot_answer: bool
+    cannot_answer_reason: Optional[Annotated[str, EnumRef(CannotAnswerReason)]]
+    prompt_version: str
+
+
+# --- envelope -----------------------------------------------------------------------------------
+
+
+class EnvelopeError(Contract):
+    code: Annotated[str, EnumRef(ErrorCode)]
+    message: str
+    retryable: bool
+    hint: Optional[str] = None
+
+
+class Envelope(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    status: Annotated[str, EnumRef(EnvelopeStatus)]
+    request_id: str
+    result: Any = None
+    error: Optional[EnvelopeError] = None
+
+
+# --- tool_outputs -------------------------------------------------------------------------------
+
+
+class SearchClauseItem(Contract):
+    clause_ver_id: str
+    clause_key: str
+    doc_id: Optional[str] = None
+    agency: Optional[str] = None
+    piece_nos: list[int]
+    excerpt: str
+    score: float
+    score_source: Optional[Annotated[str, EnumRef(ScoreSource)]] = None
+    version_id: str
+    version_label: Optional[str] = None
+    valid_from: str
+    valid_to: str
+    published_at: Optional[str] = None
+    version_basis: str
+    window_state: Optional[str] = None
+    source_url: str
+    trust: Annotated[str, EnumRef(Trust)]
+    dup_of: Optional[str] = None
+
+
+class SearchClausesResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    as_of: str
+    applied_filter: Optional[dict[str, Any]] = None
+    queries: Optional[list[str]] = None
+    items: list[SearchClauseItem]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class ClauseDetail(Contract):
+    clause_ver_id: str
+    clause_key: str
+    doc_id: str
+    agency: Optional[str] = None
+    section_path: Optional[list[str]] = None
+    number: Optional[str] = None
+    version_id: str
+    version_label: Optional[str] = None
+    text: str
+    text_html: Optional[str] = None
+    text_sha: str
+    valid_from: str
+    valid_to: str
+    published_at: Optional[str] = None
+    effective_override: Optional[str] = None
+    doc_status: str
+    version_basis: str
+    window_state: str
+    source_url: Optional[str] = None
+    file_sha: Optional[str] = None
+    trust: Optional[str] = None
+
+
+class GetClauseResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    found: bool
+    clause: Optional[ClauseDetail] = None
+    nearest_prior: Optional[dict[str, Any]] = None
+    not_confirmed: bool
+
+
+class RevisionStep(Contract):
+    clause_ver_id: str
+    version_id: str
+    version_label: Optional[str] = None
+    valid_from: str
+    valid_to: str
+    published_at: Optional[str] = None
+    doc_status: str
+    window_state: Optional[str] = None
+    text_sha: Optional[str] = None
+    change_type: Annotated[str, EnumRef(StepChangeType)]
+    change_class: Optional[Annotated[str, EnumRef(ChangeClass)]] = None
+    summary: Optional[str] = None
+    edge_confidence: Optional[float] = None
+    is_current: Optional[bool] = None
+
+
+class RevisionChainResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    clause_key: str
+    steps: list[RevisionStep]
+    not_confirmed: bool
+
+
+# --- registry of contract files -> models -------------------------------------------------------
+
+# Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
+CONTRACT_MODELS: dict[str, type[Contract]] = {
+    "manifest.schema.json": Manifest,
+    "blocks.schema.json": BlocksFile,
+    "clauses.schema.json": ClausesFile,
+    "report.schema.json": Report,
+    "collect_result.schema.json": CollectResultRow,
+    "compose_output.schema.json": ComposeOutput,
+    "envelope.schema.json": Envelope,
+    "tool_outputs/search_clauses.schema.json": SearchClausesResult,
+    "tool_outputs/get_clause.schema.json": GetClauseResult,
+    "tool_outputs/revision_chain.schema.json": RevisionChainResult,
+}
+SSE_SCHEMA = "sse_events.schema.json"
+
+
+def parse(model: type[C], data: Any) -> C:
+    """Read a contract object; a malformed one raises InvalidError (not a Pydantic error)."""
+    try:
+        return model.model_validate(data)
+    except ValidationError as e:
+        fields = sorted({".".join(str(p) for p in err["loc"]) for err in e.errors()})
+        raise InvalidError(
+            model.__name__ + " does not match its contract", hint=", ".join(fields)[:300]
+        ) from None

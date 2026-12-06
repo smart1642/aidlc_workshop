@@ -1,0 +1,183 @@
+"""Ports (Protocols) and the runtime profile that builds adapters (03-architecture.md 5).
+
+Code knows only these Protocols. `runtime()` builds the adapters named by
+config/runtime.{profile}.yaml (`ports: {llm: bedrock, vector_search: bedrock_kb, ...}`).
+The `fake` profile is built in (no file). Each work card registers the adapters it adds with
+`register_adapter()`; an adapter name nobody registered raises ConfigError.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from typing import (
+    Any,
+    Callable,
+    Optional,
+    Protocol,
+    runtime_checkable,
+)
+
+from rqa_common.config import bundle_path, settings
+from rqa_common.errors import ConfigError
+
+PORT_NAMES: tuple[str, ...] = (
+    "llm",
+    "vector_search",
+    "rerank",
+    "object_store",
+    "registry",
+    "sql",
+)
+
+
+@runtime_checkable
+class LLM(Protocol):
+    def converse(
+        self,
+        node: str,
+        messages: list[dict[str, Any]],
+        *,
+        system: Optional[str] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        response_schema: Optional[dict[str, Any]] = None,
+        max_tokens: int = 2048,
+    ) -> dict[str, Any]: ...
+
+    def structured(
+        self,
+        node: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any],
+        *,
+        system: Optional[str] = None,
+        max_tokens: int = 2048,
+    ) -> dict[str, Any]:
+        """Structured output: the only way to ask for JSON (D-096)."""
+        ...
+
+
+@runtime_checkable
+class VectorSearch(Protocol):
+    def retrieve(
+        self, query: str, *, filters: dict[str, Any], k: int = 30
+    ) -> list[dict[str, Any]]: ...
+
+
+@runtime_checkable
+class Rerank(Protocol):
+    """[2nd phase, Q11]."""
+
+    def top(self, query: str, candidates: list[dict[str, Any]], k: int) -> list[dict[str, Any]]: ...
+
+
+@runtime_checkable
+class ObjectStore(Protocol):
+    def get(self, key: str) -> bytes: ...
+
+    def put(self, key: str, data: bytes, *, content_type: Optional[str] = None) -> None: ...
+
+    def list(self, prefix: str) -> Iterator[str]: ...
+
+    def exists(self, key: str) -> bool: ...
+
+    def delete(self, key: str) -> None: ...
+
+
+@runtime_checkable
+class Registry(Protocol):
+    def get(self, pk: str, sk: str) -> Optional[dict[str, Any]]: ...
+
+    def query(
+        self, pk: str, sk_prefix: Optional[str] = None, *, index: Optional[str] = None
+    ) -> list[dict[str, Any]]: ...
+
+    def transact(self, ops: list[dict[str, Any]]) -> None:
+        """`ops` in boto3 TransactItems shape ({"Put": {...}} / {"Delete": {...}} ...)."""
+        ...
+
+
+@runtime_checkable
+class Sql(Protocol):
+    def query(
+        self, sql: str, params: Optional[Mapping[str, Any]] = None
+    ) -> list[dict[str, Any]]: ...
+
+    def execute(self, sql: str, params: Optional[Mapping[str, Any]] = None) -> int: ...
+
+    def batch(self, sql: str, param_sets: Sequence[Mapping[str, Any]], chunk: int = 500) -> int: ...
+
+
+@dataclass(frozen=True)
+class Runtime:
+    """One adapter per port. `rerank` is None until the 2nd phase (Q11)."""
+
+    llm: Optional[LLM]
+    vector_search: Optional[VectorSearch]
+    rerank: Optional[Rerank]
+    object_store: Optional[ObjectStore]
+    registry: Optional[Registry]
+    sql: Optional[Sql]
+
+
+AdapterFactory = Callable[[], Any]
+_FACTORIES: dict[tuple[str, str], AdapterFactory] = {}
+
+
+def register_adapter(port: str, name: str, factory: AdapterFactory) -> None:
+    """Make `name` usable for `port` in config/runtime.{profile}.yaml."""
+    if port not in PORT_NAMES:
+        raise ConfigError("unknown port: " + repr(port))
+    _FACTORIES[(port, name)] = factory
+
+
+def registered_adapters() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {port: [] for port in PORT_NAMES}
+    for port, name in sorted(_FACTORIES):
+        out[port].append(name)
+    return out
+
+
+def _fake_runtime() -> Runtime:
+    from rqa_common.adapters.fake import fake_runtime
+
+    return fake_runtime()
+
+
+def _read_profile(profile: str) -> dict[str, str]:
+    if not profile.replace("-", "").replace("_", "").isalnum():
+        raise ConfigError("invalid runtime profile name: " + repr(profile))
+    path = bundle_path("config/runtime." + profile + ".yaml")
+    try:
+        import yaml
+
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise ConfigError("runtime profile file not found: " + path.name) from e
+    except ImportError as e:  # pragma: no cover - depends on the installed extra
+        raise ConfigError("PyYAML is not installed", hint="install rqa-common[yaml]") from e
+    ports = data.get("ports") if isinstance(data, Mapping) else None
+    if not isinstance(ports, Mapping):
+        raise ConfigError(path.name + " needs a `ports:` mapping")
+    unknown = sorted(set(ports) - set(PORT_NAMES))
+    if unknown:
+        raise ConfigError(path.name + ": unknown ports " + ", ".join(map(str, unknown)))
+    return {str(k): str(v) for k, v in ports.items() if v is not None}
+
+
+def runtime(profile: Optional[str] = None) -> Runtime:
+    """Adapters for the profile (default RQA_RUNTIME_PROFILE). `fake` needs no file."""
+    name = profile or settings().runtime_profile
+    if name == "fake":
+        return _fake_runtime()
+    chosen = _read_profile(name)
+    built: dict[str, Any] = dict.fromkeys(PORT_NAMES)
+    for port, adapter in chosen.items():
+        factory = _FACTORIES.get((port, adapter))
+        if factory is None:
+            raise ConfigError(
+                "adapter " + repr(adapter) + " for port " + repr(port) + " is not available",
+                hint="registered: " + ", ".join(registered_adapters()[port] or ["none"]),
+            )
+        built[port] = factory()
+    return Runtime(**built)
