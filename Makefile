@@ -39,7 +39,7 @@ fmt: ## Format and auto-fix (ruff format + ruff check --fix)
 	$(UV) run ruff format .
 	$(UV) run ruff check --fix .
 
-typecheck: ## mypy --strict on common/rqa_common, infra/cdk/rqa_cdk, glue and kg
+typecheck: ## mypy --strict on common/rqa_common, infra/cdk/rqa_cdk, glue, kg, tools and agent
 	$(UV) run mypy
 
 test: ## Unit tests without live/aws/golden/pg, line coverage 80% or more
