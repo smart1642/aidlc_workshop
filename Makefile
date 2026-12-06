@@ -55,13 +55,10 @@ test-pg: ## pg tests (migrations apply/rollback/apply, pg_local) on RQA_TEST_PG_
 contracts: ## Schemas, examples and Pydantic models agree (tests/unit/contracts)
 	$(UV) run pytest -q tests/unit/contracts tests/unit/common/test_schemas_read.py
 
-synth: ## cdk synth with a fake account; skipped until infra/cdk/app.py exists (P01)
-	@if [ -f infra/cdk/app.py ]; then \
-	  cd infra/cdk && npm ci && npx cdk synth -c account=$(SYNTH_ACCOUNT) \
-	    -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE); \
-	else \
-	  echo "synth: 건너뜀 (infra/cdk/app.py 없음 - P01에서 생김)"; \
-	fi
+synth: ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
+	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \
+	  -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)
+	@ls infra/cdk/cdk.out/*.template.json | sed 's|.*/|synth: |'
 
 policy: ## Repository policy check (scripts/check-policy.sh)
 	bash scripts/check-policy.sh
