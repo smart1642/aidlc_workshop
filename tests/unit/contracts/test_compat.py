@@ -140,4 +140,5 @@ def test_p06_bumps_have_1_0_copies() -> None:
     ):
         assert (hist / (name + "@1.0.schema.json")).is_file(), name
         assert (hist / (name + "@1.0.json")).is_file(), name
-        assert load_json(CONTRACTS / (name + ".schema.json"))["x-schema-version"] == "1.1"
+        # 1.1 from P06; search_clauses is 1.2 since Q11
+        assert load_json(CONTRACTS / (name + ".schema.json"))["x-schema-version"] in ("1.1", "1.2")

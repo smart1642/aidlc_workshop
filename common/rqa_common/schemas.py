@@ -51,6 +51,7 @@ from rqa_common.enums import (
     QuestionType,
     ReportVerdict,
     ScoreSource,
+    SearchMatch,
     SourceFormat,
     StageNode,
     StageStatus,
@@ -69,9 +70,10 @@ SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
 SCHEMA_VERSIONS: dict[str, str] = {
     "manifest.schema.json": "1.1",
     "sse_events.schema.json": "1.1",
-    "tool_outputs/search_clauses.schema.json": "1.1",
+    "tool_outputs/search_clauses.schema.json": "1.2",
     "tool_outputs/get_clause.schema.json": "1.1",
     "tool_outputs/revision_chain.schema.json": "1.1",
+    "kb_metadata.schema.json": "1.1",
 }
 MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
 
@@ -455,6 +457,8 @@ class SearchClauseItem(Contract):
     source_url: str
     trust: Annotated[str, EnumRef(Trust)]
     dup_of: Optional[str] = None
+    dup_members: Optional[list[dict[str, Any]]] = None  # Q11 (D-082)
+    match: Optional[Annotated[str, EnumRef(SearchMatch)]] = None  # Q11 code channel (D-060)
 
 
 class Notice(Contract):
@@ -474,6 +478,7 @@ class SearchClausesResult(Contract):
     not_confirmed: bool
     truncated: Optional[bool] = None
     next_offset: Optional[int] = None
+    rerank_fallback: Optional[bool] = None  # Q11
     notices: Optional[list[Notice]] = None
 
 
@@ -863,6 +868,8 @@ class KbMetadataAttributes(Contract):
     piece_no: int
     file_sha: str
     trust: Annotated[str, EnumRef(Trust)]
+    codes: Optional[list[str]] = None  # Q11 (D-075)
+    dup_group: Optional[str] = None  # Q11 (D-075)
 
 
 class KbMetadata(Contract):

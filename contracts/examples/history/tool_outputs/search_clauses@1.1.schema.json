@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/search_clauses.schema.json",
+  "x-schema-version": "1.1",
+  "type": "object",
+  "required": [
+    "items",
+    "as_of",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "applied_filter": {
+      "type": "object",
+      "description": "도구가 실제로 붙인 필터(시간·상태 포함, 제안)"
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "원문 + 번역 질의(번역은 2차, 제안)"
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "clause_ver_id",
+          "clause_key",
+          "piece_nos",
+          "excerpt",
+          "score",
+          "version_id",
+          "valid_from",
+          "valid_to",
+          "version_basis",
+          "source_url",
+          "trust"
+        ],
+        "properties": {
+          "clause_ver_id": {
+            "type": "string"
+          },
+          "clause_key": {
+            "type": "string"
+          },
+          "doc_id": {
+            "type": "string"
+          },
+          "agency": {
+            "type": "string"
+          },
+          "piece_nos": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "발췌. 2차에서 <evidence id trust>로 감싸는 건 에이전트 쪽"
+          },
+          "score": {
+            "type": "number"
+          },
+          "score_source": {
+            "enum": [
+              "kb",
+              "rerank"
+            ],
+            "description": "1차는 kb. 2차 리랭크 실패 시 kb + rerank_fallback (제안)"
+          },
+          "version_id": {
+            "type": "string"
+          },
+          "version_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_from": {
+            "type": "string"
+          },
+          "valid_to": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version_basis": {
+            "type": "string"
+          },
+          "window_state": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "trust": {
+            "enum": [
+              "api_official",
+              "web_official",
+              "untrusted"
+            ]
+          },
+          "dup_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "[2차] 근접 중복 접기"
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건이면 true (NOT_CONFIRMED)"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "notices": {
+      "type": "array",
+      "description": "폐지·대체 안내(덧붙임, D-045 · D-099)",
+      "items": {
+        "type": "object",
+        "required": [
+          "doc_id",
+          "doc_status",
+          "valid_to",
+          "replaced_by_doc_id",
+          "reason"
+        ],
+        "properties": {
+          "doc_id": {
+            "type": "string"
+          },
+          "doc_status": {
+            "type": "string",
+            "description": "문서 상태(Regulation props.lifecycle)"
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "폐지일 YYYY-MM-DD"
+          },
+          "replaced_by_doc_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "withdrawn",
+              "replaced"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

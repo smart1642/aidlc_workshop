@@ -311,6 +311,12 @@ class ScoreSource(_StrEnum):
     RERANK = "rerank"
 
 
+class SearchMatch(_StrEnum):
+    """`search_clauses.items[].match` (Q11, D-060): how a non-KB channel found the item."""
+
+    CODE = "code"
+
+
 class StepChangeType(_StrEnum):
     """`revision_chain.steps[].change_type`: first + ChangeType + unchanged."""
 

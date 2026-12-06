@@ -112,3 +112,12 @@ def test_compare_catches_a_dropped_or_retyped_input() -> None:
     found = compat.compare(BASELINE["revision_chain"], broken)
     assert any("type changed" in f for f in found)
     assert any("as_of: property dropped" in f for f in found)
+
+
+def test_q11_query_translated_is_an_optional_string() -> None:
+    schema = TOOLS["search_clauses"]["inputSchema"]
+    assert schema["properties"]["query_translated"]["type"] == "string"
+    assert "query_translated" not in schema["required"]
+    validator = jsonschema.Draft202012Validator(schema)
+    assert validator.is_valid({"query": "q", "query_translated": "번역"})
+    assert not validator.is_valid({"query": "q", "query_translated": ""})

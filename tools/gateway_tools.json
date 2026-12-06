@@ -24,6 +24,12 @@
             ],
             "description": "Language of `query`"
           },
+          "query_translated": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "The same question in the other language, copied from the plan (QueryPlan.queries); omit when there is none"
+          },
           "filter": {
             "type": "object",
             "properties": {
