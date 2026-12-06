@@ -25,7 +25,7 @@ RUN = "collect-2026-12-06"
 
 
 class GsiRegistry:
-    """Registry stand-in with GetItem and the GSI2 query of collect_result (no AWS)."""
+    """Registry stand-in with GetItem, a main-table query and the GSI2 query (no AWS)."""
 
     def __init__(self, items: list[dict[str, Any]] | None = None) -> None:
         self.items = {(i["PK"], i["SK"]): copy.deepcopy(i) for i in items or []}
@@ -39,6 +39,12 @@ class GsiRegistry:
     def query(
         self, pk: str, sk_prefix: str | None = None, *, index: str | None = None
     ) -> list[dict[str, Any]]:
+        if index is None:  # main table: PK = pk and begins_with(SK, sk_prefix)
+            return [
+                copy.deepcopy(i)
+                for (p, sk), i in sorted(self.items.items())
+                if p == pk and sk.startswith(sk_prefix or "")
+            ]
         assert index == "GSI2"
         return [copy.deepcopy(i) for i in self.items.values() if i.get("res_run_id") == pk]
 
