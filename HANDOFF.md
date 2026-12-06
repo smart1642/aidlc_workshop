@@ -7,7 +7,7 @@
 ## 0. 지금 할 일 (배포 확인 → v0.2.0)
 
 1. **[배포 확인 순서표](docs/guide/deploy-check.md)를 위에서 아래로**. 1차·2차 코드는 모두 `develop`에 머지됐고 AWS 배포는 아직 없다. 아래 H 행의 순서·명령·비용 주의는 그 표에 있다
-2. 먼저 정할 것: [DN-74](DECISIONS-NEEDED.md#1-지금-정할-것)(`v0.1.0`을 따로 낼지, 추천 (가) 바로 `v0.2.0`) · DN-73 · phase 방식(순서표 "먼저 정할 것", 추천 phase 2 + 기능 7개 끈 채 시작)
+2. 먼저 정할 것: DN-73 · phase 방식(순서표 "먼저 정할 것", 추천 phase 2 + 기능 7개 끈 채 시작)
 3. 순서표 0단계(배포 전 리포·PC): H-52 · H-53 · H-03 · H-18 · H-04 · H-05 · H-06
 4. 순서표 1단계(AWS 계정·도구·키): H-54 → H-19(Budgets 먼저) → H-23 · H-20 · H-22 · H-21 …
 5. 끝난 H는 이 파일에서 `[x]`, 수치는 [`docs/worklog.md`](docs/worklog.md)
@@ -109,7 +109,7 @@
 - [ ] **H-94 v0.1 변환 결과 검수(H-36 때)** — `tests/golden/qa/qa_gold.jsonl`(19문항, 전부 `draft`)·`tests/golden/dates/dates_gold.csv`(19행): 문항별 `doc`·`agency`·`split`, `gold[].clause_key`(비어 있음), G05·G19 `note: gold_doc_not_in_targets`, `YYYY-MM`·`draft` 행의 `skip_fields`를 보고 고친 뒤 `status: verified` → ✔ `make check-gold SOURCE=aurora`에서 `verified` 문항이 통과(평가는 `verified`만 점수)
 - [ ] **H-95 적재 불변식(S5, P05 배포 뒤)** — `make env` 뒤 `uv run python -m eval.invariants --profile aws` → ✔ `"ok": true`(판 구간 겹침 0 · 현행 판 문서당 1개, 폐지 문서 0개 · `final` 판 수 = `parsed/` 폴더 수). 초안 판의 `parsed/` 폴더가 있으면 수가 달라질 수 있다(이 세션은 픽스처로만 확인)
 - [ ] **H-39 배포 전 점검(배포마다)** — `make check` 통과 + `aws sts get-caller-identity` 계정이 `allowed_accounts`에 있음 → ✔ 둘 다 확인 뒤 `make deploy`
-- [ ] **H-40 P09 전체 확인·1차 릴리즈** — 배포 확인 S0~S9(이미 확인한 단계는 재확인만) → ✔ 증거·수치를 `docs/worklog.md`에, `make pause`(오래 안 쓰면 반출 뒤 `make down-all`) · `make leftovers` 확인 · `develop → main` PR · 태그 `v0.1.0`
+- [ ] **H-40 P09 전체 확인·1차 릴리즈** — 배포 확인 S0~S9(이미 확인한 단계는 재확인만) → ✔ 증거·수치를 `docs/worklog.md`에, `make pause`(오래 안 쓰면 반출 뒤 `make down-all`) · `make leftovers` 확인 · `v0.1.0`은 내지 않음(D-173, 첫 릴리즈는 `v0.2.0`)
 - [ ] **H-41 쉬는 동안 비용(첫 `make pause` 다음 날)** — Cost Explorer로 남는 비용(Aurora 저장소·KB·KMS·Secrets·CloudTrail 버킷·알람) 확인 → ✔ 금액을 `docs/worklog.md`에(월 4~8 USD 추정과 크게 다르면 D-100 다시 봄)
 
 ## 5. 2차 (Q01~Q19)
