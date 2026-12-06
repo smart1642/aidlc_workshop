@@ -141,8 +141,8 @@ def test_failure_cases(deps: Deps, change: str, site: str, expected: tuple[str, 
     if expected[1] is not None:
         assert reason == expected[1]
     if status == "QUARANTINED":
-        keys = deps.store.objects.list("quarantine/")  # type: ignore[attr-defined]
-        assert keys
+        keys = list(deps.store.objects.list("raw/_quarantine/" + RUN1 + "/FDA/"))
+        assert any(k.endswith(".reason.json") for k in keys)
     if change == "block_page":
         assert "crawl_suspect" in results[site]["check_needed"]
     if change in ("disallow", "robots_5xx"):
