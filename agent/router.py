@@ -118,6 +118,10 @@ class RouterTools:
                 state.returned.setdefault(step["clause_ver_id"], _entry()).add(
                     name, None, 1.0 if conf is None else float(conf)
                 )
+        elif env["status"] == "ok" and name == "compare_versions":  # Q13: review kind impact
+            changes = result.get("changes") or []
+            n_items = len(changes)
+            state.compare_results.extend(changes)
         if env["status"] != "ok":
             state.tool_errors.append(
                 {"tool": name, "code": error.get("code"), "retryable": bool(error.get("retryable"))}
