@@ -37,6 +37,7 @@ QA_RUNTIME_ROLE = naming.name("qa", "runtime")
 TOOL_LAMBDA_ROLE = naming.name("tool", "lambda")  # Q13: rqa-tools-search · rqa-tools-graph
 WEB_API_ROLE = naming.name("web", "api")
 WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
+PRETOKEN_LAMBDA_ROLE = naming.name("pretoken", "lambda")  # Q13: logs only
 # Actions AWS only grants on Resource "*" (13 5): the ECR login token and CloudWatch metrics
 # (namespace condition) added here, and X-Ray, which the Runtime L2 adds to the role itself
 # together with its log group, metrics (namespace bedrock-agentcore) and workload token grants.
@@ -827,6 +828,21 @@ def web_api_role(
         )
     )
     role.add_to_policy(_kms_via(stack, key, ["secretsmanager", "dynamodb"], "kms:Decrypt"))
+    role.add_to_policy(_log_statement(log_group))
+    return role
+
+
+def pretoken_lambda_role(scope: Construct, *, log_group: logs.ILogGroup) -> iam.Role:
+    """`rqa-pretoken-lambda` (Q13): the Pre token generation trigger writes its log only; the
+    groups come in the event (13 2.2 feature `pretoken_lambda`)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "PretokenLambdaRole",
+        role_name=PRETOKEN_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-users Pre token generation: rqa_role claim (09 10)",
+    )
     role.add_to_policy(_log_statement(log_group))
     return role
 

@@ -29,6 +29,7 @@ RQA_ROLES = {
     roles.KB_MAIN_ROLE,
     roles.QA_RUNTIME_ROLE,
     roles.TOOL_LAMBDA_ROLE,
+    roles.PRETOKEN_LAMBDA_ROLE,
     roles.WEB_API_ROLE,
     roles.WEBCFG_LAMBDA_ROLE,
 }
