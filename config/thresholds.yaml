@@ -83,13 +83,18 @@ agent:
   compose_min_remaining_s: 15   # compose (or recompose) does not start with less time left -> abort
   max_tool_calls: 5             # tool calls the router LLM makes (ko + en search counts once)
   max_code_calls: 8             # code lookups: evidence full text, today re-search (5.2)
-  max_llm_calls: 12             # retries included; 2 kept for compose (router gets remaining - 2)
+  max_llm_calls: 12             # retries included; Q12: 2 kept for compose + 2 for evaluate (router gets remaining - 4)
+  max_tokens_total: 120000      # Q12 in + out per request; over -> abort{token_budget}. Start value until golden mean x 3 (H-121)
+  max_research: 2               # Q12 evaluate re-searches (code calls search_clauses, no LLM); apart from max_tool_calls
+  max_evaluate_calls: 2         # Q12 evaluate LLM calls per request (none after the last re-search, D-102)
+  max_node_executions: 8        # Q12 Strands Graph: 6 nodes + one compose/verify loop
   low_evidence_max: 0.5         # confidence below this -> low_evidence
   edge_low_confidence: 0.8      # revision edge below this -> "possibly" and low_evidence
   llm_timeout_s:
     query: 10
     router: 15                  # per call
     compose: 25
+    evaluate: 10                # Q12
   evidence:
     max_clauses: 8
     max_chars_per_clause: 4000
