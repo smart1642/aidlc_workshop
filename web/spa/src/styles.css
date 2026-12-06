@@ -1,0 +1,142 @@
+:root {
+  font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color: #1a1a1a;
+  background: #fafafa;
+  line-height: 1.5;
+}
+body {
+  margin: 0;
+}
+main,
+.top {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #ddd;
+}
+.center {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ask textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.ask-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.notice {
+  color: #555;
+  font-size: 0.85rem;
+  margin: 0.75rem 0;
+}
+.muted {
+  color: #555;
+}
+.small {
+  font-size: 0.8rem;
+}
+.chips,
+.stages,
+.badges {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+}
+.chip,
+.badge,
+.stage,
+.tag {
+  border: 1px solid #bbb;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.85rem;
+}
+.stage-done {
+  border-color: #2e7d32;
+}
+.stage-start {
+  border-color: #1565c0;
+}
+.tag-high {
+  background: #e8f5e9;
+}
+.tag-mid {
+  background: #fff8e1;
+}
+.tag-low {
+  background: #ffebee;
+}
+.cards {
+  display: grid;
+  gap: 0.75rem;
+}
+.card {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 0.75rem;
+  background: #fff;
+}
+.card-highlight,
+.card:focus {
+  outline: 3px solid #1565c0;
+}
+.cite {
+  font: inherit;
+  padding: 0 0.2rem;
+}
+.panel {
+  border-left: 3px solid #1565c0;
+  padding: 0 1rem;
+  margin-top: 1rem;
+  background: #fff;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.clause-text {
+  white-space: pre-wrap;
+}
+.clause-table table {
+  border-collapse: collapse;
+}
+.clause-table td,
+.clause-table th {
+  border: 1px solid #999;
+  padding: 0.2rem 0.4rem;
+}
+.spinner {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  border: 2px solid #999;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
