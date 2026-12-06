@@ -46,6 +46,7 @@ class Draft:
     is_deleted: bool = False
     depth: int = 0
     children: int = 0
+    heading_stripped: bool = False
 
     def add(self, block: dict[str, Any], placeholder: str) -> None:
         if block["type"] == "table" and block.get("table"):
@@ -98,8 +99,28 @@ def is_title_line(block: dict[str, Any]) -> bool:
     return "\n" not in text and len(text) <= 80 and not SENTENCE_END_RE.search(text)
 
 
+def strip_heading(draft: Draft) -> None:
+    """The heading that went to section_path leaves the body (07 4.1 조항 제목); its words stay
+    countable through title_words. A clause that is only its heading keeps it as text."""
+    if not draft.head_line or not draft.lines or not draft.section_path:
+        return
+    head, first = draft.section_path[-1], draft.lines[0]
+    if not first.startswith(head):
+        return
+    rest = first[len(head) :].strip()
+    lines = ([rest] if rest else []) + draft.lines[1:]
+    if not "".join(lines).strip():
+        return
+    draft.title_words.append(head)
+    draft.lines = lines
+    draft.head_line = False
+    draft.heading_stripped = True
+
+
 def body_after_label(draft: Draft, label: str | None) -> str:
-    """The body without its label line (for the 삭제 check)."""
+    """The body without its label (for the 삭제 check)."""
+    if draft.heading_stripped:
+        return draft.text.strip()
     if draft.head_line:
         return "\n".join(draft.lines[1:]).strip()
     text = draft.text.strip()
@@ -127,6 +148,7 @@ def finish(
             result.duplicated += 1
         seen.add(key)
         d.key = key
+        strip_heading(d)
         if rules.deleted is not None:
             d.is_deleted = bool(rules.deleted.match(body_after_label(d, d.number)))
     result.drafts = drafts

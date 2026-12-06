@@ -29,6 +29,19 @@ _NO_RE = re.compile(r"제\s*([0-9][0-9\-]*)\s*호")
 _DATE_RE = re.compile(r"(\d{4})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})")
 _RANK = "편장절관"
 _RANK_RE = re.compile(r"^제\s*\d+\s*(편|장|절|관)")
+_TITLE_RE = re.compile(r"\s*\([^)\n]*\)")
+
+
+def _heading(text: str, patterns: list[re.Pattern[str]]) -> str:
+    """`제38조(생산 관리의무)` out of a line that may go on with the body (PDF, HWPX)."""
+    first = text.split("\n", 1)[0]
+    for p in patterns:
+        found = p.match(first)
+        if found:
+            end = found.end()
+            title = _TITLE_RE.match(first, end)
+            return first[: title.end() if title else end].strip()
+    return first.strip()
 
 
 def _norm_no(value: str | None) -> str | None:
@@ -129,7 +142,7 @@ def split_law_kr(blocks: list[dict[str, Any]], ctx: SplitContext, rules: Rules) 
                     if scope and scope_draft
                     else [t for _, t in context]
                 ),
-                text,
+                _heading(text, m.clause_labels),
             ]
             cur = new(Draft(scope, label, path, number=re.sub(r"\s+", "", label), head_line=True))
             cur.add(b, placeholder)

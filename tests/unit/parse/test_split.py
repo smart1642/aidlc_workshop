@@ -282,3 +282,16 @@ def test_mark_headers_needs_min_pages_and_patterns() -> None:
     copy = [dict(b) for b in blocks]
     assert mark_headers(copy, min_pages=3) == 3
     assert [b["type"] for b in copy].count("header_footer") == 3
+
+
+def test_law_kr_inline_heading_from_a_file(rules: Any) -> None:
+    blocks = _blocks("제1조(목적) 이 규정은 예시이다.", "제2조 삭제 <2020. 1. 1.>", "제3조 제목뿐")
+    assign_labels(blocks, rules.method("law_kr"))
+    res = split(blocks, "law_kr", SplitContext("LAW", "LAW-1", "가상 규정"), rules)
+    first, second, third = res.drafts
+    assert first.section_path == ["가상 규정", "제1조(목적)"]
+    assert first.text == "이 규정은 예시이다."
+    assert second.is_deleted
+    assert second.text == "삭제 <2020. 1. 1.>"
+    assert third.section_path[-1] == "제3조"
+    assert third.text == "제목뿐"
