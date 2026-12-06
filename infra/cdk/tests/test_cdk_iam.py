@@ -15,6 +15,7 @@ CDK_INTERNAL_ROLE_PREFIXES = (
     "AuroraDdlProviderframeworkonEventServiceRole",  # custom resource Provider framework
     "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05) and the SPA (P07)
     "CognitoCallbackProviderframeworkonEventServiceRole",  # Provider framework (P07)
+    "QaMemoryServiceRole",  # agentcore.Memory L2 execution role for its built-in strategy (Q14)
 )
 RQA_ROLES = {
     roles.DDL_LAMBDA_ROLE,

@@ -47,6 +47,12 @@ def test_runtime_properties(dev: Synth) -> None:
         "RQA_LOG_LEVEL",
         "RQA_RERANK_REGION",  # phase 2 default: Q11 rerank is on (D-130)
         "RQA_RERANK_MODEL_ARN",
+        "RQA_GUARDRAIL_INPUT_ID",  # phase 2 default: Q14 guardrails and memory are on (D-144)
+        "RQA_GUARDRAIL_INPUT_VERSION",
+        "RQA_GUARDRAIL_OUTPUT_ID",
+        "RQA_GUARDRAIL_OUTPUT_VERSION",
+        "RQA_MEMORY_ID",
+        "RQA_MEMORY_CLIENT_IDS",
     }
     assert env["RQA_RUNTIME_PROFILE"] == "aws"
     assert "logwriter" in json.dumps(env["RQA_AURORA_SECRET_ARN"])
@@ -133,8 +139,8 @@ def test_agent_layer_and_feature_switches(synth: Any) -> None:
     assert "RqaAgent" not in synth(phase="1", layers="base,aurora,kb,ingest").stack_ids()
     with pytest.raises(ContextError, match="ingest_guard"):
         synth(layers="base,aurora,kb,ingest")  # phase 2: map_b needs ingest_guard
-    # RqaWeb's API (P07) and Rerank (Q11) need the Runtime
-    s = synth(features="-runtime,-web_api,-rerank")
+    # RqaWeb's API (P07), Rerank (Q11), Guardrails and Memory (Q14) need the Runtime
+    s = synth(features="-runtime,-web_api,-rerank,-guardrails,-memory")
     assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
     assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == len(ssm_parameter_values())
     with pytest.raises(ContextError, match="cognito"):
@@ -142,7 +148,8 @@ def test_agent_layer_and_feature_switches(synth: Any) -> None:
     with pytest.raises(ContextError, match="kb_main"):
         synth(features="-kb_main,-ingest_sfn")
     s = synth(
-        features="-cognito,-runtime,-web_api,-rerank,-spa", layers="base,aurora,kb,agent,ingest"
+        features="-cognito,-runtime,-web_api,-rerank,-guardrails,-memory,-spa",
+        layers="base,aurora,kb,agent,ingest",
     )
     assert s.resources("RqaData", "AWS::Cognito::UserPool") == {}
 
@@ -300,10 +307,14 @@ def test_memory_feature_keeps_user_preference_only(synth: Any) -> None:
 
 
 def test_q14_is_off_in_phase_1_and_context_values_are_checked(dev: Synth, synth: Any) -> None:
-    assert _resources(dev, "AWS::Bedrock::Guardrail") == {}
-    assert _resources(dev, "AWS::BedrockAgentCore::Memory") == {}
-    env = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    p1 = synth(phase="1")
+    assert _resources(p1, "AWS::Bedrock::Guardrail") == {}
+    assert _resources(p1, "AWS::BedrockAgentCore::Memory") == {}
+    env = _one(p1, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
     assert not any(k.startswith(("RQA_GUARDRAIL_", "RQA_MEMORY_")) for k in env)
+    # phase 2 (the default since Q01, D-123): both guards and the memory are on
+    assert len(_resources(dev, "AWS::Bedrock::Guardrail")) == 2
+    assert len(_resources(dev, "AWS::BedrockAgentCore::Memory")) == 1
     s = synth(
         features="+guardrails,+memory", guardrail_profile="us.guardrail.v1:0", memory_expiry_days=90
     )
@@ -316,4 +327,4 @@ def test_q14_is_off_in_phase_1_and_context_values_are_checked(dev: Synth, synth:
     with pytest.raises(ContextError, match="memory_expiry_days"):
         synth(features="+memory", memory_expiry_days=3)
     with pytest.raises(ContextError, match="runtime"):
-        synth(features="-runtime,-web_api,+memory")
+        synth(features="-runtime,-web_api,-rerank,-guardrails,+memory")
