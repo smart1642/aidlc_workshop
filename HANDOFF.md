@@ -193,6 +193,14 @@
 - [ ] **H-186 M2M 토큰으로 Runtime 호출(Q17, D-166)** — `eval.yml` 첫 실행(H-49) → ✔ `eval.ci_env`가 변수 이름만 찍고, 첫 문항이 Runtime 답을 받음(Runtime JWT 인증기가 client credentials 액세스 토큰의 `client_id`를 받아들임). Runtime이 같은 토큰으로 부르는 Gateway 도구 호출도 통과(Gateway 허용 클라이언트 + Cedar P2, 정책 엔진 로그에 거부 없음 — H-177과 함께). 401이면 Runtime의 허용 클라이언트·토큰 범위를 보고 `docs/worklog.md`에. Memory에 이 클라이언트의 기록이 생기지 않음(D-084)
 - [ ] **H-187 평가 역할 권한 충분성(Q17, D-166 · D-168)** — H-186 실행 로그 → ✔ `AccessDenied`가 없음. 있으면 빠진 동작을 `roles.ci_github_role`에 PR로 더함(검색 패스·채점이 이 프로세스에서 돌아 KB·Data API·모델·`/rqa/models/*`를 직접 부름)
 - [ ] **H-188 CI의 promptfoo 실행 여부(Q17, D-167)** — 지금 `eval.yml`은 결정적 인젝션 세트(`eval.injection --fake`)로 게이트하고 모델 행동은 사람의 promptfoo 실행(H-47)만 본다 → ✔ H-141로 promptfoo 버전을 고정한 뒤, CI에서도 돌릴지(그러려면 `rqa_test` KB 소스와 평가 역할 권한이 더 필요) 정해 알려 주기
+- [ ] **H-189 2차 화면 로컬 확인(Q15 · Q19, H-46 앞)** — `make web-local` + `cd web/spa && npm run dev`(`.env.local`에 `VITE_AUTH_MODE=fake`, `VITE_FAKE_GROUPS=user` → `reviewer` → `admin`으로 바꿔 가며) → ✔ 역할마다 메뉴가 다르고(user 7개 · reviewer 9개 · admin 10개) 막힌 화면은 "권한이 없어요". 가짜 프로필은 목록이 비고 결정은 400(가짜 DB는 쓰지 않음)이라 화면 꼴만 봄
+- [ ] **H-190 수집 검토 줄 7일 한계(Q15, D-170)** — 적재는 새 판이 있을 때만 돌고 `staging/`은 7일 뒤 지워진다 → ✔ 2차 배포 뒤 한 달 동안 수집 요약 `review` 건수와 `review.item`의 `same_label_changed`·`hub_mapping_missing` 건수가 맞는지 봄. 빠지면 수집 끝에 적재를 부를지(또는 수명 연장) 요청
+- [ ] **H-191 2차 화면 배포 확인(Q15, H-46 세부)** — 배포 뒤 8개 화면을 한 번씩(수집 결과 펼치기·필터·CSV, 조항 뷰어 판 칩·비교, 검토함 승인·반려·메모·키보드 `j`·`k`·`a`·`r`, 개정 현황, 평가 실행·비교, 관리, 패턴 승인) → ✔ 오류 알람 없음, `review.decision`에 결정 행이 쌓임, 접근성 메모를 `docs/worklog.md`에. 함께: SPA `dist`가 있을 때 `make synth`가 `RqaWeb`에 CloudFormation 순환 의존 경고 3건(`SpaConfigAwsCliLayer` ↔ `SpaAssetsCustomResource` ↔ `CustomCDKBucketDeployment`)을 낸다(Q15 전 572203d에서도 같음) → ✔ `cdk deploy`가 그대로 성공하는지, 실패하면 알려 주기
+- [ ] **H-192 매니페스트 초안 실행(Q15, D-169 ⑪)** — 검토함에서 재처리 초안 JSON을 내려받아 빈 `s3_key`·`file_sha`를 채우고 `run_id`를 정한 뒤 적재 CLI로 1회 → ✔ 적재 SF가 그 판만 다시 돌고 결과가 검토함에서 닫힘. 칸이 모자라면 알려 주기(웹은 실행하지 않음, 버튼은 R19)
+- [ ] **H-193 패턴 승인 → PR(Q19, D-172, H-30 이어서)** — 패턴 승인 화면에서 한 출처를 승인 → `.patch`를 받아 `git apply` → `approved_by`를 채워 PR → 머지 뒤 PR 링크를 메모 결정으로 붙임 → ✔ `app.pattern_decision`에 approve·memo 2행, 다음 배포 뒤 그 출처가 "승인됨"
+- [ ] **H-194 경로 `site_code` 뜻(Q19, D-172 ①)** — 기준선 경로 이름은 `site_code`지만 규칙이 출처 단위라 `source` 코드(MFDS 등)를 받게 했다 → ✔ 이대로 좋은지. 결과 행 `site_code`(PUB-…) 단위가 필요하면 알려 주기
+- [ ] **H-195 Node 버전(Q15)** — 이 세션은 Node 22.23.5 · npm 10.9.9로 `make web`을 돌렸다(기준 24.22.2 · npm 12.2.1 이상, AGENTS.md 2.1) → ✔ 기준 Node로 `make web` 초록
+- [ ] **H-196 관리 화면 사용자 역할 범위(Q15, D-169 ⑧)** — 지금은 로그인한 사람의 역할만 보여 준다(웹 역할에 Cognito `ListUsers` 없음) → ✔ 모든 사용자 목록이 필요한지. 필요하면 권한 추가를 새 결정으로
 
 ## 6. 3차·실험 (R01~R19 · X)
 
