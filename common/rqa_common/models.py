@@ -27,9 +27,10 @@ from rqa_common.logging import get_logger
 
 MODELS_FILE = "config/models.yaml"
 SSM_PREFIX = "/rqa/models/"
-# Nodes whose SSM parameter RqaAgent makes in P06 (09 7). Q01 adds `reason`, Q10 `kg_propose` and
-# `kg_verify`.
-NODES: tuple[str, ...] = ("query", "router", "evaluate", "compose", "grader")
+# Nodes whose SSM parameter RqaAgent makes (09 7): P06 the agent and grader nodes, Q01 `reason`
+# (collect reason summary, 06-collect-dates.md 14.5), Q08 `compare` (Map B, read by
+# rqa-compare-lambda). Q10 adds `kg_propose` and `kg_verify`.
+NODES: tuple[str, ...] = ("query", "router", "evaluate", "compose", "grader", "reason", "compare")
 PROVIDERS: tuple[str, ...] = ("bedrock",)
 EFFORTS: tuple[str, ...] = ("low", "medium", "high")
 BEDROCK_PREFIX = "bedrock/"

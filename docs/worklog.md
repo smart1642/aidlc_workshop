@@ -25,4 +25,16 @@
 
 ## 기록
 
-아직 없다.
+## 2026-12-06 12:00 · S7
+
+- 배경: Q12 Strands Graph 6노드 + 호출 예산 구현(D-133~D-135). 실제 모델 호출 전
+- 작업: 시작값 추가, 가짜 데이터로 라우터 재현율 경로 실행(`make eval-qa GOLD=tests/unit/fixtures/qa_sample.jsonl SPLIT=all FAKE=1`)
+- 결과: 가짜 말뭉치·규칙 모델 기준 `expected_tools`가 있는 3문항 `router_recall` 0.8333 · `router_ok_rate` 0.6667(경로 확인용 값, 실측 아님)
+- 후속: thresholds.yaml 새 키 agent.max_tokens_total = 120000(골든 평균 × 3 실측 전 시작값) · agent.max_research = 2 · agent.max_evaluate_calls = 2 · agent.max_node_executions = 8 · agent.llm_timeout_s.evaluate = 10. agent.max_llm_calls 12는 그대로(노드별 몫만 질의 2 · 라우터 4 · 평가 2 · 조합 3 · 여유 1). 실측은 H-121 · H-122
+
+## 2026-12-06 11:30 · S6
+
+- 배경: Q11 검색 품질 구현(D-130~D-132). 리랭크는 코드만 있고 실측 전
+- 작업: 시작값 변경과 추가, 가짜 데이터로 비교 경로 실행(`make eval-rerank GOLD=tests/unit/fixtures/qa_sample.jsonl FAKE=1 FAIL_EVERY=3`)
+- 결과: 가짜 KB·가짜 리랭커 기준 7문항 r@5 0.5714 → 0.5714, `rerank_fallback` 2/6 = 0.3333(경로 확인용 값, 실측 아님)
+- 후속: thresholds.yaml search.rerank.enabled = true(Q11 기능 켬, 리랭크 어댑터가 있을 때만 돈다) · 새 키 search.rerank_timeout_s = 2 · search.rerank.query = original · search.rerank.retries = 1 · search.rerank.doc_chars = 6000. 실측은 H-115 · H-116

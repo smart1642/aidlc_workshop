@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "normalize": {
     "circled_prefix": "c",
     "replace": [{"pattern": "^(\\d+)조", "repl": "제\\1조"}, {"pattern": "^§", "repl": ""}],

@@ -135,27 +135,44 @@ def test_merge_rrf_order_ties_and_best_score() -> None:
     ]
 
 
-def test_bilingual_search_two_calls_and_failures() -> None:
+def test_bilingual_search_passes_the_translated_query_once() -> None:
     calls: list[dict[str, Any]] = []
 
     def call(name: str, args: Any) -> dict[str, Any]:
         calls.append(dict(args))
-        if args["lang"] == "en":
-            return {"status": "error", "error": {"code": "UNAVAILABLE"}}
-        return {"status": "ok", "result": {"items": _items("a"), "notices": []}}
+        items = [{**i, "score_source": "rerank"} for i in _items("a", "b", "c")]
+        return {
+            "status": "ok",
+            "result": {"items": items, "notices": [], "rerank_fallback": False},
+        }
 
     trace: dict[str, Any] = {}
     p = plan("질문", queries={"ko": "질문", "en": "question"})
-    env = bilingual_search(call, {"query": "질문"}, p, 60, trace)
-    assert [c["lang"] for c in calls] == ["ko", "en"]
-    assert env["status"] == "ok"
-    assert trace["queries"][1]["status"] == "error"
-    assert trace["merged"] == ["a"]
+    env = bilingual_search(call, {"query": "질문", "top_k": 2, "query_translated": "x"}, p, trace)
+    assert len(calls) == 1  # Q11: the tool retrieves both languages itself
+    assert calls[0]["query_translated"] == "question"  # from the plan, not the model's value
+    assert calls[0]["lang"] == "ko"
+    assert [i["clause_ver_id"] for i in env["result"]["items"]] == ["a", "b"]
+    assert [q["lang"] for q in trace["queries"]] == ["ko", "en"]
+    assert trace["merged"] == ["a", "b"]
+    assert trace["rerank_fallback"] is False
+    assert trace["score_source"] == ["rerank"]
 
+    # no other-language query in the plan: no query_translated
+    bilingual_search(call, {"query": "질문"}, plan("질문", queries={"ko": "질문"}))
+    assert "query_translated" not in calls[-1]
+
+
+def test_bilingual_search_returns_an_error_envelope_unchanged() -> None:
     def down(name: str, args: Any) -> dict[str, Any]:
         return {"status": "error", "error": {"code": "THROTTLED"}}
 
-    assert bilingual_search(down, {"query": "질문"}, p, 60)["status"] == "error"
+    trace: dict[str, Any] = {}
+    p = plan("질문", queries={"ko": "질문", "en": "question"})
+    env = bilingual_search(down, {"query": "질문"}, p, trace)
+    assert env == {"status": "error", "error": {"code": "THROTTLED"}}
+    assert {q["status"] for q in trace["queries"]} == {"error"}
+    assert "merged" not in trace
 
 
 def test_retrieve_for_plan_runs_each_sub_question() -> None:
@@ -172,7 +189,10 @@ def test_retrieve_for_plan_runs_each_sub_question() -> None:
     assert CV_OLD in ids
     assert CV_NEW not in ids
     assert set(trace["subs"]) == {"중대한 일탈 보고", "청정 구역"}
-    assert len(kb.calls) == 4
+    # per sub-question one call (ko + en inside the tool) and, with fewer MFDS items than top_k,
+    # one relaxed pass without the agency filter (09 2.1 step 10): 2 x (2 + 2)
+    assert len(kb.calls) == 8
+    assert all(sub.get("agency_relaxed") for sub in trace["subs"].values())
 
 
 # --- port model ---------------------------------------------------------------------------------
@@ -237,7 +257,12 @@ def test_prompts_load_with_version_and_without_the_header() -> None:
     p = prompts.load("compose")
     assert p.version == "compose@1"
     assert not p.text.startswith("<!--")
-    assert prompts.versions() == {"query": "query@1", "router": "router@1", "compose": "compose@1"}
+    assert prompts.versions() == {
+        "query": "query@1",
+        "router": "router@1",
+        "evaluate": "evaluate@1",
+        "compose": "compose@1",
+    }
 
 
 def test_prompt_changed_without_a_new_version_fails(

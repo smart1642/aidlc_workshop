@@ -1,0 +1,10 @@
+# Parse golden case (agent-docs/design/12-eval.md 1.3, eval/parse_ci.py). Synthetic text (D-101).
+source: MFDS
+doc_id: MFDS-VIRTUAL-CLEAN
+origin: synthetic
+fetched_at: '2026-12-01T09:00:00+09:00'
+row:
+  parse:
+    method: numbered
+  expected_clauses: 4
+kordoc: kordoc.json

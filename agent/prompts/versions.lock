@@ -10,5 +10,9 @@
   "compose.md": {
     "version": "compose@1",
     "sha256": "sha256:74c735d1d52331568b355f05997236b4e30345b66795cad3e8d1dc13591931e2"
+  },
+  "evaluate.md": {
+    "version": "evaluate@1",
+    "sha256": "sha256:b226d6bde6595bb887e28e46521869d2ad88cf0b0c0d7b6f56c6f89a119aefe6"
   }
 }

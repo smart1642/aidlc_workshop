@@ -92,3 +92,59 @@ def test_missing_rules_file(tmp_path: Any) -> None:
     codes.clear_cache()
     with pytest.raises(ConfigError):
         codes.load_code_rules(tmp_path / "none.yaml")
+
+
+# --- Q11: dot syntax, stored codes, question codes, dup_group (D-060 · D-082 · D-130) --------
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("211.100(a)", "211.100.a"),
+        ("211.100(a)(1)", "211.100.a.1"),
+        ("제12조의2", "제12조의2"),
+        ("3.1.2", "3.1.2"),
+        ("(1)", "1"),
+    ],
+)
+def test_dotted(code: str, expected: str) -> None:
+    assert codes.dotted(code) == expected
+
+
+def test_clause_codes_hold_the_code_and_its_upper_prefixes() -> None:
+    assert codes.clause_codes("§ 211.100(a)") == ["211.100.a", "211.100", "211"]
+    assert codes.clause_codes("제12조의2제1항") == ["제12조의2제1항", "제12조의2"]
+    assert codes.clause_codes("12 조") == ["제12조"]
+    assert codes.clause_codes(None) == []
+    assert codes.clause_codes("  ") == []
+
+
+def test_query_codes_meet_the_stored_codes() -> None:
+    stored = set(codes.clause_codes("211.100(a)"))
+    assert set(codes.query_codes("What does § 211.100 require?")) <= stored
+    assert codes.query_codes("제12조의2 보고 기준") == ["제12조의2"]
+    assert codes.query_codes("번호 없는 질문") == []
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("ICH Q7 Good Manufacturing Practice Guide", "ich:Q7"),
+        ("ich-q9 (r1) Quality Risk Management", "ich:Q9(R1)"),
+        ("abc", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_dup_group_ich_and_short_titles(title: Any, expected: Any) -> None:
+    assert codes.dup_group(title) == expected
+
+
+def test_dup_group_same_title_same_key_whitespace_and_case_folded() -> None:
+    a = codes.dup_group("Guideline on Process Validation")
+    b = codes.dup_group("guideline  on process\tvalidation ")
+    assert a == b
+    assert a == "title:" + a.split(":", 1)[1]
+    assert len(a.split(":", 1)[1]) == 16
+    assert codes.dup_group("의약품 등의 안전에 관한 규칙") is not None
+    assert codes.dup_group("Guideline on Cleaning Validation") != a

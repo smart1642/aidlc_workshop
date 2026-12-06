@@ -15,6 +15,7 @@ parse:
   clause_drop_ratio: 0.5        # clause_count below expected * this (or 0) -> rules_mismatch (D-040)
   coverage_page_min: 0.98       # page word coverage below this -> coverage.pages_low
   known_gaps: []                # regexes of block texts known to be left out (counted in coverage.known)
+  ocr_conf_min: 80              # Q06: mean Textract line confidence of a scan page below this -> ocr_low_conf (추정)
   gold:
     # 12-eval.md 9.1 parse metrics (P08 compare functions eval/parse_gold.py; cases and parse-ci are Q07).
     boundary_f1_min: 0.95       # clause boundary F1, mean over cases
@@ -40,6 +41,20 @@ kg:
   # 08-graph.md 5 (P05). Changing one: a line in docs/worklog.md.
   close_ratio_max: 0.5          # graph rows closed per document over this share of its current rows -> no close
   batch_size: 200               # rows per BatchExecuteStatement
+  # 08-graph.md 4.3 · 4.4 (Q08, GR-03, D-048 · D-127).
+  pair_sim_min: 0.3             # positional same-key pair: 3-gram Jaccard below this -> confidence 0.6 (and Map B re-aligns it)
+  pair_conf: 0.75               # SUPERSEDES confidence of a Map B similarity / LLM pair
+
+compare:
+  # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.
+  sim_match_min: 0.5            # pool pair (number not accepted) with 3-gram Jaccard at or above this -> similarity pair
+  sim_llm_min: 0.2              # best candidate between this and sim_match_min -> the model decides the pair
+  llm_candidates: 3             # candidates shown to the model for one ambiguous clause
+  pool_max: 400                 # clauses per side above this -> no similarity alignment (added / deleted)
+  max_llm_calls: 200            # model calls per document; over -> change_class null + change_low_conf
+  low_confidence: 0.7           # classification confidence below this -> review change_low_conf
+  text_max_chars: 4000          # clause text sent to the model, per side
+  summary_max_chars: 300        # summary longer than this is cut
 
 kb:
   # 07-parse-ingest-kb.md 12.2 (P05, eval/kb_smoke.py, run by a person).
@@ -59,6 +74,17 @@ collect:
   hash_min_text_chars: 200      # below: content_hash = file_sha, hash_basis = file
   failed_source_ratio: 0.5      # FAILED sources / sources >= this -> COLLECT_FAILED
   html_sniff_bytes: 1024        # head scanned for <html / <!DOCTYPE
+  # [2차] Q02 (06 14.2, D-122)
+  shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
+  shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
+  host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
+
+reason:
+  # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.
+  quote_min_chars: 8            # reason_quote shorter than this is refused
+  quote_pass_min: 0.7           # quote check pass rate below this -> warning in the run summary
+  summary_max_chars: 300        # reason_summary longer than this is refused (1~2 lines)
+  material_max_chars: 4000      # agency reason text sent to the model, from the first heading
 
 dates:
   # 06-collect-dates.md 10.1 · 10.2 · 10.4 · 10.5 (P03). Changing one: a line in docs/worklog.md.
@@ -83,13 +109,18 @@ agent:
   compose_min_remaining_s: 15   # compose (or recompose) does not start with less time left -> abort
   max_tool_calls: 5             # tool calls the router LLM makes (ko + en search counts once)
   max_code_calls: 8             # code lookups: evidence full text, today re-search (5.2)
-  max_llm_calls: 12             # retries included; 2 kept for compose (router gets remaining - 2)
+  max_llm_calls: 12             # retries included; Q12: 2 kept for compose + 2 for evaluate (router gets remaining - 4)
+  max_tokens_total: 120000      # Q12 in + out per request; over -> abort{token_budget}. Start value until golden mean x 3 (H-121)
+  max_research: 2               # Q12 evaluate re-searches (code calls search_clauses, no LLM); apart from max_tool_calls
+  max_evaluate_calls: 2         # Q12 evaluate LLM calls per request (none after the last re-search, D-102)
+  max_node_executions: 8        # Q12 Strands Graph: 6 nodes + one compose/verify loop
   low_evidence_max: 0.5         # confidence below this -> low_evidence
   edge_low_confidence: 0.8      # revision edge below this -> "possibly" and low_evidence
   llm_timeout_s:
     query: 10
     router: 15                  # per call
     compose: 25
+    evaluate: 10                # Q12
   evidence:
     max_clauses: 8
     max_chars_per_clause: 4000
@@ -100,16 +131,20 @@ agent:
     enforce: false              # 5.3 code checks: record only until the false-positive rate is known
 
 search:
-  # 09-retrieval-agent.md 2.1 (P06 search_clauses). Q11 adds rerank values.
+  # 09-retrieval-agent.md 2.1 (P06 search_clauses; Q11 rerank, translated query, folding, relaxing).
   kb_results: 30                # numberOfResults of one HYBRID Retrieve
-  rrf_k: 60                     # ko + en merge (agent/tools_local.py)
+  rrf_k: 60                     # ko + en merge (tools/search/impl.py since Q11)
   per_doc_max: 3                # off with doc_id, revision_history or filter.agency
   code_max: 5                   # code lookup channel rows
   excerpt_chars: 600
   tau:
-    rerank: 0.3                 # not checked while score_source = kb
+    rerank: 0.3                 # not checked while score_source = kb or rerank_fallback (D-062)
+  rerank_timeout_s: 2           # Q11 one Rerank call (read timeout of the client)
   rerank:
-    enabled: false              # Q11
+    enabled: true               # Q11: runs when the runtime also has a rerank adapter
+    query: original             # original | en | max: rerank query language (09 2.1 Q11 comparison)
+    retries: 1                  # retries of a retryable rerank error, then KB order + rerank_fallback
+    doc_chars: 6000             # text of one candidate: best piece + adjacent pieces (~4,096 tokens with the query)
 
 tools:
   # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.

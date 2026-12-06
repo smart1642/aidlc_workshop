@@ -1,5 +1,5 @@
 {
-  "Comment": "rqa-ingest 1st phase (agent-docs/design/07-parse-ingest-kb.md 8). ${...} = CDK DefinitionSubstitutions; MapA MaxConcurrency is set from context map_concurrency by the CDK construct. ingest_run_id = the execution name.",
+  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name. Q06: a needs_ocr answer of Parse runs Textract (StartOcr .. OcrDone, 30 s x 40) and calls Parse again (07 14, D-125).",
   "StartAt": "ValidateManifest",
   "TimeoutSeconds": 12600,
   "States": {
@@ -161,7 +161,8 @@
             "ItemSelector": {
               "item.$": "$$.Map.Item.Value",
               "group.$": "$.items",
-              "ingest_run_id.$": "$.ingest_run_id"
+              "ingest_run_id.$": "$.ingest_run_id",
+              "ocr": true
             },
             "ItemProcessor": {
               "StartAt": "Parse",
@@ -206,6 +207,11 @@
                         }
                       ],
                       "Next": "MarkFailed"
+                    },
+                    {
+                      "Variable": "$.status",
+                      "StringEquals": "needs_ocr",
+                      "Next": "StartOcr"
                     }
                   ],
                   "Default": "ParseDone"
@@ -316,6 +322,178 @@
                     "file_sha.$": "$.item.file_sha"
                   },
                   "End": true
+                },
+                "StartOcr": {
+                  "Type": "Task",
+                  "Comment": "Q06 (07 14, D-124/D-125): Textract LAYOUT + TABLES on _ocr/scan.pdf only; output under _ocr/out/{JobId}/",
+                  "Resource": "arn:aws:states:::aws-sdk:textract:startDocumentAnalysis",
+                  "TimeoutSeconds": 60,
+                  "Parameters": {
+                    "DocumentLocation": {
+                      "S3Object": {
+                        "Bucket": "${DataBucketName}",
+                        "Name.$": "$.ocr.input_key"
+                      }
+                    },
+                    "FeatureTypes": [
+                      "LAYOUT",
+                      "TABLES"
+                    ],
+                    "OutputConfig": {
+                      "S3Bucket": "${DataBucketName}",
+                      "S3Prefix.$": "$.ocr.output_prefix"
+                    }
+                  },
+                  "ResultSelector": {
+                    "job_id.$": "$.JobId"
+                  },
+                  "ResultPath": "$.ocr_job",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Textract.ProvisionedThroughputExceededException",
+                        "Textract.ThrottlingException",
+                        "Textract.LimitExceededException"
+                      ],
+                      "IntervalSeconds": 10,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 6,
+                      "MaxDelaySeconds": 300,
+                      "JitterStrategy": "FULL"
+                    },
+                    {
+                      "ErrorEquals": [
+                        "States.TaskFailed"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.ocr_error",
+                      "Next": "OcrFailed"
+                    }
+                  ],
+                  "Next": "OcrInit"
+                },
+                "OcrInit": {
+                  "Type": "Pass",
+                  "Result": {
+                    "n": 0
+                  },
+                  "ResultPath": "$.ocr_wait",
+                  "Next": "OcrWait"
+                },
+                "OcrWait": {
+                  "Type": "Wait",
+                  "Seconds": 30,
+                  "Next": "OcrStatus"
+                },
+                "OcrStatus": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::aws-sdk:textract:getDocumentAnalysis",
+                  "TimeoutSeconds": 60,
+                  "Parameters": {
+                    "JobId.$": "$.ocr_job.job_id",
+                    "MaxResults": 1
+                  },
+                  "ResultSelector": {
+                    "status.$": "$.JobStatus"
+                  },
+                  "ResultPath": "$.ocr_status",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Textract.ProvisionedThroughputExceededException",
+                        "Textract.ThrottlingException",
+                        "Textract.LimitExceededException"
+                      ],
+                      "IntervalSeconds": 10,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 6,
+                      "MaxDelaySeconds": 300,
+                      "JitterStrategy": "FULL"
+                    },
+                    {
+                      "ErrorEquals": [
+                        "States.TaskFailed"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.ocr_error",
+                      "Next": "OcrFailed"
+                    }
+                  ],
+                  "Next": "OcrDone"
+                },
+                "OcrDone": {
+                  "Type": "Choice",
+                  "Choices": [
+                    {
+                      "Variable": "$.ocr_status.status",
+                      "StringEquals": "SUCCEEDED",
+                      "Next": "OcrParse"
+                    },
+                    {
+                      "Variable": "$.ocr_status.status",
+                      "StringEquals": "FAILED",
+                      "Next": "OcrFailed"
+                    },
+                    {
+                      "Variable": "$.ocr_status.status",
+                      "StringEquals": "PARTIAL_SUCCESS",
+                      "Next": "OcrFailed"
+                    },
+                    {
+                      "Variable": "$.ocr_wait.n",
+                      "NumericGreaterThanEquals": 39,
+                      "Next": "OcrFailed"
+                    }
+                  ],
+                  "Default": "OcrCount"
+                },
+                "OcrCount": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "n.$": "States.MathAdd($.ocr_wait.n, 1)"
+                  },
+                  "ResultPath": "$.ocr_wait",
+                  "Next": "OcrWait"
+                },
+                "OcrParse": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "item.$": "$.event.item",
+                    "group.$": "$.event.group",
+                    "ingest_run_id.$": "$.event.ingest_run_id",
+                    "ocr": true,
+                    "ocr_job_id.$": "$.ocr_job.job_id"
+                  },
+                  "Next": "Parse"
+                },
+                "OcrFailed": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "item.$": "$.event.item",
+                    "group.$": "$.event.group",
+                    "ingest_run_id.$": "$.event.ingest_run_id",
+                    "ocr": true,
+                    "ocr_failed": true
+                  },
+                  "Next": "Parse"
                 }
               },
               "ProcessorConfig": {
@@ -371,14 +549,114 @@
           "Next": "ReleaseLockOnError"
         }
       ],
-      "Next": "Load"
+      "Next": "MapB"
     },
-    "Load": {
+    "MapB": {
+      "Comment": "Map B (07 16, Q08): rqa-compare-lambda per document; inside a document the Lambda compares the adjacent final pairs in version order. A failed document leaves no staging/change file: abox-load reports it in compare_missing and keeps the version status.",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.groups",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "doc_id.$": "$$.Map.Item.Value.doc_id",
+        "ingest_run_id.$": "$$.Execution.Name"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "Compare",
+        "States": {
+          "Compare": {
+            "Type": "Task",
+            "Resource": "${CompareFunctionArn}",
+            "TimeoutSeconds": 900,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 5,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "CompareFailed"
+              }
+            ],
+            "End": true
+          },
+          "CompareFailed": {
+            "Type": "Pass",
+            "Parameters": {
+              "doc_id.$": "$.doc_id",
+              "status": "failed"
+            },
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "AboxLoad"
+    },
+    "AboxLoad": {
       "Type": "Task",
       "Resource": "arn:aws:states:::glue:startJobRun.sync",
-      "TimeoutSeconds": 3600,
+      "TimeoutSeconds": 2700,
       "Parameters": {
-        "JobName": "${GlueJobName}",
+        "JobName": "${AboxJobName}",
+        "Arguments": {
+          "--run_id.$": "$$.Execution.Name",
+          "--manifest_key.$": "$.manifest.manifest_key"
+        }
+      },
+      "ResultSelector": {
+        "job_run_id.$": "$.Id",
+        "state.$": "$.JobRunState"
+      },
+      "ResultPath": "$.abox",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "CuratedBuild"
+    },
+    "CuratedBuild": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "TimeoutSeconds": 900,
+      "Parameters": {
+        "JobName": "${CuratedJobName}",
         "Arguments": {
           "--run_id.$": "$$.Execution.Name",
           "--manifest_key.$": "$.manifest.manifest_key"

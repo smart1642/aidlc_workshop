@@ -28,6 +28,7 @@ FUNCTION_KEYS = {
     "discover": "DiscoverFunctionArn",
     "download": "DownloadFunctionArn",
     "finalize": "FinalizeFunctionArn",
+    "reason": "ReasonFunctionArn",
 }
 
 

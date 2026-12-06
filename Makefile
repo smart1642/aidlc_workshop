@@ -17,9 +17,9 @@ TEST_MARKERS ?= not live and not aws and not golden and not pg
 PY39 ?= 3.9
 PY39_PYTEST ?= pytest==8.4.2
 PY39_DIR := build/py39
-# make synth (P01): fake account and phase (03-architecture.md 7.3).
+# make synth (P01): fake account and phase (03-architecture.md 7.3). PHASE 2 from Q01 (14 3.3).
 SYNTH_ACCOUNT ?= 111111111111
-PHASE ?= 1
+PHASE ?= 2
 
 .PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit web web-local
 LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore
@@ -140,7 +140,7 @@ FAKE ?=
 YES ?=
 CSV ?=
 RUN ?=
-.PHONY: check-gold eval-qa eval-dates
+.PHONY: check-gold eval-qa eval-dates eval-rerank golden
 
 check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=, SOURCE=fixture|aurora)
 	$(UV) run python tests/golden/check_gold.py --qa $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
@@ -149,6 +149,13 @@ check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=,
 eval-qa: ## Q&A evaluation -> eval/out/<run_id>.json (GOLD=, SPLIT=dev|test|all, FAKE=1, YES=1)
 	$(UV) run python -m eval.run_qa --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
 	  --split $(SPLIT) --fixture-dir $(FIXTURE_DIR) $(if $(FAKE),--fake --yes,) $(if $(YES),--yes,)
+
+eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, SPLIT=, OUT=, FAKE=1 [FAIL_EVERY=N] or YES=1 for AWS)
+	$(UV) run python -m eval.rerank_compare --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+	  --split $(SPLIT) $(if $(OUT),--out $(OUT),) $(if $(FAKE),--fake $(if $(FAIL_EVERY),--fail-every $(FAIL_EVERY),),--aws $(if $(YES),--yes,))
+
+golden: ## Parse golden set (tests/golden/parse, synthetic, no AWS) = the parse-ci workflow (Q07)
+	$(UV) run pytest -p no:cacheprovider tests/golden/parse
 
 eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
 	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \

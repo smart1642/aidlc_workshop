@@ -115,6 +115,12 @@ class Record:
     check_codes: list[str] = field(default_factory=list)
     linked_sk: str = ""
     same_version: Mapping[str, Any] | None = None
+    # [2차] Q02 (06 14.2)
+    text_chars: int | None = None  # body text length (shrink rule); None for a scan / no text
+    fmt: str | None = None  # the `formats` value of the body
+    size_bytes: int | None = None  # body size (size.drop_ratio warning)
+    file_id: str | None = None  # agency file ID of a hub attachment -> ATT#{file_id}
+    doc_extra: dict[str, Any] = field(default_factory=dict)  # DOC attributes (pending_review)
 
     @property
     def pk(self) -> str:
@@ -198,6 +204,7 @@ def doc_item(rec: Record, prior_doc: Mapping[str, Any] | None) -> dict[str, Any]
             hash_basis=rec.hash_basis,
             hash_norm_version=rec.hash_norm_version,
         )
+    item.update(rec.doc_extra)
     if rec.versioned and rec.dates.get("repealed_date"):
         item["doc_status"] = DocStatus.WITHDRAWN.value
     elif rec.versioned:
@@ -247,7 +254,16 @@ def ver_item(rec: Record) -> dict[str, Any]:
         "reason_summary": "",
         "reason_quote": "",
         "source_keys": [rec.site_code],
+        **_body_values(rec),
     }
+
+
+def _body_values(rec: Record) -> dict[str, Any]:
+    """`text_chars` · `fmt` · `bytes` of the body (Q02 shrink rule and size warning)."""
+    values: dict[str, Any] = {"fmt": rec.fmt, "bytes": rec.size_bytes}
+    if rec.text_chars is not None:
+        values["text_chars"] = rec.text_chars
+    return {k: v for k, v in values.items() if v is not None}
 
 
 def latest_item(rec: Record, ver: Mapping[str, Any]) -> dict[str, Any]:
@@ -269,6 +285,58 @@ def latest_item(rec: Record, ver: Mapping[str, Any]) -> dict[str, Any]:
         "updated_at": rec.fetched_at,
         "hash_basis": ver["hash_basis"],
         "hash_norm_version": ver["hash_norm_version"],
+        **{k: ver[k] for k in BODY_KEYS if ver.get(k) is not None},
+    }
+
+
+BODY_KEYS = ("text_chars", "fmt", "bytes")
+
+
+def reverted_latest(rec: Record, ver: Mapping[str, Any], cur_ver_sk: str) -> dict[str, Any]:
+    """LATEST back to a past version (06 14.2 `reverted`): only if LATEST did not move."""
+    item = {
+        "PK": rec.pk,
+        "SK": "LATEST",
+        "ver_sk": ver["SK"],
+        "run_id": rec.run_id,
+        "updated_at": rec.fetched_at,
+        "url": rec.source_url or ver.get("url") or rec.url,
+        "etag": rec.etag,
+        "last_modified": rec.last_modified,
+        "doc_status": ver.get("doc_status") or DocStatus.FINAL.value,
+    }
+    for key in (
+        "version_id",
+        "version_ord",
+        "content_hash",
+        "file_sha",
+        "valid_from",
+        "hash_basis",
+        "hash_norm_version",
+        *BODY_KEYS,
+    ):
+        if ver.get(key) is not None:
+            item[key] = ver[key]
+    return {
+        "Put": {
+            "Item": item,
+            "ConditionExpression": "ver_sk = :cur",
+            "ExpressionAttributeValues": {":cur": cur_ver_sk},
+        }
+    }
+
+
+def att_item(rec: Record) -> dict[str, Any]:
+    """ATT#{file_id}: an attachment already received points to its version (14.2)."""
+    return {
+        "PK": rec.pk,
+        "SK": "ATT#" + str(rec.file_id),
+        "file_id": rec.file_id,
+        "ver_sk": rec.linked_sk,
+        "file_sha": rec.file_sha,
+        "url": rec.source_url or rec.url,
+        "run_id": rec.run_id,
+        "updated_at": rec.fetched_at,
     }
 
 
@@ -286,6 +354,8 @@ def plan_write(rec: Record, prior: Prior) -> Plan:
         ver = ver_item(rec)
         rec.linked_sk = ver["SK"]
         tail = [{"Put": {"Item": res_item(rec)}}, {"Put": {"Item": doc_item(rec, prior.doc)}}]
+        if rec.file_id:
+            tail.append({"Put": {"Item": att_item(rec)}})
         ver_put = {"Put": {"Item": ver, "ConditionExpression": "attribute_not_exists(SK)"}}
         latest = prior.latest
         newer = rec.kind == Kind.REGULATION.value and (
@@ -320,19 +390,26 @@ def plan_write(rec: Record, prior: Prior) -> Plan:
     if rec.status == CollectStatus.UNCHANGED.value and rec.kind in VERSIONED_KINDS:
         linked = dict(rec.same_version or {})
         rec.linked_sk = str(linked.get("SK") or "")
-        if rec.kind == Kind.REGULATION.value and prior.latest:
+        reverted = rec.reason == R.REVERTED and bool(rec.linked_sk)
+        if rec.kind == Kind.REGULATION.value and prior.latest and reverted:
+            ops.append(reverted_latest(rec, linked, str(prior.latest.get("ver_sk"))))
+        elif rec.kind == Kind.REGULATION.value and prior.latest and rec.file_sha:
+            values = {":u": rec.source_url or rec.url, ":e": rec.etag, ":m": rec.last_modified}
+            expr = "SET #u = :u, etag = :e, last_modified = :m"
+            for key, value in _body_values(rec).items():  # Q02: lengths of a pre-Q02 LATEST
+                values[":" + key] = value
+                expr += ", #" + key + " = :" + key
             ops.append(
                 {
                     "Update": {
                         "Key": {"PK": rec.pk, "SK": "LATEST"},
-                        "UpdateExpression": "SET #u = :u, etag = :e, last_modified = :m",
+                        "UpdateExpression": expr,
                         "ConditionExpression": "attribute_exists(SK)",
-                        "ExpressionAttributeNames": {"#u": "url"},
-                        "ExpressionAttributeValues": {
-                            ":u": rec.source_url or rec.url,
-                            ":e": rec.etag,
-                            ":m": rec.last_modified,
+                        "ExpressionAttributeNames": {
+                            "#u": "url",
+                            **{"#" + k: k for k in _body_values(rec)},
                         },
+                        "ExpressionAttributeValues": values,
                     }
                 }
             )
@@ -359,6 +436,8 @@ def plan_write(rec: Record, prior: Prior) -> Plan:
         {"Put": {"Item": res_item(rec, linked=linked)}},
         {"Put": {"Item": doc_item(rec, prior.doc)}},
     ]
+    if rec.file_id and rec.linked_sk:
+        ops.append({"Put": {"Item": att_item(rec)}})
     return Plan("none", ops)
 
 
@@ -414,6 +493,10 @@ class Store:
         key = base + name + ".reason.json"
         self.objects.put(key, _json(why), content_type="application/json")
         return key
+
+    def put_checked_json(self, schema_file: str, key: str, data: Any) -> str:
+        check_contract(schema_file, data)
+        return self.put_json(key, data)
 
     def put_json(self, key: str, data: Any) -> str:
         self.objects.put(key, _json(data), content_type="application/json")

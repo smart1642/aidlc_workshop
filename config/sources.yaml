@@ -1,6 +1,7 @@
 # Collect sources and documents (agent-docs/design/06-collect-dates.md 3, D-022 · D-028 · D-029).
 # Schema: contracts/sources.schema.json (unknown keys are errors). Loader: ingest/collect/config.py.
-# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override before Q02,
+# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override (the loader
+# supports it with a reason since Q02; relaxing the policy check is a person's change, H-28 · H-100),
 # no e-mail in user_agent, no wildcard in allowed_domains.
 #
 # Values come only from config/targets_public.csv and config/targets_notes.md (P02):
@@ -9,7 +10,9 @@
 # match.link_pattern, PDF/CDN hosts reached by the link step, document direct URLs,
 # api.base_url (H-61), licence terms, date_rules approval (drafts stay approved: false, H-30).
 # The contact of the User-Agent is never committed: CDK context collector_contact (H-25).
-schema_version: "1.0"
+# 1.1 (Q02): same_label_policy (default auto_r2 until Q15, D-072), `hub` per source (filled by a
+# person after looking at the hub screens, H-29: until then hub rows stay manual_required).
+schema_version: "1.1"
 
 defaults:
   user_agent: "rqa-collector/{version} (+{contact})"
@@ -27,6 +30,7 @@ defaults:
   scan: {min_chars_per_page: 50}
   unzip: {max_bytes: 209715200}
   block_patterns: []
+  same_label_policy: auto_r2
 
 sources:
   - source: LAW

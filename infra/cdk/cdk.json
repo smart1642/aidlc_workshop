@@ -13,7 +13,7 @@
   "context": {
     "env": "dev",
     "profile": "dev",
-    "phase": 1,
+    "phase": 2,
     "nag_level": "warn",
     "@aws-cdk/core:defaultCrossStackReferences": "strong"
   }

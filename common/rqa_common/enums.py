@@ -244,6 +244,8 @@ class ClauseMethod(_StrEnum):
     TABLE_ROWS = "table_rows"
     WHOLE = "whole"
     BASELINE = "baseline"
+    OUTLINE = "outline"  # 1.1 (Q06, D-074)
+    PARTS_ONLY = "parts_only"  # 1.1 (Q06, D-074)
 
 
 class KeyStability(_StrEnum):
@@ -259,6 +261,8 @@ class NumberSequence(_StrEnum):
     DIGITS = "digits"
     KO_LETTERS = "ko_letters"
     LOWER_LETTERS = "lower_letters"
+    UPPER_LETTERS = "upper_letters"  # clause_rules 1.1 (Q06 outline)
+    ROMAN = "roman"  # clause_rules 1.1 (Q06 outline): I, II, III ...
 
 
 class Lang(_StrEnum):
@@ -309,6 +313,12 @@ class EnvelopeStatus(_StrEnum):
 class ScoreSource(_StrEnum):
     KB = "kb"
     RERANK = "rerank"
+
+
+class SearchMatch(_StrEnum):
+    """`search_clauses.items[].match` (Q11, D-060): how a non-KB channel found the item."""
+
+    CODE = "code"
 
 
 class StepChangeType(_StrEnum):
@@ -386,10 +396,18 @@ class SourceFormat(_StrEnum):
 
 
 class HashMode(_StrEnum):
-    """`hash.mode` of phase 1 (`rows` is Q02)."""
+    """`hash.mode`: `text` · `file` (phase 1), `rows` (Q02: sorted normalized lines)."""
 
     TEXT = "text"
     FILE = "file"
+    ROWS = "rows"
+
+
+class SameLabelPolicy(_StrEnum):
+    """`same_label_policy` of sources.yaml (Q02, D-072). Q15 moves the default to `review`."""
+
+    AUTO_R2 = "auto_r2"
+    REVIEW = "review"
 
 
 class HashBasis(_StrEnum):

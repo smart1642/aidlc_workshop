@@ -6,7 +6,9 @@ test in infra/cdk/tests/test_iam.py checks every role made here. P01: `rqa-ddl-l
 custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa-sfn-collect`
 (state machine `rqa-collect`). P05: `rqa-manifest-lambda`, `rqa-parse-lambda`, `rqa-glue`,
 `rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). P07:
-`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Later cards add theirs.
+`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Q08: Map B
+`rqa-compare-lambda` runs on `rqa-parse-lambda` (13 3.5) with `add_compare_permissions`.
+Later cards add theirs.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from rqa_cdk import naming
 DDL_LAMBDA_ROLE = naming.name("ddl", "lambda")
 COLLECT_LAMBDA_ROLE = naming.name("collect", "lambda")
 COLLECT_SFN_ROLE = naming.name("sfn", "collect")
+COLLECT_REASON_ROLE = naming.name("collect", "reason")  # Q01 (06 14.5): own role, no network
 MANIFEST_LAMBDA_ROLE = naming.name("manifest", "lambda")
 PARSE_LAMBDA_ROLE = naming.name("parse", "lambda")
 GLUE_ROLE = naming.name("glue")
@@ -37,6 +40,7 @@ WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
 # (namespace condition) added here, and X-Ray, which the Runtime L2 adds to the role itself
 # together with its log group, metrics (namespace bedrock-agentcore) and workload token grants.
 QA_RUNTIME_STAR_ACTIONS = (
+    "bedrock:Rerank",  # Q11: Resource * only, condition aws:RequestedRegion = rerank_region (13 5)
     "ecr:GetAuthorizationToken",
     "cloudwatch:PutMetricData",
     "xray:PutTraceSegments",
@@ -55,15 +59,22 @@ REGISTRY_ACTIONS = (
 )
 # S3 prefixes the collect Lambdas write (13 5.2); manifests/input/* is read through manifests/*.
 COLLECT_PREFIXES = ("raw/*", "staging/crawl/*", "manifests/*")
+# Q02 (06 14.2, D-073): same-label bodies held for review, written only (PutObject).
+COLLECT_REVIEW_PREFIX = "review/same_label/*"
 # Prefixes the parse Lambda reads / writes (07 3: parsed/ is immutable, no DeleteObject).
 PARSE_READ_PREFIXES = ("raw/*", "parsed/*")
 PARSE_WRITE_PREFIXES = ("parsed/*", "staging/review/*")
+# Map B (Q08, 07 16) on the parse role: Map A results in, change files out (review lines go to
+# staging/review/*, already in PARSE_WRITE_PREFIXES).
+COMPARE_READ_PREFIXES = ("staging/parse/*",)
+COMPARE_WRITE_PREFIXES = ("staging/change/*",)
 # rqa-load (07 9): reads parsed/, staging/ (results, review lines), glue-assets/, curated/kb/.
 GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*")
 GLUE_WRITE_PREFIXES = ("curated/kb/*", "kg/*", "staging/load/*")
 # ListBucket prefixes: a GetObject / HeadObject of a missing key answers 404 (not 403) only with
-# ListBucket; the load lists curated/kb/ and staging/review/ (D-115).
-GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*")
+# ListBucket; the load lists curated/kb/ and staging/review/ (D-115) and, from Q08, the Map B
+# files in staging/change/.
+GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*", "staging/change/*")
 RDS_DATA_ACTIONS = (
     "rds-data:ExecuteStatement",
     "rds-data:BatchExecuteStatement",
@@ -136,7 +147,8 @@ def collect_lambda_role(
     log_groups: Sequence[logs.ILogGroup],
 ) -> iam.Role:
     """`rqa-collect-lambda`: raw/ (with raw/_quarantine/), staging/crawl/, manifests/, the registry
-    items, the law API secret, KMS through S3 / DynamoDB / Secrets Manager (13 5.2)."""
+    items, the law API secret, KMS through S3 / DynamoDB / Secrets Manager (13 5.2), and PutObject
+    on review/same_label/ (Q02, D-073)."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -149,6 +161,11 @@ def collect_lambda_role(
         iam.PolicyStatement(
             actions=["s3:GetObject", "s3:PutObject"],
             resources=[bucket.arn_for_objects(p) for p in COLLECT_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:PutObject"], resources=[bucket.arn_for_objects(COLLECT_REVIEW_PREFIX)]
         )
     )
     role.add_to_policy(  # HeadObject of a missing robots copy needs ListBucket to answer 404
@@ -182,6 +199,54 @@ def collect_lambda_role(
     )
     for group in log_groups:
         role.add_to_policy(_log_statement(group))
+    return role
+
+
+def collect_reason_role(
+    scope: Construct,
+    *,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+    model_arns: Sequence[str],
+    log_group: logs.ILogGroup,
+) -> iam.Role:
+    """`rqa-collect-reason` (Q01, 06 14.5): read raw/, update the version item and the result row
+    (GetItem + UpdateItem), SSM `/rqa/models/reason`, InvokeModel of the allowed models, KMS
+    through S3 / DynamoDB. No secret, no S3 write, no Aurora (D-102)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CollectReasonRole",
+        role_name=COLLECT_REASON_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-collect-reason Lambda (06-collect-dates.md 14.5)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["s3:GetObject"], resources=[bucket.arn_for_objects("raw/*")])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["dynamodb:GetItem", "dynamodb:UpdateItem"], resources=[table_arn]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(
+                    service="ssm", resource="parameter", resource_name="rqa/models/reason"
+                )
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    role.add_to_policy(
+        _kms_via(stack, key, ["s3", "dynamodb"], "kms:Decrypt", "kms:GenerateDataKey")
+    )
+    role.add_to_policy(_log_statement(log_group))
     return role
 
 
@@ -321,6 +386,47 @@ def parse_lambda_role(
     return role
 
 
+def add_compare_permissions(
+    role: iam.Role,
+    *,
+    bucket: s3.IBucket,
+    model_arns: Sequence[str],
+    model_nodes: Sequence[str],
+    log_group: logs.ILogGroup,
+) -> None:
+    """Q08: what `rqa-compare-lambda` needs beyond the parse role (07 16, 13 3.5): Map A results
+    (staging/parse/), its change files (staging/change/), the `compare` model through Bedrock and
+    its `/rqa/models/{node}` parameter, and its own log group. No Aurora, no registry writes."""
+    stack = Stack.of(role)
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"],
+            resources=[bucket.arn_for_objects(p) for p in COMPARE_READ_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in COMPARE_WRITE_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(
+                    service="ssm", resource="parameter", resource_name="rqa/models/" + node
+                )
+                for node in model_nodes
+            ],
+        )
+    )
+    role.add_to_policy(_log_statement(log_group))
+
+
 def glue_role(
     scope: Construct,
     *,
@@ -330,14 +436,15 @@ def glue_role(
     cluster_arn: str,
     etl_secret_arn: str,
 ) -> iam.Role:
-    """`rqa-glue` (Glue `rqa-load`, 07 9 · 13 5.1). No AWSGlueServiceRole."""
+    """`rqa-glue` (Glue `rqa-glue-abox-load` and `rqa-glue-curated-build`, 07 9 · 16, 13 5.1).
+    No AWSGlueServiceRole."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
         "GlueRole",
         role_name=GLUE_ROLE,
         assumed_by=_service(stack, "glue.amazonaws.com"),
-        description="Glue job rqa-load (07 9)",
+        description="Glue jobs rqa-glue-abox-load and rqa-glue-curated-build (07 16)",
     )
     role.add_to_policy(
         iam.PolicyStatement(
@@ -392,13 +499,14 @@ def ingest_sfn_role(
     scope: Construct,
     *,
     function_arns: Sequence[str],
-    glue_job_name: str,
+    glue_job_names: Sequence[str],
     kb_arn: str,
     bucket: s3.IBucket,
     table_arn: str,
     key: kms.IKey,
 ) -> iam.Role:
-    """`rqa-sfn-ingest`: the 2 Lambdas, Glue `rqa-load` .sync, KB ingestion, manifests/ +
+    """`rqa-sfn-ingest`: the Lambdas (manifest, parse, compare), the Glue jobs .sync (Q08:
+    abox-load, curated-build), KB ingestion, manifests/ +
     staging/, the lock and registry finishing items (13 5.1)."""
     stack = Stack.of(scope)
     role = iam.Role(
@@ -423,7 +531,8 @@ def ingest_sfn_role(
                 "glue:BatchStopJobRun",
             ],
             resources=[
-                stack.format_arn(service="glue", resource="job", resource_name=glue_job_name)
+                stack.format_arn(service="glue", resource="job", resource_name=job)
+                for job in glue_job_names
             ],
         )
     )
@@ -582,6 +691,20 @@ def qa_runtime_role(
     return role
 
 
+def add_rerank(role: iam.Role, *, region: str, model_arn: str) -> None:
+    """Q11 (D-130): the in-process search tool reranks in the rerank region. `bedrock:Rerank`
+    takes Resource * only (region condition); InvokeModel is limited to the rerank model. Q13
+    moves both to `rqa-tool-lambda` with the tools."""
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:Rerank"],
+            resources=["*"],
+            conditions={"StringEquals": {"aws:RequestedRegion": region}},
+        )
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[model_arn]))
+
+
 def web_api_role(
     scope: Construct,
     *,
@@ -647,3 +770,22 @@ def webcfg_lambda_role(
     )
     role.add_to_policy(_log_statement(log_group))
     return role
+
+
+# Q06 (07 14, D-124 / D-125): Textract reads `_ocr/scan.pdf` and writes OutputConfig files under
+# `_ocr/out/` with the caller's (the state machine's) S3 rights. TODO(확인 필요): Textract's use of
+# the caller's rights and KMS for OutputConfig (H-102).
+OCR_PREFIXES = ("parsed/*/_ocr/*",)
+TEXTRACT_ACTIONS = ("textract:StartDocumentAnalysis", "textract:GetDocumentAnalysis")
+
+
+def grant_ocr(role: iam.Role, bucket: s3.IBucket) -> None:
+    """The Textract branch of `rqa-ingest`: the 2 async actions (no resource-level ARN in
+    Textract, so `*`) and Get / Put on the `_ocr/` objects only."""
+    role.add_to_policy(iam.PolicyStatement(actions=list(TEXTRACT_ACTIONS), resources=["*"]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject", "s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in OCR_PREFIXES],
+        )
+    )

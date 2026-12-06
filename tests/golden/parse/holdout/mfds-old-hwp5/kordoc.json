@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "fileType": "hwp",
+  "pageCount": 1,
+  "metadata": {
+    "title": "가상 세척 지침"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "가상 세척 지침",
+      "level": 1,
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "이 지침은 예시를 위해 만든 글이다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "1. 세척 원칙",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "가. 세척은 정해진 순서를 따른다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "나. 세척 뒤에는 말린다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "2. 세척 확인",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "가. 눈으로 확인하고 기록한다.",
+      "pageNumber": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "나. 이상이 있으면 다시 세척한다.",
+      "pageNumber": 1
+    }
+  ]
+}

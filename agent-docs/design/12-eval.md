@@ -20,7 +20,7 @@
 | 변경 감지 | 받은 `changes_gold_v0.1.csv` 6건을 단위 테스트 픽스처로 재현(평가 스크립트 없음, D-036) | [1차] P02 · [2차] Q02 |
 | 파싱 | 파싱 골든셋 · 조항 경계 F1 등 · parse-ci | [1차] P08 형식과 대조 함수 → [2차] Q07 |
 | 그래프 | 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 | [2차] Q16 |
-| 에이전트 도구 선택 | 라우터 재현율(`router_ok`) · 평균 도구 호출 수 · 0건 도구 호출 비율 | [2차] Q12 측정 → Q16 보고서(1차 `router_ok`는 null) |
+| 에이전트 도구 선택 | 라우터 재현율(`router_ok`) · 평균 도구 호출 수 · 0건 도구 호출 비율 | [2차] Q12 측정 → Q16 보고서(1차 `router_ok`는 null). Q12 값 꼴: 문항 `scores.router_recall`·`router_ok`(재현율 1이면 참), 요약 `router_recall`·`router_ok_rate`·`router_n`(D-135) |
 
 ```text
 [1차] P08: Q&A 골든셋 10~20(답 없음 최소 3, 목표 6~8) + 날짜 골든셋 20 → check_gold → kb_smoke → r@5 · 인용 지표 · 거절 지표
@@ -116,7 +116,7 @@
 | --- | --- |
 | 사례 6~8개 | 받은 11의 대상 형식: 식약처 고시 HWPX · 예전 고시 HWP5 · 게시판 PDF · 행정규칙 API XML · eCFR 21 CFR 211 일부 · EMA·WHO PDF 각 1 · 스캔 쪽 섞인 PDF |
 | 원문 범위 | H-28에서 이용 조건을 확인해 `sources.yaml`의 `license`에 적은 출처만 **짧은 발췌**로 `source.*`에 둔다. 그 밖(확인 전 포함)은 형식별 구조를 흉내 낸 **직접 쓴 합성 글**이다. 이용 조건 판단은 사람(H-28) 몫이고 확인 전 기본은 합성 글이다(D-101, D-067 그대로, Q07부터). 에이전트가 만들 수 없는 형식(HWP5 등, 추정)은 사람이 저장하거나 어댑터 출력 픽스처(`kordoc` 출력 · `_ocr`)로 대신한다 |
-| 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` |
+| 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` + 실행 입력 `case.yaml`(출처·문서 행·kordoc/`_ocr` 픽스처 파일, D-126). 실행기 `eval/parse_ci.py` |
 | `expected.yaml` | `clauses: [{clause_key, start_text(앞 30자), text_sha?, n_tables, merged_cells: bool}]` · `scan_pages: []` · `status: draft 또는 verified` |
 | 분리 | `dev/`(개발 중 보는 것)와 `holdout/`(parse-ci만 보는 것). 파서 규칙을 고칠 때 `holdout/` 정답을 보고 맞추지 않는다 |
 | 만드는 법 | Claude 초안(`status: draft`) → 사람 검수(H-44) → `verified` |
@@ -530,7 +530,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 시점 | 판 정확도는 `as_of`가 있는 골든 문항으로 잰다. `SUPERSEDES` 쌍으로 시점 부분셋을 자동 생성하는 일과 시점 누수율은 실험 X44(D-103) |
 | 그래프(정의의 정본은 이 표, GR-36 · D-102) | 그래프 인용률 = 최종 인용 중 그 `clause_ver_id`가 그래프 도구 결과로 처음 들어온 비율 · 관계 사용률 = 간선 라벨별로 그 라벨을 거친 근거가 최종 인용에 남은 문항 비율 · 탐색 토큰 비율 = 문항의 도구 출력 토큰 중 그래프 도구 출력 토큰의 비율 · 그래프 도구 0건 비율 = 도구·라벨별. 모두 `app.query_log.tools`와 에이전트 실행 기록 값으로 계산한다 |
 | 에이전트 로그 지표 | 0건 도구 호출 비율 · 거절 재현율 · 거짓 거절률 · `cannot_answer` 적절성(받은 09 §16) |
-| 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수 |
+| 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수. 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율은 `eval/rerank_compare.py`(`make eval-rerank`, Q11 · D-132) |
 | 용어 3층 시험 | 같은 낱말 목록(고시·별표·해설서·Annex·Guidance…)을 스키마 / 도구(`find_anchor` 첫 후보) / 에이전트 답으로 따로 셈 |
 
 | 파싱 지표(시작값, `parse.gold.*`) | 계산식 |

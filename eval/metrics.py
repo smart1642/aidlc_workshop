@@ -245,6 +245,30 @@ def summarize(rows: Sequence[ItemScores], *, min_denominator: int) -> dict[str, 
     return metrics
 
 
+def router_recall(expected: Sequence[str] | None, called: Sequence[str] | None) -> float | None:
+    """Expected tool set recall of one item (12-eval.md 6.1 `router_ok`, D-070, Q12).
+
+    None when the golden item has no `expected_tools`; tools the router LLM called (code calls do
+    not count) over the expected set.
+    """
+    want = set(expected or [])
+    if not want:
+        return None
+    return len(want & set(called or [])) / len(want)
+
+
+def router_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Run metrics over the items with `expected_tools`: mean recall, share of `router_ok`, n."""
+    values = [float(r["scores"]["router_recall"]) for r in rows
+              if r["scores"].get("router_recall") is not None]  # fmt: skip
+    ok = [r for r in rows if r.get("router_ok") is not None]
+    return {
+        "router_recall": round(sum(values) / len(values), 4) if values else None,
+        "router_ok_rate": _ratio(sum(1 for r in ok if r["router_ok"]), len(ok)),
+        "router_n": len(values),
+    }
+
+
 def gate_check(
     metrics: Mapping[str, Any], gate: Mapping[str, Any], baseline: Mapping[str, Any] | None
 ) -> list[str]:

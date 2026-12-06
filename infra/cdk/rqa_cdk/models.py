@@ -1,7 +1,8 @@
 """Model IDs from config/models.yaml for CDK (03-architecture.md 4.4, D-100).
 
 P05: the KB embedding model (`kb_embedding`). P06: the models the Runtime may call and their
-ARNs (global inference profile + the foundation models it routes to). The model ID is never
+ARNs (global inference profile + the foundation models it routes to). Q11: the rerank model ARN
+in the rerank region. The model ID is never
 written in CDK code; ARNs are built here with the stack's region and account.
 """
 
@@ -34,6 +35,27 @@ def embedding(path: Path = MODELS_FILE) -> tuple[str, int]:
     if not isinstance(model_id, str) or not model_id or not isinstance(dims, int) or dims < 1:
         raise ContextError("config/models.yaml kb_embedding needs model_id and dimensions")
     return model_id, dims
+
+
+def rerank_model_id(path: Path = MODELS_FILE) -> str:
+    """`rerank.model_id` (Q11): the model the search tool reranks with in the rerank region."""
+    entry = load_models(path).get("rerank") or {}
+    model_id = entry.get("model_id")
+    if not isinstance(model_id, str) or not model_id or model_id.startswith(BEDROCK_PREFIX):
+        raise ContextError("config/models.yaml rerank needs a plain Bedrock model_id")
+    return model_id
+
+
+def rerank_model_arn(stack: Stack, region: str, path: Path = MODELS_FILE) -> str:
+    """`arn:aws:bedrock:{rerank_region}::foundation-model/{model_id}` (no account part)."""
+    return stack.format_arn(
+        service="bedrock",
+        region=region,
+        account="",
+        resource="foundation-model",
+        resource_name=rerank_model_id(path),
+        arn_format=ArnFormat.SLASH_RESOURCE_NAME,
+    )
 
 
 def foundation_model_arn(stack: Stack, model_id: str) -> str:
@@ -69,6 +91,25 @@ def runtime_model_ids(path: Path = MODELS_FILE) -> list[str]:
             "config/models.yaml: node models not in allowed[]: " + ", ".join(missing)
         )
     return [m[len(BEDROCK_PREFIX) :] if m.startswith(BEDROCK_PREFIX) else m for m in ids]
+
+
+def node_model_ids(nodes: Iterable[str], path: Path = MODELS_FILE) -> list[str]:
+    """Bedrock IDs (without `bedrock/`) of the given `nodes` entries (Q08: `compare` for
+    rqa-compare-lambda). Each must be in `allowed[]` (D-060)."""
+    data = load_models(path)
+    table = data.get("nodes") or {}
+    allowed = {str(m) for m in data.get("allowed") or []}
+    out: list[str] = []
+    for node in nodes:
+        model_id = (table.get(node) or {}).get("model_id") if isinstance(table, dict) else None
+        if not isinstance(model_id, str) or model_id not in allowed:
+            raise ContextError(
+                "config/models.yaml: node " + node + " needs a model_id that is in allowed[]"
+            )
+        bare = model_id[len(BEDROCK_PREFIX) :] if model_id.startswith(BEDROCK_PREFIX) else model_id
+        if bare not in out:
+            out.append(bare)
+    return out
 
 
 def invoke_arns(stack: Stack, model_ids: Iterable[str]) -> list[str]:

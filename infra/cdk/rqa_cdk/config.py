@@ -23,6 +23,9 @@ from aws_cdk import aws_logs as logs
 from constructs import Node
 
 REGION_DEFAULT = "ap-northeast-2"
+RERANK_REGION_DEFAULT = "ap-northeast-1"  # Q11: Rerank only (13 2.1 `rerank_region`)
+# Phase 1 during P00~P09; the first Q card (Q01) raised the default to 2 (14-delivery-plan.md 3.3).
+PHASE_DEFAULT = 2
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -95,6 +98,7 @@ FEATURE_LAYER: dict[str, str] = {
     "pretoken_lambda": "base",
     "s3_tables": "base",
     "kb_compare": "kb",
+    "rerank": "agent",
 }
 # Feature -> feature it needs (rule 4). ddl -> layer aurora holds through FEATURE_LAYER.
 FEATURE_DEPENDS = {
@@ -106,6 +110,7 @@ FEATURE_DEPENDS = {
     "glue_split": "glue_load",
     "runtime": "kb_main",
     "web_api": "runtime",
+    "rerank": "runtime",
 }
 _PHASE1_FEATURES = frozenset(
     {
@@ -138,6 +143,7 @@ PHASE_FEATURES: dict[int, frozenset[str]] = {
         "glue_split",
         "sns_revision",
         "oidc_ci",
+        "rerank",
     },
 }
 
@@ -250,7 +256,7 @@ class Ctx:
     region: str = REGION_DEFAULT
     env: str = "dev"
     profile: str = "dev"
-    phase: int = 1
+    phase: int = PHASE_DEFAULT
     layers: frozenset[str] = PHASE_LAYERS[1]
     features: frozenset[str] = PHASE_FEATURES[1]
     vector: str = "aurora"
@@ -269,6 +275,7 @@ class Ctx:
     cognito_domain_prefix: str = ""
     web_reserved_concurrency: int = 10
     web_origin: str = ""
+    rerank_region: str = RERANK_REGION_DEFAULT
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -284,7 +291,7 @@ class Ctx:
         region = _text(raw, "region", REGION_DEFAULT)
         if not REGION_RE.match(region):
             raise ContextError("context `region` is not a region name: " + repr(region))
-        phase = _int(raw, "phase", 1)
+        phase = _int(raw, "phase", PHASE_DEFAULT)
         if phase not in PHASE_LAYERS:
             raise ContextError("context `phase` must be 1 or 2")
         layers = resolve_layers(phase, _list(raw, "layers"))
@@ -328,6 +335,11 @@ class Ctx:
         web_origin = str(raw.get("web_origin") or "").strip()
         if web_origin and not WEB_ORIGIN_RE.match(web_origin):
             raise ContextError("web_origin must look like https://d1234abcd.cloudfront.net/")
+        rerank_region = _text(raw, "rerank_region", RERANK_REGION_DEFAULT)
+        if not REGION_RE.match(rerank_region):
+            raise ContextError(
+                "context `rerank_region` is not a region name: " + repr(rerank_region)
+            )
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -356,6 +368,7 @@ class Ctx:
             cognito_domain_prefix=prefix,
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
+            rerank_region=rerank_region,
         )
 
     @classmethod

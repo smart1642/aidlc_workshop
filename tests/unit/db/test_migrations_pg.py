@@ -78,6 +78,15 @@ def test_apply_rollback_reapply(clean: Any) -> None:
     assert not _priv(pg, "rqa_readonly", "kg.node", "UPDATE")
     assert _priv(pg, "rqa_kb", "bedrock_integration.bedrock_kb", "DELETE")
     assert not _priv(pg, "rqa_etl", "bedrock_integration.bedrock_kb", "SELECT")
+    # Q11 (0050): meta.clause.codes text[] + GIN
+    assert pg.query("SELECT to_regclass('meta.clause_codes_gin') IS NOT NULL AS ok") == [
+        {"ok": True}
+    ]
+    # Q12 (0060): the review node inserts review.item as rqa_logwriter, nothing more (D-053)
+    assert _priv(pg, "rqa_logwriter", "review.item", "INSERT")
+    assert not _priv(pg, "rqa_logwriter", "review.item", "SELECT")
+    assert not _priv(pg, "rqa_logwriter", "review.item", "UPDATE")
+    assert not _priv(pg, "rqa_logwriter", "review.decision", "INSERT")
 
     assert migrate.rollback(pg, migrations).rolled_back == versions[::-1]
     assert _schemas(pg) == set()
@@ -99,7 +108,8 @@ def test_rollback_to_version_keeps_lower(clean: Any) -> None:
     migrations = migrate.load_migrations(MIGRATIONS)
     migrate.ensure_users(pg, {u: "Fake" + u.replace("_", "") + "Pass1234" for u in USERS})
     migrate.apply(pg, migrations)
-    assert migrate.rollback(pg, migrations, to_version=5).rolled_back == [9, 6]
+    higher = [m.version for m in migrations if m.version > 5]
+    assert migrate.rollback(pg, migrations, to_version=5).rolled_back == higher[::-1]
     assert _schemas(pg) == set(SCHEMAS)
     assert pg.query("SELECT to_regclass('bedrock_integration.bedrock_kb') AS t") == [{"t": None}]
-    assert migrate.apply(pg, migrations).applied == [6, 9]
+    assert migrate.apply(pg, migrations).applied == higher

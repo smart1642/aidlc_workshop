@@ -1,10 +1,20 @@
-"""Glue Python Shell job `rqa-load` (07-parse-ingest-kb.md 9, PI-06 · PI-07, KG-02 · KG-03).
+"""Glue Python Shell jobs of the load (07-parse-ingest-kb.md 9 · 16, PI-06 · PI-07 · PI-13).
 
 Steps per run: 1 read `staging/parse/run_id={run}/results.json` -> 2 group the versions by
 document and read the registry -> 3 windows -> 4 lists + invariants -> 5 Aurora (one
-transaction per document) -> 6 curated -> 7 registry finalize -> 8 `kg/presence.json` +
+transaction per document) -> 6 registry finalize -> 7 curated -> 8 `kg/presence.json` +
 `staging/load/run_id={run}/summary.json`. A failing document goes to `failed_docs[]` and the
 next one is loaded. `--dry_run true` stops after step 4 and writes `plan.json` only.
+
+`--stage` splits the same code into the 2nd-phase Glue jobs (Q08, D-129):
+- `abox` (`rqa-glue-abox-load`): steps 1~6 + Map B rows (`meta.clause_change`, the version
+  verdict `REVISED` / `EDITORIAL` / `UNCHANGED`, glue/change_load.py) + presence; hands the
+  documents over in `staging/load/run_id={run}/abox.json`.
+- `curated` (`rqa-glue-curated-build`): reads abox.json, plans each handed-over document again
+  from the same inputs and does step 7; writes summary.json.
+- `all` (default, the 1st-phase `rqa-load`): both, document by document. The split gives the same
+  summary.json, curated/kb/ objects, registry and Aurora rows (proved by the fingerprint test).
+summary.json carries `fingerprints` = {doc_id: {file_sha, n_clauses, content_hash}} (07 17).
 
 Python 3.9 syntax. Glue runs this file as the script; `glue/`, `kg/`, `rqa_common` and
 `config/` come in the bundle zip of `--extra-py-files` (`ensure_bundle_root` unpacks config/).
@@ -13,6 +23,7 @@ Python 3.9 syntax. Glue runs this file as the script; `glue/`, `kg/`, `rqa_commo
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -26,6 +37,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Protocol
 
 from glue import abox_load as A
+from glue import change_load as CH
 from glue import curated_build as C
 from glue import doc_load as D
 from glue import windows as W
@@ -34,8 +46,11 @@ from rqa_common import config, lifecycle, s3keys
 from rqa_common.errors import ConfigError, InvalidError, NotFoundError, RqaError
 from rqa_common.ports import ObjectStore, Registry, Sql
 
+STAGES = ("all", "abox", "curated")
 LOADABLE_STATUS = ("ok", "review")
 HELD_KIND = "rules_mismatch"
+# Q07 fallback split (07 15, D-040 · D-126): a `baseline` result is loaded, its review stays.
+BASELINE_METHOD = "baseline"
 TRANSACT_MAX = 100
 CLAUSE_RULES_FILE = "config/clause_rules.yaml"
 
@@ -54,6 +69,7 @@ class Args:
     secret_arn: str = ""
     kb_prefix: str = C.KB_PREFIX
     dry_run: bool = False
+    stage: str = "all"
 
 
 @dataclass
@@ -67,10 +83,38 @@ class Deps:
 
 
 @dataclass
+class Outcome:
+    """One document handed from abox to curated (abox.json `docs[]`)."""
+
+    doc_id: str
+    pk: str
+    this_run: list[str]
+    guard: bool
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "doc_id": self.doc_id,
+            "pk": self.pk,
+            "this_run": self.this_run,
+            "guard": self.guard,
+        }
+
+    @classmethod
+    def from_json(cls, data: Mapping[str, Any]) -> Outcome:
+        return cls(
+            doc_id=str(data["doc_id"]),
+            pk=str(data["pk"]),
+            this_run=[str(sk) for sk in data.get("this_run") or []],
+            guard=bool(data.get("guard")),
+        )
+
+
+@dataclass
 class RunState:
     summary: dict[str, Any]
     plan: dict[str, Any] = field(default_factory=dict)
     reviews: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    changes: dict[str, Any] = field(default_factory=dict)
 
 
 def _truthy(value: str) -> bool:
@@ -86,9 +130,14 @@ def parse_args(argv: Sequence[str]) -> Args:
         p.add_argument("--" + name, default="")
     p.add_argument("--kb_prefix", default=C.KB_PREFIX)
     p.add_argument("--dry_run", default="false")
+    p.add_argument("--stage", default="all")
     ns, _ = p.parse_known_args(list(argv))
     if ns.kb_prefix != C.KB_PREFIX:
         raise InvalidError("--kb_prefix must be " + C.KB_PREFIX + " (the KB data source prefix)")
+    if ns.stage not in STAGES:
+        raise InvalidError("--stage must be one of " + ", ".join(STAGES))
+    if ns.stage == "curated" and _truthy(ns.dry_run):
+        raise InvalidError("--dry_run is a plan of the abox stage (or all), not of curated")
     s3keys.staging_prefix("load", ns.run_id)  # checks the run_id
     return Args(
         run_id=ns.run_id,
@@ -99,6 +148,7 @@ def parse_args(argv: Sequence[str]) -> Args:
         secret_arn=ns.secret_arn,
         kb_prefix=ns.kb_prefix,
         dry_run=_truthy(ns.dry_run),
+        stage=ns.stage,
     )
 
 
@@ -176,7 +226,14 @@ def read_reviews(store: ObjectStore, run_id: str) -> dict[str, list[dict[str, An
 
 
 def is_held(r: Mapping[str, Any]) -> bool:
-    return r.get("status") in LOADABLE_STATUS and HELD_KIND in (r.get("review_kinds") or [])
+    """A clause-drop version (`rules_mismatch`) is held out of the load (D-040), unless the parse
+    summary says the fallback split produced it (`method = baseline`, 07 15): that one is loaded
+    and its `rules_mismatch` review line (written by the parse) stays."""
+    return (
+        r.get("status") in LOADABLE_STATUS
+        and HELD_KIND in (r.get("review_kinds") or [])
+        and r.get("method") != BASELINE_METHOD
+    )
 
 
 def is_loadable(r: Mapping[str, Any]) -> bool:
@@ -326,9 +383,16 @@ def update_op(
     return {"Update": body}
 
 
-def finalize_ops(di: DocInput, plan: Plan, run_id: str, now: str) -> list[dict[str, Any]]:
-    """VER items get the confirmed values; LATEST = the final version with the largest
-    version_ord; DOC / LATEST `doc_status = withdrawn` when that version is repealed (D-099)."""
+def finalize_ops(
+    di: DocInput,
+    plan: Plan,
+    run_id: str,
+    now: str,
+    verdicts: Optional[Mapping[str, Mapping[str, Any]]] = None,
+) -> list[dict[str, Any]]:
+    """VER items get the confirmed values (+ the Map B verdict `status` / `revision_counts`,
+    Q08); LATEST = the final version with the largest version_ord; DOC / LATEST
+    `doc_status = withdrawn` when that version is repealed (D-099)."""
     ops = []
     for v in plan.versions:
         if not v.registry_sk:
@@ -348,6 +412,7 @@ def finalize_ops(di: DocInput, plan: Plan, run_id: str, now: str) -> list[dict[s
             "parsed_prefix": v.parsed_prefix,
             "parser_version": v.parser_version,
         }
+        values.update((verdicts or {}).get(v.registry_sk) or {})
         remove: list[str] = []
         if w.valid_from_basis:
             values["valid_from_basis"] = w.valid_from_basis
@@ -389,23 +454,27 @@ def _fail(state: RunState, doc_id: str, reason: str) -> None:
     state.summary["failed_docs"].append({"doc_id": doc_id, "reason": reason[:500]})
 
 
-def load_document(
+def abox_document(
     args: Args,
     deps: Deps,
     state: RunState,
     summaries: Sequence[Mapping[str, Any]],
     item: Optional[Mapping[str, Any]],
-) -> None:
+) -> Optional[tuple[Outcome, Plan, list[C.CuratedFile]]]:
+    """Steps 2~6 of one document (+ Map B rows). None = held back, failed or a dry run."""
     run_id = args.run_id
     di = doc_input(deps.store, deps.registry, summaries, item)
     doc_id = di.doc.doc_id
     plan = plan_document(di.doc, di.versions)
-    lists = D.build_lists(plan, run_id, deps.stability, deps.limits)
+    raw_changes = state.changes.pop(doc_id, None)
+    staged = CH.parse_doc(raw_changes, run_id) if raw_changes is not None else None
+    links = CH.links(plan, staged, CH.stored_rows(deps.sql, doc_id))
+    lists = D.build_lists(plan, run_id, deps.stability, deps.limits, links)
     reviews = state.reviews.pop(doc_id, [])
     if lists.problems:
         _fail(state, doc_id, "invariants: " + "; ".join(lists.problems))
         state.reviews.setdefault(doc_id, []).extend(reviews)
-        return
+        return None
     if lists.tbox:
         _fail(state, doc_id, "tbox_violation: " + "; ".join(lists.tbox))
         reviews.append(
@@ -419,7 +488,7 @@ def load_document(
             )
         )
         state.reviews.setdefault(doc_id, []).extend(reviews)
-        return
+        return None
     diff = D.diff_document(deps.sql, lists, deps.limits)
     guard_reason = None
     if diff.guard:
@@ -444,8 +513,9 @@ def load_document(
     elif not di.complete:
         guard_reason = "clauses_unreadable"
         diff.guard = True
-    to_write, to_delete, unchanged_files = C.diff_files(deps.store, doc_id, lists.files)
+    verdicts = CH.verdicts(plan, staged, di.items)
     if args.dry_run:
+        to_write, to_delete, unchanged_files = C.diff_files(deps.store, doc_id, lists.files)
         state.plan[doc_id] = {
             "upsert": len(diff.changed),
             "unchanged": diff.unchanged,
@@ -459,30 +529,77 @@ def load_document(
             "kb_unchanged": unchanged_files,
             "held": [h for h in state.summary["held"] if h["doc_id"] == doc_id],
             "no_close": guard_reason,
+            "changes": sum(len(p.rows) for p in staged.pairs) if staged else 0,
+            "verdicts": {sk: v["status"] for sk, v in sorted(verdicts.items())},
         }
-        return
+        return None
     with deps.sql.transaction() as tx:
         wrote = D.write_document(tx, lists, diff, run_id, deps.limits, reviews)
-    files = C.write_files(deps.store, doc_id, lists.files, delete=not diff.guard)
+        n_changes = CH.write_changes(tx, staged, doc_id, run_id, deps.limits.batch_rows)
     write_registry(
         deps.registry,
-        finalize_ops(di, plan, run_id, deps.now().strftime("%Y-%m-%dT%H:%M:%SZ")),
+        finalize_ops(di, plan, run_id, deps.now().strftime("%Y-%m-%dT%H:%M:%SZ"), verdicts),
     )
     s = state.summary
-    s["n_versions"] += len(di.this_run)
     s["n_clauses_upserted"] += wrote.n_upserted
     s["n_nodes"] += len(lists.graph.nodes)
     s["n_edges"] += len(lists.graph.edges)
-    s["kb_files_written"] += files.written_txt + files.written_meta
-    s["kb_files_deleted"] += files.deleted
-    s["kb_changed"] += files.changed
     s["n_closed_nodes"] += wrote.n_closed_nodes
     s["n_closed_edges"] += wrote.n_closed_edges
     s["n_clauses_invalidated"] += wrote.n_invalidated
     s["n_review"] += wrote.n_review
-    s["loaded"].extend({"pk": di.pk, "sk": sk} for sk in di.this_run)
+    s["n_changes"] += n_changes
+    for sk, v in sorted(verdicts.items()):
+        version = next(x.version_id for x in plan.versions if x.registry_sk == sk)
+        s["revisions"].append({"doc_id": doc_id, "registry_sk": sk, "version_id": version, **v})
+    staged_keys = staged.pair_keys() if staged else set()
+    for f, t in CH.wanted_pairs(plan, di.this_run):
+        if (f, t) not in staged_keys:
+            s["compare_missing"].append({"doc_id": doc_id, "from_ver": f, "to_ver": t})
+    for f, t in CH.stale_pairs(plan, staged):
+        s["compare_stale"].append({"doc_id": doc_id, "from_ver": f, "to_ver": t})
     if guard_reason:
-        s.setdefault("no_close", []).append({"doc_id": doc_id, "reason": guard_reason})
+        s["no_close"].append({"doc_id": doc_id, "reason": guard_reason})
+    return Outcome(doc_id, di.pk, list(di.this_run), diff.guard), plan, lists.files
+
+
+def fingerprint(plan: Plan, files: Sequence[C.CuratedFile]) -> dict[str, Any]:
+    """`{file_sha, n_clauses, content_hash}` of one document (07 17 2nd-phase load fingerprint):
+    the current final version's file (else the last version's), every clause of the plan and
+    the sha256 of its curated/kb/ objects (key + content sha256, sorted)."""
+    top = plan.current_final() or plan.versions[-1]
+    lines = sorted(f.key + "\t" + hashlib.sha256(f.data).hexdigest() for f in files)
+    return {
+        "file_sha": top.file_sha,
+        "n_clauses": sum(len(v.clauses) for v in plan.versions),
+        "content_hash": hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest(),
+    }
+
+
+def curated_document(
+    deps: Deps, state: RunState, outcome: Outcome, plan: Plan, files: Sequence[C.CuratedFile]
+) -> None:
+    """Step 7 of one document: write its curated/kb/ objects (no deletes when guarded)."""
+    written = C.write_files(deps.store, outcome.doc_id, files, delete=not outcome.guard)
+    s = state.summary
+    s["n_versions"] += len(outcome.this_run)
+    s["kb_files_written"] += written.written_txt + written.written_meta
+    s["kb_files_deleted"] += written.deleted
+    s["kb_changed"] += written.changed
+    s["loaded"].extend({"pk": outcome.pk, "sk": sk} for sk in outcome.this_run)
+    s["fingerprints"][outcome.doc_id] = fingerprint(plan, files)
+
+
+def replan(
+    deps: Deps, outcome: Outcome, summaries: Sequence[Mapping[str, Any]], item: Any
+) -> tuple[Plan, list[C.CuratedFile]]:
+    """The curated stage: the same plan and files from the same inputs (D-129)."""
+    di = doc_input(deps.store, deps.registry, summaries, item)
+    if di.doc.doc_id != outcome.doc_id:  # pragma: no cover - groups are keyed by doc_id
+        raise InvalidError("abox.json and results.json disagree on " + outcome.doc_id)
+    plan = plan_document(di.doc, di.versions)
+    limits = deps.limits
+    return plan, C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
 
 
 # --- the run -------------------------------------------------------------------------------------
@@ -505,6 +622,12 @@ def empty_summary() -> dict[str, Any]:
         "n_closed_edges": 0,
         "n_clauses_invalidated": 0,
         "n_review": 0,
+        "n_changes": 0,
+        "revisions": [],
+        "compare_missing": [],
+        "compare_stale": [],
+        "no_close": [],
+        "fingerprints": {},
         "header_version": C.HEADER_VERSION,
     }
 
@@ -518,11 +641,12 @@ def _version_ref(r: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def run(args: Args, deps: Deps) -> dict[str, Any]:
-    """The whole job; returns summary.json (or plan.json on a dry run)."""
+def group_results(
+    args: Args, deps: Deps, state: RunState
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, dict[str, Any]]]:
+    """Step 1: loadable versions by document (+ held / failed results noted in the state)."""
     results = read_results(deps.store, args.run_id)
     items = manifest_items(deps.store, args.manifest_key)
-    state = RunState(summary=empty_summary(), reviews=read_reviews(deps.store, args.run_id))
     groups: dict[str, list[dict[str, Any]]] = {}
     for r in results:
         if is_held(r):
@@ -543,23 +667,78 @@ def run(args: Args, deps: Deps) -> dict[str, Any]:
         elif is_loadable(r):
             groups.setdefault(str(r["doc_id"]), []).append(r)
     state.summary["n_held"] = len(state.summary["held"])
+    return groups, items
+
+
+def abox_key(run_id: str) -> str:
+    return s3keys.staging_prefix("load", run_id) + "abox.json"
+
+
+def finish_abox(args: Args, deps: Deps, state: RunState) -> None:
+    """Leftover review lines (documents that did not load) + `kg/presence.json`."""
+    leftover = [ln for lines in state.reviews.values() for ln in lines]
+    if leftover:
+        with deps.sql.transaction() as tx:
+            state.summary["n_review"] += D.insert_reviews(tx, leftover, deps.limits.batch_rows)
+    _put_json(deps.store, s3keys.PRESENCE_KEY, A.presence(deps.sql, args.run_id, deps.now()))
+
+
+def finish(args: Args, deps: Deps, state: RunState) -> dict[str, Any]:
+    state.summary["failed_docs"].sort(key=lambda d: str(d["doc_id"]))
+    _put_json(
+        deps.store, s3keys.staging_prefix("load", args.run_id) + "summary.json", state.summary
+    )
+    return state.summary
+
+
+def run(args: Args, deps: Deps) -> dict[str, Any]:
+    """The job of `args.stage`; returns summary.json (abox.json for abox, plan.json on a dry
+    run)."""
+    if args.stage == "curated":
+        return run_curated(args, deps)
+    state = RunState(summary=empty_summary(), reviews=read_reviews(deps.store, args.run_id))
+    state.changes = CH.read_changes(deps.store, args.run_id)
+    groups, items = group_results(args, deps, state)
+    handed: list[dict[str, Any]] = []
     for doc_id in sorted(groups):
         try:
-            load_document(args, deps, state, groups[doc_id], items.get(doc_id))
+            done = abox_document(args, deps, state, groups[doc_id], items.get(doc_id))
+            if done is None:
+                continue
+            outcome, plan, files = done
+            if args.stage == "abox":
+                handed.append(outcome.to_json())
+            else:
+                curated_document(deps, state, outcome, plan, files)
         except Exception as e:  # one document fails, the run goes on (07 9)
             _fail(state, doc_id, type(e).__name__ + ": " + str(e))
     if args.dry_run:
         out = {"run_id": args.run_id, "docs": state.plan, "held": state.summary["held"]}
         _put_json(deps.store, s3keys.staging_prefix("load", args.run_id) + "plan.json", out)
         return out
-    leftover = [ln for lines in state.reviews.values() for ln in lines]
-    if leftover:
-        with deps.sql.transaction() as tx:
-            state.summary["n_review"] += D.insert_reviews(tx, leftover, deps.limits.batch_rows)
-    _put_json(deps.store, s3keys.PRESENCE_KEY, A.presence(deps.sql, args.run_id, deps.now()))
-    key = s3keys.staging_prefix("load", args.run_id) + "summary.json"
-    _put_json(deps.store, key, state.summary)
-    return state.summary
+    finish_abox(args, deps, state)
+    if args.stage == "abox":
+        out = {"run_id": args.run_id, "summary": state.summary, "docs": handed}
+        _put_json(deps.store, abox_key(args.run_id), out)
+        return out
+    return finish(args, deps, state)
+
+
+def run_curated(args: Args, deps: Deps) -> dict[str, Any]:
+    """curated-build: the documents abox handed over, planned again; summary.json at the end."""
+    handoff = _json(deps.store, abox_key(args.run_id))
+    if handoff.get("run_id") != args.run_id:
+        raise InvalidError("abox.json belongs to another run: " + str(handoff.get("run_id")))
+    state = RunState(summary=dict(empty_summary(), **handoff["summary"]))
+    groups, items = group_results(args, deps, RunState(summary=empty_summary()))
+    for raw in handoff.get("docs") or []:
+        outcome = Outcome.from_json(raw)
+        try:
+            plan, files = replan(deps, outcome, groups[outcome.doc_id], items.get(outcome.doc_id))
+            curated_document(deps, state, outcome, plan, files)
+        except Exception as e:  # one document fails, the run goes on (07 9)
+            _fail(state, outcome.doc_id, type(e).__name__ + ": " + str(e))
+    return finish(args, deps, state)
 
 
 def _put_json(store: ObjectStore, key: str, data: Any) -> None:
@@ -588,9 +767,9 @@ def build_deps(args: Args) -> Deps:  # pragma: no cover - real AWS clients (Glue
 def main(argv: Optional[Sequence[str]] = None, deps: Optional[Deps] = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     ensure_bundle_root()
-    summary = run(args, deps or build_deps(args))
-    failed = summary.get("failed_docs") or []
-    print(json.dumps({"run_id": args.run_id, "failed_docs": len(failed)}))
+    out = run(args, deps or build_deps(args))
+    failed = (out.get("summary") or out).get("failed_docs") or []
+    print(json.dumps({"run_id": args.run_id, "stage": args.stage, "failed_docs": len(failed)}))
     return 0
 
 

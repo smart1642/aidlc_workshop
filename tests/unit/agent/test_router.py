@@ -215,3 +215,26 @@ def test_bad_and_unknown_arguments_from_the_model() -> None:
     assert len(kb.calls) == 1
     third = llm.calls[3][1]
     assert "no_such_tool" in json.dumps(third)
+
+
+class _FoldedTools:
+    """Stub tools whose search result folded one clause into another (Q11, D-082)."""
+
+    def call_full(self, name: str, args: Any) -> dict[str, Any]:
+        item = {
+            "clause_ver_id": CV_NEW,
+            "clause_key": CV_NEW.split("@")[0],
+            "score": 0.8,
+            "piece_nos": [1],
+            "dup_members": [{"clause_ver_id": CV_FDA, "agency": "FDA"}],
+        }
+        return {"status": "ok", "result": {"as_of": "2026-12-06", "items": [item]}}
+
+
+def test_folded_clauses_are_returned_too() -> None:
+    rt = RouterTools(_state(), _FoldedTools())  # type: ignore[arg-type]
+    env = rt.run("search_clauses", {"query": Q, "lang": "ko"})
+    assert env["status"] == "ok"
+    assert set(rt.state.returned) == {CV_NEW, CV_FDA}
+    assert rt.state.returned[CV_FDA].best_score == 0.8
+    assert rt.state.returned[CV_FDA].paths[0]["tool"] == "search_clauses"

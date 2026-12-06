@@ -18,7 +18,9 @@ SUBSTITUTIONS = {
     "ParseFunctionArn",
     "RegistryTableName",
     "DataBucketName",
-    "GlueJobName",
+    "CompareFunctionArn",
+    "AboxJobName",
+    "CuratedJobName",
     "KbId",
     "KbDataSourceId",
 }
@@ -85,7 +87,10 @@ def test_state_order_follows_the_design() -> None:
         "AcquireLock",
         "MapA",
         "WriteMapAResults",
-        "Load",
+        "MapB",
+        "AboxLoad",
+        "CuratedBuild",
+        "ReadSummary",
         "HasKbChanges",
         "StartIngestion",
         "WaitIngestion",
@@ -111,7 +116,9 @@ def test_every_task_has_a_timeout_and_a_catch() -> None:
         if name not in NO_CATCH:
             assert state.get("Catch"), name + " has no Catch"
     assert ASL["TimeoutSeconds"] == 12600
-    budget = 60 * 8 + 900 + 3600 + 30 * 120 + 600
+    # SDK steps + Map A + Map B (one Lambda wave) + abox-load + curated-build + KB wait + rest
+    budget = 60 * 8 + 900 + 900 + 2700 + 900 + 30 * 120 + 600
+    budget += 30 * 40 + 900  # one scan document: Textract wait + second Parse (Q06)
     assert budget < ASL["TimeoutSeconds"]
 
 
@@ -121,12 +128,14 @@ def test_run_ids_come_from_the_execution_name() -> None:
         "manifest_key.$": "$.manifest_key",
         "ingest_run_id.$": "$$.Execution.Name",
     }
-    load = _state("Load")
-    assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
-    assert load["Parameters"]["Arguments"] == {
-        "--run_id.$": "$$.Execution.Name",
-        "--manifest_key.$": "$.manifest.manifest_key",
-    }
+    for name, job in (("AboxLoad", "${AboxJobName}"), ("CuratedBuild", "${CuratedJobName}")):
+        load = _state(name)
+        assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
+        assert load["Parameters"]["JobName"] == job
+        assert load["Parameters"]["Arguments"] == {
+            "--run_id.$": "$$.Execution.Name",
+            "--manifest_key.$": "$.manifest.manifest_key",
+        }
     write = _state("WriteMapAResults")["Parameters"]
     assert write["Key.$"].startswith("States.Format('staging/parse/run_id={}/results.json'")
     assert write["Body.$"] == "States.JsonToString($.mapA)"
@@ -165,7 +174,7 @@ def test_map_a_feeds_the_parse_handler_and_marks_failures() -> None:
     assert map_a["ItemsPath"] == "$.manifest.groups"
     queue = _state("MapA", "DocQueue")
     assert queue["MaxConcurrency"] == 1  # the same doc_id in order
-    source = inspect.getsource(handler.run)
+    source = inspect.getsource(handler)  # run() and ocr_step() read the event
     for key in queue["ItemSelector"]:
         assert 'event["' + key.removesuffix(".$") + '"]' in source or (
             'event.get("' + key.removesuffix(".$") + '"' in source
@@ -178,6 +187,31 @@ def test_map_a_feeds_the_parse_handler_and_marks_failures() -> None:
     failed = _state("MapA", "DocQueue", "FailedSummary")["Parameters"]
     assert failed["status"] == "failed"
     assert {"doc_id.$", "file_sha.$"} <= set(failed)
+
+
+def test_map_b_feeds_the_compare_handler_then_the_two_glue_jobs() -> None:
+    """Q08 (07 16): Map B per document -> abox-load -> curated-build -> summary.json."""
+    import inspect
+
+    from ingest.compare import handler
+
+    map_b = _state("MapB")
+    assert map_b["ItemsPath"] == "$.manifest.groups"
+    assert map_b["ResultPath"] is None  # the Lambda writes staging/change itself
+    assert map_b["Next"] == "AboxLoad"
+    assert map_b["Catch"][0]["Next"] == "ReleaseLockOnError"
+    source = inspect.getsource(handler.run)
+    for key in map_b["ItemSelector"]:
+        assert 'event.get("' + key.removesuffix(".$") + '"' in source
+    compare = _state("MapB", "Compare")
+    assert compare["Resource"] == "${CompareFunctionArn}"
+    assert compare["Retry"][0]["MaxAttempts"] == 2  # 07 16: "2회"
+    assert compare["Catch"][0]["Next"] == "CompareFailed"
+    assert _state("MapB", "CompareFailed")["Parameters"]["status"] == "failed"
+    assert _state("AboxLoad")["Next"] == "CuratedBuild"
+    assert _state("CuratedBuild")["Next"] == "ReadSummary"
+    assert _state("CuratedBuild")["ResultPath"] == "$.load"
+    assert "Load" not in ASL["States"]
 
 
 def test_summary_fields_used_by_the_machine_exist() -> None:
@@ -240,3 +274,45 @@ def test_run_meta_items() -> None:
     assert set(latest) == {"PK", "SK", "run_id", "started_at", "manifest_run_id"}
     failed = _state("WriteRunMetaFailed")["Parameters"]["Item"]
     assert failed["result_code"] == {"S": "LOAD_FAILED"}
+
+
+def test_ocr_branch_runs_textract_and_parses_again() -> None:
+    """Q06 (07 14, D-124 / D-125): needs_ocr -> Textract on scan.pdf -> Parse with the job id."""
+    import inspect
+
+    from ingest.parse import handler
+
+    queue = _state("MapA", "DocQueue")
+    assert queue["ItemSelector"]["ocr"] is True
+    choices = _state("MapA", "DocQueue", "ParseFailed")["Choices"]
+    assert choices[-1] == {"Variable": "$.status", "StringEquals": "needs_ocr", "Next": "StartOcr"}
+    start = _state("MapA", "DocQueue", "StartOcr")
+    assert start["Resource"] == "arn:aws:states:::aws-sdk:textract:startDocumentAnalysis"
+    params = start["Parameters"]
+    assert params["FeatureTypes"] == ["LAYOUT", "TABLES"]
+    assert params["DocumentLocation"]["S3Object"]["Name.$"] == "$.ocr.input_key"
+    assert params["OutputConfig"]["S3Prefix.$"] == "$.ocr.output_prefix"
+    source = inspect.getsource(handler)
+    assert '"input_key"' in source
+    assert '"output_prefix"' in source
+    for name in ("StartOcr", "OcrStatus"):
+        throttle = _state("MapA", "DocQueue", name)["Retry"][0]
+        assert "Textract.ProvisionedThroughputExceededException" in throttle["ErrorEquals"]
+        assert throttle["JitterStrategy"] == "FULL"
+        assert throttle["MaxDelaySeconds"] <= 300
+    done = _state("MapA", "DocQueue", "OcrDone")
+    nexts = {c.get("StringEquals", "limit"): c["Next"] for c in done["Choices"]}
+    assert nexts == {
+        "SUCCEEDED": "OcrParse",
+        "FAILED": "OcrFailed",
+        "PARTIAL_SUCCESS": "OcrFailed",
+        "limit": "OcrFailed",
+    }
+    assert _state("MapA", "DocQueue", "OcrWait")["Seconds"] * 40 <= 1200
+    again = _state("MapA", "DocQueue", "OcrParse")
+    failed = _state("MapA", "DocQueue", "OcrFailed")
+    assert again["Next"] == failed["Next"] == "Parse"
+    assert again["Parameters"]["ocr_job_id.$"] == "$.ocr_job.job_id"
+    assert failed["Parameters"]["ocr_failed"] is True
+    for key in ("ocr_job_id", "ocr_failed"):
+        assert 'event.get("' + key + '"' in source

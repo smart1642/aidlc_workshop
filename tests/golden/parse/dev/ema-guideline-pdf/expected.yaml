@@ -1,0 +1,46 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: EMA/EMA-VIRTUAL-CH7/0
+  start_text: Principle Outsourced work is d
+  text_sha: sha256:ae28e840866b7fa406e4430b64e4daef79920cf90c6d07615cf6df4b4158655c
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.1
+  start_text: 7.1 The contract giver remains
+  text_sha: sha256:9b0d46c40f39a0696e3ee761544560b753fb76137e5997a21f71441461e00c1d
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.2
+  start_text: 7.2 The contract acceptor has
+  text_sha: sha256:70d6b7e9bbbcc3f8eb6c11202db0ba44ae09317a1b7efa146eaa404df125bc3b
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.2.1
+  start_text: 7.2.1 Premises are audited bef
+  text_sha: sha256:c3db09451eb80b0f0a4589f8928e63e5cbcd2486db89cbc61b3162a482c38ba5
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.3
+  start_text: 7.3 The contract lists the dut
+  text_sha: sha256:fda7914456c3f5b6961e7e33bb230a62181dd761530ad20e5782281d69fd6c5d
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.4
+  start_text: 7.4 Records stay available to
+  text_sha: sha256:6a2b25faa169abc166edb7d214f03be986d48e49fbf1ff085e27d99c955ea8ac
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.5
+  start_text: 7.5 The contract giver reviews
+  text_sha: sha256:90a6ff19b10271c061bc633907deb37196f2f4868d9ccc542d5842020502835e
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-CH7/7.6
+  start_text: 7.6 Subcontracting needs writt
+  text_sha: sha256:e65d922e9fed9de78a7dd96e96688556edcd196ab20169e3f5fc6b7a07b61771
+  n_tables: 0
+  merged_cells: false
+scan_pages: []
+status: draft

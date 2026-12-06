@@ -21,7 +21,7 @@ from constructs import Construct
 from rqa_cdk import naming
 from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import roles
-from rqa_cdk.models import REPO_ROOT, invoke_arns, runtime_model_ids
+from rqa_cdk.models import REPO_ROOT, invoke_arns, rerank_model_arn, runtime_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
 from rqa_common.models import ssm_parameter_values
@@ -76,9 +76,18 @@ class AgentStack(Stack):
             key=data.key,
             repository_arn=image.repository.repository_arn,
         )
+        rerank_env: dict[str, str] = {}
+        if ctx.feature("rerank"):  # Q11: Rerank in the rerank region (D-130)
+            rerank_arn = rerank_model_arn(self, ctx.rerank_region)
+            roles.add_rerank(role, region=ctx.rerank_region, model_arn=rerank_arn)
+            rerank_env = {
+                "RQA_RERANK_REGION": ctx.rerank_region,
+                "RQA_RERANK_MODEL_ARN": rerank_arn,
+            }
         acknowledge(
             role,
-            "X-Ray, the ECR login token and PutMetricData (namespace condition) take Resource * "
+            "X-Ray, the ECR login token, Rerank (region condition) and PutMetricData (namespace "
+            "condition) take Resource * "
             "only; the other wildcards are ARN tails (log groups `:*`, `/rqa/models/*`, the "
             "foundation models a global inference profile routes to).",
             "AwsSolutions-IAM5",
@@ -112,6 +121,7 @@ class AgentStack(Stack):
                 "RQA_AURORA_READONLY_SECRET_ARN": data.user_secrets["rqa_readonly"].secret_arn,
                 "RQA_AURORA_DATABASE": naming.AURORA_DATABASE,
                 "RQA_LOG_LEVEL": "INFO",
+                **rerank_env,
             },
         )
         self.runtime = runtime

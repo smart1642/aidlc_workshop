@@ -14,6 +14,9 @@ event: stage
 data: {"type":"stage","node":"router","status":"done","tool_calls":1}
 
 event: stage
+data: {"type":"stage","node":"evaluate","status":"skip"}
+
+event: stage
 data: {"type":"stage","node":"compose","status":"skip"}
 
 event: stage

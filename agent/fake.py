@@ -5,9 +5,10 @@
   `agent/fake_corpus.json`, applying the same forced filter in Python. The real SQL is tested on
   PostgreSQL (`tests/unit/tools/test_tools_pg.py`); this is only a stand-in for local runs.
 - `CorpusKb` scores pieces by shared words and applies the neutral KB filter.
-- `RuleLLM` plays the three nodes: a plan from simple rules, a router that searches once (plus
-  revision_chain for history questions) and a compose that quotes the first sentence of each
-  evidence clause. Its output passes the same schemas as a real model's.
+- `RuleLLM` plays the four model nodes: a plan from simple rules, a router that searches once
+  (plus revision_chain for history questions), an evaluate judge that is satisfied with any
+  evidence (Q12) and a compose that quotes the first sentence of each evidence clause (one per
+  agency for agency_compare). Its output passes the same schemas as a real model's.
 """
 
 from __future__ import annotations
@@ -109,6 +110,7 @@ class CorpusSql:
     def __init__(self, corpus: dict[str, Any]) -> None:
         self.corpus = corpus
         self.inserted: list[dict[str, Any]] = []
+        self.reviews: dict[str, dict[str, Any]] = {}
 
     def _where(self, sql: str, p: Mapping[str, Any]) -> list[dict[str, Any]]:
         rows = [c for c in self.corpus["clauses"] if c["doc_status"] in p["statuses"]]
@@ -212,6 +214,12 @@ class CorpusSql:
         if "INSERT INTO app.query_log" in sql:
             self.inserted.append(dict(params or {}))
             return 1
+        if "INSERT INTO review.item" in sql:  # ON CONFLICT DO NOTHING (primary key id)
+            row = dict(params or {})
+            if row["id"] in self.reviews:
+                return 0
+            self.reviews[row["id"]] = row
+            return 1
         raise ValueError("fake corpus does not write: " + sql[:80])
 
     def batch(self, sql: str, param_sets: Sequence[Mapping[str, Any]], chunk: int = 500) -> int:
@@ -292,6 +300,8 @@ class RuleLLM:
             return {**self._plan(json.loads(text)["question"]), "_usage": _usage(text)}
         if node == "compose":
             return {**self._compose(text), "_usage": _usage(text)}
+        if node == "evaluate":
+            return {**self._evaluate(text), "_usage": _usage(text)}
         raise ValueError("RuleLLM has no structured node " + node)
 
     def _plan(self, question: str) -> dict[str, Any]:
@@ -301,14 +311,21 @@ class RuleLLM:
         agencies = [a for a in ("FDA", "MFDS", "EMA", "ICH", "WHO", "LAW") if a in question]
         agencies += [v for k, v in _AGENCY_WORDS.items() if k in question and v not in agencies]
         as_of = _as_of(question)
-        qtype = (
-            "out_of_scope" if out_of_scope else ("revision_history" if history else "clause_search")
-        )
+        if out_of_scope:
+            qtype = "out_of_scope"
+        elif history:
+            qtype = "revision_history"
+        elif len(agencies) >= 2:
+            qtype = "agency_compare"  # one sub-question per agency (Q12 evidence)
+        else:
+            qtype = "clause_search"
+        sub_agencies: list[str | None] = list(agencies)
+        if qtype != "agency_compare":
+            sub_agencies = sub_agencies[:1] or [None]
+        subs = [{"text": question, "agency": a, "as_of": as_of} for a in sub_agencies]
         return {
             "question_type": qtype,
-            "sub_questions": [
-                {"text": question, "agency": agencies[0] if agencies else None, "as_of": as_of}
-            ],
+            "sub_questions": subs,
             "queries": {"ko": question, "en": question},
             "filters": {
                 "as_of": as_of,
@@ -319,6 +336,13 @@ class RuleLLM:
             "clause_refs": extract_codes(question),
             "out_of_scope": out_of_scope,
         }
+
+    @staticmethod
+    def _evaluate(text: str) -> dict[str, Any]:
+        """Enough when there is any evidence block (the code checks ran before, 09 9.2)."""
+        if _blocks(text):
+            return {"sufficient": True, "missing": [], "followup_query": None, "reason": None}
+        return {"sufficient": False, "missing": [], "followup_query": None, "reason": "no_evidence"}
 
     def _compose(self, text: str) -> dict[str, Any]:
         head = json.loads(text.split("\n\n", 1)[0])
@@ -331,7 +355,14 @@ class RuleLLM:
                 "cannot_answer_reason": "no_evidence",
             }
         ko = head.get("answer_lang") == "ko"
-        picked = blocks[:2] if head.get("question_type") == "revision_history" else blocks[:1]
+        qtype = head.get("question_type")
+        if qtype == "agency_compare":  # the first block of each agency
+            seen: dict[str, tuple[str, str]] = {}
+            for ident, body in blocks:
+                seen.setdefault(ident.split("/", 1)[0], (ident, body))
+            picked = list(seen.values())
+        else:
+            picked = blocks[:2] if qtype == "revision_history" else blocks[:1]
         parts, citations = [], []
         for n, (ident, body) in enumerate(picked, start=1):
             quote = _quote(body)

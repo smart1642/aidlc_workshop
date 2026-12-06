@@ -22,6 +22,23 @@ def test_raw_keys() -> None:
     assert s3keys.quarantine_prefix("collect-2026-12-10") == "raw/_quarantine/collect-2026-12-10/"
 
 
+def test_review_same_label_keys() -> None:
+    # Q02 (04-data-model.md 2, D-073): held bodies of same-label changes
+    run = "collect-2026-12-10"
+    assert (
+        s3keys.review_same_label_key(run, "FDA", "21CFR211", SHA, ".pdf")
+        == f"review/same_label/run_id={run}/FDA/21CFR211/{SHA}.pdf"
+    )
+    assert (
+        s3keys.review_same_label_meta_key(run, "FDA", "21CFR211", SHA)
+        == f"review/same_label/run_id={run}/FDA/21CFR211/{SHA}.meta.json"
+    )
+    with pytest.raises(InvalidError):
+        s3keys.review_same_label_key("../x", "FDA", "21CFR211", SHA, "pdf")
+    with pytest.raises(InvalidError):
+        s3keys.review_same_label_key(run, "FDA", "21CFR211", "nothex", "pdf")
+
+
 def test_parsed_and_ocr_keys() -> None:
     assert (
         s3keys.parsed_prefix("MFDS", "MFDS-GMP-REG", SHA, PV)

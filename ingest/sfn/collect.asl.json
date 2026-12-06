@@ -126,6 +126,89 @@
                       "Next": "DownloadFailed"
                     }
                   ],
+                  "Next": "NeedsReason"
+                },
+                "NeedsReason": {
+                  "Type": "Choice",
+                  "Comment": "Q01 (06-collect-dates.md 14.5): reason summary for NEW / CHANGED versions only",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.status",
+                          "IsPresent": true
+                        },
+                        {
+                          "Variable": "$.kind",
+                          "IsPresent": true
+                        },
+                        {
+                          "Or": [
+                            {
+                              "Variable": "$.status",
+                              "StringEquals": "NEW"
+                            },
+                            {
+                              "Variable": "$.status",
+                              "StringEquals": "CHANGED"
+                            }
+                          ]
+                        },
+                        {
+                          "Or": [
+                            {
+                              "Variable": "$.kind",
+                              "StringEquals": "regulation"
+                            },
+                            {
+                              "Variable": "$.kind",
+                              "StringEquals": "version_of"
+                            }
+                          ]
+                        }
+                      ],
+                      "Next": "ReasonSummary"
+                    }
+                  ],
+                  "Default": "Downloaded"
+                },
+                "ReasonSummary": {
+                  "Type": "Task",
+                  "Resource": "${ReasonFunctionArn}",
+                  "TimeoutSeconds": 150,
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.TooManyRequestsException",
+                        "States.Timeout"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2,
+                      "JitterStrategy": "FULL"
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.reason_error",
+                      "Next": "ReasonFailed"
+                    }
+                  ],
+                  "End": true
+                },
+                "ReasonFailed": {
+                  "Type": "Pass",
+                  "Comment": "the download result goes on unchanged; the columns stay empty",
+                  "Result": "lambda_error",
+                  "ResultPath": "$.reason_outcome",
+                  "End": true
+                },
+                "Downloaded": {
+                  "Type": "Pass",
                   "End": true
                 },
                 "DownloadFailed": {

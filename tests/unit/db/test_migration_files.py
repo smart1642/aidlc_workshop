@@ -68,7 +68,10 @@ def test_every_file_is_named_and_paired() -> None:
     assert forward == rollback
     numbers = [int(NAME_RE.match(s + ".sql").group(2)) for s in sorted(forward)]  # type: ignore[union-attr]
     assert len(numbers) == len(set(numbers))
-    assert numbers == [1, 2, 3, 4, 5, 6, 9]  # 0007 · 0008 left for P04 (04-data-model.md 4.1)
+    # 0007 · 0008 left for P04 (04-data-model.md 4.1); 2nd-phase cards add theirs after 0009
+    assert [n for n in numbers if n < 10] == [1, 2, 3, 4, 5, 6, 9]
+    assert 40 in numbers  # Q08 meta.clause_change.from_key (D-128)
+    assert 50 in numbers  # Q11 meta.clause.codes
 
 
 def test_column_parser_reads_a_table() -> None:
@@ -112,3 +115,30 @@ def test_grants_follow_received_rules() -> None:
             assert not re.search(r"INSERT|UPDATE|DELETE|ALL PRIVILEGES|CREATE", line), line
         if "rqa_etl" in line and line.startswith("GRANT"):
             assert "DELETE" not in line, line  # received 03 4: etl appends, never deletes
+
+
+def test_q11_codes_migration_is_additive() -> None:
+    forward = _strip_comments((MIGRATIONS / "20261206_0050_clause_codes.sql").read_text("utf-8"))
+    back = _strip_comments(
+        (MIGRATIONS / "20261206_0050_clause_codes_rollback.sql").read_text("utf-8")
+    )
+    assert "ALTER TABLE meta.clause ADD COLUMN IF NOT EXISTS codes text[];" in forward
+    assert "USING gin (codes)" in forward
+    assert "NOT NULL" not in forward
+    assert "DROP COLUMN IF EXISTS codes" in back
+
+
+def test_q12_logwriter_review_grant_is_one_insert() -> None:
+    forward = _strip_comments(
+        (MIGRATIONS / "20261206_0060_logwriter_review.sql").read_text("utf-8")
+    )
+    back = _strip_comments(
+        (MIGRATIONS / "20261206_0060_logwriter_review_rollback.sql").read_text("utf-8")
+    )
+    grants = [line for line in forward.splitlines() if line.startswith("GRANT")]
+    assert grants == [
+        "GRANT USAGE ON SCHEMA review TO rqa_logwriter;",
+        "GRANT INSERT ON review.item TO rqa_logwriter;",
+    ]
+    assert "REVOKE INSERT ON review.item FROM rqa_logwriter;" in back
+    assert "REVOKE USAGE ON SCHEMA review FROM rqa_logwriter;" in back

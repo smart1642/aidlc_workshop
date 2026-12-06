@@ -116,7 +116,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 저장소 | KMS `alias/rqa-data` · S3 `rqa-data-{account}` · DynamoDB `rqa-registry` · Aurora PostgreSQL Serverless v2 `rqa-aurora`(Data API, 최소 0 ACU) · Secrets `rqa/aurora-kb`·`-etl`·`-app`·`-logwriter`·`-readonly`·`rqa/law-api` + Aurora 관리형 마스터 시크릿(1차 7개, D-102) · 커스텀 리소스 `AuroraDdl` · SSM `/rqa/infra/*`(4.4절) | `RqaData` | [1차] P01 | `04-data-model.md` |
 | 벡터 검색 | Bedrock KB 메인(역할 `rqa-kb-main`): Aurora pgvector, Titan V2 1024차원, 청킹 NONE, 데이터 소스 `curated/kb/`(RETAIN) | `RqaData` | [1차] P05 | `07-parse-ingest-kb.md` |
 | 수집 | Step Functions `rqa-collect` + Lambda `rqa-collect-targets`·`rqa-collect-discover`·`rqa-collect-download`·`rqa-collect-finalize`(Python zip, ARM64) | `RqaIngest` | [1차] P02 · 날짜·결과 행 P03 | `06-collect-dates.md` |
-| 근거 요약 | 사유 요약 Lambda(이름은 Q01 설계 단계에서 `rqa-` 규칙으로 정한다). 수집 SF의 날짜 단계 뒤 한 단계, 레지스트리·결과 CSV에만 쓴다. 모델 SSM `/rqa/models/reason`(D-102) | `RqaIngest` | [2차] Q01 | `06-collect-dates.md` |
+| 근거 요약 | 사유 요약 Lambda `rqa-collect-reason`(D-121). 수집 SF의 날짜 단계 뒤 한 단계, 레지스트리·결과 CSV에만 쓴다. 모델 SSM `/rqa/models/reason`(D-102) | `RqaIngest` | [2차] Q01 | `06-collect-dates.md` |
 | 수집 보강 | Playwright 컨테이너 Lambda `rqa-collect-browser` · EventBridge Scheduler `rqa-collect-daily`(기본 꺼짐) · Harness `rqa-collect-harness`(리소스는 `RqaAgent`) | `RqaIngest` | [2차] Q03 · Q04 · Q05 | `06-collect-dates.md` |
 | 파싱·적재 | Step Functions `rqa-ingest` + Lambda `rqa-manifest-lambda`·`rqa-parse-lambda`(컨테이너) + Glue Python Shell `rqa-load`. 마무리는 SF SDK 통합(전용 Lambda 없음, 받은 12 #7) | `RqaIngest` | [1차] 파싱 코드 P04 · 스택·적재 P05 | `07-parse-ingest-kb.md` · `08-graph.md` |
 | 적재 보강 | Textract(SF 서비스 통합) · Map B `rqa-compare-lambda` · Glue `rqa-glue-abox-load`·`rqa-glue-curated-build` · Glue `rqa-glue-kg-propose`(Q10 U3) · SNS `rqa-revision` · 건수 게이트(받은 12 #6) | `RqaIngest` | [2차] Q06 · Q08 · Q09 · Q10 | `07-parse-ingest-kb.md` · `08-graph.md` |
@@ -338,12 +338,13 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | 수집 Lambda 4개 `rqa-collect-*` | `ingest/collect/` + `config/` + `rqa_common` | 그룹 `collect` | Python 3.12 zip · arm64 | `ingest.collect.handlers.<이름>.handler` | zip | P02 |
 | 파싱 Lambda `rqa-parse-lambda` | `ingest/parse/` + `ingest/collect/`(날짜 입력용 본문 추출·`sources.yaml` 로더, D-114) + `config/` + `contracts/` + `rqa_common` | 그룹 `parse` + `package-lock.json`(kordoc) | 컨테이너 arm64(Python 3.12 + Node 24.22.2) | `ingest.parse.handler.handler` | 이미지 `ingest/parse/Dockerfile` | P04 |
 | 매니페스트 Lambda `rqa-manifest-lambda` | `ingest/manifest/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.manifest.handler.handler` | zip | P05 |
+| Map B Lambda `rqa-compare-lambda` | `ingest/compare/`(프롬프트 포함) + `glue/` + `kg/` + `config/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.compare.handler.handler` | zip | Q08 |
 | Glue `rqa-load`(2차 `rqa-glue-*` 3종) | `glue/` + `kg/` + `config/` + `rqa_common` 휠 | `common/constraints-glue.txt` | Glue Python Shell(3.9 가정) | `glue/load.py` | 스크립트 + 휠 + `glue`·`kg` zip을 S3 `glue-assets/`에(CDK 자산) | P05 · Q08 · Q10(`kg-propose`) |
 | Runtime `rqa_qa_runtime`(역할 `rqa-qa-runtime`, D-118) | `agent/` + `tools/` + `glue/`(근거 자르기 `glue.curated_build`) + `config/` + `contracts/` + `rqa_common`(`kg/`는 쓰지 않음, D-116) | 그룹 `agent` | 컨테이너 arm64(Python 3.12) | `agent/app.py`(`BedrockAgentCoreApp`) | 이미지 `agent/Dockerfile` | P06 |
 | 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `kg/` + `config/` + `rqa_common`(D-102) | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/rqa_web/`의 FastAPI 앱(번들 루트 `/opt/rqa`, D-119) | 이미지 `web/api/Dockerfile` | P07 |
 | SPA | `web/spa/` | `package-lock.json` | Node 24.22.2로 빌드한 정적 파일 | — | `vite build` → `BucketDeployment` + `/config.json` | P07 |
 | 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` | `tools/` + `kg/` + `config/` + `rqa_common`(D-102) | 그룹 `tools` | Python 3.12 zip · arm64 | `tools.search.handler.handler` · `tools.graph.handler.handler` | zip | Q13 |
-| 2차 추가 | 사유 요약 Lambda(Q01, 이름은 Q01 설계 단계 — 그룹 `reason`) · `rqa-collect-browser`(Playwright 이미지, Q03) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q01 · Q03 · Q08 |
+| 2차 추가 | 사유 요약 Lambda `rqa-collect-reason`(Q01, 수집 묶음 `build/lambda/collect`를 같이 씀 — D-121) · `rqa-collect-browser`(Playwright 이미지, Q03) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q01 · Q03 · Q08 |
 
 번들 규칙:
 
@@ -616,7 +617,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `test-py39` | 2.5절의 3.9 venv 실행 | P00 |
 | `test-pg` | `pytest -m pg`(마이그레이션 적용→롤백→재적용, `pg_local`) + 커버리지 80%(`tests/pg.coveragerc`). `RQA_TEST_PG_DSN` 필요 | P01 |
 | `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조(D-027). 하위 호환은 처음 MINOR를 올리는 PR부터(D-103), 도구 입력 스키마는 P06부터(`05-contracts.md` 1.3절) | P00 |
-| `synth` | `cd infra/cdk && npm ci && npx cdk synth -q -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)` 뒤 템플릿 이름 출력. `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(처음 시작하는 Q PR이 기본을 `2`로 올린다, D-102). P01부터 스택 3개, cdk-nag 경고만 | P00(건너뜀) → P01 |
+| `synth` | `cd infra/cdk && npm ci && npx cdk synth -q -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)` 뒤 템플릿 이름 출력. `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 2`(Q01이 올림, D-102 · D-123. 1차 모양은 `PHASE=1`). P01부터 스택 3개, cdk-nag 경고만 | P00(건너뜀) → P01 |
 | `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. PR 전 검증 명령 | P00 |
 | `audit` | `pip-audit`(네트워크) + `scripts/check_deps.py`(라이선스·금지 패키지). CI `build-test`의 `audit` 단계(2.4절, D-109) | P00 |
 | `help` | 대상 목록(기본 대상) | P00 |

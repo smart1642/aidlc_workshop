@@ -35,6 +35,7 @@ INPUT_COLUMNS = (
 AUTO_ROUTES = frozenset(
     {FetchRoute.API_LAW.value, FetchRoute.API_ADMRUL.value, FetchRoute.HTTP.value}
 )
+HUB_ROUTES = frozenset({FetchRoute.HUB_MATCH.value, FetchRoute.HUB_SEARCH.value})
 API_KIND = {FetchRoute.API_LAW.value: "law", FetchRoute.API_ADMRUL.value: "admrul"}
 
 
@@ -135,6 +136,8 @@ def item_for(cfg: SourcesConfig, row: Mapping[str, str]) -> dict[str, Any]:
         effective, api_kind = route, API_KIND[route]
     elif route == FetchRoute.HTTP.value:
         effective = route
+    elif route in HUB_ROUTES and merged.get("hub") is not None:
+        effective = route  # Q02 (14.2): the source has hub matching rules -> automatic
     else:
         skip, effective = R.MANUAL_REQUIRED, route
     return {
@@ -159,6 +162,9 @@ def item_for(cfg: SourcesConfig, row: Mapping[str, str]) -> dict[str, Any]:
         "fetch_browser": browser,
         "expected_clauses": (doc or {}).get("expected_clauses"),
         "skip": skip,
+        "hub": dict(merged["hub"]) if effective in HUB_ROUTES and not skip and not direct else None,
+        "attach_pattern": (merged.get("match") or {}).get("attach_pattern"),
+        "robots_override": bool((doc or {}).get("robots_override")),
         "stratum": row.get("stratum") or src.get("stratum"),
         "category": row.get("category", ""),
         "trust": merged.get("trust"),
