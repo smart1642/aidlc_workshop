@@ -1,0 +1,9 @@
+# Parse golden case template (agent-docs/design/12-eval.md 1.3). Copy to
+# tests/golden/parse/{dev or holdout}/{case}/expected.yaml next to source.<ext> (Q07).
+clauses:
+  - clause_key: "MFDS/DOC-ID/제1조"
+    start_text: "<조항 본문 앞 30자>"
+    n_tables: 0
+    merged_cells: false
+scan_pages: []
+status: draft

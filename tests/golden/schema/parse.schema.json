@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tests/golden/schema/parse.schema.json",
+  "title": "Parse golden case (tests/golden/parse/{dev,holdout}/{case}/expected.yaml)",
+  "description": "agent-docs/design/12-eval.md 1.3. P08 makes the format and the compare functions; cases and parse-ci are Q07. Not a contract (D-022).",
+  "type": "object",
+  "required": ["clauses", "scan_pages", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "clauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["clause_key", "start_text", "n_tables", "merged_cells"],
+        "additionalProperties": false,
+        "properties": {
+          "clause_key": {"type": "string", "minLength": 1},
+          "start_text": {"type": "string", "maxLength": 30},
+          "text_sha": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "n_tables": {"type": "integer", "minimum": 0},
+          "merged_cells": {"type": "boolean"}
+        }
+      }
+    },
+    "scan_pages": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "status": {"enum": ["draft", "verified"]}
+  }
+}

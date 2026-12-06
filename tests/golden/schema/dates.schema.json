@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tests/golden/schema/dates.schema.json",
+  "title": "Date golden row (one CSV row, every cell a string)",
+  "description": "agent-docs/design/12-eval.md 1.2 (D-067 · D-070). Date cells may hold YYYY-MM only while the column is in skip_fields (checked by check_gold). Not a contract (D-022).",
+  "type": "object",
+  "required": [
+    "site_code",
+    "url",
+    "kind",
+    "enacted_date",
+    "effective_date",
+    "revised_date",
+    "skip_fields",
+    "expected_check_needed",
+    "snippet",
+    "raw_key",
+    "annotator",
+    "checked_at",
+    "note"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "site_code": {"type": "string", "pattern": "^PUB-(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-[A-Z]{2,5})-[0-9]{3}$"},
+    "url": {"type": "string"},
+    "kind": {"type": "string"},
+    "enacted_date": {"$ref": "#/$defs/date"},
+    "effective_date": {"$ref": "#/$defs/date"},
+    "revised_date": {"$ref": "#/$defs/date"},
+    "skip_fields": {
+      "type": "string",
+      "pattern": "^((enacted_date|effective_date|revised_date)(;(enacted_date|effective_date|revised_date))*)?$"
+    },
+    "expected_check_needed": {"type": "string"},
+    "snippet": {"type": "string", "maxLength": 300},
+    "raw_key": {"type": "string", "pattern": "^(raw/.+)?$"},
+    "annotator": {"enum": ["owner"]},
+    "checked_at": {"type": "string"},
+    "note": {"type": "string"},
+    "site": {"type": "string"},
+    "title": {"type": "string"},
+    "version": {"type": "string"},
+    "src_status": {"type": "string"},
+    "history": {"type": "string"},
+    "basis": {"type": "string"},
+    "source_url": {"type": "string"},
+    "src_verified": {"type": "string"}
+  },
+  "$defs": {
+    "date": {"type": "string", "pattern": "^([0-9]{4}-[0-9]{2}(-[0-9]{2})?)?$"}
+  }
+}

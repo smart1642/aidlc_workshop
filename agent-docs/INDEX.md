@@ -109,11 +109,17 @@
 | `glue/windows.py` · `model.py` · `invariants.py` | 판·조항 유효 구간 · 문서 적재 계획(`Plan`) · 구간·사슬·집합 불변식 [P05] (3.9 문법) |
 | `glue/clause_rows.py` · `abox_load.py` · `curated_build.py` · `doc_load.py` · `load.py` | `meta.clause` 행·지문 · 노드·간선 빌더·최소 검사·닫기 SQL · curated 조각·머리말·사이드카 · 문서 하나 쓰기(가드·검토 줄) · Glue 진입점(1~8단계·`--dry_run`·레지스트리 확정) [P05, D-115] |
 | `tests/unit/glue/` | 구간·빌더·curated·불변식·진입점(가짜 저장소, `memsql.py`) + `pg` 마커 문서 쓰기·적재 끝까지 [P05] |
-| `web/api/` · `web/spa/` | FastAPI [P07] · SPA [P07] |
+| `web/api/rqa_web/main.py` · `deps.py` · `errors.py` · `schemas.py` | FastAPI 앱(`/api` 접두, 가짜 모드에서만 `/api/dev/token`, uvicorn `rqa_web.main:app`) · 환경 변수 → 어댑터(가짜·AWS)·`web.*` 시작값 · 웹 오류 → 8종(05 7.3) · 요청 모델 [P07, D-119] |
+| `web/api/rqa_web/auth.py` | `X-Auth-Token` JWT 검증(JWKS 캐시·`token_use`·`client_id`) · `require_role()`(`rqa_role` → `cognito:groups`) · 로컬 가짜 JWKS — 사용자 식별·권한 한 곳 [P07] |
+| `web/api/rqa_web/routers/` · `services/` | `auth`(`/auth/me`)·`chat`(`/chat`·`/stop`)·`clauses`·`collect`(결과 CSV) · `runtime`(세션 헤더 해시·httpx 스트림·가짜 재생, 중단 경로 TODO(H-85))·`sse`(ping·제한 시간·오류)·`registry`(수집 기준일 캐시·CSV)·`aurora`(`?ver=` 조회·가짜 행) [P07] |
+| `web/api/tests/` · `web/api/Dockerfile` · `pyproject.toml` | 웹 API 테스트(`web_helpers.py`, 가짜 Runtime·JWKS·DynamoDB) · LWA 이미지(번들 `/opt/rqa`, 빌드는 사람 H-86) · 멤버 `rqa-web-api`(그룹 `web`) [P07] |
+| `web/spa/src/api/` · `auth/` · `chat/` | fetch 래퍼(토큰·본문 해시·401 재시도·`X-Query-Id`)·SSE 파서(`stream_closed`)·경로 · Amplify(sessionStorage)·개발 서버 전용 가짜 토큰·`AuthProvider`(RequireAuth·RequireRole) · 채팅 상태(`useChat`) [P07] |
+| `web/spa/src/components/` · `pages/` · `constants.ts` · `messages.ts` | 단계·답(`[n]` 버튼, HTML·링크·이미지 끔)·인용 카드·원문 패널(표만 DOMPurify → React)·찾을 수 없음·칩·확신도·고정 문구 · 채팅·결과 CSV 화면 · 문턱 0.8/0.5 · 화면 문구 [P07] |
+| `web/spa/src/types/` · `scripts/` · `tests/` · `config.example.json` | 계약 → TS 타입(`npm run types`) · `gen-types.mjs`·`check-dist.mjs`(산출물 검사) · vitest(SSE 픽스처·401·카드·주입·axe) · `/config.json` 가짜 예시 [P07] |
 | `infra/cdk/README.md` | 사람용: 배포 순서 3줄·S0 확인 명령·SSM 키·`AuroraDdl` 주의·`pause`/`down`/`down-all` 차이 |
-| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개(+`ingest` 켜면 `RqaIngest`, `agent` 켜면 `RqaAgent`) → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
+| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개(+`ingest` 켜면 `RqaIngest`, `agent` 켜면 `RqaAgent`, `web` 켜면 `RqaWeb`) → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
 | `infra/cdk/rqa_cdk/config.py` · `naming.py` · `tags.py` · `nag.py` | `Ctx`(context 검증·phase 프리셋·layers/features·계정 가드, 리전 문자열은 여기만) · 이름 규칙 · 태그 `project`·`env`·`layer` · cdk-nag 경고만 래퍼·`acknowledge` |
-| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`(P05: KB + SSM `kb_id`·`kb_data_source_id`)·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn` / P05: Glue 자산·`rqa-load`·manifest·파싱 이미지 Lambda·`rqa-ingest`·SSM `ingest_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, P05 5개 추가)·`aurora_ddl.py`·`kb.py`·`sfn_collect.py`·`sfn_ingest.py`(ASL 치환) · `rqa_cdk/models.py`(`config/models.yaml` 읽기, P06 `runtime_model_ids`·`invoke_arns`). P06: `data` Cognito(`rqa-users`·그룹·`rqa-spa`·도메인·SSM cognito 키) · `agent`(`RqaAgent`: Runtime `rqa_qa_runtime`·JWT 인바운드·SSM `/rqa/models/*`·`runtime_arn`) · `roles.py` `rqa-qa-runtime` |
+| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`(P05: KB + SSM `kb_id`·`kb_data_source_id`)·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn` / P05: Glue 자산·`rqa-load`·manifest·파싱 이미지 Lambda·`rqa-ingest`·SSM `ingest_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, P05 5개 추가)·`aurora_ddl.py`·`kb.py`·`sfn_collect.py`·`sfn_ingest.py`(ASL 치환) · `rqa_cdk/models.py`(`config/models.yaml` 읽기, P06 `runtime_model_ids`·`invoke_arns`). P06: `data` Cognito(`rqa-users`·그룹·`rqa-spa`·도메인·SSM cognito 키) · `agent`(`RqaAgent`: Runtime `rqa_qa_runtime`·JWT 인바운드·SSM `/rqa/models/*`·`runtime_arn`) · `roles.py` `rqa-qa-runtime`. P07: `web`(`RqaWeb`: SPA 버킷·`rqa-web-api` Function URL·CloudFront·`BucketDeployment` 2개·SSM `web_url`) · `cognito_callback.py`(+ 핸들러 `rqa_cdk/webcfg/`) · `roles.py` `rqa-web-api`·`rqa-webcfg-lambda` |
 | `infra/cdk/rqa_cdk/ddl/` | `AuroraDdl` 핸들러(깨우기 5회·사용자 5개·적용) · `migrate.py`(파일 검사·장부 `meta.schema_migration`·적용·롤백) |
 | `infra/cdk/tests/` | 불변식(네트워크·암호화·removal·SSM 키)·IAM 와일드카드·계정 가드·태그·nag·12자리 계정 값 검사·핸들러/실행기(가짜 Data API, `cdk_fakes.py`) |
 | `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] |
@@ -122,6 +128,11 @@
 | `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
 | `tests/live/test_collect_live.py` | 실사이트 수동 확인(`RQA_LIVE=1`, `live` 마커, 자동 실행 안 함) [P02] |
 | `eval/kb_smoke.py` · `smoke_queries.yaml` | KB 스모크 6검사(사람이 실행, H-32) · 기관별 표본 질의 [P05, D-115] |
-| `eval/` 나머지 · `local/` | 평가 [P08] · 로컬 구성 [R17] |
+| `tests/golden/` | 골든셋: `schema/{qa,dates,parse}.schema.json` · `qa/qa_gold.jsonl`·`dates/dates_gold.csv`(v0.1 변환, 전부 `draft`, H-36·H-94) · `*/template.*` 빈 틀 · `parse/{dev,holdout}/`(사례는 Q07) · `check_gold.py`(→ `eval.check_gold`) [P08, D-068~D-070] |
+| `eval/golden.py` · `convert_v01.py` · `sources.py` · `check_gold.py` | 골든 로더·형식 검사·`golden_sha`·경로 검사 · v0.1 → 리포 형식 · 원문 읽기(픽스처·Aurora·`parsed/`) · 정답 인용 검사(EV-01) [P08] |
+| `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] |
+| `eval/run_dates.py` · `parse_gold.py` · `invariants.py` · `ablation.py` | 날짜 대조 행별 표(EV-06) · 파싱 대조 함수 · 적재 불변식(EV-08) · SEMANTIC 대 HYBRID(GR-17) [P08] |
+| `tests/unit/eval/` · `tests/unit/fixtures/{eval_source/,qa_sample.jsonl,results.csv,dates_gold.csv}` | 평가 테스트(손 계산 지표·메타 테스트 가짜 에이전트 4종·저장 값 일치) · 가짜 원문·골든·결과 픽스처 [P08] |
+| `local/` | 로컬 구성 [R17] |
 
 AI-DLC 런타임(`.claude/`·`aidlc/`)은 이 리포(a)에 없다(D-105). 비공개 리포 `rqa-aidlc`(b)와 git 태그 `design-baseline-v1`에 있다.

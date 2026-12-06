@@ -15,6 +15,11 @@ parse:
   clause_drop_ratio: 0.5        # clause_count below expected * this (or 0) -> rules_mismatch (D-040)
   coverage_page_min: 0.98       # page word coverage below this -> coverage.pages_low
   known_gaps: []                # regexes of block texts known to be left out (counted in coverage.known)
+  gold:
+    # 12-eval.md 9.1 parse metrics (P08 compare functions eval/parse_gold.py; cases and parse-ci are Q07).
+    boundary_f1_min: 0.95       # clause boundary F1, mean over cases
+    count_tolerance: 0.02       # |predicted - expected clause count| / expected
+    body_match_min: 0.98        # share of matched clauses with the same text_sha
 
 curated:
   # 07-parse-ingest-kb.md 11.3 (read by P04 report.length, used by curated-build in P05).
@@ -111,3 +116,30 @@ tools:
   kb_timeout_s: 5
   sql_timeout_s: 5
   revision_max_depth: 20        # revisionMaxDepth (Q10 moves it to kg_schema.yaml defaults)
+
+eval:
+  # 12-eval.md 5 · 6.1 · 7.1 · 9.3 (P08). Changing one: thresholds.yaml + the 7.1 table + a line in docs/worklog.md.
+  r5_alert: 0.6                 # stage S6 alert when r@5 is below
+  check_gold_max_fail: 0.2      # check_gold failures / (passed + failures) over this -> exit 1
+  judge_error_max: 0.1          # judge errors / graded items over this -> the run fails
+  min_denominator: 10           # |A_c| below this -> r@5 is reference only (summary.reference_only)
+  model_compare:                # compose model comparison Haiku vs Sonnet (D-057, 7 step 8)
+    cite_drop_pp: 5             # citation drop rate worse by this many points -> Sonnet
+    correctness: 0.05           # correctness mean worse by this -> Sonnet
+    false_refusal_pp: 5         # false refusal rate worse by this many points -> Sonnet
+  gate:                         # CI gate values (Q17 runs them; P08 computes gate_check for the meta test)
+    r5_hit_drop: 2              # r@5 hit items fewer than the baseline by this many -> fail
+    gold_cited_min: 0.7
+    refusal_recall_min: 1.0
+    false_refusal_max: 0.2
+    promptfoo_fail_max: 0       # Q16
+web:
+  # 11-web.md 2.2 · 4.1 (P07). The SPA keeps the same confidence values in src/constants.ts.
+  ping_interval_s: 10           # `: ping` after this many quiet seconds (and once at the start)
+  runtime_connect_timeout_s: 5
+  runtime_read_timeout_s: 75
+  runtime_total_timeout_s: 100  # shorter than the 120 s Lambda, longer than the 60 s agent limit
+  confidence_high: 0.8
+  confidence_mid: 0.5
+  collected_at_cache_s: 60      # GET /api/auth/me collected_at (2.6)
+  jwks_cache_s: 3600            # Cognito JWKS kept in the Lambda

@@ -155,7 +155,7 @@ infra/cdk/
 1. 리소스는 그 layer와 그 feature가 **둘 다** 켜져 있을 때만 만든다. `kb`·`kb_main`, layer `harness`·feature `harness`는 같은 스위치의 두 이름이다.
 2. `features` 문법: `+이름`은 프리셋에 더하고 `-이름`은 뺀다. 부호가 없으면 `+`로 읽는다.
 3. 알 수 없는 layer·feature 이름은 synth 실패.
-4. 의존: `policy` → `gateway` → `tool_lambdas` · `kb_main` → `ddl` → layer `aurora` · `scheduler` → `collect_sfn` · `map_b` → `ingest_guard` · `glue_split` → `glue_load` · `runtime` → `kb_main`(P06, Runtime 환경 변수가 KB ID를 받음, D-116). 어기면 synth 실패.
+4. 의존: `policy` → `gateway` → `tool_lambdas` · `kb_main` → `ddl` → layer `aurora` · `scheduler` → `collect_sfn` · `map_b` → `ingest_guard` · `glue_split` → `glue_load` · `runtime` → `kb_main`(P06, Runtime 환경 변수가 KB ID를 받음, D-116) · `web_api` → `runtime`(P07, 웹 Lambda가 Runtime ARN을 받음, D-119). 어기면 synth 실패. layer `web`에는 feature `cognito`도 있어야 한다(SPA 클라이언트·콜백).
 5. 받은 05 §2.2의 `prompt_mgmt`는 쓰지 않는다. 프롬프트 정본은 Git이고 Bedrock Prompt Management를 만들지 않는다(D-060). 이름이 오면 3번 규칙으로 실패한다.
 6. 규칙 2~4마다 `infra/cdk/tests`에 테스트 1개.
 7. layer `base`는 끌 수 없다(`RqaSecurity`·`RqaData`가 늘 있으므로). `layers`에 `base`가 없으면 synth 실패(D-110).
@@ -275,8 +275,8 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | FastAPI Lambda(컨테이너, LWA, arm64) | `rqa-web-api` | 제한 시간 120초, 예약 동시성 `web_reserved_concurrency`, 환경 변수: Runtime ARN·Cognito 값·테이블·클러스터. `RQA_AUTH_MODE`는 넣지 않는다(CDK assertions로 검사, `11-web.md`) | [1차] |
 | Function URL | — | `AuthType=AWS_IAM`, `InvokeMode=RESPONSE_STREAM`, 리소스 정책 `lambda:InvokeFunctionUrl` + `lambda:InvokeFunction`(주체 `cloudfront.amazonaws.com`, `aws:SourceArn`=배포 ARN) | [1차] |
 | CloudFront | — | 기본 동작 S3(OAC) + SPA 폴백 CloudFront Function(viewer-request). `/api/*` = CachingDisabled · AllViewerExceptHostHeader · 전체 메서드 · OAC always. 응답 헤더 정책(CSP·HSTS·nosniff). 사용자 지정 오류 응답 쓰지 않음 | [1차] |
-| SPA 배포·설정 | `BucketDeployment` | SPA 빌드 산출물 + `Source.jsonData`로 만든 `/config.json`(region·userPoolId·clientId·cognitoDomain). 빌드 산출물 폴더가 없으면 `/config.json`만 올린다(synth가 SPA 빌드에 기대지 않게). CloudFront 무효화도 이것이 한다. 2차도 같은 방식이고 `aws s3 sync`는 쓰지 않는다(D-102). 리포에는 `config.example.json`만(D-096, `11-web.md`) | [1차] |
-| 커스텀 리소스 `CognitoCallback` | 핸들러 역할 `rqa-webcfg-lambda` | `rqa-spa` 클라이언트의 콜백·로그아웃 URL에 CloudFront 주소를 더한다(아래) | [1차] P07 |
+| SPA 배포·설정 | `BucketDeployment` 2개 | `SpaConfig` = `Source.jsonData`로 만든 `/config.json`(region·userPoolId·clientId·cognitoDomain, `Cache-Control: no-cache`, 지우기 없음) + `SpaAssets` = SPA 빌드 산출물(지우기 있음, `config.json` 제외). 빌드 산출물(`web/spa/dist/index.html`)이 없으면 `SpaAssets`를 만들지 않는다(synth가 SPA 빌드에 기대지 않게). 하나로 합치면 `no-cache`가 모든 파일에 붙거나 지우기가 `/config.json`을 지운다(D-119). CloudFront 무효화도 이것이 한다. 2차도 같은 방식이고 `aws s3 sync`는 쓰지 않는다(D-102). 리포에는 `config.example.json`만(D-096, `11-web.md`) | [1차] |
+| 커스텀 리소스 `CognitoCallback` | 핸들러 Lambda `rqa-web-cfg`(Python 3.12 arm64, CDK Provider), 역할 `rqa-webcfg-lambda` | `rqa-spa` 클라이언트의 콜백·로그아웃 URL에 CloudFront 주소를 더한다(아래) | [1차] P07 |
 | WAF | — | 쓰지 않음(받은 결정 웹-R2). 운영 전환 참고(12절) | — |
 
 `CognitoCallback`(D-096):

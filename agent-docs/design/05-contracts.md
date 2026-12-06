@@ -67,7 +67,7 @@
 | `contracts/`가 생기기 전(P00 전) | 받은 04(스키마 전문·예). 받은 12·13의 판정과 이 문서의 결정(13절)이 그 위에 온다 | 요약·포인터 + 결정 반영. 받은 04와 다른 곳은 "받은 설계와 다른 곳" 표에 있는 것뿐이다 |
 | P00 뒤 | 코드의 `contracts/*.schema.json`과 `rqa_common.schemas` · `enums` | 장부(10절)와 변경 절차(11절). 스키마와 어긋나면 같은 PR에서 이 문서를 고친다(D-018) |
 | 도구 | 설명문·입력 스키마 = `tools/gateway_tools.json` · 출력 = `contracts/tool_outputs/*.schema.json`(받은 09 §2) | 이름·인자·출력 칸 목록(8절) |
-| 웹 API | FastAPI 라우터(`web/api/app/routers/`)와 `/api/openapi.json` | 경로·헤더 목록(9절) |
+| 웹 API | FastAPI 라우터(`web/api/rqa_web/routers/`)와 `/api/openapi.json` | 경로·헤더 목록(9절) |
 
 - 받은 문서는 넣은 뒤로 고치지 않는다(D-016). 계약을 바꿔야 하면 받은 04를 고치는 것이 아니라 11절 절차를 밟는다.
 - 기준선(이 문서 포함)이 유일한 정본이다(D-105). 다르게 정해지면 새 D-번호와 함께 같은 PR에서 이 문서를 고친다(D-018).

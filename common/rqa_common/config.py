@@ -80,6 +80,7 @@ class Settings:
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
     test_pg_dsn = _Env("RQA_TEST_PG_DSN")
+    auth_mode = _Env("RQA_AUTH_MODE")
 
     def __init__(self, environ: Optional[Mapping[str, str]] = None) -> None:
         self.environ: Mapping[str, str] = dict(os.environ if environ is None else environ)

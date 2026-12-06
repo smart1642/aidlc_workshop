@@ -1,0 +1,86 @@
+{
+  "$comment": "check_gold / run_qa fixture source (12-eval.md 2 --source fixture). Same invented clauses as agent/fake_corpus.json; not real text of any agency.",
+  "clauses": [
+    {
+      "clause_key": "MFDS/MFDS-GMP-REG/제12조의2",
+      "doc_id": "MFDS-GMP-REG",
+      "source": "MFDS",
+      "number": "제12조의2",
+      "version_id": "2021-03-01",
+      "valid_from": 20210301,
+      "valid_to": 20240801,
+      "window_state": "closed",
+      "section_path": [
+        "제3장 품질 관리",
+        "제12조의2(일탈 보고)"
+      ],
+      "lang": "ko",
+      "text": "제조업자는 제조 공정에서 중대한 일탈이 발생한 경우 7일 이내에 품질책임자에게 보고하여야 한다."
+    },
+    {
+      "clause_key": "MFDS/MFDS-GMP-REG/제12조의2",
+      "doc_id": "MFDS-GMP-REG",
+      "source": "MFDS",
+      "number": "제12조의2",
+      "version_id": "2024-08-01",
+      "valid_from": 20240801,
+      "valid_to": 99991231,
+      "window_state": "open",
+      "published_at": "2024-07-15",
+      "section_path": [
+        "제3장 품질 관리",
+        "제12조의2(일탈 보고)"
+      ],
+      "lang": "ko",
+      "text": "제조업자는 제조 공정에서 중대한 일탈이 발생한 경우 지체 없이 품질책임자에게 보고하고 그 기록을 3년간 보관하여야 한다."
+    },
+    {
+      "clause_key": "MFDS/MFDS-GMP-REG/제5조",
+      "doc_id": "MFDS-GMP-REG",
+      "source": "MFDS",
+      "number": "제5조",
+      "version_id": "2021-03-01",
+      "valid_from": 20210301,
+      "valid_to": 99991231,
+      "window_state": "open",
+      "section_path": [
+        "제2장 시설",
+        "제5조(청정 구역)"
+      ],
+      "lang": "ko",
+      "text": "제조소의 청정 구역은 정기적으로 점검하고 그 결과를 기록하여 보관하여야 한다."
+    },
+    {
+      "clause_key": "MFDS/MFDS-OLD-GUIDE/1",
+      "doc_id": "MFDS-OLD-GUIDE",
+      "source": "MFDS",
+      "number": "1",
+      "version_id": "2019-05-01",
+      "valid_from": 20190501,
+      "valid_to": 20250101,
+      "window_state": "closed",
+      "doc_type": "guidance",
+      "section_path": [
+        "1. 점검 주기"
+      ],
+      "lang": "ko",
+      "text": "품질 점검은 분기마다 한 번 이상 실시하는 것을 권장한다."
+    },
+    {
+      "clause_key": "FDA/FDA-21CFR211/211.68",
+      "doc_id": "FDA-21CFR211",
+      "source": "FDA",
+      "number": "211.68",
+      "version_id": "2023-01-01",
+      "valid_from": 20230101,
+      "valid_to": 99991231,
+      "window_state": "open",
+      "section_path": [
+        "Subpart D",
+        "211.68 Automatic equipment"
+      ],
+      "lang": "en",
+      "text": "Automatic, mechanical, or electronic equipment used in the manufacture of a drug product shall be routinely calibrated, inspected, or checked according to a written program."
+    }
+  ]
+}

@@ -173,7 +173,9 @@ class DataStack(Stack):
                 precedence=rank,
                 description="rqa role " + group + " (11-web.md)",
             )
-        callbacks = [naming.SPA_CALLBACK_LOCAL]
+        # The CloudFront root is added by RqaWeb's CognitoCallback; context `web_origin` is the
+        # two-pass fallback when that custom resource cannot run (13 3.6, D-096).
+        callbacks = [naming.SPA_CALLBACK_LOCAL, *([ctx.web_origin] if ctx.web_origin else [])]
         client = pool.add_client(
             "SpaClient",
             user_pool_client_name=naming.SPA_CLIENT,
