@@ -61,8 +61,10 @@ def test_dollar_sign_in_comment_is_fine() -> None:
 def test_load_repo_migrations() -> None:
     migrations = migrate.load_migrations(REPO_MIGRATIONS)
     versions = [m.version for m in migrations]
-    assert versions[:7] == [1, 2, 3, 4, 5, 6, 9]  # 1st phase; later cards add theirs after
+    assert versions[:7] == [1, 2, 3, 4, 5, 6, 9]
+    assert 40 in versions  # Q08 meta.clause_change.from_key (D-128)
     assert 50 in versions  # Q11 meta.clause.codes
+    assert versions == sorted(set(versions))
     assert migrations[0].name == "schemas"
     assert all(m.statements and m.rollback_statements for m in migrations)
     assert migrations_dir() == REPO_MIGRATIONS

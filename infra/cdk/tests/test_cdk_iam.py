@@ -15,11 +15,14 @@ CDK_INTERNAL_ROLE_PREFIXES = (
     "AuroraDdlProviderframeworkonEventServiceRole",  # custom resource Provider framework
     "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05) and the SPA (P07)
     "CognitoCallbackProviderframeworkonEventServiceRole",  # Provider framework (P07)
+    "QaMemoryServiceRole",  # agentcore.Memory L2 execution role for its built-in strategy (Q14)
+    "AWS679f53fac002430cb0da5b7982bd2287",  # AwsCustomResource reading the M2M secret (Q17)
 )
 RQA_ROLES = {
     roles.DDL_LAMBDA_ROLE,
     roles.COLLECT_LAMBDA_ROLE,
     roles.COLLECT_SFN_ROLE,
+    roles.COLLECT_REASON_ROLE,
     roles.MANIFEST_LAMBDA_ROLE,
     roles.PARSE_LAMBDA_ROLE,
     roles.GLUE_ROLE,
@@ -28,10 +31,17 @@ RQA_ROLES = {
     roles.QA_RUNTIME_ROLE,
     roles.WEB_API_ROLE,
     roles.WEBCFG_LAMBDA_ROLE,
+    roles.SCHEDULER_ROLE,
+    roles.CI_GITHUB_ROLE,  # Q17 (phase 2 feature oidc_ci)
+    roles.CD_GITHUB_ROLE,
 }
 # Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
 # PutMetricData (namespace condition) of `rqa-qa-runtime`.
-STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset(roles.QA_RUNTIME_STAR_ACTIONS)
+# Actions without a resource-level ARN: the runtime's list and Textract async (Q06, H-102).
+# Q18: state machine log delivery and X-Ray of the 2 state machine roles.
+STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset(
+    (*roles.QA_RUNTIME_STAR_ACTIONS, *roles.TEXTRACT_ACTIONS, *roles.SFN_OBSERVE_ACTIONS)
+)
 
 
 def _as_list(value: Any) -> list[Any]:

@@ -9,8 +9,12 @@
 - Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
-  `cognito_domain_prefix`; Q17 adds `github_repo` — required while feature `oidc_ci` is on, -c only
-  and never committed — `github_env` and `github_oidc_provider_arn`).
+  `cognito_domain_prefix`; Q03 adds `browser_memory_mb` — 2048, raised to 4096 if Chromium runs
+  out of memory, 06-collect-dates.md 14.3); Q18 adds `alarm_email` — the operations SNS
+  subscription, -c only and never committed — and `s3_export_expire_days`; Q05 adds
+  `harness_timeout_seconds` and `harness_max_iterations` of the Harness rqa_collect_harness, 14.4;
+  Q17 adds `github_repo` — required while feature `oidc_ci` is on, -c only and never committed —
+  `github_env` and `github_oidc_provider_arn`).
 """
 
 from __future__ import annotations
@@ -25,6 +29,17 @@ from constructs import Node
 
 REGION_DEFAULT = "ap-northeast-2"
 RERANK_REGION_DEFAULT = "ap-northeast-1"  # Q11: Rerank only (13 2.1 `rerank_region`)
+# Phase 1 during P00~P09; the first Q card (Q01) raised the default to 2 (14-delivery-plan.md 3.3).
+PHASE_DEFAULT = 2
+# rqa-collect-browser memory (Q03, 06 14.3): 2 GB, 4 GB when Chromium runs out (H-42)
+BROWSER_MEMORY_MB = (2048, 3008, 4096)
+# Harness rqa_collect_harness (Q05, 06 14.4): the invokeHarness Task stops at 15 minutes, so the
+# Harness's own limit stays under it (it keeps running after the Task times out).
+HARNESS_TIMEOUT_MAX = 900
+HARNESS_ITERATIONS_MAX = 100
+GUARDRAIL_PROFILE_DEFAULT = "apac.guardrail.v1:0"  # Q14: Standard tier profile (09 11.1)
+GUARDRAIL_PROFILE_RE = re.compile(r"^[a-z]+\.guardrail\.v\d+:\d+$")
+MEMORY_EXPIRY_DEFAULT = 30  # Q14: AgentCore Memory event expiry in days (7..365)
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -40,6 +55,8 @@ GITHUB_ENV_DEFAULT = "rqa-deploy"
 OIDC_PROVIDER_ARN_RE = re.compile(
     r"^arn:aws[a-z-]*:iam::\d{12}:oidc-provider/token\.actions\.githubusercontent\.com$"
 )
+# Operations SNS e-mail (13 2.1 `alarm_email`, Q18): passed with -c only and never committed.
+EMAIL_RE = re.compile(r"^[^@\s,;()<>]+@[^@\s,;()<>]+\.[a-zA-Z]{2,}$")
 # AgentCore Runtime session limits (13 2.1, received decision infra-R9: values written out).
 RUNTIME_IDLE_MAX = 28800
 
@@ -70,7 +87,7 @@ LOG_RETENTION: dict[int, logs.RetentionDays] = {
 
 LAYERS = ("base", "aurora", "kb", "agent", "ingest", "web", "obs", "harness")
 # Layer -> layer it needs (2.2: kb needs aurora).
-LAYER_DEPENDS = {"kb": "aurora"}
+LAYER_DEPENDS = {"kb": "aurora", "harness": "agent"}  # harness lives in RqaAgent (Q05)
 PHASE_LAYERS: dict[int, frozenset[str]] = {
     1: frozenset({"base", "aurora", "kb", "agent", "ingest", "web"}),
     2: frozenset({"base", "aurora", "kb", "agent", "ingest", "web", "obs"}),
@@ -118,6 +135,8 @@ FEATURE_DEPENDS = {
     "runtime": "kb_main",
     "web_api": "runtime",
     "rerank": "runtime",
+    "memory": "runtime",
+    "guardrails": "runtime",
 }
 _PHASE1_FEATURES = frozenset(
     {
@@ -287,7 +306,7 @@ class Ctx:
     region: str = REGION_DEFAULT
     env: str = "dev"
     profile: str = "dev"
-    phase: int = 1
+    phase: int = PHASE_DEFAULT
     layers: frozenset[str] = PHASE_LAYERS[1]
     features: frozenset[str] = PHASE_FEATURES[1]
     vector: str = "aurora"
@@ -310,6 +329,13 @@ class Ctx:
     github_repo: str = ""
     github_env: str = GITHUB_ENV_DEFAULT
     github_oidc_provider_arn: str = ""
+    browser_memory_mb: int = 2048
+    harness_timeout_seconds: int = 600
+    harness_max_iterations: int = 30
+    guardrail_profile: str = GUARDRAIL_PROFILE_DEFAULT
+    memory_expiry_days: int = MEMORY_EXPIRY_DEFAULT
+    alarm_email: str = ""
+    s3_export_expire_days: int = 30
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -325,7 +351,7 @@ class Ctx:
         region = _text(raw, "region", REGION_DEFAULT)
         if not REGION_RE.match(region):
             raise ContextError("context `region` is not a region name: " + repr(region))
-        phase = _int(raw, "phase", 1)
+        phase = _int(raw, "phase", PHASE_DEFAULT)
         if phase not in PHASE_LAYERS:
             raise ContextError("context `phase` must be 1 or 2")
         layers = resolve_layers(phase, _list(raw, "layers"))
@@ -375,6 +401,30 @@ class Ctx:
                 "context `rerank_region` is not a region name: " + repr(rerank_region)
             )
         github_repo, github_env, oidc_arn = _github(raw, features, layers)
+        browser_memory = _int(raw, "browser_memory_mb", 2048)
+        if browser_memory not in BROWSER_MEMORY_MB:
+            raise ContextError("browser_memory_mb must be 2048, 3008 or 4096")
+        harness_timeout = _int(raw, "harness_timeout_seconds", 600)
+        if not 60 <= harness_timeout <= HARNESS_TIMEOUT_MAX:
+            raise ContextError("harness_timeout_seconds must be 60..900 (invokeHarness Task limit)")
+        harness_iterations = _int(raw, "harness_max_iterations", 30)
+        if not 1 <= harness_iterations <= HARNESS_ITERATIONS_MAX:
+            raise ContextError("harness_max_iterations must be 1..100")
+        guardrail_profile = _text(raw, "guardrail_profile", GUARDRAIL_PROFILE_DEFAULT)
+        if not GUARDRAIL_PROFILE_RE.match(guardrail_profile):
+            raise ContextError(
+                "context `guardrail_profile` must look like apac.guardrail.v1:0: "
+                + repr(guardrail_profile)
+            )
+        memory_expiry = _int(raw, "memory_expiry_days", MEMORY_EXPIRY_DEFAULT)
+        if not 7 <= memory_expiry <= 365:
+            raise ContextError("memory_expiry_days must be 7..365")
+        alarm_email = str(raw.get("alarm_email") or "").strip()
+        if alarm_email and (len(alarm_email) > 254 or not EMAIL_RE.match(alarm_email)):
+            raise ContextError("alarm_email must be one e-mail address")
+        export_days = _int(raw, "s3_export_expire_days", 30)
+        if not 1 <= export_days <= 365:
+            raise ContextError("s3_export_expire_days must be 1..365")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -407,6 +457,13 @@ class Ctx:
             github_repo=github_repo,
             github_env=github_env,
             github_oidc_provider_arn=oidc_arn,
+            browser_memory_mb=browser_memory,
+            harness_timeout_seconds=harness_timeout,
+            harness_max_iterations=harness_iterations,
+            guardrail_profile=guardrail_profile,
+            memory_expiry_days=memory_expiry,
+            alarm_email=alarm_email,
+            s3_export_expire_days=export_days,
         )
 
     @classmethod

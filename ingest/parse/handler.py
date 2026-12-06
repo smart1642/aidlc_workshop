@@ -5,6 +5,13 @@ Event (built by Map A of the ingest state machine, P05):
     {"item": {<manifest item>}, "ingest_run_id": "ingest-2026-12-10",
      "group": [<manifest items of the same doc_id, fetched_at ascending>]}
 
+OCR (Q06, 07 14, D-124): Map A adds `"ocr": true`. A PDF with scan pages and no
+`_ocr/textract.json` gets `_ocr/scan.pdf` (the scan pages only) and the answer
+`{"status": "needs_ocr", "ocr": {input_key, output_prefix, scan_pages}, "event": {...}}`; the state
+machine runs Textract on it and calls again with `ocr_job_id` (the output pages are joined into
+`textract.json` once per file) or with `ocr_failed` (the scan pages are left out as in phase 1).
+A later parse of the same file reads `textract.json` and does not ask again.
+
 Steps 0-8 of 07 3. Reads raw/ + .meta.json (+ the page HTML), the bundled sources.yaml /
 clause_rules.yaml / thresholds, the registry VER# items (read only) and the clauses.json heads
 of the group items processed before this one. Writes parsed/... (immutable: an existing object is
@@ -15,6 +22,7 @@ No Aurora, no registry writes, no external calls.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -26,22 +34,24 @@ from ingest.collect.config import SourcesConfig, load_sources
 from rqa_common import ports
 from rqa_common.config import Thresholds, thresholds
 from rqa_common.errors import ConfigError, NotFoundError
-from rqa_common.s3keys import parsed_prefix, staging_prefix
+from rqa_common.s3keys import ocr_key, parsed_prefix, staging_prefix
 
-from .adapters import detect_format
+from .adapters import detect_format, scan_pages
 from .adapters.api_xml import parse_api_xml
 from .adapters.kordoc import sdk_engine
+from .adapters.textract import merge_output, read_doc, scan_pdf
 from .blocks import AdapterError
 from .cli import dumps, outputs
 from .pipeline import KordocEngine, ParseInput, final_dates, parse_document, review_lines
 from .rules import Rules, load_rules
 from .version import parser_version
 
+LOG = logging.getLogger(__name__)
 SUMMARY_KEYS = (
     "doc_id", "source", "file_sha", "registry_sk", "version_id", "version_basis",
     "version_label", "published_at", "effective_at", "repealed_date", "doc_status",
-    "parsed_prefix", "parser_version", "clause_count", "status", "review_kinds",
-)  # fmt: skip
+    "parsed_prefix", "parser_version", "clause_count", "status", "review_kinds", "method",
+)  # fmt: skip  # method: Q07, `baseline` results are loaded with their review (07 15)
 
 
 @dataclass
@@ -251,12 +261,81 @@ def rebuild(
         clause_count=int(report.get("clause_count") or 0),
         status="failed" if failed else verdict,
         review_kinds=list(report.get("review_kinds") or []),
+        method=(clauses or report).get("method"),
     )
 
 
 def _put_new(store: ports.ObjectStore, key: str, data: bytes, content_type: str) -> None:
     if not store.exists(key):
         store.put(key, data, content_type=content_type)
+
+
+@dataclass
+class OcrStep:
+    doc: dict[str, Any] | None = None  # textract.json to parse with
+    ask: dict[str, Any] | None = None  # needs_ocr answer for the state machine
+
+
+def _is_pdf(data: bytes) -> bool:
+    try:
+        return detect_format(data) == "pdf"
+    except AdapterError:
+        return False
+
+
+def job_parts(store: ports.ObjectStore, prefix: str) -> list[dict[str, Any]]:
+    """Textract OutputConfig files `{prefix}1`, `{prefix}2`, ... in number order."""
+    names = [k for k in store.list(prefix) if k[len(prefix) :].isdigit()]
+    names.sort(key=lambda k: int(k[len(prefix) :]))
+    return [json.loads(store.get(k).decode("utf-8")) for k in names]
+
+
+def ocr_step(
+    deps: Deps,
+    event: Mapping[str, Any],
+    item: Mapping[str, Any],
+    data: bytes,
+    cfg: Mapping[str, Any],
+) -> OcrStep:
+    """What the version needs from Textract (07 14). Not a PDF, no scan page or OCR off: nothing."""
+    if not _is_pdf(data):
+        return OcrStep()
+    source, doc_id, file_sha = str(item["source"]), str(item["doc_id"]), str(item["file_sha"])
+    key = ocr_key(source, doc_id, file_sha)
+    base = key.rsplit("/", 1)[0] + "/"
+    if deps.store.exists(key):
+        return OcrStep(doc=read_doc(deps.store.get(key)))
+    scan_min = int((cfg.get("scan") or {}).get("min_chars_per_page", 50))
+    scan = scan_pages(data, scan_min)
+    job = event.get("ocr_job_id")
+    if job and scan:
+        try:
+            parts = job_parts(deps.store, base + "out/" + str(job) + "/")
+            if not parts:
+                raise AdapterError("textract", "no output files for job " + str(job))
+            doc = merge_output(parts, scan, str(job))
+        except (AdapterError, ValueError) as e:
+            LOG.warning("textract output of %s/%s not used: %s", source, doc_id, e)
+            return OcrStep()
+        _put_new(deps.store, key, dumps(doc), "application/json")
+        return OcrStep(doc=doc)
+    if event.get("ocr_failed"):
+        LOG.warning("textract failed for %s/%s; scan pages left out", source, doc_id)
+        return OcrStep()
+    if not event.get("ocr") or not scan:
+        return OcrStep()
+    pdf_key = base + "scan.pdf"
+    _put_new(deps.store, pdf_key, scan_pdf(data, scan), "application/pdf")
+    return OcrStep(
+        ask={
+            "status": "needs_ocr",
+            "doc_id": doc_id,
+            "source": source,
+            "file_sha": file_sha,
+            "ocr": {"input_key": pdf_key, "output_prefix": base + "out", "scan_pages": scan},
+            "event": {k: event[k] for k in ("item", "group", "ingest_run_id") if k in event},
+        }
+    )
 
 
 def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
@@ -273,7 +352,9 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     found, versions = find_version(deps.registry, pk, item)
     registry_sk = str(found["SK"]) if found else None
 
-    if found and found.get("ingested_at") and found.get("parsed_prefix") == prefix:  # step 0
+    # step 0; `force_reprocess` skips only this check (Q09, D-049): parsed/ is not rewritten
+    skip = found and found.get("ingested_at") and found.get("parsed_prefix") == prefix
+    if skip and not item.get("force_reprocess"):
         return _summary(
             doc_id=doc_id,
             source=source,
@@ -296,6 +377,9 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         return rebuild(deps, item, doc_row, prefix, pv, registry_sk)
 
     data, meta, cfg = _inputs(deps, item, doc_row)
+    ocr = ocr_step(deps, event, item, data, cfg)
+    if ocr.ask is not None:
+        return ocr.ask
     grp = group_versions(deps, item, group, versions, pv)
     extra = []
     if grp.format_changed:
@@ -313,6 +397,8 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
             page_html=_page_html(deps, meta),
             prior_versions=grp.taken,
             extra_problems=extra,
+            content_hash=item.get("content_hash"),
+            ocr_doc=ocr.doc,
         ),
         rules=deps.rules,
         thresholds=deps.thresholds,
@@ -350,6 +436,7 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         clause_count=int(out.report["clause_count"]),
         status=out.status,
         review_kinds=out.review_kinds,
+        method=out.method,
     )
 
 

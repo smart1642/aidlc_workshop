@@ -45,6 +45,9 @@ REGISTRY_TABLE = name("registry")
 AURORA_CLUSTER = name("aurora")
 AURORA_DATABASE = "rqa"
 DATA_KEY_ALIAS = "alias/" + name("data")
+# Operations SNS topic: created by RqaObservability (Q18), published to by name from the collect
+# (Q04) and ingest (Q09) state machines (13 5 rule 5).
+OPS_TOPIC = name("ops")
 # DB users -> secret names (04-data-model.md 5). Order is the table order there.
 DB_USERS: dict[str, str] = {
     "rqa_kb": secret("aurora-kb"),
@@ -67,6 +70,10 @@ API_RESOURCE_SERVER = name("api")
 # AgentCore Runtime (P06, 13 3.4). The service takes [a-zA-Z][a-zA-Z0-9_]{0,47} only, so the
 # runtime itself is `rqa_qa_runtime`; its role keeps the hyphen name `rqa-qa-runtime` (D-118).
 RUNTIME_NAME = "rqa_qa_runtime"
+# Harness of the collect AI assist (Q05, 06 14.4). The service takes [a-zA-Z][a-zA-Z0-9_]{0,39}
+# only, so the baseline name `rqa-collect-harness` becomes `rqa_collect_harness` (D-160, as
+# D-118); its role keeps the hyphen name `rqa-collect-runtime`.
+HARNESS_NAME = "rqa_collect_harness"
 # Web (P07, 13 3.6): FastAPI Lambda (make pause / resume use this name too, scripts/ops.sh) and
 # the CognitoCallback custom resource handler.
 WEB_API_FUNCTION = name("web", "api")

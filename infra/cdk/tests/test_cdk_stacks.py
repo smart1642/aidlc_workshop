@@ -15,13 +15,15 @@ from rqa_cdk.ddl.migrate import folder_hash
 REPO = Path(__file__).resolve().parents[3]
 
 
-def test_six_stacks(dev: Synth) -> None:
-    # P01: Security · Network · Data; P02 adds RqaIngest, P06 RqaAgent, P07 RqaWeb (13 1.2)
+def test_seven_stacks(dev: Synth) -> None:
+    # P01: Security · Network · Data; P02 adds RqaIngest, P06 RqaAgent, P07 RqaWeb,
+    # Q18 RqaObservability (13 1.2)
     assert dev.stack_ids() == [
         "RqaAgent",
         "RqaData",
         "RqaIngest",
         "RqaNetwork",
+        "RqaObservability",
         "RqaSecurity",
         "RqaWeb",
     ]
@@ -31,6 +33,7 @@ def test_six_stacks(dev: Synth) -> None:
         "RqaData.template.json",
         "RqaIngest.template.json",
         "RqaNetwork.template.json",
+        "RqaObservability.template.json",
         "RqaSecurity.template.json",
         "RqaWeb.template.json",
     ]
@@ -212,10 +215,13 @@ def test_secrets_five_users_law_api_and_managed_master(dev: Synth) -> None:
         "rqa/aurora-kb",
         "rqa/aurora-logwriter",
         "rqa/aurora-readonly",
+        "rqa/ci-cognito",  # Q17 (phase 2): CDK puts the M2M client values, no generator
         "rqa/law-api",
     ]
     for s in secrets:
         assert "KmsKeyId" in s["Properties"]
+        if s["Properties"]["Name"] == "rqa/ci-cognito":
+            continue
         generator = s["Properties"]["GenerateSecretString"]
         if s["Properties"]["Name"].startswith("rqa/aurora-"):
             assert generator["ExcludePunctuation"] is True

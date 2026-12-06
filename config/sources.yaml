@@ -1,6 +1,7 @@
 # Collect sources and documents (agent-docs/design/06-collect-dates.md 3, D-022 · D-028 · D-029).
 # Schema: contracts/sources.schema.json (unknown keys are errors). Loader: ingest/collect/config.py.
-# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override before Q02,
+# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override (the loader
+# supports it with a reason since Q02; relaxing the policy check is a person's change, H-28 · H-100),
 # no e-mail in user_agent, no wildcard in allowed_domains.
 #
 # Values come only from config/targets_public.csv and config/targets_notes.md (P02):
@@ -9,7 +10,12 @@
 # match.link_pattern, PDF/CDN hosts reached by the link step, document direct URLs,
 # api.base_url (H-61), licence terms, date_rules approval (drafts stay approved: false, H-30).
 # The contact of the User-Agent is never committed: CDK context collector_contact (H-25).
-schema_version: "1.0"
+# 1.2 (Q10): doc rows may list `replaces` (old doc_ids, D-045; people add them by PR, REPLACES edges).
+# 1.1 (Q02): same_label_policy (default auto_r2 until Q15, D-072), `hub` per source (filled by a
+# person after looking at the hub screens, H-29: until then hub rows stay manual_required).
+# 1.2 (Q10 · Q04): document row `replaces`; `cycle` (scheduled runs fetch a document again after
+# this period) and rate_limit.per_run_max (FDA 15; the rest goes to the next run as `deferred`).
+schema_version: "1.2"
 
 defaults:
   user_agent: "rqa-collector/{version} (+{contact})"
@@ -27,6 +33,8 @@ defaults:
   scan: {min_chars_per_page: 50}
   unzip: {max_bytes: 209715200}
   block_patterns: []
+  same_label_policy: auto_r2
+  cycle: weekly                 # Q04 (06 14.1): start value for scheduled runs (D-158, H-43)
 
 sources:
   - source: LAW
@@ -67,7 +75,7 @@ sources:
     trust: web_official
     license: 확인 필요
     attribution: "출처: U.S. FDA"
-    rate_limit: {min_interval_s: 60}
+    rate_limit: {min_interval_s: 60, per_run_max: 15}   # per_run_max: Q04 (06 14.1)
     formats: [pdf]
     block_patterns: [abuse-detection-apology]
     # P03 draft (approved: false, H-30): body text rules only; page selectors after a person

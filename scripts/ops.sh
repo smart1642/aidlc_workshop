@@ -12,6 +12,8 @@
 #   down       delete RqaObservability · RqaWeb · RqaIngest · RqaAgent (repair / reinstall)
 #   export     S3 data prefixes, registry, Aurora -> RQA_EXPORT_DIR outside the repo (13 6.7)
 #   restore    RQA_EXPORT_DIR -> the freshly deployed bucket, registry and Aurora; counts compared
+#   export-full  Aurora (CSV + JSONL) and the registry -> s3://rqa-data-*/export/{export_id}/, kept
+#              30 days by the bucket lifecycle (Q18, D-156). Not a down-all backup (same bucket)
 #   down-all   export -> down -> RqaData · RqaNetwork -> force-delete rqa/* secrets (SECURITY=1: also
 #              RqaSecurity). Refused for profile=prodlike.
 #   leftovers  list what is left (project=rqa resources, rqa/* secrets, log groups without
@@ -123,6 +125,7 @@ scheduler_off() {
     json=$(aws scheduler get-schedule --region "$REGION" --name "$SCHEDULE" --output json)
     aws scheduler update-schedule --region "$REGION" --name "$SCHEDULE" --state DISABLED \
       --schedule-expression "$(jq -r .ScheduleExpression <<<"$json")" \
+      --schedule-expression-timezone "$(jq -r '.ScheduleExpressionTimezone // "UTC"' <<<"$json")" \
       --flexible-time-window "$(jq -c .FlexibleTimeWindow <<<"$json")" \
       --target "$(jq -c .Target <<<"$json")" >/dev/null
   else
@@ -167,6 +170,7 @@ cmd_resume() {
     json=$(aws scheduler get-schedule --region "$REGION" --name "$SCHEDULE" --output json)
     aws scheduler update-schedule --region "$REGION" --name "$SCHEDULE" --state ENABLED \
       --schedule-expression "$(jq -r .ScheduleExpression <<<"$json")" \
+      --schedule-expression-timezone "$(jq -r '.ScheduleExpressionTimezone // "UTC"' <<<"$json")" \
       --flexible-time-window "$(jq -c .FlexibleTimeWindow <<<"$json")" \
       --target "$(jq -c .Target <<<"$json")" >/dev/null
     say "Scheduler: on"
@@ -201,6 +205,10 @@ cmd_down() {
 
 cmd_export() {
   $PY scripts/ops/backup.py export
+}
+
+cmd_export_full() {
+  $PY scripts/ops/backup.py export-full
 }
 
 cmd_restore() {
@@ -272,8 +280,8 @@ cmd_user() {
 
 target=${1:-}
 case "$target" in
-  outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|restore) ;;
-  *) die "usage: scripts/ops.sh outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|restore" ;;
+  outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|export-full|restore) ;;
+  *) die "usage: scripts/ops.sh outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|export-full|restore" ;;
 esac
 guard
 "cmd_${target//-/_}"

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from ingest.collect.handlers import discover, download, finalize
+from ingest.collect.handlers import discover, download, finalize, reason
 from ingest.collect.handlers import targets as targets_handler
 from ingest.collect.handlers.deps import Deps
 from ingest.collect.store import Store
@@ -18,6 +18,7 @@ from ingest.collect.targets import rows_csv
 from rqa_common.adapters.dynamodb import DynamoRegistry
 from rqa_common.adapters.s3 import S3ObjectStore
 from rqa_common.config import thresholds
+from rqa_common.logging import get_logger
 from tests.unit.ingest import fake_cfg as f
 from tests.unit.ingest.docs import LONG_EN, make_pdf, page
 from tests.unit.ingest.fakes import FakeTransport
@@ -90,17 +91,31 @@ def put_input(deps: Deps, run_id: str, rows: list[dict[str, str]] | None = None)
 
 
 def run_all(
-    deps: Deps, run_id: str, rows: list[dict[str, str]] | None = None
+    deps: Deps,
+    run_id: str,
+    rows: list[dict[str, str]] | None = None,
+    *,
+    reason_llm: Any = None,
+    trigger: str = "manual",
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
-    """targets -> discover per source -> download per item -> finalize, like the state machine."""
+    """targets -> discover per source -> download per item (-> reason step for NEW / CHANGED
+    versions when `reason_llm` is given) -> finalize, like the state machine."""
     out = targets_handler.run(
-        {"run_id": run_id, "trigger": "manual", "input_csv": put_input(deps, run_id, rows)}, deps
+        {"run_id": run_id, "trigger": trigger, "input_csv": put_input(deps, run_id, rows)}, deps
     )
     discovered = []
     results: dict[str, dict[str, Any]] = {}
     for src in out["sources"]:
         d = discover.run(src, deps)
         res = [download.run(item, deps) for item in d["items"]]
+        if reason_llm is not None:
+            rdeps = reason.ReasonDeps(
+                store=deps.store,
+                thresholds=deps.thresholds,
+                llm=reason_llm,
+                log=get_logger("test.reason"),
+            )
+            res = [reason.run(r, rdeps) if reason.eligible(r) else r for r in res]
         results.update({r["site_code"]: r for r in res})
         discovered.append({"source": d["source"], "status": "OK", "results": res})
     fin = finalize.run({"targets_key": out["targets_key"], "discovered": discovered}, deps)

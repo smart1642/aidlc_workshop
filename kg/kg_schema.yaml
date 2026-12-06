@@ -1,0 +1,187 @@
+# TBox of the graph (agent-docs/design/08-graph.md 7.1, Q10 U1). Schema: kg/schema/kg_schema.schema.json.
+# Check: `python -m kg.lint`. Labels and edge names must equal the kg/ids.py constants.
+# `enabled: false` hides a label / edge from the graph map and the tools (08 13.2): REFERENCES and
+# ABOUT (with ExternalRef and Topic) stay off until a person judges the samples (H-45) and turns
+# them on by PR with the numbers in docs/worklog.md.
+version: 1
+defaults: {hopLimit: 4, transitMaxDegree: 200, revisionMaxDepth: 20, neighborsMaxNodes: 50, neighborsMaxEdges: 200}
+nodes:
+  Agency:
+    idRule: "Agency:{code}"
+    use: [anchor]
+    props: {code: "str", name: "str"}
+    time: null
+    enabled: true
+    meaning: "발행 기관(sources.yaml 문서 행의 issuer)"
+  Regulation:
+    idRule: "Regulation:{doc_id}"
+    use: [anchor, terminal]
+    props:
+      doc_id: "str"
+      source: "str"
+      issuer: "str"
+      title: "str"
+      kind: "str"
+      doc_type: "str"
+      lang: "str?"
+      source_keys: "list"
+      lifecycle: "str"
+      ended_at: "date?"
+      replaced_by: "str?"
+    time: {validFrom: valid_from, validTo: valid_to}
+    enabled: true
+    meaning: "규정 문서"
+  RegulationVersion:
+    idRule: "RegulationVersion:{doc_id}@{version_id}"
+    use: [terminal]
+    props:
+      doc_id: "str"
+      version_id: "str"
+      version_label: "str?"
+      version_basis: "str"
+      valid_from_basis: "str?"
+      published_at: "date?"
+      effective_at: "date?"
+      file_sha: "str"
+      parsed_prefix: "str"
+      window_state: "enum(window_state)"
+    time: {validFrom: valid_from, validTo: valid_to, windowState: window_state}
+    enabled: true
+    meaning: "규정의 한 판"
+  Clause:
+    idRule: "Clause:{clause_key}@{version_id}"
+    use: [anchor, transit, terminal]
+    props:
+      clause_key: "str"
+      clause_ver_id: "str"
+      doc_id: "str"
+      version_id: "str"
+      number: "str?"
+      title: "str?"
+      section_path: "list"
+      text_sha: "str"
+      file_sha: "str"
+      effective_override: "date?"
+      is_deleted: "bool"
+      window_state: "enum(window_state)"
+    time: {validFrom: valid_from, validTo: valid_to, windowState: window_state}
+    enabled: true
+    meaning: "조항 하나의 한 판"
+  Topic:
+    idRule: "Topic:{slug}"
+    use: [anchor, terminal]
+    props: {slug: "str", pref_ko: "str", pref_en: "str", broader: "str?"}
+    time: null
+    enabled: false
+    meaning: "주제(kg/topics.yaml 항목)"
+  ExternalRef:
+    idRule: "ExternalRef:{hash}"
+    use: [terminal]
+    props: {citation: "str", first_cited_text: "str", dst_clause_key: "str?"}
+    time: null
+    enabled: false
+    meaning: "해석하지 못한 인용"
+edges:
+  HAS_VERSION:
+    from: [Regulation]
+    to: [RegulationVersion]
+    how: [rule]
+    source: [registry]
+    confidence: {min: 0.95, max: 0.95}
+    evidence: required
+    asOf: dst
+    props: {doc_id: "str"}
+    gate: null
+    enabled: true
+    meaning: "규정의 판"
+  HAS_CLAUSE:
+    from: [RegulationVersion]
+    to: [Clause]
+    how: [rule]
+    source: [clauses]
+    confidence: {min: 0.95, max: 0.95}
+    evidence: required
+    asOf: dst
+    props: {doc_id: "str", order: "int"}
+    gate: null
+    enabled: true
+    meaning: "판에 든 조항"
+  SUPERSEDES:
+    from: [Clause, RegulationVersion]
+    to: [Clause, RegulationVersion]
+    sameLabel: true
+    how: [rule, llm]
+    source: [clauses, registry, llm]
+    confidence: {min: 0.6, max: 0.95}
+    evidence: required
+    asOf: none
+    props:
+      doc_id: "str"
+      from_ver: "str"
+      to_ver: "str"
+      same_text: "bool?"
+      skipped: "int?"
+      key_stability: "str?"
+      sim: "num?"
+      conflict: "bool?"
+    gate: null
+    enabled: true
+    meaning: "새 판이 옛 판을 대체(조항 쌍·판 쌍)"
+  REPLACES:
+    from: [Regulation]
+    to: [Regulation]
+    sameLabel: true
+    how: [rule]
+    source: [registry]
+    confidence: {min: 0.95, max: 0.95}
+    evidence: required
+    asOf: none
+    props: {doc_id: "str"}
+    gate: null
+    enabled: true
+    meaning: "새 문서가 옛 문서를 대체(sources.yaml replaces)"
+  ISSUED_BY:
+    from: [Regulation]
+    to: [Agency]
+    how: [rule]
+    source: [registry]
+    confidence: {min: 0.95, max: 0.95}
+    evidence: required
+    asOf: src
+    props: {doc_id: "str"}
+    gate: null
+    enabled: true
+    meaning: "규정을 낸 기관"
+  REFERENCES:
+    from: [Clause]
+    to: [Clause, ExternalRef]
+    how: [rule]
+    source: [cite_patterns]
+    confidence: {min: 0.7, max: 0.95}
+    evidence: required
+    asOf: src
+    props: {doc_id: "str", dst_clause_key: "str?", dst_doc_id: "str?", cited_text: "str"}
+    gate: {metric: precision, threshold: 0.9, n: 20}
+    enabled: false
+    meaning: "조항이 다른 조항을 인용(해석 실패는 ExternalRef)"
+  ABOUT:
+    from: [Clause]
+    to: [Topic]
+    how: [llm]
+    source: [llm]
+    confidence: {min: 0.5, max: 0.8}
+    evidence: required
+    asOf: src
+    props: {doc_id: "str"}
+    gate: {metric: precision, threshold: 0.8, n: 20}
+    enabled: false
+    meaning: "조항의 주제(표본 문서만, D-103)"
+enums:
+  window_state: [closed, open, open_no_start, draft, conflict, same_date_review]
+  doc_status: [draft, final, superseded, withdrawn, invalid]
+  how: [rule, llm, human]
+  source: [registry, clauses, cite_patterns, llm, human]
+  l3_status: [auto_verified, human_verified, human_rejected]
+  verdict: [CORRECT, WRONG, UNSURE]
+  use: [anchor, transit, terminal]
+  as_of: [both, src, dst, none]

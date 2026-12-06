@@ -70,6 +70,7 @@ def test_every_file_is_named_and_paired() -> None:
     assert len(numbers) == len(set(numbers))
     # 0007 · 0008 left for P04 (04-data-model.md 4.1); 2nd-phase cards add theirs after 0009
     assert [n for n in numbers if n < 10] == [1, 2, 3, 4, 5, 6, 9]
+    assert 40 in numbers  # Q08 meta.clause_change.from_key (D-128)
     assert 50 in numbers  # Q11 meta.clause.codes
 
 
@@ -141,3 +142,17 @@ def test_q12_logwriter_review_grant_is_one_insert() -> None:
     ]
     assert "REVOKE INSERT ON review.item FROM rqa_logwriter;" in back
     assert "REVOKE USAGE ON SCHEMA review FROM rqa_logwriter;" in back
+
+
+def test_q18_daily_count_index_is_additive() -> None:
+    forward = _strip_comments(
+        (MIGRATIONS / "20261206_0120_query_log_user_day.sql").read_text("utf-8")
+    )
+    back = _strip_comments(
+        (MIGRATIONS / "20261206_0120_query_log_user_day_rollback.sql").read_text("utf-8")
+    )
+    statements = [s.strip() for s in forward.split(";") if s.strip()]
+    assert statements == [
+        "CREATE INDEX IF NOT EXISTS query_log_user_ts_idx ON app.query_log (user_sub, ts DESC)"
+    ]
+    assert "DROP INDEX IF EXISTS app.query_log_user_ts_idx;" in back

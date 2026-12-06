@@ -1,0 +1,41 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: FDA/21CFR300/300.20
+  start_text: Buildings shall be of suitable
+  text_sha: sha256:02159ce18e4ee1865f9de1a1c2528790fdb1987c19f1b605ee10ceb1b7e8c827
+  n_tables: 0
+  merged_cells: false
+- clause_key: FDA/21CFR300/300.20(a)
+  start_text: (a) Rooms are separated by use
+  text_sha: sha256:e73b4534e04f5793530f8d8f6105f364fc8598e4efd93774e7db4dc394a8eddd
+  n_tables: 0
+  merged_cells: false
+- clause_key: FDA/21CFR300/300.20(b)
+  start_text: (b) Floors are easy to clean.
+  text_sha: sha256:b3567d431d3293c2cbacaf260a2923ebf5547dd4217d98bbd0ff52bc1c520431
+  n_tables: 0
+  merged_cells: false
+- clause_key: FDA/21CFR300/300.21
+  start_text: Adequate lighting shall be pro
+  text_sha: sha256:dfc79e5f8217535045a3442d78e838c16ef47320d5510905219c388098eeb2d8
+  n_tables: 0
+  merged_cells: false
+- clause_key: FDA/21CFR300/300.22(a)
+  start_text: (a) Air is filtered.
+  text_sha: sha256:f8010f8f05a70c2e4cf3c7b2913f6039c8fc664701b43dbf2612f2d20e96fc3e
+  n_tables: 0
+  merged_cells: false
+- clause_key: FDA/21CFR300/300.22(b)
+  start_text: (b) Pressure is checked daily.
+  text_sha: sha256:aafeef570bc118942f63ec2733a734318f63ead6a37f3e8c744a95f8fdab7dd6
+  n_tables: 0
+  merged_cells: false
+- clause_key: FDA/21CFR300/300.22(c)
+  start_text: (c) Records of checks are kept
+  text_sha: sha256:f90fe05e2033482e36b40c90f56ba71ceb2f0c12574c0d6e72aa00b831ee570c
+  n_tables: 0
+  merged_cells: false
+scan_pages: []
+status: draft

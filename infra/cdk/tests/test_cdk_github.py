@@ -17,8 +17,6 @@ from rqa_cdk.constructs import roles
 
 OIDC = "+oidc_ci"
 PROVIDER_ARN = "arn:aws:iam::" + ACCOUNT + ":oidc-provider/token.actions.githubusercontent.com"
-# CDK's AwsCustomResource singleton (reads the M2M client secret once per deploy).
-CUSTOM_RESOURCE_ROLE_PREFIX = "AWS679f53fac002430cb0da5b7982bd2287"
 
 
 @pytest.fixture(scope="module")
@@ -55,9 +53,9 @@ def _actions(statement: dict[str, Any]) -> list[str]:
 
 def test_github_repo_is_required_only_while_oidc_ci_is_on() -> None:
     with pytest.raises(ContextError, match="github_repo"):
-        _ctx(phase="2")
+        _ctx()  # phase 2 is the default and turns oidc_ci on
     with pytest.raises(ContextError, match="github_repo"):
-        _ctx(features=OIDC)
+        _ctx(phase="1", features=OIDC)
     assert not _ctx(phase="2", features="-oidc_ci").feature("oidc_ci")
     c = _ctx(phase="2", github_repo=GITHUB_REPO)
     assert c.feature("oidc_ci")
@@ -66,7 +64,7 @@ def test_github_repo_is_required_only_while_oidc_ci_is_on() -> None:
         "rqa-deploy",
         "",
     )
-    assert _ctx().github_repo == ""  # phase 1 has no OIDC roles
+    assert _ctx(phase="1").github_repo == ""  # phase 1 has no OIDC roles
 
 
 @pytest.mark.parametrize(
@@ -127,10 +125,16 @@ def test_eval_model_ids(tmp_path: Path) -> None:
 # --- RqaSecurity: provider and roles -------------------------------------------------------------
 
 
-def test_phase_1_has_no_github_resources(dev: Synth) -> None:
-    assert dev.resources("RqaSecurity", "AWS::IAM::OIDCProvider") == {}
-    assert dev.resources("RqaSecurity", "AWS::IAM::Role") == {}
-    assert dev.resources("RqaData", "AWS::Cognito::UserPoolResourceServer") == {}
+def test_without_oidc_ci_there_are_no_github_resources(synth: Any) -> None:
+    s = synth(features="-oidc_ci", github_repo=None)
+    assert s.resources("RqaSecurity", "AWS::IAM::OIDCProvider") == {}
+    assert not any(
+        str(v["Properties"].get("RoleName", "")).endswith("-github")
+        for v in s.resources("RqaSecurity", "AWS::IAM::Role").values()
+    )
+    assert s.resources("RqaData", "AWS::Cognito::UserPoolResourceServer") == {}
+    allowed = _runtime(s)["AuthorizerConfiguration"]["CustomJWTAuthorizer"]["AllowedClients"]
+    assert len(allowed) == 1
 
 
 def test_provider_and_exact_sub_trust(oidc: Synth) -> None:
@@ -192,7 +196,7 @@ def test_ci_role_permissions(oidc: Synth) -> None:
 
 
 def test_ci_role_without_rerank(synth: Any) -> None:
-    s = synth(features=OIDC)
+    s = synth(features="-rerank")
     actions = [a for st in _statements(s, roles.CI_GITHUB_ROLE) for a in _actions(st)]
     assert "bedrock:Rerank" not in actions
     assert "bedrock:Retrieve" in actions
@@ -211,21 +215,6 @@ def test_cd_role_only_assumes_bootstrap_roles(oidc: Synth) -> None:
         assert "role/cdk-hnb659fds-" + kind + "-" + ACCOUNT + "-ap-northeast-2" in text
     assert "lookup-role" not in text
     assert all(_check_statement(st) == [] for st in stmts)
-
-
-def test_roles_with_oidc_are_from_roles_py_or_cdk_internal(oidc: Synth) -> None:
-    from test_cdk_iam import CDK_INTERNAL_ROLE_PREFIXES, RQA_ROLES
-
-    allowed = RQA_ROLES | {roles.CI_GITHUB_ROLE, roles.CD_GITHUB_ROLE}
-    for stack_id in oidc.stack_ids():
-        for logical_id, res in oidc.resources(stack_id, "AWS::IAM::Role").items():
-            name = res["Properties"].get("RoleName")
-            if name:
-                assert name in allowed, name
-            else:
-                assert logical_id.startswith(
-                    (*CDK_INTERNAL_ROLE_PREFIXES, CUSTOM_RESOURCE_ROLE_PREFIX)
-                ), logical_id
 
 
 def test_oidc_stacks_pass_nag_at_error_level(synth: Any) -> None:
@@ -270,21 +259,30 @@ def _runtime(s: Synth) -> dict[str, Any]:
     return dict(runtime["Properties"])
 
 
-def test_runtime_accepts_spa_and_ci_clients(oidc: Synth, dev: Synth) -> None:
+def test_runtime_accepts_spa_and_ci_clients(oidc: Synth) -> None:
     allowed = _runtime(oidc)["AuthorizerConfiguration"]["CustomJWTAuthorizer"]["AllowedClients"]
     text = json.dumps(allowed)
     assert len(allowed) == 2
     assert "SpaClient" in text
     assert "CiM2mClient" in text
-    dev_allowed = _runtime(dev)["AuthorizerConfiguration"]["CustomJWTAuthorizer"]["AllowedClients"]
-    assert len(dev_allowed) == 1
 
 
-def test_rerank_values_go_to_ssm_infra(oidc: Synth, dev: Synth) -> None:
+def test_rerank_values_go_to_ssm_infra(oidc: Synth, synth: Any) -> None:
     def names(s: Synth) -> set[str]:
         return {
             v["Properties"]["Name"] for v in s.resources("RqaAgent", "AWS::SSM::Parameter").values()
         }
 
     assert {"/rqa/infra/rerank_region", "/rqa/infra/rerank_model_arn"} <= names(oidc)
-    assert not any("rerank" in n for n in names(dev))
+    assert not any("rerank" in n for n in names(synth(features="-rerank")))
+
+
+def test_memory_is_for_the_spa_client_only(synth: Any) -> None:
+    # Q14 Memory + Q17 M2M: the eval client is allowed in but never writes Memory (D-084, H-140)
+    s = synth(features=OIDC + ",+memory")
+    env = _runtime(s)["EnvironmentVariables"]
+    ids = json.dumps(env["RQA_MEMORY_CLIENT_IDS"])
+    assert "SpaClient" in ids
+    assert "CiM2mClient" not in ids
+    allowed = _runtime(s)["AuthorizerConfiguration"]["CustomJWTAuthorizer"]["AllowedClients"]
+    assert "CiM2mClient" in json.dumps(allowed)

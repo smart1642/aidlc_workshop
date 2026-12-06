@@ -93,6 +93,45 @@ def runtime_model_ids(path: Path = MODELS_FILE) -> list[str]:
     return [m[len(BEDROCK_PREFIX) :] if m.startswith(BEDROCK_PREFIX) else m for m in ids]
 
 
+def harness_model(path: Path = MODELS_FILE) -> tuple[str, int]:
+    """(Bedrock model ID, max output tokens per invocation) of the Harness (Q05, 06 14.4): the
+    top-level `harness` entry of config/models.yaml, which must be in `allowed[]`."""
+    from rqa_common.errors import ConfigError
+    from rqa_common.models import parse_entry
+
+    data = load_models(path)
+    try:
+        cfg = parse_entry("harness", data.get("harness"))
+    except ConfigError as e:
+        raise ContextError("config/models.yaml harness: " + str(e)) from None
+    if cfg.model_id not in [str(m) for m in data.get("allowed") or []]:
+        raise ContextError("config/models.yaml harness model is not in allowed[]")
+    if cfg.max_tokens is None:
+        raise ContextError("config/models.yaml harness needs max_tokens")
+    model_id = cfg.model_id
+    base = model_id[len(BEDROCK_PREFIX) :] if model_id.startswith(BEDROCK_PREFIX) else model_id
+    return base, cfg.max_tokens
+
+
+def node_model_ids(nodes: Iterable[str], path: Path = MODELS_FILE) -> list[str]:
+    """Bedrock IDs (without `bedrock/`) of the given `nodes` entries (Q08: `compare` for
+    rqa-compare-lambda). Each must be in `allowed[]` (D-060)."""
+    data = load_models(path)
+    table = data.get("nodes") or {}
+    allowed = {str(m) for m in data.get("allowed") or []}
+    out: list[str] = []
+    for node in nodes:
+        model_id = (table.get(node) or {}).get("model_id") if isinstance(table, dict) else None
+        if not isinstance(model_id, str) or model_id not in allowed:
+            raise ContextError(
+                "config/models.yaml: node " + node + " needs a model_id that is in allowed[]"
+            )
+        bare = model_id[len(BEDROCK_PREFIX) :] if model_id.startswith(BEDROCK_PREFIX) else model_id
+        if bare not in out:
+            out.append(bare)
+    return out
+
+
 def invoke_arns(stack: Stack, model_ids: Iterable[str]) -> list[str]:
     """ARNs for `bedrock:InvokeModel*`: a `global.` / `apac.` profile in this account and region,
     plus the foundation model behind it in any region (the profile routes the call; H-77)."""

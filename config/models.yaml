@@ -43,6 +43,40 @@ nodes:
     model_id: bedrock/global.anthropic.claude-haiku-5-5
     effort: low
     max_tokens: 2000
+  # Q01 (06-collect-dates.md 14.5): reason summary and its separate verify call in the collect
+  # state machine (Lambda rqa-collect-reason). Not a Runtime node.
+  reason:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1000
+  # Map B clause comparison (Q08, rqa-compare-lambda, 07 16): pair choice + change class/summary.
+  compare:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1500
+  # Q10 U3 ABOUT judgement (Glue rqa-glue-kg-propose, 08-graph.md 9 · 11, D-077): proposal on
+  # Haiku, verification on Sonnet. Not Runtime nodes.
+  kg_propose:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1500
+  kg_verify:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-sonnet-5-5
+    effort: low
+    max_tokens: 1000
+
+# Q05 (06-collect-dates.md 14.4): model of the Harness rqa_collect_harness (AI assist of the collect
+# state machine). Read by CDK only and set on the Harness at deploy (no SSM parameter, no code
+# reads it). `max_tokens` = output tokens of one invocation, all model calls together. Whether the
+# Harness takes a global inference profile ID is not confirmed (H-171).
+harness:
+  provider: bedrock
+  model_id: bedrock/global.anthropic.claude-haiku-5-5
+  max_tokens: 8000
 
 # Allow list (D-060): an SSM value whose model_id is not here falls back to the node default above
 # and logs CONFIG_ERROR. Sonnet is here for the compose comparison of P08 (D-057, H-38).

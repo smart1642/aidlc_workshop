@@ -428,7 +428,7 @@ num           = method별 번호(아래 표)
 | `language` | str | 조항의 `lang`(`ko` · `en`) |
 | `clause_key` · `clause_ver_id` · `piece_no` · `file_sha` | str·num | 조각이 1개여도 `piece_no = 1` |
 | `trust` | str | 판 항목 `trust`(받은 03 §5 표가 1차에 둠) |
-| 2차 추가 | — | `codes` · `dup_group`만(Q11, D-075). `rules_reviewed`는 `meta.clause`에만 둔다 |
+| 2차 추가 | — | `codes` · `dup_group`만(Q11, D-075). curated-build(`glue/curated_build.py` `sidecar`)가 `rqa_common.codes.clause_codes(number)`·`dup_group(title)`로 채우고, 값이 없으면 키를 뺀다. `rules_reviewed`는 `meta.clause`에만 둔다 |
 
 - 사이드카 테스트는 스키마 통과, 필수 칸 누락 0(`published_at`만 선택), 날짜 칸이 정수인지를 확인한다(받은 P05 증거).
 
@@ -480,7 +480,7 @@ num           = method별 번호(아래 표)
 
 | 항목 | 규칙 |
 | --- | --- |
-| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). `amazon-textract-textractor`로 블록 변환. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(받은 P10 Q06) |
+| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). 블록 변환은 자체 코드(`adapters/textract.py`, D-124 — 받은 문서의 `amazon-textract-textractor`는 쓰지 않음). Textract에는 스캔 쪽만 자른 `_ocr/scan.pdf`, 출력은 `_ocr/out/{JobId}/`. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(= 스로틀 오류 지수 백오프 + 지터 재시도, D-125)(받은 P10 Q06) |
 | 표 → 행 | 다단 머리행은 왼쪽 값 이어받기 · 쪽 넘김으로 첫 칸 빈 행은 앞 행에 붙이기 · 반복 머리행 버리기 · 기호 행렬(○·×)은 뜻을 열 이름으로. 행 키 `r.{표}.{행}`, method `table_rows` |
 | 줄바꿈 하이픈 | 줄 끝 하이픈으로 이은 낱말이 같은 문서에 따로 나오면 붙임 |
 | 신구조문 대비표 | 이름 표시 + 줄 머리 「제N조(」 5개 이상 + `-`·`+` 줄 5개 이상 → KB에서 빼고 `clause_change` 근거·개정 골든셋 정답으로만. 대비표는 조항(`clause_key`)으로 만들지 않고 `report.json`에 표시만 한다(받은 07의 문서 키 `~compared`는 04 경로 마디 정규식 밖이라 쓰지 않는다, D-102) |
@@ -489,7 +489,7 @@ num           = method별 번호(아래 표)
 | 작은 규칙 | 자리표시 `○○`·`△△` → `[값]` · 체크 상자·기입란 정리 · 짧은 서식 통째 1조각 · 칸만 있는 웹페이지는 `칸 이름: 값`(`webpage`) · 영·한 아닌 번역 블록 KB 제외 |
 
 - `blocks.src.adapter = textract`와 `ocr_conf`, `report.scan_pages`가 이때 채워진다. `parser_version`에는 마디를 더하지 않고 `parse-{semver}`를 올린다(§7.1).
-- Map A를 Distributed Map(`ItemReader`)으로 바꾸는 것도 Q06이다.
+- Map A를 Distributed Map(`ItemReader`)으로 바꾸는 것도 Q06이다. Q06 구현은 인라인 Map을 두고 `DocQueue` 안에 OCR 분기만 더했다. 실행 이력 한도에 닿으면 바꾼다(D-125, H-103).
 - 증거: 스캔 쪽이 섞인 PDF 골든셋 통과, 두 번째 파싱 때 Textract를 다시 부르지 않음.
 - 구현 조각: Textract·Distributed Map은 PI-10, 표 → 행·하이픈·대비표·개요식 번호·작은 규칙은 PI-17이다. PI-17은 Q06에만 속한다(§15 대체 경로는 PI-18).
 
@@ -497,6 +497,7 @@ num           = method별 번호(아래 표)
 
 - 조항 수가 `expected_clauses`의 절반 미만(또는 0)이면 `whole`·번호 사슬 일반 규칙으로 다시 파싱 → 결과 `method: baseline` → 검토 `rules_mismatch`. 두 배를 넘는 건 그대로 둔다(글은 다 있고 구조만 잃음).
 - 이때 §9 1단계의 "`rules_mismatch` 판은 싣지 않음"을 "`baseline` 결과는 싣고 검토에 남김"으로 바꾼다(D-040).
+- Q07 구현(D-126): 번호 사슬이 유효 키 2조 이상이면 그 결과, 아니면 `whole`. 검토 사유는 `baseline`. 나눌 글이 없으면 급감 그대로. 파싱 요약에 `method`. Glue `is_held`는 요약 `method = baseline`인 판을 빼지 않고 싣는다(`glue/load.py` `BASELINE_METHOD`, Q06·Q07·Q08 합친 뒤 반영). 검토 줄은 파싱이 남긴 그대로.
 - 구현 조각은 PI-18(대체 경로 + parse-ci 연결)이고 Q07에만 속한다. 골든셋 기준 계산은 EV-10(`12-eval.md`).
 
 | parse-ci 항목 | 규칙(받은 11 §11, `12-eval.md`가 정본) |
@@ -511,14 +512,14 @@ num           = method별 번호(아래 표)
 ## 16. 적재 SF 2차 — Map B · Glue 분리 [2차 Q08] (받은 07 §16, 받은 결정 적재-R10)
 
 ```text
-검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [kg-propose, Q10 U3부터] → abox-load → curated-build
+검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [GuardMap(G3), Q09부터] → [kg-propose, Q10 U3부터] → abox-load → curated-build
 → [건수 게이트, Q09] → KB 수집 → 마무리(개정 알림 SNS · 잠금 해제 · 완료 이벤트)
 ```
 
 | 상태 | 실행 주체 | 입력 → 출력 | 실패 |
 | --- | --- | --- | --- |
 | Map B | Map(문서마다 병렬, 문서 안은 판 순서) + Lambda `rqa-compare-lambda`(역할 `rqa-parse-lambda`) | 이전 판과 조항 비교: 같은 `clause_key` → 번호, 아니면 유사도 → 애매한 것만 LLM. 바뀐 조항만 LLM 분류(substantive·editorial)·요약·근거 → `staging/change/run_id=…/` | 2회 · 낮은 신뢰도 검토 `change_low_conf` |
-| kg-propose | Glue `rqa-glue-kg-propose`. Q08이 아니라 Q10 U3에서 만들고 이 자리에 넣는다(D-102) | `08-graph.md` | 1회 |
+| kg-propose | Glue `rqa-glue-kg-propose`(`--stage propose`, 30분, SF 1,800초). Q08이 아니라 Q10 U3에서 만들고 이 자리에 넣는다(D-102). 인자 `--doc_ids` 기본 빈 값 = 호출 없음(표본 문서만, D-103 · D-153 ⑥) | `08-graph.md` 9절 | 1회 · 실패해도 `$.propose_error`에 남기고 abox-load로(저장된 판정으로 `ABOUT`). Q10이 SF 전체 상한을 12,600 → 14,400초로(D-153 ⑤) |
 | abox-load | Glue `rqa-glue-abox-load` | 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정 → 레지스트리 + TBox 게이트(`08-graph.md`) | 1회 · TBox 위반 검토 |
 | curated-build | Glue `rqa-glue-curated-build` | 1차 `glue/curated_build.py` + 무효화 판 파일 삭제 | 1회 |
 | 마무리 | SDK 통합 | 개정 알림 SNS · 잠금 해제 · EventBridge 완료 이벤트 | — |
@@ -530,6 +531,17 @@ num           = method별 번호(아래 표)
 - Q08은 `rqa-load`를 abox-load·curated-build 두 작업으로 나눈다. 코드는 그대로이고 작업만 나눈다. kg-propose가 Q10 U3에 더해지면 받은 설계의 Glue 3종이 된다. 증거: 판 2개 문서의 `change_type` 산출, `rqa-load`와 같은 결과(지문 대조)(받은 P10 Q08).
 - GR-03 본형(유사도 Jaccard 검사·확신 낮추기)도 Q08이다. P05는 `key_stability` 표시만 한다(§9, D-048 보정 · D-103).
 - 사유 요약(Q01)은 적재 SF가 아니라 수집 SF의 날짜 단계 뒤에서 돈다(`06-collect-dates.md` 14.5절, D-102).
+
+### 16.1 Q08 구현 (D-127 · D-128 · D-129)
+
+| 항목 | 구현 |
+| --- | --- |
+| SF | `WriteMapAResults` → `MapB`(`$.manifest.groups`, 문서마다, `MaxConcurrency` = `map_concurrency`, 재시도 2회, 실패는 그 문서만 `failed`) → `AboxLoad`(`rqa-glue-abox-load`, 2,700초) → `CuratedBuild`(`rqa-glue-curated-build`, 900초) → `ReadSummary`. 1차 `Load` 상태는 없어짐 |
+| Map B Lambda | `ingest/compare/`(`handler.py`·`pairing.py`·`classify.py`·`prompts/`). 계획은 적재와 같은 코드(`glue/model.py`), 짝 순서·문턱·모델 호출 규칙은 D-127, 시작값 `thresholds.yaml` `compare.*` |
+| 파일 | `staging/change/run_id=…/{doc_id}.json`(`schema_version` 1.0, 판 쌍마다 `rows[]` = `meta.clause_change` 칸 + `from_key`) · 검토 줄 `staging/review/run_id=…/{doc_id}.compare.jsonl`(`change_low_conf`) |
+| abox-load | 1~6단계 + `glue/change_load.py`(파일 검사 → `meta.clause_change` upsert → 판 판정 → 레지스트리 `status`·`revision_counts`) + Map B 짝 `SUPERSEDES` + 존재표 → `staging/load/run_id=…/abox.json` |
+| curated-build | abox.json의 문서를 다시 계획 → 7단계 → `summary.json`(`fingerprints`·`revisions`·`n_changes`·`compare_missing`·`compare_stale`) |
+| 같음 증거 | `--stage abox` + `--stage curated` = `--stage all`(1차 `rqa-load`): 지문·curated 객체·레지스트리·Aurora 행 비교(`tests/unit/glue/test_load.py`, `pg` 마커 `test_load_pg.py`) |
 
 ## 17. 적재 게이트·개정 알림·무효화·Guardrails G3 [2차 Q09] (받은 07 §17·§18)
 
@@ -560,6 +572,19 @@ num           = method별 번호(아래 표)
 - 개정 알림: 새 버전 + 실질 변경만, `clause_change` 요약을 담는다. backfill·재처리 때는 끈다. `notified_at` 조건부로 재시도 때 두 번 안 간다. 토픽 `rqa-revision`, 게시 주체는 `rqa-sfn-ingest`뿐. 알림 형식은 `12-eval.md`(받은 11).
 - 적재 Guardrails G3: `rqa-ingest-guard`(Standard tier, 프롬프트 공격 필터만). `trust`별로 `api_official`은 건너뜀, `web_official`은 문서 묶음, `untrusted`는 조항마다. 탐지된 묶음의 조항만 검토 `guardrails` + KB 보류. 작업은 Q09다(Guardrails G1·G2와 Memory는 Q14).
 - 증거: 게이트별 테스트 · 의도적으로 줄인 실행이 `LOAD_HELD` · 무효화한 판이 KB 검색·`meta.clause` 조회에서 안 나오고 사슬이 남은 판으로 다시 이어짐 · 실질 변경이 있을 때만 메일 1통 · Guardrails G3 탐지 조항만 검토로 가고 나머지는 적재.
+
+### 17.4 구현 (Q09, D-148~D-150)
+
+| 항목 | 값 |
+| --- | --- |
+| SF 상태 | 잠금 → `MarkInvalid`(무효화 VER에 `doc_status = invalid`·`reason`·`invalidated_at`) → `MapA` → `MapB`(짝에 `source`·`invalidated`) → `GuardMap`(G3) → `KgPropose`(Q10, `--allow_shrink` 없음) → abox-load·curated-build(`--allow_shrink`) → `ReadSummary` → `IsHeld`(보류면 `NotifyHeld` `rqa-ops` → `LOAD_HELD`, KB 수집·`ingested_at` 없음) → … → `MarkIngested` → `HasNotice` → `MarkNotified`(`notified_at` 조건부) → `PublishRevision`(`rqa-revision`, 재시도 없음) → 잠금 해제. `RUN#…`/`META`·`Done`의 `result_code`는 `$.outcome` |
+| 무효화 | 매니페스트 Lambda가 항목을 VER 항목으로 찾는다(없으면 `invalidate_target_not_found`). Glue는 그 판을 계획에서 직접 뺀다. 문서별 닫기 가드 50%는 무효화가 있는 문서에서 건너뛴다(실행 단위 게이트는 그대로). 판이 하나도 안 남으면 `DOC`·`LATEST`도 `invalid`, curated 파일 전부 삭제 (D-148) |
+| `--allow_shrink` | 실행 입력 `allow_shrink`(500자 이하) → 매니페스트 Lambda(`$$.Execution.Input`) → Glue 2종. 없으면 `none`(Glue에 빈 인자를 넘기지 않음). 사유는 `summary.json` `gate.allow_shrink` (D-148) |
+| 건수 게이트 | curated-build 끝, 출처별 `meta.clause` `final`·`draft` 행 수. 기준 = 직전 `LATEST_INGEST` 실행의 `gate.kb.baseline_next`(보류면 옛 기준을 이어 감, 첫 실행은 건너뜀). curated 파일은 쓰고 KB 수집만 보류한다(다음 수집이 맞춘다) (D-149) |
+| 그래프 줄어듦 가드 | abox-load 끝, `kg/presence.json` 라벨·간선별 수. 보류면 저장된 파일을 그대로 둔다 (D-149) |
+| 알림 | curated-build가 `summary.json` `notice`를 만든다: 이번 실행 `REVISED` 판 중 실질 변경 있고 `notified_at` 없는 판만, `backfill`·`reprocess`면 안 만든다. 형식 검사 `eval/notice_format.py`(EV-14) (D-150) |
+| G3 | `rqa-guard-lambda`(역할 `rqa-parse-lambda`): 이번 실행에 들어온 판만. 묶음 `ingest.guard_batch_chars`, 호출 상한 `ingest.guard_max_calls`. 막힘·호출 실패(재시도 1회 뒤)·상한 초과 → `staging/review/run_id=…/{doc_id}.guard.jsonl` `guardrails` 줄(`clause_ver_id`) → abox-load가 그 조항을 curated/kb/에서만 뺀다. Lambda 자체가 실패하면 실행 실패(닫힘 쪽) (D-150) |
+| 못 한 것 | 스모크를 SF 마지막 Lambda 상태로 옮기기(17.1 "스모크")는 하지 않았다. `HANDOFF.md` H-151 |
 
 ## 18. 3차 [R03 · R06 · R07 · R10] (받은 07 3차, 받은 14 §1)
 

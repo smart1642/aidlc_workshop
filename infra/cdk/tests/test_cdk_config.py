@@ -17,24 +17,35 @@ from rqa_cdk.config import (
 
 
 def ctx(**raw: Any) -> Ctx:
-    return Ctx.from_mapping({"account": ACCOUNT, "allowed_accounts": ACCOUNT, **raw})
+    return Ctx.from_mapping(
+        {"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO, **raw}
+    )
 
 
-def test_defaults_are_phase_1_dev_in_seoul() -> None:
+def test_defaults_are_phase_2_dev_in_seoul() -> None:
+    # Q01 (the first Q card) raised the phase default to 2 (14-delivery-plan.md 3.3)
     c = ctx()
     assert c.region == "ap-northeast-2"
     assert c.availability_zones == ("ap-northeast-2a", "ap-northeast-2c")
-    assert (c.env, c.profile, c.phase, c.nag_level) == ("dev", "dev", 1, "warn")
-    assert c.layers == PHASE_LAYERS[1]
-    assert c.features == PHASE_FEATURES[1]
+    assert (c.env, c.profile, c.phase, c.nag_level) == ("dev", "dev", 2, "warn")
+    assert c.layers == PHASE_LAYERS[2]
+    assert c.features == PHASE_FEATURES[2]
     assert (c.aurora_min_acu, c.aurora_max_acu, c.aurora_auto_pause_seconds) == (0.0, 4.0, 300)
     assert c.on("aurora")
-    assert not c.on("obs")
+    assert c.on("obs")
     assert c.feature("ddl")
-    assert not c.feature("gateway")
+    assert c.feature("gateway")
     assert not c.prodlike
     assert not c.key_retained
     assert (c.map_concurrency, c.collector_contact) == (5, "")
+
+
+def test_phase_1_is_still_selectable() -> None:
+    c = ctx(phase="1")
+    assert c.layers == PHASE_LAYERS[1]
+    assert c.features == PHASE_FEATURES[1]
+    assert not c.on("obs")
+    assert not c.feature("gateway")
 
 
 def test_comma_lists_and_typed_strings() -> None:
@@ -81,10 +92,18 @@ def test_comma_lists_and_typed_strings() -> None:
         {"collector_contact": "a\nb"},
         {"collector_contact": "x (y)"},
         {"collector_contact": "x" * 201},
+        {"harness_timeout_seconds": "901"},
+        {"harness_timeout_seconds": "30"},
+        {"harness_max_iterations": "0"},
+        {"harness_max_iterations": "101"},
+        {"alarm_email": "not-an-address"},
+        {"alarm_email": "a@b.example,c@d.example"},
+        {"s3_export_expire_days": "0"},
+        {"s3_export_expire_days": "366"},
     ],
 )
 def test_bad_values_fail(raw: dict[str, Any]) -> None:
-    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT}
+    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO}
     base.update(raw)
     with pytest.raises(ContextError):
         Ctx.from_mapping({k: v for k, v in base.items() if v is not None})
@@ -119,12 +138,13 @@ def test_unknown_names_fail(raw: dict[str, Any]) -> None:
     ("raw", "message"),
     [
         ({"features": "-ddl"}, "kb_main"),
-        ({"features": "+policy"}, "policy"),
+        ({"phase": "1", "features": "+policy"}, "policy"),
         ({"phase": "2", "features": "-tool_lambdas"}, "gateway"),
         ({"features": "+scheduler,-collect_sfn"}, "scheduler"),
         ({"features": "+glue_split,-glue_load"}, "glue_split"),
         ({"layers": "base,kb"}, "aurora"),
         ({"layers": "aurora"}, "base"),
+        ({"layers": "base,aurora,kb,ingest,harness"}, "agent"),  # Q05: the Harness is in RqaAgent
     ],
 )
 def test_dependencies_fail(raw: dict[str, Any], message: str) -> None:
@@ -155,7 +175,34 @@ def test_final_snapshot_needs_retained_key() -> None:
 def test_from_node_reads_app_context() -> None:
     from aws_cdk import App
 
-    app = App(context={"account": ACCOUNT, "allowed_accounts": ACCOUNT, "env": "stg"})
+    app = App(
+        context={
+            "account": ACCOUNT,
+            "allowed_accounts": ACCOUNT,
+            "github_repo": GITHUB_REPO,
+            "env": "stg",
+        }
+    )
     assert Ctx.from_node(app.node).env == "stg"
     with pytest.raises(ContextError, match="account"):
         Ctx.from_node(App().node)
+
+
+def test_q18_keys_default_and_read() -> None:
+    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO}
+    c = Ctx.from_mapping(base)
+    assert c.alarm_email == ""
+    assert c.s3_export_expire_days == 30
+    c = Ctx.from_mapping({**base, "alarm_email": " ops@example.com ", "s3_export_expire_days": "7"})
+    assert c.alarm_email == "ops@example.com"
+    assert c.s3_export_expire_days == 7
+
+
+def test_harness_is_off_until_turned_on() -> None:
+    # 13 2.2: layer harness and feature harness are one switch; off in both phases (H-42).
+    assert not ctx().feature("harness")
+    assert not ctx(features="+harness").feature("harness")  # layer still off
+    on = ctx(layers="base,aurora,kb,agent,ingest,web,obs,harness", features="+harness")
+    assert on.feature("harness")
+    assert (on.harness_timeout_seconds, on.harness_max_iterations) == (600, 30)
+    assert ctx(harness_timeout_seconds="900").harness_timeout_seconds == 900

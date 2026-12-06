@@ -7,7 +7,7 @@
 1. `RqaSecurity` — CloudTrail(버킷 SSE-S3)·Access Analyzer. 처음 한 번, 일상 삭제에서 뺀다.
 2. `RqaNetwork` — Aurora 전용 VPC(격리 서브넷 2개·S3 게이트웨이, NAT·IGW 0).
 3. `RqaData` — KMS·버킷·레지스트리·Aurora(0 ACU, Data API)·시크릿 6개·`AuroraDdl`·SSM. 명령: `make deploy STACKS="RqaSecurity RqaNetwork RqaData"`. P05부터 KB `rqa-kb-main`·데이터 소스(`curated/kb/`)도 여기(`AuroraDdl` 뒤, 모델 접근 H-70 · 확인 H-71).
-4. `RqaIngest` — 수집 Lambda 4개·`rqa-collect`(P02) + Glue 자산(`glue-assets/load/`)·`rqa-load`·`rqa-manifest-lambda`·`rqa-parse-lambda`(컨테이너, 배포 때 Docker arm64 빌드)·`rqa-ingest`(P05). 명령: `make deploy STACKS="RqaIngest"`(H-72 · H-73).
+4. `RqaIngest` — 수집 Lambda 4개·`rqa-collect`(P02) + Glue 자산(`glue-assets/load/`)·`rqa-glue-abox-load`·`rqa-glue-curated-build`(Q08, 1차 `rqa-load`를 나눔 — 배포 때 `rqa-load`는 지워짐)·`rqa-manifest-lambda`·`rqa-parse-lambda`(컨테이너, 배포 때 Docker arm64 빌드)·`rqa-compare-lambda`(Q08 Map B)·`rqa-ingest`(P05). 명령: `make deploy STACKS="RqaIngest"`(H-72 · H-73).
 5. `RqaWeb`(P07, `RqaData`·`RqaAgent` 뒤) — SPA 버킷·`rqa-web-api`(컨테이너, 배포 때 Docker arm64 빌드)·Function URL·CloudFront·`/config.json`·콜백 주소 커스텀 리소스. **SPA를 먼저 빌드**한다(`cd web/spa && npm ci --ignore-scripts && npm run build`, `dist/`가 없으면 `/config.json`만 올라감). 명령: `make deploy STACKS="RqaWeb"`(H-84 · H-87)
 
 ## 단계 S0 확인(첫 배포, HANDOFF H-58)

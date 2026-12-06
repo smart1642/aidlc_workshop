@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ingest.parse.rules import METHODS, load_rules, parse_rules
+from ingest.parse.rules import METHODS, OPTIONAL_METHODS, load_rules, parse_rules
 from rqa_common.errors import ConfigError, InvalidError
 from tests.unit.helpers import REPO_ROOT
 
@@ -24,7 +24,7 @@ def _bytes(data: dict) -> bytes:
 
 def test_repository_rules_load_with_every_method() -> None:
     rules = load_rules(RULES)
-    assert set(rules.methods) == set(METHODS)
+    assert set(rules.methods) == set(METHODS) | set(OPTIONAL_METHODS)
     assert rules.method("law_kr").key_stability == "stable"
     assert rules.method("law_cfr").key_stability == "stable"
     assert rules.method("numbered").key_stability == "positional"
@@ -84,7 +84,7 @@ def test_yaml_syntax_error_and_missing_file(tmp_path: Path) -> None:
 
 def test_unknown_method_name() -> None:
     with pytest.raises(InvalidError):
-        load_rules(RULES).method("outline")
+        load_rules(RULES).method("no_such_method")
 
 
 def test_crlf_bytes_hash_like_lf() -> None:

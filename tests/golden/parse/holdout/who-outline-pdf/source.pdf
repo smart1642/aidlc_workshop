@@ -1,0 +1,42 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 628 >>
+stream
+BT /F1 16 Tf 50 800 Td (Virtual guidance on water systems) Tj ET
+BT /F1 14 Tf 50 774.4 Td (I. Introduction) Tj ET
+BT /F1 10 Tf 50 752 Td (Water is used in many steps of production.) Tj ET
+BT /F1 14 Tf 50 736 Td (II. Requirements) Tj ET
+BT /F1 12 Tf 50 713.6 Td (A. Design) Tj ET
+BT /F1 10 Tf 50 694.4 Td (1. Pipes slope to drain points.) Tj ET
+BT /F1 10 Tf 50 678.4 Td (2. Dead legs are avoided.) Tj ET
+BT /F1 12 Tf 50 662.4 Td (B. Monitoring) Tj ET
+BT /F1 10 Tf 50 643.2 Td (1. Samples are taken every week.) Tj ET
+BT /F1 14 Tf 50 627.2 Td (III. Records) Tj ET
+BT /F1 10 Tf 50 604.8 Td (Results are reviewed every month.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000920 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+990
+%%EOF

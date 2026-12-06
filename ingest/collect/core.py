@@ -56,6 +56,24 @@ class R:
     UNREADABLE = "unreadable"
     ENCRYPTED = "encrypted"
     ZIP_BOMB = "zip_bomb"
+    # [2차] Q02 (14.2)
+    SHRINK = "shrink"
+    REVERTED = "reverted"
+    SAME_LABEL_HELD = "same_label_held"
+    HOST_SKIPPED = "host_skipped"
+    HUB_MAPPING_MISSING = "hub_mapping_missing"
+    KNOWN_ATTACHMENT = "known_attachment"
+    # [2차] Q04 (14.1): UNCHANGED without a download
+    NOT_MODIFIED = "not_modified"  # 304 to a conditional request
+    NOT_DUE = "not_due"  # the source's `cycle` has not come round (scheduled runs)
+    DEFERRED = "deferred"  # over rate_limit.per_run_max: the next run fetches it
+    # [2차] Q03 (14.3)
+    BROWSER_ERROR = "browser_error"
+    BROWSER_WAIT_TIMEOUT = "browser_wait_timeout"
+    BROWSER_PAGE_TOO_LARGE = "browser_page_too_large"
+    # [2차] Q05 (14.4)
+    AI_ASSIST_FAILED = "ai_assist_failed"
+    AI_ASSIST_BLOCKED = "ai_assist_blocked"
 
 
 # --- formats (3.5) -----------------------------------------------------------------------------
@@ -300,6 +318,24 @@ def pdf_info(data: bytes) -> PdfInfo:
     )
 
 
+def text_of(
+    data: bytes, content_type: str | None = None, *, unzip_max_bytes: int = 209715200
+) -> str | None:
+    """Body text by the real format (7.1): pdf · hwpx · xml · html; None for hwp and unknown.
+
+    Errors of the format libraries (EncryptedError, ZipBombError, parse errors) are raised."""
+    detected = sniff_format(data)
+    if detected == "pdf":
+        return pdf_info(data).text
+    if detected == "hwpx":
+        return hwpx_text(data, max_bytes=unzip_max_bytes)
+    if detected == "xml":
+        return xml_text(data)
+    if detected == "html":
+        return html_text(decode_html(data, content_type))
+    return None  # hwp (HWP5): content hash = file_sha in phase 1 (7.1)
+
+
 # --- file checks (8.1) -------------------------------------------------------------------------
 
 
@@ -365,13 +401,8 @@ def check_file(
             result.text = info.text
             if info.pages == 0:
                 return FileCheck(ok=False, reason=R.UNREADABLE, fmt=fmt, signature=signature)
-        elif detected == "hwpx":
-            result.text = hwpx_text(data, max_bytes=unzip_max_bytes)
-        elif detected == "xml":
-            result.text = xml_text(data)
-        elif detected == "html":
-            result.text = html_text(decode_html(data, content_type))
-        # hwp (HWP5): content hash = file_sha in phase 1 (7.1)
+        else:
+            result.text = text_of(data, content_type, unzip_max_bytes=unzip_max_bytes)
     except EncryptedError:
         return FileCheck(ok=False, reason=R.ENCRYPTED, fmt=fmt, signature=signature, encrypted=True)
     except ZipBombError:
@@ -394,6 +425,16 @@ def normalize_for_hash(text: str, strip_patterns: Iterable[str] = ()) -> str:
     return _WS_RE.sub(" ", out).strip()
 
 
+def rows_for_hash(text: str, strip_patterns: Iterable[str] = ()) -> str:
+    """`hash.mode: rows`: strip_patterns on the whole text, then each line normalized, empty
+    lines dropped, sorted and joined with a line break."""
+    out = unicodedata.normalize("NFKC", text)
+    for pattern in strip_patterns:
+        out = re.sub(pattern, "", out, flags=re.MULTILINE)
+    lines = [_WS_RE.sub(" ", line).strip() for line in out.splitlines()]
+    return "\n".join(sorted(line for line in lines if line))
+
+
 def content_hash(
     data: bytes,
     text: str | None,
@@ -403,11 +444,18 @@ def content_hash(
     min_chars: int = 200,
     scanned: bool = False,
 ) -> tuple[str, str]:
-    """(content_hash, hash_basis). `file` when mode=file, no text, a scan, or under min_chars."""
+    """(content_hash, hash_basis). `file` when mode=file, no text, a scan, or under min_chars.
+
+    mode `rows` (table screens, 14.2): every line normalized on its own, empty lines dropped,
+    lines sorted, so a reordered table hashes the same."""
     fsha = sha256_hex(data)
     if mode == "file" or text is None or scanned:
         return fsha, HashBasis.FILE.value
-    norm = normalize_for_hash(text, strip_patterns)
+    norm = (
+        rows_for_hash(text, strip_patterns)
+        if mode == "rows"
+        else (normalize_for_hash(text, strip_patterns))
+    )
     if len(norm) < min_chars:
         return fsha, HashBasis.FILE.value
     return sha256_hex(norm.encode("utf-8")), HashBasis.TEXT.value

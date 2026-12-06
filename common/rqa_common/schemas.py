@@ -29,6 +29,7 @@ from rqa_common.enums import (
     ClauseMethod,
     CollectorStage,
     CollectStatus,
+    Cycle,
     DateBasis,
     DateFieldName,
     DatePick,
@@ -50,6 +51,7 @@ from rqa_common.enums import (
     PairMethod,
     QuestionType,
     ReportVerdict,
+    SameLabelPolicy,
     ScoreSource,
     SearchMatch,
     SourceFormat,
@@ -69,11 +71,15 @@ SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
 # key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
 SCHEMA_VERSIONS: dict[str, str] = {
     "manifest.schema.json": "1.1",
+    "sources.schema.json": "1.2",
     "sse_events.schema.json": "1.1",
     "tool_outputs/search_clauses.schema.json": "1.2",
     "tool_outputs/get_clause.schema.json": "1.1",
     "tool_outputs/revision_chain.schema.json": "1.1",
     "kb_metadata.schema.json": "1.1",
+    "clauses.schema.json": "1.1",
+    "report.schema.json": "1.1",
+    "clause_rules.schema.json": "1.1",
 }
 MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
 
@@ -245,6 +251,13 @@ class ReportTables(Contract):
     row_col_mismatch: Optional[int] = None
 
 
+class ReportComparedTable(Contract):
+    found: Optional[bool] = None
+    blocks: Optional[int] = None
+    article_lines: Optional[int] = None
+    diff_lines: Optional[int] = None
+
+
 class ReportSchemaOk(Contract):
     blocks: Optional[bool] = None
     clauses: Optional[bool] = None
@@ -264,6 +277,7 @@ class Report(Contract):
     length: Optional[ReportLength] = None
     tables: Optional[ReportTables] = None
     scan_pages: Optional[list[int]] = None
+    compared_table: Optional[ReportComparedTable] = None
     schema_ok: ReportSchemaOk
     verdict: Annotated[str, EnumRef(ReportVerdict)]
     review_kinds: Optional[list[str]] = None
@@ -585,6 +599,7 @@ class RateLimit(Contract):
     min_interval_s: Optional[float] = None
     max_concurrency: Optional[int] = None
     connect_timeout_s: Optional[int] = None
+    per_run_max: Optional[int] = None  # Q04 (1.1)
 
 
 class Robots(Contract):
@@ -606,6 +621,12 @@ class UnzipCfg(Contract):
 
 class MatchCfg(Contract):
     link_pattern: Optional[str] = None
+    attach_pattern: Optional[str] = None
+
+
+class HubCfg(Contract):
+    code_pattern: Optional[str] = None
+    file_id_pattern: Optional[str] = None
 
 
 class ParseCfg(Contract):
@@ -640,6 +661,9 @@ class DateRules(Contract):
 
 class FetchCfg(Contract):
     browser: Optional[bool] = None
+    wait_for: Optional[str] = None  # Q03 (06 14.3)
+    main_link: Optional[str] = None
+    version: Optional[str] = None
 
 
 class BackfillVersion(Contract):
@@ -657,10 +681,12 @@ class SourceDefaults(Contract):
     robots: Optional[Robots] = None
     hash: Optional[HashCfg] = None
     formats: Optional[list[Format]] = None
-    size: Optional[dict[str, list[int]]] = None
+    size: Optional[dict[str, Union[list[int], float]]] = None  # formats + drop_ratio (1.1)
     scan: Optional[ScanCfg] = None
     unzip: Optional[UnzipCfg] = None
     block_patterns: Optional[list[str]] = None
+    same_label_policy: Optional[Annotated[str, EnumRef(SameLabelPolicy)]] = None
+    cycle: Optional[Annotated[str, EnumRef(Cycle)]] = None  # Q04 (1.1)
 
 
 class SourceRow(SourceDefaults):
@@ -678,6 +704,7 @@ class SourceRow(SourceDefaults):
     date_rules: Optional[DateRules] = None
     parse: Optional[ParseCfg] = None
     kind_default: Optional[Annotated[str, EnumRef(Kind)]] = None
+    hub: Optional[HubCfg] = None
 
 
 class DocRow(Contract):
@@ -701,6 +728,9 @@ class DocRow(Contract):
     fetch: Optional[FetchCfg] = None
     expected_clauses: Optional[int] = None
     sets: Optional[list[str]] = None
+    replaces: Optional[list[str]] = None
+    robots_override: Optional[bool] = None
+    reason: Optional[str] = None
 
 
 class SourcesFile(Contract):
@@ -796,6 +826,7 @@ class ClauseRulesNormalize(Contract):
 class ClauseRulesSequences(Contract):
     ko_letters: Optional[str] = None
     lower_letters: Optional[str] = None
+    upper_letters: Optional[str] = None
 
 
 class ClauseRulesMarker(Contract):
@@ -830,6 +861,8 @@ class ClauseRulesMethod(Contract):
     unnumbered_headings: Optional[list[str]] = None
     stop_headings: Optional[list[str]] = None
     effective_override: Optional[ClauseRulesOverride] = None
+    symbols: Optional[dict[str, str]] = None
+    min_markers: Optional[int] = None
 
 
 class ClauseRulesMethods(Contract):
@@ -837,6 +870,23 @@ class ClauseRulesMethods(Contract):
     law_cfr: ClauseRulesMethod
     numbered: ClauseRulesMethod
     whole: ClauseRulesMethod
+    outline: Optional[ClauseRulesMethod] = None
+    parts_only: Optional[ClauseRulesMethod] = None
+    table_rows: Optional[ClauseRulesMethod] = None
+    webpage: Optional[ClauseRulesMethod] = None
+
+
+class ClauseRulesCleanup(Contract):
+    replace: Optional[list[ClauseRulesReplace]] = None
+    foreign_ratio_min: Optional[float] = None
+    foreign_min_chars: Optional[int] = None
+
+
+class ClauseRulesComparedTable(Contract):
+    name_pattern: str
+    article_line: str
+    diff_line: str
+    min_lines: int
 
 
 class ClauseRulesFile(Contract):
@@ -844,6 +894,8 @@ class ClauseRulesFile(Contract):
     normalize: ClauseRulesNormalize
     deleted_pattern: Optional[str] = None
     table_placeholder: Optional[str] = None
+    cleanup: Optional[ClauseRulesCleanup] = None
+    compared_table: Optional[ClauseRulesComparedTable] = None
     sequences: Optional[ClauseRulesSequences] = None
     methods: ClauseRulesMethods
 

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kg/schema/reg_vocab.schema.json",
+  "x-schema-version": "1",
+  "title": "kg/reg_vocab.yaml (08-graph.md 7.2, Q10 U1)",
+  "description": "Name table: agencies, document types and regulation names with their aliases. node is required for agency / regulation, value for doc_type (checked by kg.lint).",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "kind", "pref", "aliases", "reviewedAt"],
+    "additionalProperties": false,
+    "properties": {
+      "id": {"type": "string", "pattern": "^(agency|doctype|regulation)\\.[a-z0-9_]+$"},
+      "kind": {"enum": ["agency", "doc_type", "regulation"]},
+      "node": {"type": "string", "pattern": "^(Agency|Regulation):[A-Za-z0-9-]+$"},
+      "value": {"enum": ["regulation", "guidance", "guideline", "annex", "webpage"]},
+      "pref": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "ko": {"type": "string", "minLength": 1},
+          "en": {"type": "string", "minLength": 1}
+        }
+      },
+      "aliases": {"type": "array", "items": {"type": "string", "minLength": 1}},
+      "reviewedAt": {
+        "anyOf": [
+          {"type": "null"},
+          {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+        ]
+      }
+    }
+  }
+}

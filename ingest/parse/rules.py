@@ -23,6 +23,8 @@ from rqa_common.errors import ConfigError, InvalidError
 RULES_FILE = "config/clause_rules.yaml"
 SCHEMA_FILE = "contracts/clause_rules.schema.json"
 METHODS = ("law_kr", "law_cfr", "numbered", "whole")
+# Phase 2 (Q06): optional in the file; a version whose method has no rules fails (InvalidError).
+OPTIONAL_METHODS = ("outline", "parts_only", "table_rows", "webpage")
 
 
 def _compile(pattern: str, where: str, *, label: bool = False) -> Pattern[str]:
@@ -72,6 +74,18 @@ class MethodRules:
     unnumbered_headings: tuple[Pattern[str], ...] = ()
     stop_headings: tuple[Pattern[str], ...] = ()
     effective_override: Override | None = None
+    symbols: dict[str, str] = field(default_factory=dict)  # table_rows: symbol -> meaning
+    min_markers: int = 2  # outline detection
+
+
+@dataclass(frozen=True)
+class Compared:
+    """신구조문 대비표 detection (07 14)."""
+
+    name: Pattern[str]
+    article_line: Pattern[str]
+    diff_line: Pattern[str]
+    min_lines: int
 
 
 @dataclass(frozen=True)
@@ -84,6 +98,10 @@ class Rules:
     table_placeholder: str
     sequences: dict[str, str]
     methods: dict[str, MethodRules] = field(default_factory=dict)
+    cleanup: tuple[tuple[Pattern[str], str], ...] = ()
+    foreign_ratio_min: float | None = None
+    foreign_min_chars: int = 20
+    compared: Compared | None = None
 
     def method(self, name: str) -> MethodRules:
         try:
@@ -138,6 +156,8 @@ def _method(name: str, m: schemas.ClauseRulesMethod) -> MethodRules:
         ),
         stop_headings=tuple(_compile(p, where + ".stop_headings") for p in m.stop_headings or ()),
         effective_override=override,
+        symbols=dict(m.symbols or {}),
+        min_markers=m.min_markers or 2,
     )
 
 
@@ -164,6 +184,13 @@ def parse_rules(raw: bytes) -> Rules:
         raise ConfigError(RULES_FILE + " does not match its schema at " + where, hint=first.message)
     model = schemas.parse(schemas.ClauseRulesFile, data)
     seq = model.sequences
+    cleanup = model.cleanup
+    cmp = model.compared_table
+    methods = {name: _method(name, getattr(model.methods, name)) for name in METHODS}
+    for name in OPTIONAL_METHODS:
+        m = getattr(model.methods, name)
+        if m is not None:
+            methods[name] = _method(name, m)
     return Rules(
         raw=text.encode("utf-8"),
         circled_prefix=model.normalize.circled_prefix,
@@ -178,8 +205,23 @@ def parse_rules(raw: bytes) -> Rules:
         sequences={
             "ko_letters": (seq.ko_letters if seq else None) or "가나다라마바사아자차카타파하",
             "lower_letters": (seq.lower_letters if seq else None) or "abcdefghijklmnopqrstuvwxyz",
+            "upper_letters": (seq.upper_letters if seq else None) or "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
         },
-        methods={name: _method(name, getattr(model.methods, name)) for name in METHODS},
+        methods=methods,
+        cleanup=tuple(
+            (_compile(r.pattern, "cleanup.replace"), r.repl)
+            for r in ((cleanup.replace if cleanup else None) or ())
+        ),
+        foreign_ratio_min=cleanup.foreign_ratio_min if cleanup else None,
+        foreign_min_chars=(cleanup.foreign_min_chars if cleanup else None) or 20,
+        compared=Compared(
+            name=_compile(cmp.name_pattern, "compared_table.name_pattern"),
+            article_line=_compile(cmp.article_line, "compared_table.article_line"),
+            diff_line=_compile(cmp.diff_line, "compared_table.diff_line"),
+            min_lines=cmp.min_lines,
+        )
+        if cmp
+        else None,
     )
 
 

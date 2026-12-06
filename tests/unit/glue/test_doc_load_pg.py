@@ -14,8 +14,9 @@ import pytest
 
 from glue import abox_load as A
 from glue import doc_load as D
-from glue.model import Plan
-from tests.unit.glue.temporal import NAMES, STABILITY, plan_for
+from glue.model import Plan, plan_document
+from tests.unit.glue.temporal import NAMES, STABILITY, doc_facts, plan_for, version_doc
+from tests.unit.glue.temporal import load as temporal_load
 
 pytestmark = pytest.mark.pg
 
@@ -62,6 +63,23 @@ def test_second_run_writes_nothing(db: Any, name: str) -> None:
     assert in_source(db, "node", plan.doc.doc_id) == nodes
     runs = db.query("SELECT DISTINCT run_id FROM meta.clause")
     assert runs == [{"run_id": "ingest-2026-12-10"}]  # unchanged rows keep their run_id
+
+
+def test_rules_reviewed_and_codes_are_stored(db: Any) -> None:
+    # Q07 rules_reviewed and Q11 codes columns: stored, and the SQL fingerprint still agrees
+    fx = temporal_load("insert_middle")
+    v = version_doc(fx, "v1")
+    clauses = [dict(c, rules_reviewed=(i == 0)) for i, c in enumerate(v.clauses)]
+    plan = plan_document(doc_facts(fx), [dataclasses.replace(v, clauses=clauses)])
+    lists, _, wrote = load(db, plan, "ingest-2026-12-10")
+    assert wrote.n_upserted == len(lists.rows)
+    got = db.query("SELECT number, rules_reviewed, codes FROM meta.clause ORDER BY clause_ver_id")
+    assert [(r["number"], r["rules_reviewed"], list(r["codes"])) for r in got] == [
+        ("제1조", True, ["제1조"]),
+        ("제2조", False, ["제2조"]),
+    ]
+    _, diff2, wrote2 = load(db, plan, "ingest-2026-12-11")
+    assert (diff2.changed, wrote2.n_upserted) == ([], 0)
 
 
 def test_late_middle_version_closes_the_old_supersedes(db: Any) -> None:

@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/clause_rules.schema.json",
+  "x-schema-version": "1.1",
   "title": "config/clause_rules.yaml",
-  "description": "조항 분할·clause_key 정규화 규칙(07-parse-ingest-kb.md 4·5절, D-022 · D-048 · D-095). 로더가 시작할 때 검사한다. 기관별 분기를 코드에 두지 않고 이 파일에 둔다",
+  "description": "조항 분할·clause_key 정규화 규칙(07-parse-ingest-kb.md 4·5절, D-022 · D-048 · D-095). 로더가 시작할 때 검사한다. 기관별 분기를 코드에 두지 않고 이 파일에 둔다. 1.1(Q06): outline·parts_only·table_rows·webpage 방법, upper_letters·roman 순서, symbols·min_markers, cleanup·compared_table 덧붙임",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "normalize", "methods"],
@@ -11,13 +12,16 @@
     "normalize": {"$ref": "#/$defs/normalize"},
     "deleted_pattern": {"$ref": "#/$defs/regex", "description": "본문이 이 꼴뿐이면 \"삭제\" 조문(is_deleted, 4.1절)"},
     "table_placeholder": {"type": "string", "pattern": "\\{n\\}", "description": "조항 본문 속 표 자리표. {n} = 조항 안 표 순번"},
+    "cleanup": {"$ref": "#/$defs/cleanup"},
+    "compared_table": {"$ref": "#/$defs/compared_table"},
     "sequences": {
       "type": "object",
       "additionalProperties": false,
       "description": "번호 토큰의 다음 값 순서(숫자는 +1)",
       "properties": {
         "ko_letters": {"type": "string", "minLength": 2},
-        "lower_letters": {"type": "string", "minLength": 2}
+        "lower_letters": {"type": "string", "minLength": 2},
+        "upper_letters": {"type": "string", "minLength": 2}
       }
     },
     "methods": {
@@ -28,7 +32,11 @@
         "law_kr": {"$ref": "#/$defs/method"},
         "law_cfr": {"$ref": "#/$defs/method"},
         "numbered": {"$ref": "#/$defs/method"},
-        "whole": {"$ref": "#/$defs/method"}
+        "whole": {"$ref": "#/$defs/method"},
+        "outline": {"$ref": "#/$defs/method", "description": "[2차] Q06 개요식 번호(I. > A. > 1.)"},
+        "parts_only": {"$ref": "#/$defs/method", "description": "[2차] Q06 발췌 문서: 범위 표지·1단계 제목만 경계"},
+        "table_rows": {"$ref": "#/$defs/method", "description": "[2차] Q06 표 → 행(r.{표}.{행})"},
+        "webpage": {"$ref": "#/$defs/method", "description": "[2차] Q06 칸만 있는 웹페이지(칸 이름: 값)"}
       }
     }
   },
@@ -77,7 +85,7 @@
         "name": {"type": "string", "pattern": "^[a-z_]+$"},
         "pattern": {"$ref": "#/$defs/regex"},
         "depth": {"type": ["integer", "null"], "minimum": 1},
-        "sequence": {"enum": ["digits", "ko_letters", "lower_letters"]}
+        "sequence": {"enum": ["digits", "ko_letters", "lower_letters", "upper_letters", "roman"]}
       }
     },
     "override": {
@@ -108,7 +116,31 @@
         "max_skip": {"type": "integer", "minimum": 0, "description": "번호 사슬에서 건너뛰어도 경계로 보는 개수(건너뛴 수는 numbering.skipped)"},
         "unnumbered_headings": {"type": "array", "items": {"$ref": "#/$defs/regex"}, "description": "번호 사슬 밖 제목 단락 → h.{k}"},
         "stop_headings": {"type": "array", "items": {"$ref": "#/$defs/regex"}, "description": "이 제목 뒤 번호는 다음 범위 표지까지 경계가 아님(References 등)"},
-        "effective_override": {"$ref": "#/$defs/override"}
+        "effective_override": {"$ref": "#/$defs/override"},
+        "symbols": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}, "description": "table_rows: 기호 행렬의 기호 → 뜻(○ → 해당). 기호 칸은 '열 이름: 뜻'"},
+        "min_markers": {"type": "integer", "minimum": 1, "description": "outline: 제목 줄 로마자·대문자 표지가 이 수 이상이고 점 번호보다 많으면 outline을 고른다"}
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "블록 글 정리(07-parse-ingest-kb.md 14 작은 규칙): 자리표시·체크 상자·기입란 치환, 영·한 아닌 번역 블록 제외",
+      "properties": {
+        "replace": {"type": "array", "items": {"$ref": "#/$defs/replace"}},
+        "foreign_ratio_min": {"type": "number", "minimum": 0, "maximum": 1, "description": "글자 중 한글·라틴 밖 문자 비율이 이 값 이상인 블록은 조항에 넣지 않는다(coverage.known)"},
+        "foreign_min_chars": {"type": "integer", "minimum": 1, "description": "이보다 짧은 블록은 번역 블록 판정을 하지 않는다"}
+      }
+    },
+    "compared_table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name_pattern", "article_line", "diff_line", "min_lines"],
+      "description": "신구조문 대비표 판정(07-parse-ingest-kb.md 14): 이름 표시 + 조 머리 줄 min_lines 이상 + 차이 줄 min_lines 이상",
+      "properties": {
+        "name_pattern": {"$ref": "#/$defs/regex"},
+        "article_line": {"$ref": "#/$defs/regex"},
+        "diff_line": {"$ref": "#/$defs/regex"},
+        "min_lines": {"type": "integer", "minimum": 1}
       }
     }
   }
