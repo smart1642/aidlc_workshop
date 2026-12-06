@@ -1,0 +1,5 @@
+# Runtime profile `aws` (03-architecture.md 5, RQA_RUNTIME_PROFILE=aws). Port -> adapter name.
+# Each work card adds the ports it builds: P02 object_store · registry, P05 sql, P06 llm ...
+ports:
+  object_store: s3
+  registry: dynamodb

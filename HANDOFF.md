@@ -47,7 +47,7 @@
 - [ ] **H-16 P00 계획 승인·구현 지시** — 계획을 읽고 승인 → 구현 지시(스택은 확인만, 버전 핀 확정) → ✔ `make check`가 통과하는 P00 PR이 열림
 - [ ] **H-17 작업마다** — 계획 승인 → 구현 지시 → PR 확인 → 머지 지시([`AGENTS.md`](AGENTS.md) 6절) → ✔ CI 초록, diff 전체를 한 번 읽음, 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것) 확인. 실행·배포는 내가
 - [x] **H-55 P00 CI 첫 실행** — P00 PR에서 새 잡 `build-test`·`py39`가 처음 돈다 → ✔ PR #13에서 `policy`·`pr-rules`·`build-test`·`py39` 모두 초록
-- [ ] **H-56 P01 CI 첫 실행** — P01 PR에서 새 잡 `pg`(pgvector 서비스 이미지 digest 고정)와 `build-test`의 `make synth`(Node 24.22.2에서 `npm ci` + 스택 3개)가 처음 돈다. 이 세션은 Node 22·로컬 PostgreSQL 16 + pgvector 0.6.0으로만 돌려 봄 → ✔ `pg`·`build-test` 초록, 그 뒤 H-18로 `pg`를 필수 체크에. 빨가면 로그를 에이전트에게 주기
+- [x] **H-56 P01 CI 첫 실행** — P01 PR에서 새 잡 `pg`(pgvector 서비스 이미지 digest 고정)와 `build-test`의 `make synth`(Node 24.22.2에서 `npm ci` + 스택 3개)가 처음 돈다 → ✔ PR #14에서 `pg`·`build-test` 초록. `pg`를 필수 체크에 넣는 것은 H-18(내 몫)
 - [ ] **H-18 새 CI 잡을 필수 체크에** — P00 뒤 `build-test`·`py39`, P01 뒤 `pg`, P07 뒤 `web` → ✔ ruleset 필수 체크와 `ci.yml` 잡 이름이 같음
 - [ ] **H-19 AWS 계정 준비(P01 뒤, 첫 배포 전)** — 루트 MFA · 플랜 확인 · Budgets 월 20·50·100 USD 알람(실제 + 예측, 크레딧·환불 제외) → ✔ 알람 3개 있음, 프리 플랜이면 유료 전환 여부 확인
 - [ ] **H-20 로그인(첫 배포 전)** — IAM Identity Center · `aws configure sso --profile rqa` → ✔ `aws sts get-caller-identity`가 계정을 반환(계정 값은 리포에 쓰지 않음)
@@ -64,6 +64,9 @@
 - [ ] **H-27 손으로 넣을 문서(P02 배포 뒤, S1)** — 자동 수집이 안 되는 행(표본 50행 중 22 = 허브 16 · 브라우저 4 · 수동 2, 첫 실행 64행 중 30, 자동화율 분모 34)을 **골든 정답 문서·MFDS·ICH부터** 직접 주소로 적거나 `manual_put.py`로 넣음(D-029) → ✔ 8개 층이 모두 1건 이상 수집됨(로그인·CAPTCHA 사이트는 받지 않음)
 - [ ] **H-28 출처별 이용 조건(출처마다, P02·Q02)** — 이용 조건 · robots 예외 · 손 파일 범위 판단 → ✔ `sources.yaml`의 `attribution`·`license`에 기록(`license`가 적힌 출처만 파싱 골든셋에 짧게 발췌, D-101)
 - [ ] **H-29 실사이트 1건씩(P02 배포 뒤)** — `tests/live`로 기관별 1건 · 법령 API 응답 픽스처 · 식약처·기타 4곳 → ✔ 사이트별 1건 수집, 필드 이름이 픽스처와 같고 결과를 `docs/worklog.md`에
+- [ ] **H-61 법령 Open API 주소(P02 배포 전)** — 공식 안내에서 API 기본 주소를 확인해 `config/sources.yaml`의 LAW `api.base_url`에 PR로 적음(이 세션은 주소를 지어내지 않고 비워 둠). 비어 있으면 `api_law`·`api_admrul` 8행은 `BLOCKED(api_not_configured)`(D-112) → ✔ 실행 요약 reason에 `api_not_configured`가 없음. 요청 파라미터·응답 요소 이름은 H-29에서 `tests/live -k law_api`로 맞춤(`ingest/collect/lawapi.py` TODO(H-29))
+- [ ] **H-62 P02 CI 첫 실행** — `build-test`의 `make synth`가 이제 `make build-lambdas`(PyPI에서 arm64 휠 받기 · `aarch64-manylinux_2_28`)를 먼저 부르고 스택 4개(`RqaIngest` 추가)를 합성한다. 이 세션에서는 로컬 `make check` 통과까지만 → ✔ P02 PR에서 `build-test`·`py39`·`pg` 초록. 빨가면 로그를 에이전트에게
+- [ ] **H-63 단계 S1 첫 수집(P02 머지 뒤)** — `export CDK_CTX="... -c collector_contact=<연락 수단>"`(H-25) → `make deploy STACKS="RqaIngest"` → `uv run python -m ingest.collect.cli plan --input config/s1_sample.csv --input config/golden_docs.csv --run-id collect-YYYY-MM-DD --no-ingest`(`rqa-ingest`는 P05) → `uv run python -m ingest.collect.cli start --plan build/collect/<run_id>` → ✔ SF `rqa-collect` 성공, `staging/crawl/run_id=<run_id>/summary.md`에 64행 status·자동화율(분모 34)·손으로 받을 행 30, Lambda 로그에 `AccessDenied`·import 오류 없음(arm64 번들의 `pdfplumber`·`pypdfium2`는 synth로만 확인). 결과·시간을 `docs/worklog.md`에, 이어서 H-27·H-29
 - [ ] **H-30 `date_rules` 승인(P03 PR → S2)** — Claude 초안(`approved: false`)을 PR에서 `true`로 → ✔ 결과 CSV를 보고 확인
 - [ ] **H-31 파싱 컨테이너(P04 뒤, S3)** — `make build-images` + RIE 스모크 HWPX·PDF 1건씩 → ✔ 스모크 2건 통과, `kordoc` 버전 고정(빌드가 20분 넘으면 arm64 러너 검토)
 - [ ] **H-32 KB 스모크(P05 뒤, S4)** — `eval/kb_smoke.py --run-id <run_id>` · 숫자 필터 + HYBRID `Retrieve` 1회 → ✔ 검사 6개 통과(실패 문서 0 · 자기 검색 20개 중 19개 이상 · 기관별 질의 · 필터 · 과거 시점 누수 0 · 옛 판이 현행으로 0)

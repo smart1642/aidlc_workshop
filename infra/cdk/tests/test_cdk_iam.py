@@ -14,6 +14,7 @@ CDK_INTERNAL_ROLE_PREFIXES = (
     "CustomS3AutoDeleteObjectsCustomResourceProviderRole",  # bucket auto delete (dev)
     "AuroraDdlProviderframeworkonEventServiceRole",  # custom resource Provider framework
 )
+RQA_ROLES = {roles.DDL_LAMBDA_ROLE, roles.COLLECT_LAMBDA_ROLE, roles.COLLECT_SFN_ROLE}
 # Actions that only accept Resource "*" (13 5). Empty in P01; add with a reason.
 STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset()
 
@@ -43,7 +44,7 @@ def test_roles_are_from_roles_py_or_cdk_internal(dev: Synth) -> None:
         for logical_id, res in dev.resources(stack_id, "AWS::IAM::Role").items():
             name = res["Properties"].get("RoleName")
             if name:
-                assert name == roles.DDL_LAMBDA_ROLE, name
+                assert name in RQA_ROLES, name
             else:
                 assert logical_id.startswith(CDK_INTERNAL_ROLE_PREFIXES), logical_id
 

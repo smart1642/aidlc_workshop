@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +61,32 @@ class Synth:
     def resources(self, stack_id: str, type_: str | None = None) -> dict[str, dict[str, Any]]:
         res = self.raw(stack_id).get("Resources", {})
         return {k: v for k, v in res.items() if type_ is None or v["Type"] == type_}
+
+
+def _load_build_script() -> Any:
+    path = CDK_DIR.parents[1] / "scripts" / "build_lambdas.py"
+    spec = importlib.util.spec_from_file_location("build_lambdas", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["build_lambdas"] = module  # dataclasses look the module up
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="session", autouse=True)
+def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """A sources-only collect bundle (no dependency install) as the Lambda asset of the tests."""
+    from rqa_cdk.stacks import ingest
+
+    script = _load_build_script()
+    out = tmp_path_factory.mktemp("lambda")
+    (bundle,) = [b for b in script.BUNDLES if b.name == "collect"]
+    path = script.build(bundle, out, sources_only=True)
+    saved = ingest.COLLECT_BUNDLE
+    ingest.COLLECT_BUNDLE = path
+    yield path
+    ingest.COLLECT_BUNDLE = saved
 
 
 @pytest.fixture(scope="session")

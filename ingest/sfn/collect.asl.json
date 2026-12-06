@@ -1,0 +1,266 @@
+{
+  "Comment": "rqa-collect (agent-docs/design/06-collect-dates.md 5). ${...} = CDK DefinitionSubstitutions; Download MaxConcurrency is set from context map_concurrency by the CDK construct.",
+  "StartAt": "Targets",
+  "TimeoutSeconds": 14400,
+  "States": {
+    "Targets": {
+      "Type": "Task",
+      "Resource": "${TargetsFunctionArn}",
+      "TimeoutSeconds": 120,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "States.Timeout"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "CollectFailed"
+        }
+      ],
+      "Next": "Discover"
+    },
+    "Discover": {
+      "Type": "Map",
+      "ItemsPath": "$.sources",
+      "MaxConcurrency": 8,
+      "ResultPath": "$.discovered",
+      "Iterator": {
+        "StartAt": "DiscoverSource",
+        "States": {
+          "DiscoverSource": {
+            "Type": "Task",
+            "Resource": "${DiscoverFunctionArn}",
+            "TimeoutSeconds": 300,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 5,
+                "BackoffRate": 2,
+                "MaxAttempts": 3,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "DiscoverFailed"
+              }
+            ],
+            "End": true
+          },
+          "DiscoverFailed": {
+            "Type": "Pass",
+            "Parameters": {
+              "source.$": "$.source",
+              "status": "FAILED",
+              "items": []
+            },
+            "End": true
+          }
+        }
+      },
+      "Next": "Download"
+    },
+    "Download": {
+      "Type": "Map",
+      "ItemsPath": "$.discovered",
+      "MaxConcurrency": 5,
+      "ResultPath": "$.discovered",
+      "Iterator": {
+        "StartAt": "SourceQueue",
+        "States": {
+          "SourceQueue": {
+            "Type": "Map",
+            "ItemsPath": "$.items",
+            "MaxConcurrency": 1,
+            "ResultPath": "$.results",
+            "Iterator": {
+              "StartAt": "Spacing",
+              "States": {
+                "Spacing": {
+                  "Type": "Wait",
+                  "SecondsPath": "$.wait_s",
+                  "Next": "DownloadDocument"
+                },
+                "DownloadDocument": {
+                  "Type": "Task",
+                  "Resource": "${DownloadFunctionArn}",
+                  "TimeoutSeconds": 330,
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.TooManyRequestsException",
+                        "States.Timeout"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 3,
+                      "JitterStrategy": "FULL"
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.error",
+                      "Next": "DownloadFailed"
+                    }
+                  ],
+                  "End": true
+                },
+                "DownloadFailed": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "source.$": "$.source",
+                    "doc_id.$": "$.doc_id",
+                    "site_code.$": "$.site_code",
+                    "status": "ERROR",
+                    "reason": "lambda_error"
+                  },
+                  "End": true
+                }
+              }
+            },
+            "Next": "SourceResults"
+          },
+          "SourceResults": {
+            "Type": "Pass",
+            "Parameters": {
+              "source.$": "$.source",
+              "status.$": "$.status",
+              "results.$": "$.results"
+            },
+            "End": true
+          }
+        }
+      },
+      "Next": "Finalize"
+    },
+    "Finalize": {
+      "Type": "Task",
+      "Resource": "${FinalizeFunctionArn}",
+      "TimeoutSeconds": 300,
+      "Parameters": {
+        "targets_key.$": "$.targets_key",
+        "discovered.$": "$.discovered"
+      },
+      "ResultPath": "$.finalize",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "States.Timeout"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "CollectFailed"
+        }
+      ],
+      "Next": "ShouldIngest"
+    },
+    "ShouldIngest": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.finalize.result_code",
+          "StringEquals": "COLLECT_FAILED",
+          "Next": "CollectFailed"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.finalize.n_items",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.start_ingest",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "StartIngest"
+        }
+      ],
+      "Default": "Done"
+    },
+    "StartIngest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::states:startExecution.sync:2",
+      "Parameters": {
+        "StateMachineArn": "${IngestStateMachineArn}",
+        "Name.$": "$.finalize.ingest_run_id",
+        "Input": {
+          "manifest_key.$": "$.finalize.manifest_key",
+          "ingest_run_id.$": "$.finalize.ingest_run_id",
+          "AWS_STEP_FUNCTIONS_STARTED_BY_EXECUTION_ID.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.ingest",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "StepFunctions.ExecutionLimitExceeded",
+            "StepFunctions.AWSStepFunctionsException"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "IngestFailed"
+        }
+      ],
+      "Next": "Done"
+    },
+    "Done": {
+      "Type": "Succeed"
+    },
+    "CollectFailed": {
+      "Type": "Fail",
+      "Error": "COLLECT_FAILED",
+      "Cause": "Targets or Finalize failed, or too many sources failed (06-collect-dates.md 5.3)"
+    },
+    "IngestFailed": {
+      "Type": "Fail",
+      "Error": "INGEST_FAILED",
+      "Cause": "rqa-ingest did not finish; the collect results are kept (06-collect-dates.md 5.2)"
+    }
+  }
+}

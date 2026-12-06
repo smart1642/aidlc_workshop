@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "run_id": "collect-2026-12-10",
+  "trigger": "manual",
+  "target_account": "111111111111",
+  "created_at": "2026-12-10T01:02:03Z",
+  "items": [
+    {
+      "source": "MFDS",
+      "doc_id": "MFDS-GMP-REG",
+      "url": "https://example.org/mfds/gmp-reg",
+      "s3_key": "raw/MFDS/MFDS-GMP-REG/b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299.hwpx",
+      "meta_key": "raw/MFDS/MFDS-GMP-REG/b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299.meta.json",
+      "mime": "application/hwp+zip",
+      "file_sha": "b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299",
+      "content_hash": "5c853dc2af9c0e5fd618594d0cb159b4eab462a2dd8e73ed4f57df09a3564c01",
+      "prev_content_hash": null,
+      "change_type": "NEW",
+      "version_id_provisional": "2024-08-01",
+      "version_basis_provisional": "effective",
+      "action": "ingest",
+      "doc_status": "final",
+      "needs_ocr": false,
+      "ai_assisted": false,
+      "kind": "regulation",
+      "trust": "web_official",
+      "status": "NEW"
+    }
+  ]
+}

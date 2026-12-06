@@ -1,0 +1,154 @@
+# Collect sources and documents (agent-docs/design/06-collect-dates.md 3, D-022 · D-028 · D-029).
+# Schema: contracts/sources.schema.json (unknown keys are errors). Loader: ingest/collect/config.py.
+# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override before Q02,
+# no e-mail in user_agent, no wildcard in allowed_domains.
+#
+# Values come only from config/targets_public.csv and config/targets_notes.md (P02):
+# the 15 sources, the hosts of the input URLs, formats [pdf] where the notes say "page -> PDF".
+# Not filled on purpose (people add them by PR after looking at the sites, H-27 · H-28 · H-30):
+# match.link_pattern, PDF/CDN hosts reached by the link step, document direct URLs,
+# api.base_url (H-61), licence terms, date_rules (approved: false until a person approves).
+# The contact of the User-Agent is never committed: CDK context collector_contact (H-25).
+schema_version: "1.0"
+
+defaults:
+  user_agent: "rqa-collector/{version} (+{contact})"
+  rate_limit: {min_interval_s: 0.4, max_concurrency: 1, connect_timeout_s: 10}
+  robots: {respect: true}
+  hash: {mode: text, strip_patterns: []}
+  formats: [api, hwpx, pdf, hwp, html]
+  size:
+    pdf: [2000, 104857600]
+    hwpx: [1000, 104857600]
+    hwp: [2000, 104857600]
+    html: [500, 10485760]
+    api: [200, 52428800]
+    xml: [200, 52428800]
+  scan: {min_chars_per_page: 50}
+  unzip: {max_bytes: 209715200}
+  block_patterns: []
+
+sources:
+  - source: LAW
+    name: 국가법령정보센터
+    stratum: LAW
+    site_code_pattern: "^PUB-LAW-"
+    allowed_domains: [www.law.go.kr]
+    trust: api_official
+    license: 확인 필요
+    attribution: "출처: 국가법령정보센터"
+    api: {secret: rqa/law-api}
+    formats: [api]
+    block_patterns: ["/sorry"]
+    date_rules: {approved: false, fields: []}
+    parse: {method: law_kr}
+
+  - source: MFDS
+    name: 식품의약품안전처
+    stratum: MFDS
+    site_code_pattern: "^PUB-MFDS-"
+    allowed_domains: [www.mfds.go.kr]
+    trust: web_official
+    license: 확인 필요
+    attribution: "출처: 식품의약품안전처"
+    date_rules: {approved: false, fields: []}
+
+  - source: FDA
+    name: U.S. Food and Drug Administration
+    stratum: FDA
+    site_code_pattern: "^PUB-FDA-"
+    allowed_domains: [www.fda.gov]
+    trust: web_official
+    license: 확인 필요
+    attribution: "출처: U.S. FDA"
+    rate_limit: {min_interval_s: 60}
+    formats: [pdf]
+    block_patterns: [abuse-detection-apology]
+    date_rules: {approved: false, fields: []}
+
+  - source: EMA
+    name: European Medicines Agency
+    stratum: EMA
+    site_code_pattern: "^PUB-EMA-"
+    allowed_domains: [www.ema.europa.eu]
+    trust: web_official
+    license: 확인 필요
+    attribution: "출처: European Medicines Agency"
+    formats: [pdf]
+    date_rules: {approved: false, fields: []}
+
+  - source: ICH
+    name: International Council for Harmonisation
+    stratum: ICH
+    site_code_pattern: "^PUB-ICH-"
+    allowed_domains: [ich.org]
+    trust: web_official
+    license: 확인 필요
+    attribution: "출처: ICH"
+    date_rules: {approved: false, fields: []}
+
+  - source: WHO
+    name: World Health Organization
+    stratum: WHO
+    site_code_pattern: "^PUB-WHO-"
+    allowed_domains: [www.who.int, extranet.who.int, iris.who.int]
+    trust: web_official
+    license: 확인 필요
+    attribution: "출처: World Health Organization"
+    formats: [pdf]
+    block_patterns: ["/sorry"]
+    date_rules: {approved: false, fields: []}
+
+  - source: EC
+    name: European Commission
+    stratum: EC
+    site_code_pattern: "^PUB-EC-"
+    allowed_domains: [health.ec.europa.eu, eur-lex.europa.eu]
+    trust: web_official
+    license: 확인 필요
+    attribution: "출처: European Commission"
+    date_rules: {approved: false, fields: []}
+
+  - {source: OTH-AU, name: 기타(호주), stratum: OTHER, site_code_pattern: "^PUB-OTH-AU-",
+     allowed_domains: [www.tga.gov.au], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.tga.gov.au"}
+  - {source: OTH-CA, name: 기타(캐나다), stratum: OTHER, site_code_pattern: "^PUB-OTH-CA-",
+     allowed_domains: [www.canada.ca], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.canada.ca"}
+  - {source: OTH-PH, name: 기타(필리핀), stratum: OTHER, site_code_pattern: "^PUB-OTH-PH-",
+     allowed_domains: [www.fda.gov.ph], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.fda.gov.ph"}
+  - {source: OTH-SA, name: 기타(사우디아라비아), stratum: OTHER, site_code_pattern: "^PUB-OTH-SA-",
+     allowed_domains: [www.sfda.gov.sa], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.sfda.gov.sa"}
+  - {source: OTH-MX, name: 기타(멕시코), stratum: OTHER, site_code_pattern: "^PUB-OTH-MX-",
+     allowed_domains: [www.gob.mx], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.gob.mx"}
+  - {source: OTH-MY, name: 기타(말레이시아), stratum: OTHER, site_code_pattern: "^PUB-OTH-MY-",
+     allowed_domains: [www.npra.gov.my], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.npra.gov.my"}
+  - {source: OTH-CN, name: 기타(중국), stratum: OTHER, site_code_pattern: "^PUB-OTH-CN-",
+     allowed_domains: [www.cde.org.cn], trust: web_official, license: 확인 필요,
+     attribution: "출처: www.cde.org.cn"}
+  - {source: OTH-ASEAN, name: 기타(ASEAN), stratum: OTHER, site_code_pattern: "^PUB-OTH-ASEAN-",
+     allowed_domains: [docs.asean.org], trust: web_official, license: 확인 필요,
+     attribution: "출처: docs.asean.org"}
+
+docs:
+  - doc_id: LAW-PHARM-ACT
+    source: LAW
+    title: 약사법
+    site_code: PUB-LAW-028
+    kind: regulation
+    doc_type: regulation
+    lang: ko
+    sets: [s1]
+  - doc_id: LAW-PHARM-ACT-20592
+    source: LAW
+    title: 약사법
+    site_code: PUB-LAW-029
+    kind: version_of
+    version_of: LAW-PHARM-ACT
+    doc_type: regulation
+    lang: ko
+    sets: [s1]

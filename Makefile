@@ -1,7 +1,8 @@
 # rqa make targets (agent-docs/design/03-architecture.md 7.3, D-025). `make help` lists them.
 # P00 targets: sync lint fmt typecheck test test-py39 contracts synth check audit.
 # P01 targets: test-pg + the deploy lifecycle (people only, scripts/ops.sh; agents never run them).
-# Later cards add: build-lambdas (P02) · export restore (P05) · ...
+# P02 targets: build-lambdas (synth depends on it).
+# Later cards add: export restore (P05) · ...
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
@@ -17,7 +18,7 @@ PY39_DIR := build/py39
 SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 1
 
-.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts synth policy lint-md check audit
+.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas synth policy lint-md check audit
 LIFECYCLE := outputs env deploy pause resume down down-all leftovers user
 .PHONY: $(LIFECYCLE)
 
@@ -58,7 +59,10 @@ test-pg: ## pg tests (migrations apply/rollback/apply, pg_local) on RQA_TEST_PG_
 contracts: ## Schemas, examples and Pydantic models agree (tests/unit/contracts)
 	$(UV) run pytest -q tests/unit/contracts tests/unit/common/test_schemas_read.py
 
-synth: ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
+build-lambdas: ## zip Lambda folders build/lambda/<name> (deps for arm64 + sources at repo paths)
+	$(UV) run python scripts/build_lambdas.py
+
+synth: build-lambdas ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
 	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \
 	  -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)
 	@ls infra/cdk/cdk.out/*.template.json | sed 's|.*/|synth: |'

@@ -20,7 +20,8 @@
 | `make fmt` | lint가 서식 오류를 낼 때 | `ruff format` + `ruff check --fix` | 다시 `make lint`가 통과 |
 | `make contracts` | `contracts/`·`rqa_common.schemas`를 고친 뒤 | 스키마·예제·Pydantic 모델 대조 | `passed` |
 | `make audit` | 의존성을 바꾼 뒤(네트워크 필요) | `pip-audit` 취약점 + 라이선스·금지 패키지 검사 | `No known vulnerabilities found` · `check_deps: OK` |
-| `make synth` | `infra/cdk/`를 고친 뒤 | `infra/cdk`에서 `npm ci` → 가짜 계정 `111111111111`로 `cdk synth`(AWS 호출 없음, cdk-nag 경고만) | `synth: RqaData.template.json` 등 3줄 |
+| `make build-lambdas` | `ingest/`·`common/`을 고친 뒤(`synth`가 먼저 부름) | Lambda zip 재료를 `build/lambda/collect/`에(소스·`config/`·`contracts/` + arm64 의존성, 네트워크 필요) | `build-lambdas: collect -> build/lambda/collect (… files)` |
+| `make synth` | `infra/cdk/`를 고친 뒤 | `build-lambdas` → `infra/cdk`에서 `npm ci` → 가짜 계정 `111111111111`로 `cdk synth`(AWS 호출 없음, cdk-nag 경고만) | `synth: RqaData.template.json` 등 4줄 |
 | `make test-pg` | `db/migrations/`·`pg_local`을 고친 뒤 | 로컬 PostgreSQL 16 + pgvector에서 마이그레이션 적용 → 롤백 → 재적용, 권한 확인, 커버리지 80% | `Required test coverage of 80.0% reached` |
 
 - 테스트 하나만: `uv run pytest tests/unit/common/test_ids.py -q`
@@ -32,7 +33,7 @@
 
 | 명령 | 언제 | 하는 일 | 지우는 것 |
 | --- | --- | --- | --- |
-| `make deploy` | 쓰는 날 | synth → 스택을 순서대로 배포(`STACKS="RqaData"`로 일부) → `make outputs` | 없음 |
+| `make deploy` | 쓰는 날 | `build-lambdas` → synth → 스택을 순서대로 배포(`STACKS="RqaData"`로 일부) → `make outputs` | 없음 |
 | `make outputs` · `make env` | 배포 뒤 | SSM `/rqa/infra/*` → `cdk-outputs.json` · `.env`(커밋 금지) | 없음 |
 | `make pause` | **일과 뒤 기본** | Scheduler 끔 · 웹 Lambda 동시성 0 · 실행 중 SF 중지 | 없음(스택 전부 남김) |
 | `make resume` | 다시 쓸 때 | 웹 동시성 복구(`SCHEDULER=on`이면 Scheduler도) | 없음 |

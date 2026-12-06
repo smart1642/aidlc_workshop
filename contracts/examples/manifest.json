@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "run_id": "collect-2026-12-10",
   "trigger": "manual",
   "target_account": "111111111111",
@@ -24,7 +24,11 @@
       "ai_assisted": false,
       "kind": "regulation",
       "trust": "web_official",
-      "status": "NEW"
+      "status": "NEW",
+      "title": "예시 GMP 규정",
+      "doc_type": "regulation",
+      "lang": "ko",
+      "issuer": "MFDS"
     }
   ]
 }

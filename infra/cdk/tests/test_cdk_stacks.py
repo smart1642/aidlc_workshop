@@ -15,11 +15,13 @@ from rqa_cdk.ddl.migrate import folder_hash
 REPO = Path(__file__).resolve().parents[3]
 
 
-def test_three_stacks(dev: Synth) -> None:
-    assert dev.stack_ids() == ["RqaData", "RqaNetwork", "RqaSecurity"]
+def test_four_stacks(dev: Synth) -> None:
+    # P01: Security · Network · Data; P02 adds RqaIngest (13-infra-security-ops.md 1.2)
+    assert dev.stack_ids() == ["RqaData", "RqaIngest", "RqaNetwork", "RqaSecurity"]
     out = Path(dev.assembly.directory)
     assert sorted(p.name for p in out.glob("*.template.json")) == [
         "RqaData.template.json",
+        "RqaIngest.template.json",
         "RqaNetwork.template.json",
         "RqaSecurity.template.json",
     ]

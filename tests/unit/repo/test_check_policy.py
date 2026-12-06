@@ -91,3 +91,44 @@ def test_cdk_local_files_fail(tmp_path: Path, rel: str) -> None:
 def test_cdk_json_and_package_files_pass(tmp_path: Path) -> None:
     files = {"infra/cdk/cdk.json": b"{}", "infra/cdk/package-lock.json": b"{}"}
     assert _run(_repo(tmp_path, files)).returncode == 0
+
+
+# --- 8. sources.yaml policy (06-collect-dates.md 3.1, P02) ------------------------------------
+
+
+def test_committed_sources_yaml_passes(tmp_path: Path) -> None:
+    files = {"config/sources.yaml": (REPO_ROOT / "config/sources.yaml").read_bytes()}
+    result = _run(_repo(tmp_path, files))
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("defaults:\n  robots: {respect: false}\n", "robots.respect"),
+        ("defaults:\n  robots:\n    respect: False\n", "robots.respect"),
+        ("docs:\n  - doc_id: A\n    robots_override: true\n    reason: x\n", "robots_override"),
+        ('defaults:\n  user_agent: "rqa-collector/{version} (+ops@corp.example)"\n', "e-mail"),
+        ("sources:\n  - allowed_domains: [www.example.org, '*.example.org']\n", "wildcard"),
+        (
+            "sources:\n  - allowed_domains:\n      - www.example.org\n      - '*.cdn.example'\n",
+            "wildcard",
+        ),
+    ],
+)
+def test_bad_sources_yaml_fails(tmp_path: Path, text: str, why: str) -> None:
+    result = _run(_repo(tmp_path, {"config/sources.yaml": text.encode()}))
+    assert result.returncode == 1
+    assert "FAIL [sources] config/sources.yaml" in result.stdout
+    assert why in result.stdout
+
+
+def test_sources_rules_ignore_comments_and_other_files(tmp_path: Path) -> None:
+    files = {
+        "config/sources.yaml": b"# robots_override is not allowed before Q02\n"
+        b"defaults:\n  robots: {respect: true}  # respect: false is refused\n"
+        b"sources:\n  - allowed_domains: [www.example.org]\n    attribution: x\n",
+        "docs/notes.md": b"robots_override and respect: false in prose\n",
+    }
+    result = _run(_repo(tmp_path, files))
+    assert result.returncode == 0, result.stdout

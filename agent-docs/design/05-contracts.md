@@ -490,12 +490,13 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | P00 | blocks | `src.adapter` 값 `html`(`1.0`부터) | 받은 12 #20 |
 | P00 | ID | 모듈 `rqa_common.ids` · 기준 벡터 `contracts/examples/ids.json` · 상수 `VALID_TO_OPEN` · `VALID_FROM_UNKNOWN` · `VALID_FROM_TIMELESS`(= 0, 쓰기는 Q10) | D-095 · D-043 · D-080 · D-102 |
 | P01 | Aurora | 마이그레이션 장부 테이블 `meta.schema_migration` | D-095 |
-| P02 | `contracts/` | `sources.schema.json` · `raw_meta.schema.json` | D-022 |
+| P02 | `contracts/` | `sources.schema.json`(모르는 키는 오류 — `additionalProperties: false`, `06-collect-dates.md` 3.1절. 일반 읽기 규칙 "모르는 칸은 무시"의 예외) · `raw_meta.schema.json` | D-022 · D-112 |
 | P02 | 레지스트리 | 판 속성 `version_ord` · `hash_basis` · `hash_norm_version` · `LATEST` 속성 14개(`ver_sk` · `version_ord` · `hash_basis` · `hash_norm_version` 등) | D-035 · D-095 · D-102 |
 | P02 | 레지스트리 | 판 속성 `dates_sig`(날짜 모듈 버전 상수 포함, P03이 다시 계산) · `RES#` 속성 `reason` · `DOC` 속성 `last_file_sha` · `hash_basis` · `hash_norm_version` | D-102 |
 | P02 | `sources.yaml` | 문서 행 선택 칸 `issuer`(기본 = `source`) · 설정 `config/agency_groups.yaml` | D-030 |
 | P02 | `sources.yaml` | 문서 행(`docs[]`) 선택 칸 `doc_status`(`final` · `draft`, 기본 `final`) | D-102 |
-| P02 | manifest | `items[]` 선택 칸 `title` · `doc_type` · `lang` · `issuer` | D-102 |
+| P02 | manifest | `items[]` 선택 칸 `title` · `doc_type` · `lang` · `issuer` → 첫 MINOR 올림: `manifest.schema.json` `x-schema-version` `1.1`, 옛 사본 `contracts/examples/history/manifest@1.0.{json,schema.json}`, 검사기 `scripts/contract_compat.py`(1.3절). 수집이 쓰는 `schema_version`은 `1.1` | D-102 · D-103 · D-112 |
+| P02 | collect `reason` | `BLOCKED` 사유 `api_not_configured`(법령 API 주소 `api.base_url`이 비어 있을 때, H-61) | D-112 |
 | P02 | S3 | `staging/crawl/run_id={run_id}/targets.json` · `summary.{json,md}` | D-019 |
 | P02 | S3 | 화면 HTML `raw/{source}/{doc_id}/{page_sha}.html` · `staging/crawl/run_id={run_id}/robots/{host}.txt` · 입력 매니페스트 `manifests/input/{run_id}.csv`(받은 `{파일명}` 자리에 `run_id`, 입력 = `s1_sample` ∪ `golden_docs`) | D-031 · D-102 |
 | P03 | 레지스트리 | 판·결과 행 속성 `check_codes`(L) | D-038 |

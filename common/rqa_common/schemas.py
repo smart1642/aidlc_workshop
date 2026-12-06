@@ -19,17 +19,26 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from rqa_common.enums import (
     AbortReason,
+    ApiKind,
     BlockAdapter,
     BlockType,
     CannotAnswerReason,
     ChangeClass,
     CheckNeeded,
     ClauseMethod,
+    CollectorStage,
     CollectStatus,
     DateBasis,
+    DateFieldName,
+    DatePick,
+    DateWhere,
+    DocRowStatus,
     DocStatus,
+    DocType,
     EnvelopeStatus,
     ErrorCode,
+    HashBasis,
+    HashMode,
     Kind,
     Lang,
     ManifestAction,
@@ -37,6 +46,7 @@ from rqa_common.enums import (
     QuestionType,
     ReportVerdict,
     ScoreSource,
+    SourceFormat,
     StageNode,
     StageStatus,
     StepChangeType,
@@ -48,6 +58,15 @@ from rqa_common.errors import InvalidError
 
 SCHEMA_VERSION = "1.0"
 SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
+# Current version per schema file (`x-schema-version`, 05-contracts.md 1.1). A file without the
+# key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
+SCHEMA_VERSIONS: dict[str, str] = {"manifest.schema.json": "1.1"}
+MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
+
+
+def schema_version_of(schema_file: str) -> str:
+    """Current `schema_version` of a contract file (relative to contracts/)."""
+    return SCHEMA_VERSIONS.get(schema_file, SCHEMA_VERSION)
 
 
 class EnumRef:
@@ -103,6 +122,11 @@ class ManifestItem(Contract):
     kind: Optional[Annotated[str, EnumRef(Kind)]] = None
     trust: Optional[Annotated[str, EnumRef(Trust)]] = None
     status: Optional[str] = None
+    # 1.1 (P02, D-102): document facts for the load, also for rows without a document row
+    title: Optional[str] = None
+    doc_type: Optional[Annotated[str, EnumRef(DocType)]] = None
+    lang: Optional[Annotated[str, EnumRef(Lang)]] = None
+    issuer: Optional[str] = None
 
 
 class Manifest(Contract):
@@ -486,6 +510,210 @@ class RevisionChainResult(Contract):
     not_confirmed: bool
 
 
+# --- sources (config/sources.yaml, 06-collect-dates.md 3, D-022) ------------------------------
+# The schema forbids unknown keys (06 3.1); the loader validates with it before these models.
+
+Format = Annotated[str, EnumRef(SourceFormat)]
+
+
+class RateLimit(Contract):
+    min_interval_s: Optional[float] = None
+    max_concurrency: Optional[int] = None
+    connect_timeout_s: Optional[int] = None
+
+
+class Robots(Contract):
+    respect: Optional[Literal[True]] = None
+
+
+class HashCfg(Contract):
+    mode: Optional[Annotated[str, EnumRef(HashMode)]] = None
+    strip_patterns: Optional[list[str]] = None
+
+
+class ScanCfg(Contract):
+    min_chars_per_page: Optional[int] = None
+
+
+class UnzipCfg(Contract):
+    max_bytes: Optional[int] = None
+
+
+class MatchCfg(Contract):
+    link_pattern: Optional[str] = None
+
+
+class ParseCfg(Contract):
+    method: Optional[Annotated[str, EnumRef(ClauseMethod)]] = None
+    header_patterns: Optional[list[str]] = None
+    footer_patterns: Optional[list[str]] = None
+
+
+class ApiCfg(Contract):
+    secret: str
+    base_url: Optional[str] = None
+    kind: Optional[Annotated[str, EnumRef(ApiKind)]] = None
+
+
+class DateRule(Contract):
+    name: Annotated[str, EnumRef(DateFieldName)]
+    where: Annotated[str, EnumRef(DateWhere)]
+    selector: Optional[str] = None
+    label: Optional[str] = None
+    regex: Optional[str] = None
+    field: Optional[str] = None
+    format: Optional[str] = None
+    pick: Optional[Annotated[str, EnumRef(DatePick)]] = None
+    basis: Annotated[str, EnumRef(DateBasis)]
+
+
+class DateRules(Contract):
+    approved: bool
+    approved_by: Optional[int] = None
+    fields: list[DateRule]
+
+
+class FetchCfg(Contract):
+    browser: Optional[bool] = None
+
+
+class BackfillVersion(Contract):
+    url: str
+    label: Optional[str] = None
+
+
+class Backfill(Contract):
+    versions: list[BackfillVersion]
+
+
+class SourceDefaults(Contract):
+    user_agent: Optional[str] = None
+    rate_limit: Optional[RateLimit] = None
+    robots: Optional[Robots] = None
+    hash: Optional[HashCfg] = None
+    formats: Optional[list[Format]] = None
+    size: Optional[dict[str, list[int]]] = None
+    scan: Optional[ScanCfg] = None
+    unzip: Optional[UnzipCfg] = None
+    block_patterns: Optional[list[str]] = None
+
+
+class SourceRow(SourceDefaults):
+    source: str
+    name: str
+    stratum: str
+    site_code_pattern: Optional[str] = None
+    site_codes: Optional[list[str]] = None
+    allowed_domains: list[str]
+    trust: Annotated[str, EnumRef(Trust)]
+    license: str
+    attribution: str
+    api: Optional[ApiCfg] = None
+    match: Optional[MatchCfg] = None
+    date_rules: Optional[DateRules] = None
+    parse: Optional[ParseCfg] = None
+    kind_default: Optional[Annotated[str, EnumRef(Kind)]] = None
+
+
+class DocRow(Contract):
+    doc_id: str
+    source: str
+    title: Optional[str] = None
+    site_code: str
+    url: Optional[str] = None
+    kind: Optional[Annotated[str, EnumRef(Kind)]] = None
+    version_of: Optional[str] = None
+    issuer: Optional[str] = None
+    doc_type: Optional[Annotated[str, EnumRef(DocType)]] = None
+    doc_status: Optional[Annotated[str, EnumRef(DocRowStatus)]] = None
+    lang: Optional[Annotated[str, EnumRef(Lang)]] = None
+    formats: Optional[list[Format]] = None
+    api_params: Optional[dict[str, Union[str, int]]] = None
+    backfill: Optional[Backfill] = None
+    match: Optional[MatchCfg] = None
+    parse: Optional[ParseCfg] = None
+    hash: Optional[HashCfg] = None
+    fetch: Optional[FetchCfg] = None
+    expected_clauses: Optional[int] = None
+    sets: Optional[list[str]] = None
+
+
+class SourcesFile(Contract):
+    schema_version: SchemaVersion
+    defaults: SourceDefaults
+    sources: list[SourceRow]
+    docs: Optional[list[DocRow]] = None
+
+
+# --- raw_meta (raw/{source}/{doc_id}/{file_sha}.meta.json, 06-collect-dates.md 8.2) ------------
+
+
+class RawMetaHttp(Contract):
+    status: int
+    content_type: Optional[str] = None
+    etag: Optional[str] = None
+    last_modified: Optional[str] = None
+    length: Optional[int] = None
+
+
+class RawMetaCollector(Contract):
+    stage: Annotated[str, EnumRef(CollectorStage)]
+    version: str
+    image: Optional[str] = None
+
+
+class RawMetaChecks(Contract):
+    signature: str
+    pages: Optional[int] = None
+    encrypted: Optional[bool] = None
+    scan_pages: Optional[int] = None
+
+
+class RawMetaHash(Contract):
+    content_hash: str
+    hash_basis: Annotated[str, EnumRef(HashBasis)]
+    hash_norm_version: str
+
+
+class RawMetaVersion(Contract):
+    version_id: str
+    version_basis: Annotated[str, EnumRef(VersionBasis)]
+    version_label: Optional[str] = None
+
+
+class RawMetaDates(Contract):
+    effective_date: Optional[str] = None
+    date_basis: Annotated[str, EnumRef(DateBasis)]
+    date_snippet: Optional[str] = None
+    confidence: Optional[float] = None
+
+
+class RawMetaPage(Contract):
+    url: str
+    file_sha: str
+    s3_key: str
+
+
+class RawMeta(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    url: str
+    final_url: str
+    file_name: Optional[str]
+    http: Optional[RawMetaHttp]
+    fetched_at: str
+    run_id: str
+    trigger: Annotated[str, EnumRef(Trigger)]
+    collector: RawMetaCollector
+    ai_assisted: bool
+    checks: RawMetaChecks
+    hash: RawMetaHash
+    version_provisional: RawMetaVersion
+    dates: RawMetaDates
+    page: Optional[RawMetaPage] = None
+    license: str
+    attribution: str
+
+
 # --- registry of contract files -> models -------------------------------------------------------
 
 # Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
@@ -500,6 +728,8 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "tool_outputs/search_clauses.schema.json": SearchClausesResult,
     "tool_outputs/get_clause.schema.json": GetClauseResult,
     "tool_outputs/revision_chain.schema.json": RevisionChainResult,
+    "sources.schema.json": SourcesFile,
+    "raw_meta.schema.json": RawMeta,
 }
 SSE_SCHEMA = "sse_events.schema.json"
 

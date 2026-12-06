@@ -15,9 +15,16 @@ def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+HISTORY = EXAMPLES / "history"
+
+
 def example_files() -> list[Path]:
-    """Every contract example (ids.json is a vector file, not a contract example)."""
-    return sorted(p for p in EXAMPLES.rglob("*.json") if p.name != "ids.json")
+    """Every current contract example (ids.json is a vector file; history/ holds old versions)."""
+    return sorted(
+        p
+        for p in EXAMPLES.rglob("*.json")
+        if p.name != "ids.json" and not p.is_relative_to(HISTORY)
+    )
 
 
 def schema_for_example(path: Path) -> str:
