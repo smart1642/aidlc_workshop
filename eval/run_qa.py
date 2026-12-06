@@ -169,7 +169,11 @@ class TextCache:
             rec = self.read(cvid)
             if rec is None:
                 return None
-            self.seen[cvid] = {"text": rec.get("text") or "", "text_html": rec.get("text_html")}
+            self.seen[cvid] = {
+                "text": rec.get("text") or "",
+                "text_html": rec.get("text_html"),
+                "lang": rec.get("lang"),
+            }
         return self.seen[cvid]
 
 
@@ -547,6 +551,8 @@ def main(
             raise InvalidError("--run-id must look like eval-qa-YYYYMMDDTHHMMSSZ-<sha7>")
         if args.target == "runtime":
             raise ConfigError("--target runtime is Q17 (Cognito M2M); use --target local")
+        if args.replay and not ids.EVAL_RUN_ID_RE.match(args.replay):
+            raise InvalidError("--replay takes an eval run_id")
         if args.replay:
             result = replay(cfg, args.replay, root=root)
             places = store.save(result)

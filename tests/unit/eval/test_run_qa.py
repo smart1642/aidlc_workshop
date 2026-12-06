@@ -423,3 +423,33 @@ def test_git_sha(monkeypatch: pytest.MonkeyPatch) -> None:
     sha = runinfo.git_sha()
     assert len(sha) >= 7
     assert runinfo.new_run_id("dates").startswith("eval-dates-")
+
+
+def test_ablation_compares_two_runs_per_language_cell(ws: Path) -> None:
+    from eval import ablation
+
+    _run(ws, ScriptedAgent("gold"), "--top30", "--no-grade")
+    _run(ws, ScriptedAgent("wrong"), "--top30", "--no-grade", run_id=RUN_B)
+    out = io.StringIO()
+    assert ablation.main([RUN_A, RUN_B], out=out) == 0
+    cells = json.loads(out.getvalue())["cells"]
+    assert cells["ko->ko"] == {
+        "n": 4,
+        "r5_a": 1.0,
+        "r5_b": 0.0,
+        "r5_b_minus_a": -1.0,
+        "top30_overlap": 0.0,
+    }
+    assert cells["ko->en"]["n"] == 1
+    assert ablation.main([RUN_A, "../x"], out=io.StringIO()) == 2
+    assert ablation.main([RUN_A, "eval-qa-20990101T000000Z-abcdef1"], out=io.StringIO()) == 2
+    a = json.loads((ws / "out" / (RUN_A + ".json")).read_text(encoding="utf-8"))
+    b = {**a, "run": {**a["run"], "summary": {**a["run"]["summary"], "golden_sha": "x"}}}
+    with pytest.raises(Exception, match="different golden"):
+        ablation.compare(a, b)
+    assert ablation.doc_lang({"expected": {"gold": []}, "actual": {}}) == "unknown"
+
+
+def test_replay_id_must_be_a_run_id(ws: Path) -> None:
+    argv = ["--golden", "qa.jsonl", "--replay", "../../etc/passwd"]
+    assert run_qa.main(argv, root=ws, out=io.StringIO()) == 2
