@@ -68,10 +68,12 @@
 | `common/rqa_common/dates.py` | 날짜 식별 `identify_dates`(근거 계층 6단계·일반 추출기 `GENERIC_RULES`·API 이름 `API_FIELD_MAP`·승인된 `date_rules`만·안전장치·`check_needed`) · `DateLimits`(`dates.*`)·`split_text`·`check_rules`(로더)·`select`(CSS 부분집합)·`dates_sig` · CLI `explain`(`--preview-draft`) [P03, D-113] |
 | `common/rqa_common/collect_result.py` | 결과 CSV 18칸: `rows_for_run`(GSI2 + 판 읽어 `is_current`)·`result_row`·`to_csv`(BOM·CRLF·수식 주입 방어)·`check_rows`(D-094) · CLI `--rows`(픽스처)·`--run`(사람, S2) [P03, D-113] |
 | `common/rqa_common/lifecycle.py` | `doc_status` 규칙 함수 하나(판 상태·문서 상태 `withdrawn`, D-099) [P05] |
+| `common/rqa_common/models.py` · `codes.py` | 노드별 모델 설정(SSM `/rqa/models/{node}`·허용 목록·`StaticModels`·`default_store`) · 질문 속 조항 번호 `extract_codes` [P06, D-116] |
+| `common/rqa_common/adapters/bedrock.py` · `bedrock_kb.py` | `LLM` 포트 = Bedrock Converse(샘플링 값 없음, effort는 `output_config`, 구조 출력은 strict `emit` 도구) · `VectorSearch` 포트 = KB Retrieve(HYBRID, 중립 필터 → KB 필터, `RQA_KB_ID`). 등록 `llm:bedrock`·`vector_search:bedrock_kb` [P06, D-116 · D-117] |
 | `common/rqa_common/adapters/pg_local.py` | `pg` 테스트용 `Sql`(psycopg, `:name` → `%(name)s`, `RQA_TEST_PG_DSN`) [P01, D-050] |
-| `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) · 예제(`{이름}[.{변형}].json`) (D-026 · D-027) |
-| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`, P02: `collect.*`, P03: `dates.*`, P04: `parse.*`·`curated.piece_max_tokens`, P05: `load.*`·`kg.close_ratio_max`·`curated.*`·`ingest.lock_ttl_s`·`kb.smoke_*`) |
-| `config/models.yaml` | 모델 ID 정본(P05 `kb_embedding` Titan V2 1024 → P06 노드, D-100 · D-115) |
+| `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) + P06 `query_plan` · 예제(`{이름}[.{변형}].json`) · `examples/sse/*.txt` SSE 프레임 예제 5종(`ok`·`out_of_scope`·`no_evidence`·`abort`·`error`, `RQA_REGEN_SSE=1`로 재생성) · `examples/history/` 옛 판 (D-026 · D-027 · D-116) |
+| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`, P02: `collect.*`, P03: `dates.*`, P04: `parse.*`·`curated.piece_max_tokens`, P05: `load.*`·`kg.close_ratio_max`·`curated.*`·`ingest.lock_ttl_s`·`kb.smoke_*`, P06: `agent.*`·`search.*`·`tools.*`) |
+| `config/models.yaml` · `runtime.aws.yaml` | 모델 ID 정본(P05 `kb_embedding` Titan V2 1024, P06 노드 `query`·`router`·`compose`와 허용 목록 → 배포 때 SSM, D-100 · D-115 · D-116) · 프로필 `aws` 어댑터(`llm: bedrock`·`vector_search: bedrock_kb`) |
 | `config/clause_rules.yaml` · `contracts/clause_rules.schema.json` | 조항 분할 규칙(방식별 번호 양식·범위 표시·멈춤 제목·`key_stability`) · 스키마 [P04, D-114] |
 | `config/sources.yaml` · `contracts/sources.schema.json` | 출처 15개·문서 행(링크 규칙·직접 URL·API 매개변수·`browser`)·`date_rules` 초안(`approved: false`, P03) · 스키마(`additionalProperties: false`) [P02, D-112 · D-113] |
 | `config/s1_sample.csv` · `golden_docs.csv` | 표본 50행·골든 문서 행(`eval/` 스크립트가 바이트 그대로 재현) [P02, D-036] |
@@ -80,8 +82,14 @@
 | `tests/unit/test_dates.py` · `tests/unit/ingest/test_dates_flow.py` | 날짜 10.7절 묶음(py39 마커) · moto 흐름에서 날짜·`dates_sig` 재계산·결과 CSV [P03] |
 | `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글(`collect_result/rows.json` 결과 행 5개 [P03], `kg_temporal/` 시점 픽스처 10종 [P05]) · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
 | `kg/ids.py` · `kg/schema/presence.schema.json` · `kg/tests/` | 그래프 ID·라벨 상수(KG-01) · `kg/presence.json` 스키마 · kg 테스트(py39 포함) [P05]. TBox·SQL은 Q10 (3.9 문법) |
-| `tools/search/` · `tools/graph/` | 도구 `impl.py` [P06] · 핸들러·MCP [Q13] |
-| `agent/` | Strands 에이전트 [P06 → Q12] |
+| `tools/spec.py` · `gateway_tools.json` · `common.py` · `run.py` | 도구 명세(입력 스키마·`drop_unknown`·크기 자르기) · 공용 조각(`ToolDeps`·공통 WHERE·출력 칸) · 한 번 호출 `call_tool`(09 3.5 순서: 모르는 키 버림 → 입력 스키마 → 구현(한도·강제 필터) → 크기 자르기 → 봉투) [P06] |
+| `tools/search/impl.py` · `filters.py` · `tools/graph/impl.py` | `search_clauses`·`get_clause` · 강제 필터(D-030) · `revision_chain` [P06]. 핸들러·MCP는 Q13 |
+| `agent/flow.py` · `state.py` · `nodes.py` · `router.py` · `port_model.py` | 흐름 query → 시점 → 라우터 → 근거 → 작성 → 검증 → 최종·`cannot_answer` 사다리 · 요청 상태·예산 · LLM 노드 `query`·`compose` · Strands 라우터(요청마다 새 Agent, 캐시·한도) · `LLM` 포트 위 Strands 모델(D-117) [P06] |
+| `agent/retrieve.py` · `evidence.py` · `verify.py` · `sanitize.py` | 공용 검색 · 근거 고르기·줄이기 · 인용 검증 7단계·`code_checks` · 정규화·근거 블록(임의 접미사)·주입 무력화 [P06] |
+| `agent/service.py` · `app.py` · `auth.py` · `events.py` · `query_log.py` | 한 요청(깨우기·흐름·`app.query_log`·로그) · Runtime 진입점(`rqa_qa_runtime`, D-118) · JWT `sub` 한 곳 · SSE 프레임 · 질의 기록(`rqa_logwriter`) [P06] |
+| `agent/cli.py` · `wiring.py` · `fake.py` · `fake_corpus.json` · `tools_local.py` | 로컬 CLI(`ask --fake`·`tool`·`--record`/`--replay`) · 모드별 포트 조립 · 가짜 말뭉치·규칙 LLM · 프로세스 안 도구 [P06] |
+| `agent/prompts/` · `agent/Dockerfile` | 프롬프트 `query`·`router`·`compose` + `versions.lock`(해시 잠금) · Runtime 이미지 정의(`uv export --group agent`, 빌드는 사람 H-81) [P06] |
+| `tests/unit/agent/` · `tests/unit/common/test_bedrock_adapters.py` | 흐름·SSE 예제·인용 검증·라우터·노드·부품·진입점·이미지 정의·`pg` 질의 기록(strands 없으면 모으지 않음) · Bedrock 어댑터(가짜 클라이언트, py39) [P06] |
 | `ingest/collect/config.py` · `core.py` · `targets.py` | `sources.yaml` 로더·입력 검사 · 판정·해시·reason 상수(순수 함수, CL-04~CL-08) · 입력 행 → 문서 항목(site_code로만 조인, 직접 URL 우선 D-029) [P02] |
 | `ingest/collect/robots.py` · `http.py` · `lawapi.py` | robots 판정·캐시 · HTTP 포트(재시도·크기 제한·오류 분류) · 법령 API(`base_url` 없으면 `api_not_configured`, 같은 ID 여러 판은 최신 공포) [P02] |
 | `ingest/collect/store.py` · `pipeline.py` | 레지스트리·S3 기록(`raw/`는 판 있는 행만, 격리 `raw/_quarantine/`, `raw_meta`·매니페스트 항목) · 출처별 발견·다운로드 흐름(날짜 단계는 `rqa_common.dates`, P03) [P02] |
@@ -103,9 +111,9 @@
 | `tests/unit/glue/` | 구간·빌더·curated·불변식·진입점(가짜 저장소, `memsql.py`) + `pg` 마커 문서 쓰기·적재 끝까지 [P05] |
 | `web/api/` · `web/spa/` | FastAPI [P07] · SPA [P07] |
 | `infra/cdk/README.md` | 사람용: 배포 순서 3줄·S0 확인 명령·SSM 키·`AuroraDdl` 주의·`pause`/`down`/`down-all` 차이 |
-| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개(+`ingest` 켜면 `RqaIngest`) → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
+| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개(+`ingest` 켜면 `RqaIngest`, `agent` 켜면 `RqaAgent`) → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
 | `infra/cdk/rqa_cdk/config.py` · `naming.py` · `tags.py` · `nag.py` | `Ctx`(context 검증·phase 프리셋·layers/features·계정 가드, 리전 문자열은 여기만) · 이름 규칙 · 태그 `project`·`env`·`layer` · cdk-nag 경고만 래퍼·`acknowledge` |
-| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`(P05: KB + SSM `kb_id`·`kb_data_source_id`)·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn` / P05: Glue 자산·`rqa-load`·manifest·파싱 이미지 Lambda·`rqa-ingest`·SSM `ingest_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, P05 5개 추가)·`aurora_ddl.py`·`kb.py`·`sfn_collect.py`·`sfn_ingest.py`(ASL 치환) · `rqa_cdk/models.py`(`config/models.yaml` 읽기) |
+| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`(P05: KB + SSM `kb_id`·`kb_data_source_id`)·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn` / P05: Glue 자산·`rqa-load`·manifest·파싱 이미지 Lambda·`rqa-ingest`·SSM `ingest_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, P05 5개 추가)·`aurora_ddl.py`·`kb.py`·`sfn_collect.py`·`sfn_ingest.py`(ASL 치환) · `rqa_cdk/models.py`(`config/models.yaml` 읽기, P06 `runtime_model_ids`·`invoke_arns`). P06: `data` Cognito(`rqa-users`·그룹·`rqa-spa`·도메인·SSM cognito 키) · `agent`(`RqaAgent`: Runtime `rqa_qa_runtime`·JWT 인바운드·SSM `/rqa/models/*`·`runtime_arn`) · `roles.py` `rqa-qa-runtime` |
 | `infra/cdk/rqa_cdk/ddl/` | `AuroraDdl` 핸들러(깨우기 5회·사용자 5개·적용) · `migrate.py`(파일 검사·장부 `meta.schema_migration`·적용·롤백) |
 | `infra/cdk/tests/` | 불변식(네트워크·암호화·removal·SSM 키)·IAM 와일드카드·계정 가드·태그·nag·12자리 계정 값 검사·핸들러/실행기(가짜 Data API, `cdk_fakes.py`) |
 | `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] |
