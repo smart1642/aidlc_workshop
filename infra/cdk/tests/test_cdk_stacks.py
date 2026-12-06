@@ -223,6 +223,8 @@ def test_ssm_infra_keys(dev: Synth) -> None:
         "/rqa/infra/aurora_cluster_arn",
         "/rqa/infra/aurora_database",
         "/rqa/infra/data_bucket",
+        "/rqa/infra/kb_data_source_id",
+        "/rqa/infra/kb_id",
         "/rqa/infra/registry_table",
     ]
     for stack_id in dev.stack_ids():

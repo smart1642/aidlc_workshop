@@ -1,8 +1,9 @@
 """RqaData, P01 part (13-infra-security-ops.md 3.3, 04-data-model.md 1~5).
 
 KMS key `alias/rqa-data` -> data bucket -> registry table -> Aurora Serverless v2 (0 ACU, Data API)
--> DB user secrets -> AuroraDdl -> SSM `/rqa/infra/*`. KB (P05) and Cognito (P06) are added to this
-stack by their cards. Removal follows `profile` (6.4): dev = DESTROY, prodlike = RETAIN.
+-> DB user secrets -> AuroraDdl -> KB `rqa-kb-main` (P05, after AuroraDdl) -> SSM `/rqa/infra/*`.
+Cognito (P06) is added to this stack by its card. Removal follows `profile` (6.4): dev = DESTROY,
+prodlike = RETAIN.
 """
 
 from __future__ import annotations
@@ -22,7 +23,10 @@ from constructs import Construct
 
 from rqa_cdk import naming
 from rqa_cdk.config import Ctx, check_snapshot_key
+from rqa_cdk.constructs import roles
 from rqa_cdk.constructs.aurora_ddl import AuroraDdl
+from rqa_cdk.constructs.kb import KnowledgeBase
+from rqa_cdk.models import embedding, foundation_model_arn
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.network import NetworkStack
 
@@ -97,6 +101,7 @@ class DataStack(Stack):
 
         self.cluster: rds.DatabaseCluster | None = None
         self.ddl: AuroraDdl | None = None
+        self.kb: KnowledgeBase | None = None
         if network is not None:
             self.cluster = self._aurora(network, removal)
             self._param("RQA_AURORA_CLUSTER_ARN", self.cluster.cluster_arn)
@@ -111,6 +116,40 @@ class DataStack(Stack):
                     key=self.key,
                     removal=removal,
                 )
+            if ctx.feature("kb_main") and self.ddl is not None:
+                self.kb = self._kb(self.cluster, self.ddl)
+
+    def _kb(self, cluster: rds.DatabaseCluster, ddl: AuroraDdl) -> KnowledgeBase:
+        """KB + data source after AuroraDdl (13 3.3), ids to SSM (13 4)."""
+        secret = self.user_secrets["rqa_kb"]
+        role = roles.kb_main_role(
+            self,
+            bucket=self.bucket,
+            key=self.key,
+            cluster_arn=cluster.cluster_arn,
+            kb_secret_arn=secret.secret_arn,
+            embedding_model_arn=foundation_model_arn(self, embedding()[0]),
+        )
+        acknowledge(
+            role,
+            "Object ARNs end in the curated/kb/ prefix `/*`; the trust condition names knowledge "
+            "bases of this account (`knowledge-base/*`, the KB's own ARN would be a cycle).",
+            "AwsSolutions-IAM5",
+        )
+        kb = KnowledgeBase(
+            self,
+            "KbMain",
+            role=role,
+            bucket=self.bucket,
+            key=self.key,
+            cluster_arn=cluster.cluster_arn,
+            kb_secret_arn=secret.secret_arn,
+            database=naming.AURORA_DATABASE,
+            after=ddl,
+        )
+        self._param("RQA_KB_ID", kb.kb_id)
+        self._param("RQA_KB_DATA_SOURCE_ID", kb.data_source_id)
+        return kb
 
     def _bucket(self, removal: RemovalPolicy) -> s3.Bucket:
         ctx = self.ctx
