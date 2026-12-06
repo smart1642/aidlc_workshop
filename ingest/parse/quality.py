@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | clause count | outside expected ± clause_count_tolerance | parse_below (still loaded) |
 | clause drop | below expected * clause_drop_ratio, or 0 | rules_mismatch, not loaded |
+| baseline | the Q07 fallback split (`method: baseline`, 07 15) | rules_mismatch, loaded (D-040) |
 | numbering | skipped or duplicated numbers | parse_below |
 | empty clause | body without characters | parse_below |
 | coverage | page word multiset of blocks vs the clauses covering that page | parse_below |
@@ -184,7 +185,9 @@ def evaluate(
 
     drop = float(t("parse.clause_drop_ratio", 0.5))
     tol = float(t("parse.clause_count_tolerance", 0.10))
-    if count == 0 or (expected_clauses and count < expected_clauses * drop):
+    if res.method == "baseline":  # 07 15: loaded, kept in review (D-040)
+        problems.append((ReviewKind.RULES_MISMATCH.value, "baseline"))
+    elif count == 0 or (expected_clauses and count < expected_clauses * drop):
         problems.append((ReviewKind.RULES_MISMATCH.value, "clause_drop"))
         loadable = False
     elif expected_clauses and abs(count - expected_clauses) > expected_clauses * tol:

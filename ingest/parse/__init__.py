@@ -13,11 +13,12 @@ and rqa_common.dates belong to it (D-039): when their lock changes, raise VERSIO
 fingerprint to LOCK_FINGERPRINTS (tests/unit/parse/test_version.py fails until you do).
 """
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 # parse semver -> fingerprint of the locked `parse` group + rqa_common.dates.DATES_VERSION
 # (ingest.parse.version.lock_fingerprint). One entry per released semver, newest last.
 LOCK_FINGERPRINTS = {
     "0.1.0": "340cafaf51aea4d1",  # rqa_common.dates P02 placeholder (DATES_VERSION p02-placeholder)
     "0.2.0": "aff6e67b0c888de4",  # rqa_common.dates P03 engine (DATES_VERSION p03-1)
     "0.3.0": "aff6e67b0c888de4",  # Q06 Textract scan pages + 14 rules (same lock, D-039)
+    "0.4.0": "aff6e67b0c888de4",  # Q07 general-rule fallback `baseline` (same lock)
 }

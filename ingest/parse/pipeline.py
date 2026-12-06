@@ -14,6 +14,11 @@ files. Steps 2-7 of 07 3:
    collect, ingest.collect.core, and is cut by `rqa_common.dates.split_text`) -> version_id via
    `provisional_version` against the other versions of the document (`.rN` for a date already
    taken by another content hash)
+4b. general-rule fallback (Q07, 07 15, D-040 / D-126): when the clauses drop (0, or below
+   `expected_clauses * parse.clause_drop_ratio`) the version is split again with the general
+   number chain (`numbered`, kept when it gives at least 2 valid clauses) or else `whole`; the
+   result is `method: baseline` and keeps the `rules_mismatch` review (reason `baseline`); a
+   version with no text to split stays a clause drop
 7. quality -> report.json, schema check 2 (+ `ocr_low_conf` for scan pages whose mean Textract
    line confidence is below `parse.ocr_conf_min`; `rules_reviewed` = document row `reviewed_hash`
    equals the content hash, when the row has one)
@@ -45,7 +50,7 @@ from .blocks import AdapterError, AdapterOutput
 from .headers import assign_labels, mark_headers
 from .quality import evaluate
 from .rules import Rules
-from .split import SplitContext, choose_method, pick_method, split
+from .split import SplitContext, SplitResult, choose_method, pick_method, split
 from .textfix import cleanup_blocks, compared_table, dehyphenate, foreign_blocks
 from .version import parser_version
 
@@ -53,6 +58,8 @@ LOG = logging.getLogger(__name__)
 BLOCKS_SCHEMA_VERSION = schema_version_of("blocks.schema.json")
 CLAUSES_SCHEMA_VERSION = schema_version_of("clauses.schema.json")
 DOMESTIC = frozenset({"LAW", "MFDS"})
+BASELINE = "baseline"
+BASELINE_MIN_NUMBERED = 2  # the numbered chain is kept when it gives at least this many clauses
 KordocEngine = Callable[[bytes], Mapping[str, Any]]
 
 
@@ -223,8 +230,6 @@ def parse_document(
         extra.append((ReviewKind.COLLECTION_BASIS.value, "collection_date"))
 
     if out is None:
-        from .split import SplitResult
-
         quality = evaluate(
             doc_id=inp.doc_id,
             version_id=version.version_id,
@@ -278,6 +283,14 @@ def parse_document(
     left_out = {*foreign_blocks(out.blocks, rules), *cmp.block_ids}
     res = split([b for b in out.blocks if b["block_id"] not in left_out], method, ctx, rules)
     res.known_block_ids.extend(b["block_id"] for b in out.blocks if b["block_id"] in left_out)
+    if blocks_ok and dropped(len(res.drafts), expected, thresholds):
+        kept = [b for b in out.blocks if b["block_id"] not in left_out]
+        fallback = baseline_split(kept, method, ctx, rules)
+        if fallback.drafts:  # nothing to split at all: stays a clause drop, not loaded
+            fallback.known_block_ids.extend(
+                b["block_id"] for b in out.blocks if b["block_id"] in left_out
+            )
+            res, method = fallback, BASELINE
     extra.extend(ocr_problems(inp.ocr_doc, out.ocr_pages, thresholds))
     reviewed = rules_reviewed(inp.doc_row, inp.content_hash)
 
@@ -323,6 +336,26 @@ def parse_document(
         dates, blocks_doc if blocks_ok else None, None if failed else clauses_doc,
         quality.report, status, _summary_problems(quality.problems),
     )  # fmt: skip
+
+
+def dropped(count: int, expected: int | None, thresholds: Mapping[str, Any]) -> bool:
+    """07 7 조항 수 급감: no clause, or fewer than `expected * parse.clause_drop_ratio`."""
+    drop = float(thresholds.get("parse.clause_drop_ratio", 0.5))
+    return count == 0 or bool(expected and count < expected * drop)
+
+
+def baseline_split(
+    blocks: list[dict[str, Any]], method: str, ctx: SplitContext, rules: Rules
+) -> SplitResult:
+    """07 15: the general rules after a clause drop. The `numbered` chain is kept if it gives at
+    least BASELINE_MIN_NUMBERED clauses with valid, unique keys; otherwise `whole`. The result is
+    relabelled `baseline` (`method` is the document's own method, for the log only)."""
+    res = split(blocks, "numbered", ctx, rules)
+    if res.invalid_keys or res.duplicated or len(res.drafts) < BASELINE_MIN_NUMBERED:
+        res = split(blocks, "whole", ctx, rules)
+    LOG.info("clause drop with method %s: general rules gave %d clauses", method, len(res.drafts))
+    res.method = BASELINE
+    return res
 
 
 def ocr_problems(

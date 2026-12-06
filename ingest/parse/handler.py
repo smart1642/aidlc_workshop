@@ -50,8 +50,8 @@ LOG = logging.getLogger(__name__)
 SUMMARY_KEYS = (
     "doc_id", "source", "file_sha", "registry_sk", "version_id", "version_basis",
     "version_label", "published_at", "effective_at", "repealed_date", "doc_status",
-    "parsed_prefix", "parser_version", "clause_count", "status", "review_kinds",
-)  # fmt: skip
+    "parsed_prefix", "parser_version", "clause_count", "status", "review_kinds", "method",
+)  # fmt: skip  # method: Q07, `baseline` results are loaded with their review (07 15)
 
 
 @dataclass
@@ -261,6 +261,7 @@ def rebuild(
         clause_count=int(report.get("clause_count") or 0),
         status="failed" if failed else verdict,
         review_kinds=list(report.get("review_kinds") or []),
+        method=(clauses or report).get("method"),
     )
 
 
@@ -433,6 +434,7 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         clause_count=int(out.report["clause_count"]),
         status=out.status,
         review_kinds=out.review_kinds,
+        method=out.method,
     )
 
 
