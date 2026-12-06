@@ -396,7 +396,7 @@ python eval/sample_s1.py \
 | 대상 | 하는 일 | 단계 |
 | --- | --- | --- |
 | `api_kind = law`·`admrul` | 국가법령 Open API로 현행판·연혁(`backfill`이면 모든 판)과 시행일자·공포(발령)일자·공포번호·제개정구분·폐지일자 읽기. 인증값은 Secrets `rqa/law-api`(H-24), URL 로그 마스킹. robots 검사 대상이 아니다(공식 API) | 1차 |
-| 법령 ID 찾기 | `api_params`가 있으면 그대로. 없으면 입력 행 `title`로 이름 검색 → 정확히 같은 이름 1건이면 사용 · 0건 `NOT_FOUND`(`api_no_match`) · 2건 이상 `ERROR`(`api_ambiguous`, 사람이 `api_params`를 넣는다). 과거판 주소의 `(20592,20241220)` 꼴은 (공포번호, 공포일자)로 연혁에서 그 판을 고른다. 응답 필드 이름은 확인 필요 | 1차 |
+| 법령 ID 찾기 | `api_params`가 있으면 그대로. 없으면 입력 행 `title`로 이름 검색 → 정확히 같은 이름 1건이면 사용 · 0건 `NOT_FOUND`(`api_no_match`) · 2건 이상 `ERROR`(`api_ambiguous`, 사람이 `api_params`를 넣는다). 과거판 주소의 `(20592,20241220)` 꼴은 (공포번호, 공포일자)로 연혁에서 그 판을 고른다. 판 쌍이 없고 같은 법령 ID의 판만 여럿이면 공포일이 가장 늦은 판(서로 다른 ID가 여럿일 때만 `api_ambiguous`, D-112). 응답 필드 이름은 확인 필요(H-29). `api.base_url`이 비어 있으면 API를 부르지 않고 `BLOCKED`(`api_not_configured`, H-61 · D-112) | 1차 |
 | `api_kind = ecfr` | 값만 둔다. 지금 입력에 21 CFR 본문 행이 없어 eCFR API 조회 코드는 만들지 않는다(입력에 행이 생길 때, 작업 미정 · 3차 후보, D-103). 이 값이 오면 `skip: manual_required` | 값만 |
 | `http` | 문서 항목을 그대로 넘김. 출처의 `allowed_domains` 호스트마다 `robots.txt`를 실행당 1번 읽어(9.2절) 규칙을 `staging/crawl/run_id=…/robots/{host}.txt`에 두고, 항목 주소가 Disallow면 `skip: robots_disallow`, 읽지 못하면 `skip: robots_unreachable` | 1차 |
 | `skip: manual_required` | 그대로 넘김 → 결과 `status=BLOCKED`, 사람에게(12절) | 1차 |
@@ -417,13 +417,13 @@ python eval/sample_s1.py \
 | 4 | 조건부 요청 | [1차]는 쓰지 않는다(늘 전체를 받는다). `ETag`·`If-Modified-Since` 조건부 요청과 304 → `UNCHANGED`는 Q04(14.1절, D-103). 응답의 `etag`·`last_modified`는 1차부터 저장한다 |
 | 5 | 받기 | 아래 HTTP 대응표. `allowed_domains` 밖으로 리다이렉트되면 중단(`QUARANTINED`, `domain`). 리다이렉트는 최대 5회 |
 | 5b | 화면 → 본체 | `kind`가 `regulation`·`version_of`이고 `link_pattern`이 있으면: 받은 화면(HTML)에서 href 또는 링크 글자가 정규식에 맞는 첫 `<a>`를 고른다 → 상대 주소를 풀고 → `allowed_domains`·robots(그 호스트의 캐시, 없으면 읽음)를 검사 → `wait_s` 대기 → 본체를 받는다. 일치 0건 = `NOT_FOUND`(`link_not_found`). `link_pattern`이 없으면 화면이 본체다. `list_page`·`not_a_regulation`은 링크를 따라가지 않고 화면 자체를 받는다 |
-| 5c | 형식 | 본체 형식이 `formats`에 없으면 판을 만들지 않고 `BLOCKED`(`link_rule_missing`) — 예: `formats: [pdf]`인 출처에서 링크 패턴 없이 HTML 화면만 받은 경우. `list_page`·`not_a_regulation`은 이 검사를 하지 않는다 |
+| 5c | 형식 | 본체 형식이 `formats`에 없으면 판을 만들지 않고 `BLOCKED`(`link_rule_missing`) — 예: `formats: [pdf]`인 출처에서 링크 패턴 없이 HTML 화면만 받은 경우. `list_page`·`not_a_regulation`은 이 검사를 하지 않는다. 사람이 고른 본체(문서 행 `url`)나 5b로 고른 본체는 이 검사 대신 8.1절(`html_disguise` 격리)로 간다 — 링크 규칙이 없어서가 아니므로(D-112) |
 | 6 | 차단 | 최종 주소나 본문 앞 4KB(시작값 `collect.block_scan_bytes`)에 `block_patterns` 일치 → `BLOCKED`(`block_pattern`), `check_needed=crawl_suspect`, 저장 안 함, 날짜 안 씀 |
 | 7 | 파일 검사 | 8.1절 |
 | 8 | 해시 | `file_sha` = 바이트 sha256 hex. `content_hash` = 7.1절 정규화 텍스트 sha256 hex. `file_sha`가 이전과 같으면 텍스트 추출을 건너뛴다 |
 | 9 | 판정 | 7.2절 |
 | 10 | 날짜 | 판 대상(`regulation`·`version_of`)만 10절 모듈 호출(API 필드·일반 추출기는 늘, 사이트별 `date_rules`는 승인된 것만) → 임시 버전 키(8.3절). P02 단계에서는 자리 함수(아래). 판이 없는 행(`list_page`·`not_a_regulation`)은 날짜를 계산하지 않고 날짜 칸을 비운다(`05-contracts.md`) |
-| 11 | 기록 | `NEW`·`CHANGED`만 `raw/` + `.meta.json`(8.2절) → 레지스트리(7.3절) → 결과 행(11절) |
+| 11 | 기록 | 판 대상(`kind`가 `regulation`·`version_of`)의 `NEW`·`CHANGED`만 `raw/` + `.meta.json`(8.2절) → 레지스트리(7.3절) → 결과 행(11절). `list_page`·`not_a_regulation`은 `raw/`에 두지 않고 `DOC`의 비교 값(`last_file_sha`·`content_hash`)만 갱신한다(D-112) |
 
 | HTTP 응답 | 처리 |
 | --- | --- |
@@ -446,11 +446,11 @@ python eval/sample_s1.py \
 | 항목 | 내용 |
 | --- | --- |
 | 매니페스트 | `change_type ∈ {NEW, CHANGED}`이고 판 대상(`kind`가 `regulation`·`version_of`)인 항목만 → `manifests/{run_id}.json`. 이것이 적재 범위다(문서 행이 없는 임시 문서 행 포함, 문서 정보는 항목 칸 `title`·`doc_type`·`lang`·`issuer`로). `version_of` 행의 항목은 부모 `doc_id`에 `kind: regulation`으로 넣는다(매니페스트는 `regulation`만 담는다는 계약 그대로). `contracts/manifest.schema.json`으로 검사한 뒤 쓰기(받은 결정 수집-R6) |
-| `schema_version` · `target_account` | `"1.0"` · 실행 입력 값을 최상위에 넣음(적재 SF가 다시 비교). `target_account`는 받은 04 §1에 선택 필드로 이미 있다 |
+| `schema_version` · `target_account` | 매니페스트 스키마의 현재 판(`"1.1"` — 항목 칸 `title`·`doc_type`·`lang`·`issuer` 덧붙임, D-102 · D-112) · 실행 입력 값을 최상위에 넣음(적재 SF가 다시 비교). `target_account`는 받은 04 §1에 선택 필드로 이미 있다 |
 | 실행 요약(레지스트리) | `PK=RUN#{run_id}, SK=META`에 `counts{discovered,new,changed,unchanged,quarantined,blocked,not_found,error,partial}`·`result_code`·`finished_at`. `result_code ≠ COLLECT_FAILED`이면 `PK=RUN, SK=LATEST`에 `run_id`(조건부, `04-data-model.md` 3.5절) |
 | 실행 요약(파일) | `staging/crawl/run_id=…/summary.json`·`summary.md`: 층 × `status` 표 · `reason`별 건수 · 수집 자동화율(자동 대상 중 `NEW`·`CHANGED`·`UNCHANGED` 수 ÷ 자동 대상 수 — 첫 실행 64행이면 분모 34, D-094) · `raw/`에 1건 이상 있는 층 목록 · **손으로 받을 행 목록**(`site_code`·`url`·`reason`·골든 정답 문서 여부, 4.4절 순서, `manual_put.py` 명령 틀 포함) · 경고(`user_agent` 연락처 빔, 입력 `kind`·`fetch_route`와 어긋난 응답) |
-| 빠진 행 | `Discover`가 `FAILED`인 출처의 행 = `ERROR`(`discover_failed`). 그 밖에 결과가 없는 입력 행 = `NOT_FOUND`(`missing_result`) |
-| `dup_of` 행 | 첫 행의 결과 행을 `site_code`·`url`만 바꿔 복사한다 |
+| 빠진 행 | `Discover`가 `FAILED`인 출처의 행 = `ERROR`(`discover_failed`). SF Catch가 돌려준 행(레지스트리 기록 없음) = `ERROR`(`lambda_error`)를 여기서 기록(D-112). 그 밖에 결과가 없는 입력 행 = `NOT_FOUND`(`missing_result`) |
+| `dup_of` 행 | 첫 행의 결과 행을 `site_code`·`url`만 바꿔 복사한다. 매니페스트에는 문서를 한 번만 넣는다 |
 | 출력 | `{manifest_key, summary_key, n_items, counts, result_code}` |
 | 권한 | `manifests/*`·`staging/crawl/*` 쓰기 — `rqa-collect-lambda`(받은 03 §1은 SF ResultWriter가 쓴다고 했으나 Lambda가 쓴다, 받은 12 #8) |
 
@@ -458,7 +458,7 @@ python eval/sample_s1.py \
 
 | 명령 | 하는 일 | 누가 |
 | --- | --- | --- |
-| `plan --input config/s1_sample.csv --input config/golden_docs.csv --run-id <id>` | 합집합 입력 CSV(4.4절)와 실행 입력 JSON을 로컬에 만들고 `sources.yaml`·결합을 검사해 대상 수(자동·수동 대상·층별)를 출력. AWS·외부 호출 없음 | 에이전트·사람 |
+| `plan --input config/s1_sample.csv --input config/golden_docs.csv --run-id <id> [--no-ingest]` | 합집합 입력 CSV(4.4절)와 실행 입력 JSON을 로컬에 만들고(`--no-ingest`면 `start_ingest: false` — `rqa-ingest`가 생기는 P05 전, D-112) `sources.yaml`·결합을 검사해 대상 수(자동·수동 대상·층별)를 출력. AWS·외부 호출 없음 | 에이전트·사람 |
 | `start --plan <폴더>` | 입력 CSV를 `manifests/input/{run_id}.csv`로 올리고 `rqa-collect`를 시작. 계정 확인(`sts:GetCallerIdentity`) 뒤에만 | 사람(WSL) |
 
 ## 7. 판정 규칙 [1차]
@@ -516,7 +516,7 @@ python eval/sample_s1.py \
 | 1 읽기 | `LATEST`(강한 일관성) · `DOC` · `Query begins_with(SK, 'VER#')`(같은 해시의 판 찾기) |
 | 2 판정 | 7.2절. 쓸 항목과 트랜잭션 꼴을 정한다 |
 | 3 쓰기 | `TransactWriteItems` 1건(아래 두 꼴 중 하나). 반쯤 기록된 상태를 만들지 않는다 |
-| 4 취소되면 | 취소 사유를 항목별로 본다. 판 Put의 조건 실패(같은 판이 이미 있음) = 중복 → 오류가 아니고 결과 행·`DOC`만 다시 Put한다. 그 밖(`LATEST` 경합 포함)은 다시 시도하지 않고 결과 행·`DOC`만 써서 `ERROR`(`registry_conflict`) |
+| 4 취소되면 | 취소 사유를 항목별로 본다. 판 Put의 조건 실패(같은 판이 이미 있음) = 중복 → 오류가 아니고 결과 행·`DOC`만 다시 Put한다(더 새 판 꼴에서는 이미 그 판을 가리키는 `LATEST` Put의 조건 실패도 함께 중복으로 본다, D-112). 그 밖(`LATEST` 경합 포함)은 다시 시도하지 않고 결과 행·`DOC`만 써서 `ERROR`(`registry_conflict`) |
 
 | 꼴 | 언제 | 넣는 항목 |
 | --- | --- | --- |
@@ -544,7 +544,7 @@ python eval/sample_s1.py \
 
 | `status` | `reason` |
 | --- | --- |
-| `BLOCKED` | `manual_required` · `robots_disallow` · `robots_unreachable` · `connect_timeout` · `block_pattern` · `http_401`·`http_403`·`http_429`·`http_451` · `link_rule_missing` |
+| `BLOCKED` | `manual_required` · `robots_disallow` · `robots_unreachable` · `connect_timeout` · `block_pattern` · `http_401`·`http_403`·`http_429`·`http_451` · `link_rule_missing` · `api_not_configured`(덧붙임, D-112) |
 | `NOT_FOUND` | `http_404`·`http_410` · `link_not_found` · `api_no_match` · `missing_result` |
 | `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` |
 | `QUARANTINED` | `domain` · `signature` · `html_disguise` · `size` · `unreadable` · `encrypted` · `zip_bomb` |

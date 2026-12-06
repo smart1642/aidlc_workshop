@@ -226,6 +226,8 @@ P01에서 정한 핀(설치 시점 값, D-110):
 | 3.9(`common/constraints-glue.txt`) | `pydantic==2.13.5` · `pydantic-core==2.46.5` · `pyyaml==6.0.3` · `typing-extensions==4.16.0` · `typing-inspection==0.4.2` · `annotated-types==0.7.0`. 3.9 venv의 pytest는 `8.4.2`(pytest 9는 3.9를 받지 않음, `Makefile` `PY39_PYTEST`) |
 | GitHub Action | `astral-sh/setup-uv` v9.0.0 · `actions/checkout` v7.0.1 · `actions/setup-node` v7.1.0(전체 SHA는 `ci.yml`) |
 
+P02에서 정한 핀(설치 시점 값, D-112): 그룹 `collect` — `defusedxml==0.7.1` · `jsonschema==4.26.0` · `pdfplumber==0.11.11` · `pyyaml==6.0.4` · `urllib3==2.8.0`(boto3는 Lambda 런타임 것). `dev` 그룹 추가 — `moto[dynamodb,s3,stepfunctions]==5.2.6` · `boto3`.
+
 Dependabot(`.github/dependabot.yml`, 대상 `develop`): P00 `uv`(`/`) · P04 `docker`·`npm`(`/ingest/parse`) · P06 `docker`(`/agent`) · P07 `npm`(`/web/spa`)·`docker`(`/web/api`). `node`·`python` 이미지는 major·minor 올림을 무시한다(Node 고정 정책).
 
 ### 2.4 쓰지 않는 것
@@ -341,7 +343,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 
 번들 규칙:
 
-- zip: `make build-lambdas`가 `uv export --only-group <그룹>` → `uv pip install --target build/lambda/<이름> --python-platform aarch64-manylinux2014 --python-version 3.12 --only-binary :all:` + `rqa_common` 휠 설치 + 소스 폴더를 **리포 경로 그대로** 복사한다(`build/lambda/<이름>/ingest/collect/…`). 경로를 보존하지 않으면 `tools/search/mcp.py`가 `mcp` SDK를 가린다. `make synth`는 `build-lambdas`에 의존한다.
+- zip: `make build-lambdas`가 `uv export --only-group <그룹>` → `uv pip install --target build/lambda/<이름> --python-platform aarch64-manylinux_2_28 --python-version 3.12 --only-binary :all:`(pillow — pdfplumber 의존 — 에 manylinux2014 aarch64 휠이 없어 2_28. Lambda python3.12는 AL2023·glibc 2.34, D-112) + `rqa_common` 휠 설치 + 소스 폴더를 **리포 경로 그대로** 복사한다(`build/lambda/<이름>/ingest/collect/…`). 경로를 보존하지 않으면 `tools/search/mcp.py`가 `mcp` SDK를 가린다. `make synth`는 `build-lambdas`에 의존한다. 구현은 `scripts/build_lambdas.py`(번들 표 `BUNDLES`, P02는 4개 함수가 같이 쓰는 `build/lambda/collect` 1개, 데이터 파일 `config/*.yaml`·`config/*.csv`·`contracts/*.schema.json`), `--sources-only`는 의존성 없이 소스만(CDK 테스트용, D-112).
 - 컨테이너: 빌드 컨텍스트는 리포 루트 + `-f <폴더>/Dockerfile`. 루트 `.dockerignore`와 CDK 자산 `exclude`로 그 이미지가 쓰는 폴더만 넣는다(커밋마다 이미지 해시가 바뀌지 않게). 이미지 안 경로도 리포 구조를 보존하고 번들 루트는 `RQA_BUNDLE_ROOT=/var/task`(Dockerfile `ENV`, D-102)다.
 - Glue: 데이터 파일(`config/*.yaml`·`kg/*.yaml`)을 zip 안에서 읽을 수 있는지는 확인 필요다. 안 되면 `--extra-files`로 넘긴다(P05 배포에서 확정, `bundle_path()` 한 곳만 바뀐다).
 - 이미지 빌드(`make build-images`)는 사람이 한다. 에이전트는 Dockerfile 정적 검사까지.
@@ -723,6 +725,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | D-023 | Claude Code 권한 초안 | 개인 `.claude/settings.local.json`에만 | 9 |
 | D-024 | 운영 기록 | `docs/worklog.md` 하나 | 3.1 · 4.2 · 11.1 |
 | D-109 | P00 구현 값 | mypy 대상 3.10 · 3.9 venv pytest 8.4.2 · P00 핀 표 · `make audit`·`scripts/check_deps.py` | 2.1 · 2.3 · 2.4 · 7.3 |
+| D-112 | P02 구현 값 | zip 플랫폼 `aarch64-manylinux_2_28` · `scripts/build_lambdas.py` · P02 핀 | 2.3 · 3.3 |
 | D-025 | `make` 대상·마커·CI 잡 | 7.2·7.3절 표. CI 잡은 P00 PR에서 `ci.yml`에 더한다 | 2.2 · 3.1 · 7.2 · 7.3 |
 | D-026 | 3.9 검증 · 계약 원천 · import 방향 · ID 전파 | 작업 공간 밖 3.9 venv · 스키마 파일이 원천(생성기 없음) · `import-linter` · `query_id` 전파 규칙 | 2.5 · 3.2 · 5 · 6.2 |
 | D-027 | 계약 검사 범위 | `make contracts`가 하위 호환까지(처음 MINOR를 올리는 PR부터, D-103). 가짜 어댑터도 계약 테스트 통과. `schema_version` 패턴 | 5 · 7.3 |
