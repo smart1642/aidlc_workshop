@@ -1,0 +1,28 @@
+# 작업 로그
+
+운영 기록은 이 파일 하나다(D-024). 측정값 · 시작값 변경 · 실험 결과 · 배포 확인 수치를 적는다. 한 일은 `CHANGELOG.md` · `agent-docs/PROGRESS.md`에 적는다.
+
+## 쓰는 법
+
+| 규칙 | 내용 |
+| --- | --- |
+| 덧붙이기만 | 아래 "기록"의 맨 끝에 한 건씩 더한다. 앞 기록은 고치지 않는다 |
+| 한 건 | 제목 줄 `## YYYY-MM-DD HH:MM · S{n}`(실행한 때, 단계 코드 S0~S9) + 4칸(배경 · 작업 · 결과 · 후속) 순서대로. 형식은 `agent-docs/design/13-infra-security-ops.md` 11절 |
+| 결과 | 수치로 쓴다. 시작값(`config/thresholds.yaml`)을 바꿨으면 키 · 값 · 이유를 후속에 |
+| 실험 | 이 파일의 "실험" 표에 실행 한 번 = 한 줄. 표 머리는 첫 실험이 만든다(`agent-docs/design/17-experiments.md` 7절) |
+| 공개 리포 | 계정 ID · ARN · 실제 리소스 이름 · 비밀값 · 회사 정보를 쓰지 않는다(`AGENTS.md` 3절) |
+| 검사 | `tests/unit/repo/test_worklog.py`가 제목 줄과 4칸 순서를 본다(`make test`) |
+
+한 건 예시(값은 가짜다):
+
+```markdown
+## YYYY-MM-DD HH:MM · S4
+- 배경: KB 숫자 필터 + HYBRID 0건
+- 작업: 필터를 도구 후처리로, 후보 30 → 60
+- 결과: 자기 검색 통과 수, 기관별 질의 통과 수(수치로)
+- 후속: thresholds.yaml search.retrieve_n = 60
+```
+
+## 기록
+
+아직 없다.
