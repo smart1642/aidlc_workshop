@@ -9,7 +9,8 @@
 # - By hand: the pgvector service image digest of the CI job `pg` (Dependabot does not read service images).
 # - docker + npm /ingest/parse: active from P04 (base image digests of ingest/parse/Dockerfile; the kordoc engine
 #   in package-lock.json). A kordoc update changes parser_version (+kordoc-{v}): merge it on purpose (07 7.1).
-# - Later: docker for /agent (P06), npm for /web/spa and docker for /web/api (P07) (03-architecture.md 2.3).
+# - docker /agent: active from P06 (base image digests of agent/Dockerfile, the same pins as /ingest/parse).
+# - Later: npm for /web/spa and docker for /web/api (P07) (03-architecture.md 2.3).
 # Security alerts, security updates and secret scanning are repository settings (docs/guide/github-settings.md).
 version: 2
 updates:
@@ -93,3 +94,22 @@ updates:
     groups:
       parse-engine:
         update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /agent
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      agent-images:
+        update-types: [minor, patch]
+    # Python stays on 3.12 (03-architecture.md 2.3): only patch / digest moves.
+    ignore:
+      - dependency-name: public.ecr.aws/lambda/python
+        update-types: [version-update:semver-major, version-update:semver-minor]
