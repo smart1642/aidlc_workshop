@@ -12,13 +12,14 @@ document-link count. At least 3 s between requests to the same host. Nothing els
 from __future__ import annotations
 
 import csv
+import html
 import re
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit, urlunsplit
 
 UA = "rqa-collector/0.0-research (+personal research probe)"
 PRODUCT = "rqa-collector"
@@ -141,10 +142,34 @@ def allowed(rules: list[tuple[bool, str]], url: str) -> bool:
 def summarize(body: bytes) -> tuple[str, int, int]:
     text = body.decode("utf-8", errors="replace")
     m = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)
-    title = re.sub(r"\s+", " ", m.group(1)).strip()[:50] if m else ""
+    title = html.unescape(re.sub(r"\s+", " ", m.group(1))).strip()[:50] if m else ""
     hrefs = re.findall(r"href=[\"']([^\"']+)", text, re.I)
     docs = sum(1 for h in hrefs if DOC_LINK.search(h))
     return title, len(hrefs), docs
+
+
+def refresh_target(body: bytes) -> str:
+    """Small pages often only redirect by <meta refresh> or script: show where to."""
+    text = body.decode("utf-8", errors="replace")
+    m = re.search(r"http-equiv=[\"']?refresh[^>]*url=([^\"'>]+)", text, re.I) or re.search(
+        r"location(?:\.href)?\s*=\s*[\"']([^\"']+)", text, re.I
+    )
+    return m.group(1).strip()[:80] if m else ""
+
+
+def search_hits(url: str, body: bytes) -> tuple[str, str]:
+    """For a board search URL (srchWord=): result count text and titles containing the word."""
+    word = parse_qs(urlsplit(url).query).get("srchWord", [""])[0].strip()
+    if not word:
+        return "", ""
+    text = body.decode("utf-8", errors="replace")
+    total = re.search(r"총\s*(?:<[^>]+>\s*)*([\d,]+)\s*(?:<[^>]+>\s*)*건", text)
+    titles = []
+    for inner in re.findall(r"<a\b[^>]*>(.*?)</a>", text, re.I | re.S):
+        t = html.unescape(re.sub(r"<[^>]+>|\s+", " ", inner)).strip()
+        if word.split()[0] in t and t not in titles:
+            titles.append(t[:70])
+    return (total.group(1) if total else "?"), " / ".join(titles[:5])
 
 
 def main() -> int:
@@ -171,6 +196,9 @@ def main() -> int:
             "title": "",
             "links": "",
             "doc_links": "",
+            "total": "",
+            "hits": "",
+            "refresh": "",
             "error": "",
         }
         if host not in robots:
@@ -188,6 +216,9 @@ def main() -> int:
             row["error"] = rules
         elif not allowed(rules, url):
             row["robots"] = "disallow"
+            row["error"] = "robots rules: " + "; ".join(
+                ("Allow: " if a else "Disallow: ") + pat for a, pat in rules[:6]
+            )
         else:
             row["robots"] = "allow"
             wait(host)
@@ -198,11 +229,22 @@ def main() -> int:
             if body:
                 row["title"], links, docs = summarize(body)
                 row["links"], row["doc_links"] = str(links), str(docs)
+                row["total"], row["hits"] = search_hits(url, body)
+                if len(body) < 2000:
+                    row["refresh"] = refresh_target(body)
         results.append(row)
         print(
             f"{tid:12} {row['robots']:22} {row['status']:5} {row['bytes']:>8}B "
             f"docs={row['doc_links'] or '-':>3}  {row['title'] or row['error']}"
         )
+        if row["total"]:
+            print(
+                f"{'':12} -> 검색 결과 총 {row['total']}건 | {row['hits'] or '(제목 일치 없음)'}"
+            )
+        if row["refresh"]:
+            print(f"{'':12} -> 이동: {row['refresh']}")
+        if row["robots"] == "disallow":
+            print(f"{'':12} -> {row['error']}")
 
     out = Path(__file__).with_name("kr_check_result.csv")
     with out.open("w", encoding="utf-8-sig", newline="") as f:
