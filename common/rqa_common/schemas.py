@@ -643,6 +643,9 @@ class DateRules(Contract):
 
 class FetchCfg(Contract):
     browser: Optional[bool] = None
+    wait_for: Optional[str] = None  # Q03 (06 14.3)
+    main_link: Optional[str] = None
+    version: Optional[str] = None
 
 
 class BackfillVersion(Contract):
