@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/blocks.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_id",
+    "file_sha",
+    "parser_version",
+    "blocks"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "doc_id": {
+      "type": "string"
+    },
+    "file_sha": {
+      "type": "string"
+    },
+    "parser_version": {
+      "type": "string"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "block_id",
+          "type",
+          "text"
+        ],
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "pattern": "^b\\d{4,}$"
+          },
+          "type": {
+            "enum": [
+              "heading",
+              "paragraph",
+              "list_item",
+              "table",
+              "caption",
+              "header_footer"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "level": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "number_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "table": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "병합 셀을 살린 HTML"
+          },
+          "src": {
+            "type": "object",
+            "properties": {
+              "adapter": {
+                "enum": [
+                  "api_xml",
+                  "kordoc",
+                  "pdfplumber",
+                  "textract",
+                  "html"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              }
+            }
+          },
+          "ocr_conf": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "제안, [2차] Textract 블록 신뢰도"
+          }
+        }
+      }
+    }
+  }
+}

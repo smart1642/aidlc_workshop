@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/clauses.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_id",
+    "version_id",
+    "file_sha",
+    "parser_version",
+    "clauses"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "doc_id": {
+      "type": "string"
+    },
+    "version_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(\\.r\\d+)?$"
+    },
+    "file_sha": {
+      "type": "string"
+    },
+    "parser_version": {
+      "type": "string"
+    },
+    "method": {
+      "enum": [
+        "numbered",
+        "law_kr",
+        "law_cfr",
+        "webpage",
+        "table_rows",
+        "whole",
+        "baseline"
+      ],
+      "description": "적재-R18"
+    },
+    "clauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "clause_key",
+          "clause_ver_id",
+          "source",
+          "doc_id",
+          "version_id",
+          "version_basis",
+          "section_path",
+          "text",
+          "text_sha",
+          "file_sha",
+          "parser_version"
+        ],
+        "properties": {
+          "clause_key": {
+            "type": "string"
+          },
+          "clause_ver_id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "doc_id": {
+            "type": "string"
+          },
+          "version_id": {
+            "type": "string"
+          },
+          "version_basis": {
+            "enum": [
+              "effective",
+              "issue",
+              "label",
+              "collection"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "effective_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "effective_override": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "section_path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "text_sha": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "표 HTML"
+          },
+          "lang": {
+            "enum": [
+              "ko",
+              "en"
+            ]
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "file_sha": {
+            "type": "string"
+          },
+          "parser_version": {
+            "type": "string"
+          },
+          "is_deleted": {
+            "type": "boolean",
+            "description": "제안: \"삭제\" 조문(키 유지, KB 제외)"
+          },
+          "rules_reviewed": {
+            "type": "boolean",
+            "description": "적재-R18 v8, [2차]"
+          }
+        }
+      }
+    }
+  }
+}

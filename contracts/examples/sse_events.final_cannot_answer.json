@@ -1,0 +1,17 @@
+{
+  "type": "final",
+  "answer": "이번 조회로는 그 날짜에 유효한 판을 찾지 못했습니다.",
+  "citations": [],
+  "confidence": null,
+  "low_evidence": true,
+  "cannot_answer": true,
+  "cannot_answer_reason": "version_not_found",
+  "candidates": [
+    {
+      "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조의2@2024-08-01",
+      "title": "제12조의2(청정 구역 점검)"
+    }
+  ],
+  "question_type": "clause_search",
+  "prompt_version": "compose@1"
+}

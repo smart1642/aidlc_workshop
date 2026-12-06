@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/revision_chain.schema.json",
+  "type": "object",
+  "required": [
+    "clause_key",
+    "steps",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "clause_key": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "array",
+      "description": "옛 판 → 새 판 순서",
+      "items": {
+        "type": "object",
+        "required": [
+          "clause_ver_id",
+          "version_id",
+          "valid_from",
+          "valid_to",
+          "doc_status",
+          "change_type"
+        ],
+        "properties": {
+          "clause_ver_id": {
+            "type": "string"
+          },
+          "version_id": {
+            "type": "string"
+          },
+          "version_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_from": {
+            "type": "string"
+          },
+          "valid_to": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doc_status": {
+            "type": "string"
+          },
+          "window_state": {
+            "type": "string"
+          },
+          "text_sha": {
+            "type": "string"
+          },
+          "change_type": {
+            "enum": [
+              "first",
+              "modified",
+              "added",
+              "deleted",
+              "renumbered",
+              "unchanged"
+            ],
+            "description": "1차는 text_sha 비교로 first·modified·unchanged만(제안). 2차는 clause_change 값"
+          },
+          "change_class": {
+            "enum": [
+              "substantive",
+              "editorial",
+              null
+            ],
+            "description": "[2차]"
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "[2차] clause_change.summary"
+          },
+          "edge_confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "SUPERSEDES 간선 confidence (0.8 미만은 '가능성')"
+          },
+          "is_current": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean"
+    }
+  }
+}

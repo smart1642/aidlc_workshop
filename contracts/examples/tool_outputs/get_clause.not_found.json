@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "found": false,
+  "clause": null,
+  "nearest_prior": {
+    "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조의2@2021-03-01",
+    "version_id": "2021-03-01",
+    "valid_from": "2021-03-01"
+  },
+  "not_confirmed": true
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "clause_key": "MFDS/MFDS-GMP-REG/제12조의2",
+  "steps": [
+    {
+      "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조의2@2021-03-01",
+      "version_id": "2021-03-01",
+      "version_label": "2021-03-01 개정",
+      "valid_from": "2021-03-01",
+      "valid_to": "2024-08-01",
+      "published_at": null,
+      "doc_status": "final",
+      "window_state": "closed",
+      "text_sha": "sha256:5ad59d2d21d7848bbcea10a6f857d997512b8c72cd297c4501a2b5d002f0ea21",
+      "change_type": "first",
+      "change_class": null,
+      "summary": null,
+      "edge_confidence": null,
+      "is_current": false
+    },
+    {
+      "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조의2@2024-08-01",
+      "version_id": "2024-08-01",
+      "version_label": "2024-08-01 개정",
+      "valid_from": "2024-08-01",
+      "valid_to": "9999-12-31",
+      "published_at": "2024-07-15",
+      "doc_status": "final",
+      "window_state": "open",
+      "text_sha": "sha256:a8c233d1b9064384cb61a30eed7c31b952364e82552253472e9ea62b42b5a5a2",
+      "change_type": "modified",
+      "change_class": null,
+      "summary": null,
+      "edge_confidence": 1.0,
+      "is_current": true
+    }
+  ],
+  "not_confirmed": false
+}

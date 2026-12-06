@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "site_code": "PUB-MFDS-001",
+  "url": "https://example.org/mfds/gmp-reg",
+  "kind": "regulation",
+  "version_name": "2024-08-01 개정",
+  "enacted_date": "",
+  "effective_date": "2024-08-01",
+  "revised_date": "2024-07-15",
+  "date_basis": "page_field",
+  "date_snippet": "시행일 2024. 8. 1.",
+  "confidence": 0.9,
+  "is_current": true,
+  "status": "NEW",
+  "reason_summary": "",
+  "reason_quote": "",
+  "source_url": "https://example.org/mfds/gmp-reg",
+  "check_needed": "",
+  "ref_enfc": "",
+  "diff_vs_ref": ""
+}
