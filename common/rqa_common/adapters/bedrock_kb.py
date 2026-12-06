@@ -46,9 +46,13 @@ def kb_filter(filters: Optional[Mapping[str, Any]]) -> Optional[dict[str, Any]]:
 class BedrockKb:
     """Built by every `runtime("aws")`; the KB ID and the client are needed only on `retrieve`."""
 
-    def __init__(self, kb_id: Optional[str] = None, client: Any = None) -> None:
+    def __init__(
+        self, kb_id: Optional[str] = None, client: Any = None, search_type: str = SEARCH_TYPE
+    ) -> None:
         self.kb_id = kb_id
         self._client = client
+        # HYBRID by default; the evaluator switches it to SEMANTIC for GR-17 (eval --search-type)
+        self.search_type = search_type
 
     def _get_client(self) -> Any:
         if self._client is None:  # pragma: no cover - boto3
@@ -72,7 +76,7 @@ class BedrockKb:
             self.kb_id = settings().environ.get("RQA_KB_ID") or None
         if not self.kb_id:
             raise ConfigError("RQA_KB_ID is not set")
-        vector: dict[str, Any] = {"numberOfResults": int(k), "overrideSearchType": SEARCH_TYPE}
+        vector: dict[str, Any] = {"numberOfResults": int(k), "overrideSearchType": self.search_type}
         translated = kb_filter(filters)
         if translated is not None:
             vector["filter"] = translated
