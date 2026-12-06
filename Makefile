@@ -150,9 +150,9 @@ eval-qa: ## Q&A evaluation -> eval/out/<run_id>.json (GOLD=, SPLIT=dev|test|all,
 	$(UV) run python -m eval.run_qa --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
 	  --split $(SPLIT) --fixture-dir $(FIXTURE_DIR) $(if $(FAKE),--fake --yes,) $(if $(YES),--yes,)
 
-eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, FAKE=1 [FAIL_EVERY=N] or YES=1 for AWS)
+eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, SPLIT=, OUT=, FAKE=1 [FAIL_EVERY=N] or YES=1 for AWS)
 	$(UV) run python -m eval.rerank_compare --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
-	  $(if $(FAKE),--fake $(if $(FAIL_EVERY),--fail-every $(FAIL_EVERY),),--aws $(if $(YES),--yes,))
+	  --split $(SPLIT) $(if $(OUT),--out $(OUT),) $(if $(FAKE),--fake $(if $(FAIL_EVERY),--fail-every $(FAIL_EVERY),),--aws $(if $(YES),--yes,))
 
 eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
 	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \
