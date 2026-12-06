@@ -90,6 +90,9 @@ jobs:
         run: make sync
       - name: Check
         run: make check
+      # kordoc (ingest/parse/package-lock.json) on Node from .nvmrc parses a synthetic PDF (03-architecture.md 8, P04).
+      - name: Parse engine smoke
+        run: make engine-smoke
       # pip-audit needs the network (PyPI / OSV), so it is not part of make check.
       - name: Audit
         run: make audit
