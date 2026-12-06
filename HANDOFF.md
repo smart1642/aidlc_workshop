@@ -134,6 +134,12 @@
 - [ ] **H-142 dev·test 지표 보고서(Q16 수용 기준, D-145 · D-146)** — 배포 뒤 WSL에서 `make eval-qa SPLIT=dev YES=1`을 `--lang ko`·`en` 두 번(실제 모델 호출, 비용 확인 뒤), test도 같게 → `make eval-report RUNS="<ko run_id> <en run_id>" MD=eval/out/report.md` → ✔ 보고서에 지표 전부(언어별·유형별·엄격/관대·r@10·MRR@10·후보 재현율·Wilson 구간·그래프·에이전트 로그)가 나오고, test 수치와 Wilson 구간을 `docs/worklog.md`에. 문항이 50개 미만이면 언어 4칸은 건너뜀이 정상(D-103)
 - [ ] **H-143 기준 실행 커밋(Q16 → Q17·실험 X, D-060)** — H-142의 `--split all`·`dev`·`test` 실행 결과에서 `eval.store.baseline_record`로 `eval/baselines/qa_{split}.json`을 만들어 PR로 커밋 → ✔ 세 파일의 `golden_sha`가 지금 골든 파일과 같고, Q17 게이트가 `qa_all.json`을 읽음
 - [ ] **H-144 개정 P/R 정답(12 9.1절, D-146)** — 개정 P/R은 식약처 신구조문 대비표를 정답으로 `change_class`를 채점하는 지표인데 골든셋에 그 정답이 없어 보고서에 `not_measured`로 둠 → ✔ 대비표 정답을 만들지 정함. 만들면 정답 파일 형식(골든 선택 칸 또는 별도 파일)을 정해 알려 주면 에이전트가 채점 함수를 더함
+- [ ] **H-183 OIDC·M2M 첫 배포(Q17, D-168)** — `CDK_CTX`에 `-c phase=2 -c github_repo=<owner/repo>`(계정에 GitHub OIDC 공급자가 이미 있으면 `-c github_oidc_provider_arn=<ARN>`도)를 넣고 `make deploy` → ✔ IAM에 공급자 1개 · `rqa-ci-github`(sub `repo:<owner/repo>:ref:refs/heads/main`)·`rqa-cd-github`(sub `…:environment:rqa-deploy`) · Cognito 클라이언트 `rqa-ci-m2m` · 시크릿 `rqa/ci-cognito`에 `client_id`·`client_secret`·`scope` 3키(값은 보지 말고 키만) · SSM `/rqa/infra/rerank_*`(rerank가 켜졌을 때)
+- [ ] **H-184 GitHub 설정(Q17, H-48 세부)** — 환경 `rqa-deploy`(필수 승인자, 배포 브랜치 `main`만)에 secret `AWS_ROLE_ARN`(=`rqa-cd-github`)·`AWS_ACCOUNT`·`ALLOWED_ACCOUNTS`·`COLLECTOR_CONTACT`·`ALARM_EMAIL`·`RQA_GITHUB_REPO`, 저장소 secret `AWS_EVAL_ROLE_ARN`(=`rqa-ci-github`) → ✔ `main`에서 `cd.yml`을 돌리면 승인 대기로 멈춤, 다른 브랜치에서는 잡이 건너뜀
+- [ ] **H-185 `cd.yml` 첫 실행(Q17, D-168)** — 승인 뒤 → ✔ arm64 runner에서 이미지 자산·SPA `BucketDeployment`까지 `cdk deploy --all` 성공, 로그에 계정 ID·ARN이 마스킹됨. 평소 `make pause` 상태였다면 끝난 뒤 WSL에서 `make resume`(웹 동시성은 CloudFormation이 되돌리지 않음)
+- [ ] **H-186 M2M 토큰으로 Runtime 호출(Q17, D-166)** — `eval.yml` 첫 실행(H-49) → ✔ `eval.ci_env`가 변수 이름만 찍고, 첫 문항이 Runtime 답을 받음(Runtime JWT 인증기가 client credentials 액세스 토큰의 `client_id`를 받아들임). 401이면 Runtime의 허용 클라이언트·토큰 범위를 보고 `docs/worklog.md`에. Memory에 이 클라이언트의 기록이 생기지 않음(D-084)
+- [ ] **H-187 평가 역할 권한 충분성(Q17, D-166 · D-168)** — H-186 실행 로그 → ✔ `AccessDenied`가 없음. 있으면 빠진 동작을 `roles.ci_github_role`에 PR로 더함(검색 패스·채점이 이 프로세스에서 돌아 KB·Data API·모델·`/rqa/models/*`를 직접 부름)
+- [ ] **H-188 CI의 promptfoo 실행 여부(Q17, D-167)** — 지금 `eval.yml`은 결정적 인젝션 세트(`eval.injection --fake`)로 게이트하고 모델 행동은 사람의 promptfoo 실행(H-47)만 본다 → ✔ H-141로 promptfoo 버전을 고정한 뒤, CI에서도 돌릴지(그러려면 `rqa_test` KB 소스와 평가 역할 권한이 더 필요) 정해 알려 주기
 
 ## 6. 3차·실험 (R01~R19 · X)
 
