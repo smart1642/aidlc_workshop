@@ -115,6 +115,8 @@
 
 - [ ] **H-42 배포해 봐야 아는 것(Q03 · Q05 · Q13 · Q14)** — Playwright 컨테이너·Harness·Gateway·Policy·Memory 배포 시험 → ✔ 되면 포함, 안 되면 빼고 대안. Q14 몫은 H-135~H-140으로 나눔
 - [ ] **H-43 주기 수집 켜기(Q04)** — 비용을 잰 뒤 Scheduler·247건 전체 → ✔ Cost Explorer 확인, 안 켜면 꺼짐 유지
+- [ ] **H-165 Q04 수집 SF 배포 시험(D-157, Scheduler 켜기 전)** — 꺼진 Scheduler 그대로 `make deploy` 뒤 `ingest/collect/cli.py start`로 표본 1회 + 콘솔에서 `rqa-collect`를 입력 `{"trigger":"schedule"}`로 두 번 시작 → ✔ ① `Download`가 Distributed Map으로 돌고 `staging/crawl/run_id=…/{map run id}/manifest.json`이 생기며 finalize 요약이 1차와 같은 행 수 ② 첫 시작이 `collect-YYYY-MM-DD`(서울 날짜) 실행을 만들고 두 번째는 `AlreadyStarted`로 끝남(오류 이름 `Sfn.ExecutionAlreadyExistsException` 확인) ③ `rqa-ops`가 없을 때 `AlertPartial`·`AlertFailed`가 실행을 막지 않음. 다르면 결과를 `docs/worklog.md`에 적고 에이전트에 고칠 것을 요청
+- [ ] **H-166 Q04 주기·건수 시작값(D-158, H-43과 함께)** — `defaults.cycle: weekly` · FDA `per_run_max: 15` · `cron(0 3 * * ? *)` Asia/Seoul이 비용·신선도에 맞는지 → ✔ 바꾼 값과 이유를 `docs/worklog.md`에(바꾸면 `config/sources.yaml`·`infra/cdk/rqa_cdk/constructs/sfn_collect.py`)
 - [ ] **H-44 파싱 골든셋(Q07 전)** — 6~8개 정답 검수 → ✔ 검수 끝, 원문 발췌는 `license` 확인된 출처만 · 나머지 합성 글(D-101). Q07 초안 7건(`tests/golden/parse/{dev,holdout}/`, 전부 합성, `status: draft`)을 `source.*`와 한 조항씩 맞춰 보고 `verified`로. 자기 부칙이 있는 고시 HWPX 사례를 더할지도 정함(D-126 ⑥)
 - [ ] **H-102 Textract 확인(Q06 배포 전)** — 서울 리전 `StartDocumentAnalysis`(LAYOUT+TABLES) 제공·쪽당 요금, 호출자(`rqa-sfn-ingest`) 권한으로 S3 읽기·`OutputConfig` 쓰기가 되는지(버킷 KMS 키 포함), 스로틀 오류 이름 3개(`ingest/sfn/ingest.asl.json` `StartOcr` Retry)·계정 TPS 한도 → ✔ 스캔 쪽 섞인 PDF 1건 적재가 끝나고 `_ocr/textract.json`이 생기며, 같은 파일 재파싱 때 Textract 호출 0(D-124 · D-125)
 - [ ] **H-103 OCR 분기 실행 이력(Q06 배포 뒤)** — 스캔 문서가 많은 실행의 이벤트 수 → ✔ 25,000 한도의 절반 아래면 인라인 Map 유지, 넘으면 Distributed Map으로 바꾸는 작업을 요청(D-125 ③)

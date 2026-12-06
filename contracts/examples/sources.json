@@ -10,7 +10,8 @@
     "scan": {"min_chars_per_page": 50},
     "unzip": {"max_bytes": 209715200},
     "block_patterns": [],
-    "same_label_policy": "auto_r2"
+    "same_label_policy": "auto_r2",
+    "cycle": "weekly"
   },
   "sources": [
     {
@@ -44,7 +45,7 @@
       "trust": "web_official",
       "license": "확인 필요",
       "attribution": "출처: 예시",
-      "rate_limit": {"min_interval_s": 2},
+      "rate_limit": {"min_interval_s": 2, "per_run_max": 15},
       "match": {"link_pattern": "\\.pdf$", "attach_pattern": "\\.pdf$"},
       "hash": {"mode": "rows"},
       "scan": {"min_chars_per_page": 40},

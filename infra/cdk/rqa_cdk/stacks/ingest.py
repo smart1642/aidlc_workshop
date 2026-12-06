@@ -52,7 +52,12 @@ from constructs import Construct
 from rqa_cdk import naming
 from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import roles
-from rqa_cdk.constructs.sfn_collect import INGEST_STATE_MACHINE, CollectStateMachine
+from rqa_cdk.constructs.sfn_collect import (
+    INGEST_STATE_MACHINE,
+    STATE_MACHINE,
+    CollectSchedule,
+    CollectStateMachine,
+)
 from rqa_cdk.constructs.sfn_ingest import IngestStateMachine
 from rqa_cdk.models import invoke_arns, node_model_ids, runtime_model_ids
 from rqa_cdk.nag import acknowledge
@@ -93,7 +98,7 @@ COMPARE_MODEL_NODES = ("compare",)
 GUARD_FUNCTION = naming.name("guard", "lambda")
 GUARD_SIZE = (512, 225)
 REVISION_TOPIC = naming.name("revision")
-OPS_TOPIC = naming.name("ops")  # RqaObservability (Q18); referenced by name (13 5 rule 5)
+OPS_TOPIC = naming.OPS_TOPIC  # RqaObservability (Q18); referenced by name (13 5 rule 5)
 # Q10 U3: models of rqa-glue-kg-propose (08 11, D-077)
 KG_MODEL_NODES = ("kg_propose", "kg_verify")
 # per-job default arguments beyond --stage; kg-propose runs on no document until people name the
@@ -268,10 +273,15 @@ class IngestStack(Stack):
             self,
             function_arns=[f.function_arn for f in self.functions.values()],
             ingest_state_machine=INGEST_STATE_MACHINE,
+            collect_state_machine=STATE_MACHINE,
+            bucket=data.bucket,
+            key=data.key,
         )
         acknowledge(
             sfn_role,
-            "Lambda version tails `:*` of the collect functions and `rqa-ingest:*` executions.",
+            "Lambda version tails `:*` of the collect functions, `rqa-ingest:*` and "
+            "`rqa-collect:*` executions (Distributed Map children), staging/crawl/* objects "
+            "(ItemReader / ResultWriter, Q04); no action wildcard.",
             "AwsSolutions-IAM5",
         )
         machine = CollectStateMachine(
@@ -280,9 +290,14 @@ class IngestStack(Stack):
             function_arns={k: f.function_arn for k, f in self.functions.items()},
             role=sfn_role,
             map_concurrency=ctx.map_concurrency,
+            bucket_name=data.bucket.bucket_name,
         )
         self.collect_sfn = machine.state_machine
         self._observe(ctx, self.collect_sfn, sfn_role, "collect")
+        if ctx.feature("scheduler"):  # Q04 (06 14.1): always DISABLED at synth (H-43)
+            CollectSchedule(
+                self, "CollectSchedule", state_machine_arn=self.collect_sfn.state_machine_arn
+            )
         acknowledge(
             self.collect_sfn,
             "The ${...} names in the definition are DefinitionSubstitutions, filled by "
@@ -675,7 +690,7 @@ class IngestStack(Stack):
         if notice:
             self.revision_topic = self._revision_topic()
         revision_arn = self.format_arn(service="sns", resource=REVISION_TOPIC)
-        ops_arn = self.format_arn(service="sns", resource=OPS_TOPIC)
+        ops_arn = roles.ops_topic_arn(self)
         self.functions["manifest"] = manifest_fn
         self.functions["parse"] = parse_fn
         self.functions["compare"] = compare_fn

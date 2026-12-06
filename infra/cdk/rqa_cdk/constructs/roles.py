@@ -28,6 +28,7 @@ DDL_LAMBDA_ROLE = naming.name("ddl", "lambda")
 COLLECT_LAMBDA_ROLE = naming.name("collect", "lambda")
 COLLECT_SFN_ROLE = naming.name("sfn", "collect")
 COLLECT_REASON_ROLE = naming.name("collect", "reason")  # Q01 (06 14.5): own role, no network
+SCHEDULER_ROLE = naming.name("scheduler")  # Q04 (06 14.1): rqa-collect-daily
 MANIFEST_LAMBDA_ROLE = naming.name("manifest", "lambda")
 PARSE_LAMBDA_ROLE = naming.name("parse", "lambda")
 GLUE_ROLE = naming.name("glue")
@@ -89,6 +90,11 @@ RDS_DATA_ACTIONS = (
     "rds-data:CommitTransaction",
     "rds-data:RollbackTransaction",
 )
+
+
+def ops_topic_arn(stack: Stack) -> str:
+    """`rqa-ops` by its name-rule ARN (RqaObservability, Q18, is deployed later; 13 5 rule 5)."""
+    return stack.format_arn(service="sns", resource=naming.OPS_TOPIC)
 
 
 def _service(stack: Stack, service: str) -> iam.IPrincipal:
@@ -258,9 +264,17 @@ def collect_reason_role(
 
 
 def collect_sfn_role(
-    scope: Construct, *, function_arns: Sequence[str], ingest_state_machine: str
+    scope: Construct,
+    *,
+    function_arns: Sequence[str],
+    ingest_state_machine: str,
+    collect_state_machine: str,
+    bucket: s3.IBucket,
+    key: kms.IKey,
 ) -> iam.Role:
-    """`rqa-sfn-collect`: invoke the 4 collect Lambdas, run `rqa-ingest` with .sync:2 (13 5.2)."""
+    """`rqa-sfn-collect`: invoke the collect Lambdas, run `rqa-ingest` with .sync:2 (13 5.2).
+    Q04 (06 14.1): start its own executions (Distributed Map children, the scheduled hand-off),
+    read and write staging/crawl/ (ItemReader, ResultWriter) and publish to `rqa-ops`."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -293,6 +307,43 @@ def collect_sfn_role(
             actions=["states:DescribeExecution", "states:StopExecution"], resources=[executions]
         )
     )
+    own_arn = stack.format_arn(
+        service="states",
+        resource="stateMachine",
+        resource_name=collect_state_machine,
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+    own_executions = stack.format_arn(
+        service="states",
+        resource="execution",
+        resource_name=collect_state_machine + ":*",
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[own_arn]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["states:DescribeExecution", "states:StopExecution"],
+            resources=[own_executions],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[
+                "s3:GetObject",
+                "s3:PutObject",
+                "s3:ListMultipartUploadParts",
+                "s3:AbortMultipartUpload",
+            ],
+            resources=[bucket.arn_for_objects("staging/crawl/*")],
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["s3"], "kms:Decrypt", "kms:GenerateDataKey"))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["sns:Publish"],
+            resources=[ops_topic_arn(stack)],
+        )
+    )
     role.add_to_policy(  # the managed rule behind startExecution.sync
         iam.PolicyStatement(
             actions=["events:PutTargets", "events:PutRule", "events:DescribeRule"],
@@ -304,6 +355,28 @@ def collect_sfn_role(
                 )
             ],
         )
+    )
+    return role
+
+
+def scheduler_role(scope: Construct, *, schedule_arn: str, state_machine_arn: str) -> iam.Role:
+    """`rqa-scheduler` (Q04, 13 5.2): the schedule `rqa-collect-daily` starts `rqa-collect` only."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "SchedulerRole",
+        role_name=SCHEDULER_ROLE,
+        assumed_by=iam.PrincipalWithConditions(
+            iam.ServicePrincipal("scheduler.amazonaws.com"),
+            {
+                "StringEquals": {"aws:SourceAccount": stack.account},
+                "ArnEquals": {"aws:SourceArn": schedule_arn},
+            },
+        ),
+        description="EventBridge Scheduler rqa-collect-daily (06-collect-dates.md 14.1)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["states:StartExecution"], resources=[state_machine_arn])
     )
     return role
 

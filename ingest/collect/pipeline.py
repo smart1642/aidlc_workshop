@@ -19,7 +19,7 @@ from rqa_common.config import Thresholds
 from rqa_common.enums import CheckNeeded, CollectorStage, CollectStatus, Kind, SameLabelPolicy
 from rqa_common.logging import RqaLogger, get_logger, mask_url
 
-from . import VERSION, core, guards, robots
+from . import VERSION, conditional, core, guards, renorm, robots
 from .config import SourcesConfig
 from .core import VERSIONED_KINDS, Prior, R
 from .http import DomainError, Fetcher, TransportError
@@ -83,12 +83,14 @@ class Early(Exception):
         quarantine: dict[str, Any] | None = None,
         review: list[dict[str, Any]] | None = None,
         linked: Mapping[str, Any] | None = None,
+        keep_checked: bool = False,
     ) -> None:
         super().__init__(status + ":" + reason)
         self.status, self.reason, self.codes = status, reason, codes
         self.source_url, self.quarantine = source_url, quarantine
         self.review = review or []  # review.item lines (14.2), written by finalize
         self.linked = linked  # UNCHANGED without a download: the VER item it points to
+        self.keep_checked = keep_checked  # Q04 not_due / deferred: DOC.last_checked_at stays
 
 
 class RenderAgain(Exception):
@@ -211,6 +213,7 @@ def early_result(
     rec = _record(ctx, item, e.status, e.reason)
     rec.check_codes = [*e.codes, *_base_codes(item["kind"])]
     rec.source_url = e.source_url
+    rec.keep_checked = e.keep_checked
     if e.linked is not None:
         rec.same_version = e.linked
     if e.quarantine is not None:
@@ -230,9 +233,15 @@ def early_result(
 # --- fetching (6.3 steps 3~5c) ------------------------------------------------------------------
 
 
-def _get(ctx: Context, url: str, allowed: list[str], wait_s: float) -> Any:
+def _get(
+    ctx: Context,
+    url: str,
+    allowed: list[str],
+    wait_s: float,
+    headers: Mapping[str, str] | None = None,
+) -> Any:
     try:
-        resp = _fetcher(ctx).get_with_retry(url, allowed, wait_s=wait_s)
+        resp = _fetcher(ctx).get_with_retry(url, allowed, wait_s=wait_s, extra_headers=headers)
     except DomainError as e:
         raise Early(
             CollectStatus.QUARANTINED.value,
@@ -249,6 +258,8 @@ def _get(ctx: Context, url: str, allowed: list[str], wait_s: float) -> Any:
         from .http import FAIL_REASON
 
         raise Early(status, FAIL_REASON.get(e.kind, R.CONNECT_TIMEOUT)) from None
+    if headers and resp.status == 304:  # Q04: the caller turns it into UNCHANGED(not_modified)
+        return resp
     outcome = core.http_outcome(resp.status)
     if outcome.status is not None:
         raise Early(outcome.status, outcome.reason or "", source_url=resp.url)
@@ -286,12 +297,16 @@ def fetch_http(
     """6.3 steps 3~5b. `on_link` sees the body link before it is requested (may raise Early)."""
     allowed = list(cfg["allowed_domains"])
     wait_s = float(item.get("wait_s") or 0)
-    resp = _get(ctx, item["url"], allowed, wait_s)
+    pattern = item.get("link_pattern")
+    linked_step = item["kind"] in VERSIONED_KINDS and bool(pattern)
+    cond = conditional.validators(ctx.store, item, ctx.trigger)  # Q04 (14.1)
+    headers = None if linked_step or cond is None else cond.for_url(item["url"])
+    resp = _get(ctx, item["url"], allowed, wait_s, headers)
+    _not_modified(resp, headers, cond)
     _blocked(ctx, cfg, resp.url, resp.body)
     page_url = page_data = link_url = None
     direct = bool(item.get("direct_url"))
-    pattern = item.get("link_pattern")
-    if item["kind"] in VERSIONED_KINDS and pattern:
+    if linked_step:
         html = core.decode_html(resp.body, resp.header("content-type"))
         link = core.find_link(html, resp.url, pattern)
         if link is None:
@@ -309,7 +324,9 @@ def fetch_http(
             on_link(link)
         ctx.sleep(wait_s)
         page_url, page_data, link_url = resp.url, resp.body, link
-        resp = _get(ctx, link, allowed, wait_s)
+        headers = cond.for_url(link) if cond is not None else None
+        resp = _get(ctx, link, allowed, wait_s, headers)
+        _not_modified(resp, headers, cond)
         _blocked(ctx, cfg, resp.url, resp.body)
         direct = True
     return Body(
@@ -329,6 +346,21 @@ def fetch_http(
         direct=direct,
         link_url=link_url,
     )
+
+
+def _not_modified(
+    resp: Any, headers: Mapping[str, str] | None, cond: conditional.Conditional | None
+) -> None:
+    """304 to a conditional request (Q04, 14.1): UNCHANGED(not_modified) linked to the version
+    of the stored validators (regulation) or to nothing (a page without versions)."""
+    if headers and cond is not None and resp.status == 304:
+        raise Early(
+            CollectStatus.UNCHANGED.value,
+            R.NOT_MODIFIED,
+            codes=tuple(str(c) for c in (cond.linked or {}).get("check_codes") or ()),
+            source_url=resp.url,
+            linked=cond.linked,
+        )
 
 
 # --- hub matching (14.2) -------------------------------------------------------------------------
@@ -644,6 +676,24 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
             scanned=check.needs_ocr,
         )
     judgement = core.judge(kind, file_sha, chash, prior)
+    judgement = renorm.rejudge(  # Q04 (7.1 · 14.1): hash_norm_version changed since a version
+        ctx.store,
+        t,
+        kind,
+        file_sha,
+        chash,
+        prior,
+        judgement,
+        renorm.HashRules(
+            mode=hash_cfg.get("mode", "text"),
+            strip_patterns=hash_cfg.get("strip_patterns") or [],
+            min_chars=t.get_int("collect.hash_min_text_chars"),
+            formats=formats,
+            unzip_max_bytes=int(cfg.get("unzip", {}).get("max_bytes", 209715200)),
+            scan_min_chars=int(cfg.get("scan", {}).get("min_chars_per_page", 50)),
+            html_sniff_bytes=t.get_int("collect.html_sniff_bytes"),
+        ),
+    )
     fetched = ctx.now()
     rec = _record(ctx, item, judgement.status)
     rec.file_sha, rec.content_hash, rec.hash_basis = file_sha, chash, basis
@@ -862,6 +912,36 @@ def sidecar(
     return meta
 
 
+# --- not fetched this run (Q04, 14.1) -------------------------------------------------------------
+
+
+def not_fetched(ctx: Context, item: Mapping[str, Any], reason: str) -> Early:
+    """`not_due` / `deferred`: UNCHANGED copying the previous result row of the same site_code
+    (its version link -> dates, check codes, source URL). Without one, a regulation points to
+    LATEST. DOC.last_checked_at is not moved, so the document stays due for the next run."""
+    from .store import doc_pk, res_sk
+
+    pk = doc_pk(str(item["source"]), str(item["doc_id"]))
+    doc = ctx.store.registry.get(pk, "DOC") or {}
+    prev = None
+    if doc.get("last_run_id"):
+        prev = ctx.store.registry.get(pk, res_sk(str(doc["last_run_id"]), str(item["site_code"])))
+    prev = prev or {}
+    linked_sk = str(prev.get("linked_sk") or "")
+    if not linked_sk and item["kind"] == Kind.REGULATION.value:
+        linked_sk = str((ctx.store.registry.get(pk, "LATEST") or {}).get("ver_sk") or "")
+    linked = ctx.store.registry.get(pk, linked_sk) if linked_sk else None
+    codes = [str(c) for c in prev.get("check_codes") or () if c != CheckNeeded.LIST_PAGE.value]
+    return Early(
+        CollectStatus.UNCHANGED.value,
+        reason,
+        codes=tuple(codes),
+        source_url=str(prev.get("source_url") or ""),
+        linked=linked,
+        keep_checked=True,
+    )
+
+
 # --- the download Lambda body ---------------------------------------------------------------------
 
 
@@ -882,7 +962,9 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
         host = None if skip or item.get("api_kind") else core.host_of(str(item["url"]))
         state = ctx.store.registry.get(guards.host_pk(host), "STATE") if host else None
         limit = ctx.thresholds.get_int("collect.host_fail_streak")
-        if skip:
+        if skip in (R.NOT_DUE, R.DEFERRED):
+            result = early_result(ctx, item, not_fetched(ctx, item, str(skip)))
+        elif skip:
             result = early_result(ctx, item, Early(SKIP_STATUS.get(skip, "BLOCKED"), skip))
         elif host and guards.host_blocked(state, ctx.run_id, limit):
             result = early_result(ctx, item, Early(CollectStatus.BLOCKED.value, R.HOST_SKIPPED))

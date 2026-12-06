@@ -1,5 +1,5 @@
 {
-  "Comment": "rqa-collect (agent-docs/design/06-collect-dates.md 5). ${...} = CDK DefinitionSubstitutions; Download MaxConcurrency is set from context map_concurrency by the CDK construct.",
+  "Comment": "rqa-collect (agent-docs/design/06-collect-dates.md 5 · 14.1). ${...} = CDK DefinitionSubstitutions; Download MaxConcurrency is set from context map_concurrency by the CDK construct.",
   "StartAt": "Targets",
   "TimeoutSeconds": 14400,
   "States": {
@@ -27,17 +27,73 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "CollectFailed"
+          "Next": "AlertFailed"
         }
       ],
-      "Next": "Discover"
+      "Next": "IsHandoff"
     },
-    "Discover": {
+    "IsHandoff": {
+      "Type": "Choice",
+      "Comment": "Q04 (06-collect-dates.md 14.1): a Scheduler start restarts itself as collect-YYYY-MM-DD",
+      "Choices": [
+        {
+          "Variable": "$.handoff",
+          "IsPresent": true,
+          "Next": "Handoff"
+        }
+      ],
+      "Default": "Download"
+    },
+    "Handoff": {
+      "Type": "Task",
+      "Comment": "the same execution name on the same day is refused: the day runs once",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:startExecution",
+      "Parameters": {
+        "StateMachineArn": "${CollectStateMachineArn}",
+        "Name.$": "$.handoff.run_id",
+        "Input.$": "$.handoff.input"
+      },
+      "ResultPath": "$.started",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "Sfn.ExecutionAlreadyExistsException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "AlreadyStarted"
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "AlertFailed"
+        }
+      ],
+      "End": true
+    },
+    "AlreadyStarted": {
+      "Type": "Succeed",
+      "Comment": "collect-YYYY-MM-DD already exists: not started twice a day"
+    },
+    "Download": {
       "Type": "Map",
-      "ItemsPath": "$.sources",
-      "MaxConcurrency": 8,
-      "ResultPath": "$.discovered",
-      "Iterator": {
+      "Comment": "Q04 (06-collect-dates.md 14.1): Distributed Map, one item = one source (no ItemBatcher); a child runs the source's documents in one line with Wait. MaxConcurrency = context map_concurrency (CDK construct); ToleratedFailurePercentage = collect.tolerated_failure_pct",
+      "ItemReader": {
+        "Resource": "arn:aws:states:::s3:getObject",
+        "ReaderConfig": {
+          "InputType": "JSON"
+        },
+        "Parameters": {
+          "Bucket": "${DataBucket}",
+          "Key.$": "$.sources_key"
+        }
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "DISTRIBUTED",
+          "ExecutionType": "STANDARD"
+        },
         "StartAt": "DiscoverSource",
         "States": {
           "DiscoverSource": {
@@ -64,7 +120,7 @@
                 "Next": "DiscoverFailed"
               }
             ],
-            "End": true
+            "Next": "SourceQueue"
           },
           "DiscoverFailed": {
             "Type": "Pass",
@@ -74,19 +130,7 @@
               "items": []
             },
             "End": true
-          }
-        }
-      },
-      "Next": "Download"
-    },
-    "Download": {
-      "Type": "Map",
-      "ItemsPath": "$.discovered",
-      "MaxConcurrency": 5,
-      "ResultPath": "$.discovered",
-      "Iterator": {
-        "StartAt": "SourceQueue",
-        "States": {
+          },
           "SourceQueue": {
             "Type": "Map",
             "ItemsPath": "$.items",
@@ -333,6 +377,36 @@
           }
         }
       },
+      "MaxConcurrency": 5,
+      "ToleratedFailurePercentage": 20,
+      "ResultWriter": {
+        "Resource": "arn:aws:states:::s3:putObject",
+        "Parameters": {
+          "Bucket": "${DataBucket}",
+          "Prefix.$": "States.Format('staging/crawl/run_id={}', $.run_id)"
+        }
+      },
+      "ResultPath": "$.download",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ItemReaderFailed",
+            "States.ResultWriterFailed"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "AlertFailed"
+        }
+      ],
       "Next": "Finalize"
     },
     "Finalize": {
@@ -341,7 +415,7 @@
       "TimeoutSeconds": 300,
       "Parameters": {
         "targets_key.$": "$.targets_key",
-        "discovered.$": "$.discovered"
+        "map_result.$": "$.download.ResultWriterDetails"
       },
       "ResultPath": "$.finalize",
       "Retry": [
@@ -364,7 +438,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "CollectFailed"
+          "Next": "AlertFailed"
         }
       ],
       "Next": "ShouldIngest"
@@ -375,8 +449,53 @@
         {
           "Variable": "$.finalize.result_code",
           "StringEquals": "COLLECT_FAILED",
-          "Next": "CollectFailed"
+          "Next": "AlertFailed"
         },
+        {
+          "Variable": "$.finalize.counts.partial",
+          "BooleanEquals": true,
+          "Next": "AlertPartial"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.finalize.n_items",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.start_ingest",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "StartIngest"
+        }
+      ],
+      "Default": "Done"
+    },
+    "AlertPartial": {
+      "Type": "Task",
+      "Comment": "operations SNS rqa-ops (06 14.1); no topic yet (before Q18) -> the publish fails and is skipped",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${OpsTopicArn}",
+        "Subject": "rqa-collect partial",
+        "Message.$": "States.Format('rqa-collect {} finished with missing results (counts.partial); see {}', $$.Execution.Name, $.finalize.summary_key)"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": null,
+          "Next": "ShouldStartIngest"
+        }
+      ],
+      "Next": "ShouldStartIngest"
+    },
+    "ShouldStartIngest": {
+      "Type": "Choice",
+      "Choices": [
         {
           "And": [
             {
@@ -430,6 +549,27 @@
     },
     "Done": {
       "Type": "Succeed"
+    },
+    "AlertFailed": {
+      "Type": "Task",
+      "Comment": "operations SNS rqa-ops (06 14.1); no topic yet (before Q18) -> the publish fails and is skipped",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${OpsTopicArn}",
+        "Subject": "rqa-collect failed",
+        "Message.$": "States.Format('rqa-collect {} ended COLLECT_FAILED', $$.Execution.Name)"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": null,
+          "Next": "CollectFailed"
+        }
+      ],
+      "Next": "CollectFailed"
     },
     "CollectFailed": {
       "Type": "Fail",

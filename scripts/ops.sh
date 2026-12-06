@@ -125,6 +125,7 @@ scheduler_off() {
     json=$(aws scheduler get-schedule --region "$REGION" --name "$SCHEDULE" --output json)
     aws scheduler update-schedule --region "$REGION" --name "$SCHEDULE" --state DISABLED \
       --schedule-expression "$(jq -r .ScheduleExpression <<<"$json")" \
+      --schedule-expression-timezone "$(jq -r '.ScheduleExpressionTimezone // "UTC"' <<<"$json")" \
       --flexible-time-window "$(jq -c .FlexibleTimeWindow <<<"$json")" \
       --target "$(jq -c .Target <<<"$json")" >/dev/null
   else
@@ -169,6 +170,7 @@ cmd_resume() {
     json=$(aws scheduler get-schedule --region "$REGION" --name "$SCHEDULE" --output json)
     aws scheduler update-schedule --region "$REGION" --name "$SCHEDULE" --state ENABLED \
       --schedule-expression "$(jq -r .ScheduleExpression <<<"$json")" \
+      --schedule-expression-timezone "$(jq -r '.ScheduleExpressionTimezone // "UTC"' <<<"$json")" \
       --flexible-time-window "$(jq -c .FlexibleTimeWindow <<<"$json")" \
       --target "$(jq -c .Target <<<"$json")" >/dev/null
     say "Scheduler: on"

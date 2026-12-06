@@ -29,6 +29,7 @@ from rqa_common.enums import (
     ClauseMethod,
     CollectorStage,
     CollectStatus,
+    Cycle,
     DateBasis,
     DateFieldName,
     DatePick,
@@ -598,6 +599,7 @@ class RateLimit(Contract):
     min_interval_s: Optional[float] = None
     max_concurrency: Optional[int] = None
     connect_timeout_s: Optional[int] = None
+    per_run_max: Optional[int] = None  # Q04 (1.1)
 
 
 class Robots(Contract):
@@ -684,6 +686,7 @@ class SourceDefaults(Contract):
     unzip: Optional[UnzipCfg] = None
     block_patterns: Optional[list[str]] = None
     same_label_policy: Optional[Annotated[str, EnumRef(SameLabelPolicy)]] = None
+    cycle: Optional[Annotated[str, EnumRef(Cycle)]] = None  # Q04 (1.1)
 
 
 class SourceRow(SourceDefaults):
