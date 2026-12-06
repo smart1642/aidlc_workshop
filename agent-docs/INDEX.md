@@ -65,24 +65,36 @@
 | `common/rqa_common/logging.py` | JSON 한 줄 로그·EMF 지표·`log_context`(`query_id`·`trace_id` 전파 자리, D-026)·`mask_url` |
 | `common/rqa_common/ports.py` · `adapters/fake.py` | 포트 Protocol 6개·`runtime(profile)`·`register_adapter` · 가짜 어댑터 (D-027) |
 | `common/rqa_common/aurora.py` | Data API 래퍼(재개 재시도·`query_paged`·`batch`·`transaction`·`to_sql_params`) |
+| `common/rqa_common/dates.py` | 날짜 식별 `identify_dates`(근거 계층 6단계·일반 추출기 `GENERIC_RULES`·API 이름 `API_FIELD_MAP`·승인된 `date_rules`만·안전장치·`check_needed`) · `DateLimits`(`dates.*`)·`split_text`·`check_rules`(로더)·`select`(CSS 부분집합)·`dates_sig` · CLI `explain`(`--preview-draft`) [P03, D-113] |
+| `common/rqa_common/collect_result.py` | 결과 CSV 18칸: `rows_for_run`(GSI2 + 판 읽어 `is_current`)·`result_row`·`to_csv`(BOM·CRLF·수식 주입 방어)·`check_rows`(D-094) · CLI `--rows`(픽스처)·`--run`(사람, S2) [P03, D-113] |
 | `common/rqa_common/adapters/pg_local.py` | `pg` 테스트용 `Sql`(psycopg, `:name` → `%(name)s`, `RQA_TEST_PG_DSN`) [P01, D-050] |
 | `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) · 예제(`{이름}[.{변형}].json`) (D-026 · D-027) |
-| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`, P02: `collect.*`) |
-| `config/sources.yaml` · `contracts/sources.schema.json` | 출처 15개·문서 행(링크 규칙·직접 URL·API 매개변수·`browser`) · 스키마(`additionalProperties: false`) [P02, D-112] |
+| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`, P02: `collect.*`, P03: `dates.*`, P04: `parse.*`·`curated.piece_max_tokens`) |
+| `config/clause_rules.yaml` · `contracts/clause_rules.schema.json` | 조항 분할 규칙(방식별 번호 양식·범위 표시·멈춤 제목·`key_stability`) · 스키마 [P04, D-114] |
+| `config/sources.yaml` · `contracts/sources.schema.json` | 출처 15개·문서 행(링크 규칙·직접 URL·API 매개변수·`browser`)·`date_rules` 초안(`approved: false`, P03) · 스키마(`additionalProperties: false`) [P02, D-112 · D-113] |
 | `config/s1_sample.csv` · `golden_docs.csv` | 표본 50행·골든 문서 행(`eval/` 스크립트가 바이트 그대로 재현) [P02, D-036] |
 | `tests/unit/common/` · `contracts/` · `repo/` | `rqa_common` 테스트(py39 마커) · 스키마·예제·모델 대조 · 폴더 골격·입력 CSV 칸·worklog·정책·의존성 검사 |
 | `tests/unit/helpers.py` · `conftest.py` | 경로·예제 목록 도우미 · 공용 fixture(설정 캐시 비움) |
-| `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글 [P05] · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
+| `tests/unit/test_dates.py` · `tests/unit/ingest/test_dates_flow.py` | 날짜 10.7절 묶음(py39 마커) · moto 흐름에서 날짜·`dates_sig` 재계산·결과 CSV [P03] |
+| `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글(`collect_result/rows.json` 결과 행 5개 [P03]) [P05] · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
 | `kg/` | 그래프 ID·TBox·SQL [P05 → Q10] (3.9 문법) |
 | `tools/search/` · `tools/graph/` | 도구 `impl.py` [P06] · 핸들러·MCP [Q13] |
 | `agent/` | Strands 에이전트 [P06 → Q12] |
 | `ingest/collect/config.py` · `core.py` · `targets.py` | `sources.yaml` 로더·입력 검사 · 판정·해시·reason 상수(순수 함수, CL-04~CL-08) · 입력 행 → 문서 항목(site_code로만 조인, 직접 URL 우선 D-029) [P02] |
 | `ingest/collect/robots.py` · `http.py` · `lawapi.py` | robots 판정·캐시 · HTTP 포트(재시도·크기 제한·오류 분류) · 법령 API(`base_url` 없으면 `api_not_configured`, 같은 ID 여러 판은 최신 공포) [P02] |
-| `ingest/collect/store.py` · `pipeline.py` | 레지스트리·S3 기록(`raw/`는 판 있는 행만, 격리 `raw/_quarantine/`, `raw_meta`·매니페스트 항목) · 출처별 발견·다운로드 흐름 [P02] |
+| `ingest/collect/store.py` · `pipeline.py` | 레지스트리·S3 기록(`raw/`는 판 있는 행만, 격리 `raw/_quarantine/`, `raw_meta`·매니페스트 항목) · 출처별 발견·다운로드 흐름(날짜 단계는 `rqa_common.dates`, P03) [P02] |
 | `ingest/collect/handlers/` | Lambda 4개 `targets`·`discover`·`download`·`finalize`(요약 `summary.json`·`.md`, 빠진 행 `missing_result`·`lambda_error`) · `deps.py`(환경 변수 → 어댑터) [P02] |
 | `ingest/collect/cli.py` · `manual_put.py` | 사람용: `plan`(`--no-ingest`)·`start`(계정 가드·작업 폴더 검사) · 손으로 받은 파일 넣기(`staging/crawl/run_id=…/manual/`) [P02] |
 | `ingest/sfn/collect.asl.json` | `rqa-collect` ASL(Targets → 출처 Map → Download Map(`map_concurrency`) → Finalize → `rqa-ingest` 시작(`--no-ingest`면 건너뜀)) [P02] |
-| `ingest/manifest/` · `parse/` · `compare/` | 매니페스트 검사 [P05] · 파싱 컨테이너 [P04] · Map B [Q08] |
+| `ingest/parse/adapters/` · `blocks.py` | 어댑터 4개 `kordoc`(SDK + CLI 엔진, `KORDOC_*`)·`pdfplumber`·`html`·`api_xml`(요소 이름 TODO(H-29) · H-68) → 공통 블록(`BlockList`, blocks 스키마) [P04, D-114] |
+| `ingest/parse/rules.py` · `headers.py` | `config/clause_rules.yaml` 로더(방식·번호 양식·순서 글자) · 반복 머리말·꼬리말 표시와 번호 표시 채우기 [P04] |
+| `ingest/parse/split/` | 분할 4방식 `law_kr`·`law_cfr`·`numbered`·`whole` + `common.py`(Draft·`finish`·제목 떼기) · `keys.py`(`clause_key` 정규화·부칙 짝) [P04] |
+| `ingest/parse/quality.py` · `version.py` | 검사·`report.json`(조항 수·번호·누락·표·길이, `parse.*`) · `parser_version`(규칙 해시 h8 + 잠금 지문 `LOCK_FINGERPRINTS`) [P04] |
+| `ingest/parse/pipeline.py` · `cli.py` · `handler.py` | 한 문서 흐름(판 확정 → clauses.json) · 로컬 CLI(작업 폴더 안 경로만, 기본 출력 `eval/out/parse`) · `rqa-parse-lambda`(건너뛰기·불변 기록·`.rN`·검토 줄) [P04] |
+| `ingest/parse/Dockerfile` · `package.json` · `package-lock.json` · `/.dockerignore` | 파싱 이미지 정의(베이스 3개 digest, `uv export --group parse`, Node 24.22.2 + kordoc 4.25.45) · 빌드 문맥 허용 목록. 빌드·RIE는 사람(H-31) [P04] |
+| `tests/unit/parse/` | 어댑터·규칙·분할(`snapshots/clause_keys/`, `RQA_UPDATE_SNAPSHOTS=1`)·품질·버전 재현성·파이프라인·핸들러(moto)·이미지 정의·엔진 스모크(`KORDOC_CLI` 있을 때) [P04] |
+| `eval/parse_report.py` · `docs/licenses.md` | 로컬 파싱 결과 → 문서별 표 · 의존성 라이선스 표 [P04] |
+| `ingest/manifest/` · `compare/` | 매니페스트 검사 [P05] · Map B [Q08] |
 | `glue/` | `rqa-load` 등 [P05] (3.9 문법) |
 | `web/api/` · `web/spa/` | FastAPI [P07] · SPA [P07] |
 | `infra/cdk/README.md` | 사람용: 배포 순서 3줄·S0 확인 명령·SSM 키·`AuroraDdl` 주의·`pause`/`down`/`down-all` 차이 |

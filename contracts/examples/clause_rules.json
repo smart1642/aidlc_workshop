@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "normalize": {
+    "circled_prefix": "c",
+    "replace": [{"pattern": "^(\\d+)조", "repl": "제\\1조"}, {"pattern": "^§", "repl": ""}],
+    "strip_trailing_dot": true
+  },
+  "deleted_pattern": "^삭제\\s*(<[^>]*>)?\\s*$",
+  "table_placeholder": "[표 {n}]",
+  "sequences": {"ko_letters": "가나다라마바사아자차카타파하", "lower_letters": "abcdefghijklmnopqrstuvwxyz"},
+  "methods": {
+    "law_kr": {
+      "key_stability": "stable",
+      "clause_labels": ["^(?P<label>제\\s*\\d+\\s*조(\\s*의\\s*\\d+)?)(?=\\s|\\(|$)"],
+      "context_labels": ["^제\\s*\\d+\\s*(편|장|절|관)(\\s|$)"],
+      "scope_markers": [{"pattern": "^(?P<label>부\\s*칙)(\\s|<|$)", "own_only": true}],
+      "effective_override": {
+        "proviso": "다만,?\\s*(?P<targets>[^.]+?)의\\s*개정\\s*규정은\\s*(?P<when>[^.]+?)부터\\s*시행한다",
+        "date": "(?P<y>\\d{4})\\s*년\\s*(?P<m>\\d{1,2})\\s*월\\s*(?P<d>\\d{1,2})\\s*일",
+        "range": "제\\s*(?P<a>\\d+)\\s*조\\s*부터\\s*제\\s*(?P<b>\\d+)\\s*조\\s*까지",
+        "article": "(?P<label>제\\s*\\d+\\s*조(\\s*의\\s*\\d+)?)",
+        "sub_unit": "제\\s*\\d+\\s*조\\s*제\\s*\\d+\\s*(항|호)"
+      }
+    },
+    "law_cfr": {
+      "key_stability": "stable",
+      "clause_labels": ["^§\\s*(?P<label>\\d+\\.\\d+)(?=\\s|$)"],
+      "paragraph_label": "^\\((?P<label>[a-z])\\)",
+      "context_labels": ["^Subpart\\s+[A-Z]"],
+      "scope_markers": []
+    },
+    "numbered": {
+      "key_stability": "positional",
+      "max_depth": 3,
+      "max_skip": 2,
+      "scope_markers": [{"pattern": "^(?P<label>Annex\\s+[0-9]+)(?=\\s|$)"}],
+      "styles": [
+        {"name": "dotted", "pattern": "^(?P<label>\\d{1,3}(\\.\\d{1,3})+)\\.?(?=\\s|$)", "depth": null, "sequence": "digits"},
+        {"name": "ko_dot", "pattern": "^(?P<label>[가-하]\\.)(?=\\s|$)", "depth": 2, "sequence": "ko_letters"}
+      ],
+      "unnumbered_headings": ["^(Glossary|References)\\b"],
+      "stop_headings": ["^References\\b"]
+    },
+    "whole": {"key_stability": "positional"}
+  }
+}

@@ -35,6 +35,16 @@ collect = [
   "pyyaml==6.0.4",
   "urllib3==2.8.0",
 ]
+# Parse Lambda (P04, ingest/parse): container image (ingest/parse/Dockerfile) installs this group.
+# kordoc is the Python SDK (MIT, no dependencies) of the Node engine pinned in
+# ingest/parse/package.json; pdfplumber is the PDF helper (D-039: Python deps belong to the semver).
+parse = [
+  "defusedxml==0.7.1",
+  "jsonschema==4.26.0",
+  "kordoc==0.2.1",
+  "pdfplumber==0.11.11",
+  "pyyaml==6.0.4",
+]
 
 [tool.uv]
 package = false
@@ -60,6 +70,7 @@ extend-exclude = ["inputs", "archive"]
 "glue/**/*.py" = "py39"
 "kg/**/*.py" = "py39"
 "tests/unit/common/**/*.py" = "py39"
+"tests/unit/test_dates.py" = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/clause_rules.schema.json",
+  "title": "config/clause_rules.yaml",
+  "description": "조항 분할·clause_key 정규화 규칙(07-parse-ingest-kb.md 4·5절, D-022 · D-048 · D-095). 로더가 시작할 때 검사한다. 기관별 분기를 코드에 두지 않고 이 파일에 둔다",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "normalize", "methods"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "normalize": {"$ref": "#/$defs/normalize"},
+    "deleted_pattern": {"$ref": "#/$defs/regex", "description": "본문이 이 꼴뿐이면 \"삭제\" 조문(is_deleted, 4.1절)"},
+    "table_placeholder": {"type": "string", "pattern": "\\{n\\}", "description": "조항 본문 속 표 자리표. {n} = 조항 안 표 순번"},
+    "sequences": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "번호 토큰의 다음 값 순서(숫자는 +1)",
+      "properties": {
+        "ko_letters": {"type": "string", "minLength": 2},
+        "lower_letters": {"type": "string", "minLength": 2}
+      }
+    },
+    "methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["law_kr", "law_cfr", "numbered", "whole"],
+      "properties": {
+        "law_kr": {"$ref": "#/$defs/method"},
+        "law_cfr": {"$ref": "#/$defs/method"},
+        "numbered": {"$ref": "#/$defs/method"},
+        "whole": {"$ref": "#/$defs/method"}
+      }
+    }
+  },
+  "$defs": {
+    "regex": {"type": "string", "minLength": 1, "format": "regex"},
+    "normalize": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["circled_prefix", "replace"],
+      "description": "clause_key 마디 정규화 순서(5절 1~4). 5·6(허용 밖 글자·중복)은 바꾸지 않고 판 실패",
+      "properties": {
+        "circled_prefix": {"type": "string", "pattern": "^[a-z]+$", "description": "1: 원문자 ①~⑳ -> {prefix}1~20 (NFKC 전)"},
+        "replace": {
+          "type": "array",
+          "description": "2: NFKC·공백 제거 뒤 차례로 적용하는 치환",
+          "items": {"$ref": "#/$defs/replace"}
+        },
+        "strip_trailing_dot": {"type": "boolean", "description": "3: 번호 토큰 끝의 '.'만 뗀다"}
+      }
+    },
+    "replace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "repl"],
+      "properties": {
+        "pattern": {"$ref": "#/$defs/regex"},
+        "repl": {"type": "string"}
+      }
+    },
+    "marker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern"],
+      "description": "범위 마디 표지 줄. pattern의 이름 그룹 label을 정규화한 값이 범위 마디다",
+      "properties": {
+        "pattern": {"$ref": "#/$defs/regex"},
+        "own_only": {"type": "boolean", "description": "그 판 자신의 것(공포번호·공포일이 맞는 것)만 조항으로(부칙)"}
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "pattern"],
+      "description": "번호 문단 꼴. depth가 null이면 점으로 나눈 토큰 수가 깊이",
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z_]+$"},
+        "pattern": {"$ref": "#/$defs/regex"},
+        "depth": {"type": ["integer", "null"], "minimum": 1},
+        "sequence": {"enum": ["digits", "ko_letters", "lower_letters"]}
+      }
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proviso", "date", "range", "article"],
+      "description": "부칙 시행일 단서 → 조항 effective_override(4.1절). 한국 출처만",
+      "properties": {
+        "proviso": {"$ref": "#/$defs/regex", "description": "이름 그룹 targets·when"},
+        "date": {"$ref": "#/$defs/regex", "description": "이름 그룹 y·m·d"},
+        "range": {"$ref": "#/$defs/regex", "description": "이름 그룹 a·b(조 번호 범위)"},
+        "article": {"$ref": "#/$defs/regex", "description": "대상 속 조 번호 하나(이름 그룹 label)"},
+        "sub_unit": {"$ref": "#/$defs/regex", "description": "항·호 단위 단서(계산하지 않음)"}
+      }
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key_stability"],
+      "properties": {
+        "key_stability": {"enum": ["stable", "positional"], "description": "D-048: stable = 번호가 법적 식별자, positional = 위치형"},
+        "clause_labels": {"type": "array", "items": {"$ref": "#/$defs/regex"}, "description": "조항 경계 번호(이름 그룹 label)"},
+        "context_labels": {"type": "array", "items": {"$ref": "#/$defs/regex"}, "description": "section_path에만 들어가는 제목(장·절·Chapter·Subpart)"},
+        "scope_markers": {"type": "array", "items": {"$ref": "#/$defs/marker"}},
+        "styles": {"type": "array", "items": {"$ref": "#/$defs/style"}},
+        "paragraph_label": {"$ref": "#/$defs/regex", "description": "law_cfr 첫 단계 문단 (a)(이름 그룹 label)"},
+        "max_depth": {"type": "integer", "minimum": 1},
+        "max_skip": {"type": "integer", "minimum": 0, "description": "번호 사슬에서 건너뛰어도 경계로 보는 개수(건너뛴 수는 numbering.skipped)"},
+        "unnumbered_headings": {"type": "array", "items": {"$ref": "#/$defs/regex"}, "description": "번호 사슬 밖 제목 단락 → h.{k}"},
+        "stop_headings": {"type": "array", "items": {"$ref": "#/$defs/regex"}, "description": "이 제목 뒤 번호는 다음 범위 표지까지 경계가 아님(References 등)"},
+        "effective_override": {"$ref": "#/$defs/override"}
+      }
+    }
+  }
+}

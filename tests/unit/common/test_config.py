@@ -63,13 +63,15 @@ def test_bundle_root_lambda_and_cwd(
         config.bundle_root({})
 
 
-def test_repo_thresholds_have_the_card_areas_only(
+def test_repo_thresholds_have_the_card_areas(
     monkeypatch: pytest.MonkeyPatch, repo_root: Path
 ) -> None:
     monkeypatch.setenv("RQA_BUNDLE_ROOT", str(repo_root))
     t = config.thresholds()
     assert t.get_int("aurora.resume_retries") == 5
-    assert {key.split(".")[0] for key in t} == {"aurora", "collect"}  # P00 · P02 areas
+    areas = {key.split(".")[0] for key in t}
+    assert {"aurora", "collect", "dates", "parse", "curated"} <= areas  # P00-P04
+    assert t.get_float("dates.confidence.api_field") == 0.95
     assert t.get_int("collect.retry_max") == 2
     assert len(t) >= 1
     assert config.thresholds() is t  # cached

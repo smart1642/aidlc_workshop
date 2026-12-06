@@ -15,6 +15,7 @@
 | 빌드·검사 명령(`make check` 등) | [`guide/make.md`](guide/make.md) |
 | CDK 배포 순서·첫 배포 확인·SSM 키 | [`../infra/cdk/README.md`](../infra/cdk/README.md) |
 | 측정값·시작값 변경·실험 기록 | [`worklog.md`](worklog.md) |
+| 쓰는 패키지의 라이선스(GPL·AGPL·PyMuPDF 금지) | [`licenses.md`](licenses.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
 | 정해진 것 찾기 · 왜 그렇게 정했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md)(주제별·작업별 색인) |
 | 번호(`D`·`DN`·`H`·`P`·`Q`·`R`·`X`) 뜻 | [`00-conventions.md`](../agent-docs/design/00-conventions.md) |
@@ -36,22 +37,24 @@ aidlc_workshop/
 │   ├── overview.md                ← rqa 한눈에
 │   ├── STRUCTURE.md               ← 이 지도
 │   ├── worklog.md                 ← 작업 로그 (덧붙이기만)
+│   ├── licenses.md                ← 의존성 라이선스 표
 │   └── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)
-├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml (코드가 읽는 데이터)
+├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml · 조항 규칙 clause_rules.yaml (코드가 읽는 데이터)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기)
 ├── .github/                       ← CI · Dependabot · PR 양식
 ├── Makefile · pyproject.toml · uv.lock · .python-version · .env.example   ← 빌드·검사 (P00)
-├── common/                        ← 공통 패키지 rqa_common (P00 골격)
+├── common/                        ← 공통 패키지 rqa_common (P00 골격 · P03 날짜 식별·결과 CSV)
 ├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
 ├── tests/                         ← unit/(P00부터) · fixtures/ · golden/ · live/(수동)
 ├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01) · RqaIngest 수집 (P02), 배포 순서는 infra/cdk/README.md
 ├── db/migrations/                 ← Aurora DDL + 짝 _rollback.sql (P01)
 ├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02)
-├── eval/                          ← 표본·골든 재현 스크립트 (P02, 평가는 P05·P08)
+├── ingest/parse/                  ← 파싱: 어댑터 · 조항 분할 · 품질 보고 · 로컬 CLI · 컨테이너 정의 (P04)
+├── eval/                          ← 표본·골든 재현 스크립트 (P02) · 파싱 보고 표 parse_report.py (P04), 평가는 P05·P08
 └── (빈 코드 폴더)                 ← P00이 골격만: ingest/의 나머지 · glue/ · kg/ · tools/ · agent/ · web/
                                       local/ (정본: 03-architecture.md 3절)
 ```

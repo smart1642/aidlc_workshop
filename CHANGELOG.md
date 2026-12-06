@@ -6,6 +6,8 @@
 
 ### Added
 
+- P03 날짜·결과 CSV — 날짜 식별 모듈 `rqa_common.dates`(근거 계층 6단계: API 필드 → 본문 시행 문구 → 화면 칸 → 본문 날짜 → 파일 이름 → 수집일, 날짜를 만들지 않는 안전장치, `check_needed` 코드, 사람이 "왜 이 날짜인가"를 보는 `explain` CLI), 결과 CSV 18칸 `rqa_common.collect_result`(UTF-8 BOM·CRLF, 수식 주입 방어, 픽스처 행 또는 한 실행(`--run`)으로 CSV), 수집 날짜 단계 연결·`date_rules` 로더 검사, 기관별 `date_rules` 초안(승인 전 `approved: false`), 시작값 `dates.*`. 승인·배포 확인은 사람(H-30 · H-64 · H-65) (D-113)
+- P04 파싱 — 어댑터 4개(HWP·HWPX·PDF는 kordoc, PDF 대체 pdfplumber, HTML, 법령 API XML), 머리말·꼬리말 제거, 조항 분할 4방식(`law_kr`·`law_cfr`·`numbered`·`whole`)과 `clause_key` 정규화, 규칙 파일 `config/clause_rules.yaml`(계약 스키마 포함), 품질 검사와 `report.json`, `parser_version`(규칙 해시 + 잠금 지문), 로컬 파싱 CLI(`python -m ingest.parse.cli`)와 `eval/parse_report.py`, Lambda 핸들러, 파싱 컨테이너 정의(`ingest/parse/Dockerfile`, 빌드는 사람), `make engine-smoke`·CI 엔진 스모크, 라이선스 표 `docs/licenses.md`. 이미지 빌드·RIE·실제 원문 확인은 사람(H-31 · H-67~H-69) (D-114)
 - P02 수집 — 출처 설정 `config/sources.yaml`(15개)·스키마, 표본 50행·골든 문서 재현 스크립트(`eval/`), 판정·해시 규칙, Lambda 4개와 Step Functions `rqa-collect`(스택 `RqaIngest`, `ingest` 켤 때), 실행 CLI(`plan`·`start`, `--no-ingest`), 손으로 받은 파일 넣기 `manual_put.py`, 실행 요약 `summary.md`, `make build-lambdas`. 매니페스트 계약 `1.1`(덧붙이기만). 배포·첫 실행은 사람(H-61~H-63) (D-112)
 - P01 CDK 앱과 기반 스택 — `RqaSecurity`(CloudTrail·Access Analyzer)·`RqaNetwork`(Aurora 전용 VPC, NAT·IGW 0)·`RqaData`(KMS·버킷·레지스트리·Aurora 0 ACU·Data API·시크릿·SSM `/rqa/infra/*`·커스텀 리소스 `AuroraDdl`), 계정 가드·태그 `project=rqa`·cdk-nag 경고만, 첫 DB 테이블(`db/migrations/` 0001~0006·0009 + 짝 롤백), `make synth`(스택 3개)·`make test-pg`·CI 잡 `pg`, 배포 수명 `make` 대상 9개(사람만, `scripts/ops.sh`), CDK 안내 `infra/cdk/README.md`, 정책 검사 7번(CDK 로컬 파일) (D-110)
 - P00 바닥 — 빌드·검사(`make check`·`make test-py39`·`make audit`, uv 작업 공간), CI 잡 `build-test`·`py39`, 공통 패키지 `rqa_common` 골격(ID·S3 키·봉투·오류·설정·로그·포트·가짜 어댑터·Data API), 계약 스키마 11개와 예제, 폴더 골격, 작업 로그 `docs/worklog.md`, make 안내 `docs/guide/make.md`, 픽스처 크기·형식 검사 (D-021, D-025~D-027, D-109)
@@ -25,6 +27,7 @@
 
 ### Changed
 
+- P03·P04 병합 — 파싱의 판 확정이 P03 날짜 식별을 수집과 같은 본문 자르기·한도(`dates.*`)로 부름. 파서 버전 `parse-0.2.0`(날짜 모듈이 바뀌어 올림). 파싱 테스트를 실제 날짜 결과에 맞추고 수집일 근거 경로는 날짜 없는 픽스처로 시험 (D-114)
 - 리포 분리 — AI-DLC로 개발하는 쪽을 비공개 리포 `rqa-aidlc`(b)로 복제하고, 이 리포(a)는 AI-DLC 없이 개발. 작업 흐름(계획 승인 → 구현 지시 → PR → 머지 지시, 실행·배포는 사람)과 코드·테스트 규칙을 `AGENTS.md` 6·8절에 둠. 설계 기준선은 그대로이며 a의 유일한 정본 (D-105 · D-106 · D-107)
 - 문서 정리 — 받은 설계 원본을 루트 `inputs/`로 옮겨 따로 보존(`docs/`는 사람용만), 사람용 rqa 요약 `docs/overview.md` 추가, 사람용 문서(README·HANDOFF·DECISIONS-NEEDED·CONTRIBUTING·SECURITY·가이드 3개·문서 지도)를 확정된 설계에 맞춰 간결하게 다시 씀 (D-104)
 - 설계 기준선 2차 재검토 — 문서 사이 모순·오류·빈칸 약 200건을 정본 쪽으로 맞춤(작업 의존 P04←P02·Q18←Q12·R01←Q10, 배포 확인은 다음 배포일, 계약 값은 `04-data-model.md` 정본 등). 남은 사람 결정 0건: 폐지 규정도 폐지 전 시점 질의에 답함 · 일과 뒤 기본 `make pause` · 파싱 골든셋은 이용 조건 확인된 출처만 발췌. 과도한 장치 정리(권한 경계·운영형 설정·2차 알람·통계 검정·피드백 테이블·접속 스택을 줄이거나 미룸, ABOUT 간선은 샘플 범위만) (D-099~D-103)

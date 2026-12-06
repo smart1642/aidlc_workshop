@@ -26,8 +26,6 @@ from .http import DomainError, Fetcher, TransportError
 from .lawapi import ApiError, LawApi
 from .store import Record, Store
 
-TEXT_HEAD_CHARS = 6000  # P03 moves these to thresholds dates.text_head_chars / text_tail_chars
-TEXT_TAIL_CHARS = 3000
 SKIP_STATUS = {
     R.MANUAL_REQUIRED: CollectStatus.BLOCKED.value,
     R.ROBOTS_DISALLOW: CollectStatus.BLOCKED.value,
@@ -401,18 +399,19 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
     rec.same_version = judgement.same_version
     rec.check_codes = _base_codes(kind)
     if versioned:
-        text = check.text or ""
-        tail = text[-TEXT_TAIL_CHARS:] if len(text) > TEXT_HEAD_CHARS + TEXT_TAIL_CHARS else None
+        limits = date_module.DateLimits.from_thresholds(t)  # dates.* (10.1 · 10.2)
+        head, tail = date_module.split_text(check.text or "", limits)
         found = date_module.identify_dates(
             cfg,
             item,
             api_fields=body.api_fields or None,
             page_html=core.decode_html(body.page_data) if body.page_data else None,
-            text_head=text[:TEXT_HEAD_CHARS],
+            text_head=head,
             text_tail=tail,
             file_name=body.file_name,
             fetched_at=fetched,
-            suspect_block=False,
+            suspect_block=False,  # a blocked page never gets here (Early with crawl_suspect)
+            limits=limits,
         )
         rec.dates = {
             **found.date_fields(),
