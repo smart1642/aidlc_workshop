@@ -72,6 +72,12 @@ updates:
     groups:
       parse-images:
         update-types: [minor, patch]
+    # Node stays on the .nvmrc line and Python on 3.12 (03-architecture.md 2.3): only patch / digest moves.
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: public.ecr.aws/lambda/python
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   - package-ecosystem: npm
     directory: /ingest/parse

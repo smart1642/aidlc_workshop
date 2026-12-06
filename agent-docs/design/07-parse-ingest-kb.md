@@ -85,7 +85,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 실행 | 컨테이너(Python 3.12 + Node 24.22.2 + `kordoc`, ARM64). 판 1개 = 호출 1번. 메모리 3,008MB · 제한 900초 · `/tmp` 4GB 시작값(CDK context, 추정) |
-| 입력 | 매니페스트 항목 1개 + `ingest_run_id` + 같은 `doc_id` 묶음의 항목 목록(`.rN` 번호용, §8.2 Map A) |
+| 입력 | 매니페스트 항목 1개 + `ingest_run_id` + 같은 `doc_id` 묶음의 항목 목록(`.rN` 번호용, §8.2 Map A). 꼴 `{"item": {…}, "ingest_run_id": "ingest-…", "group": [{…}]}`(D-114) |
 | 읽기 | `raw/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(화면 본체면 `page.s3_key`의 화면 HTML도), `sources.yaml`(번들), `clause_rules.yaml`(번들), 레지스트리 판 항목(Query), 같은 묶음에서 먼저 처리한 항목의 `clauses.json` 머리 |
 | 쓰기 | `parsed/{source}/{doc_id}/{file_sha}/{parser_version}/{blocks,clauses,report}.json`(불변, 있으면 건너뜀) + 검토 줄 `staging/review/run_id={ingest_run_id}/{doc_id}.{file_sha}.jsonl`(판마다 한 파일, D-102) |
 | 반환 | 판 요약(8단계). SF가 `staging/parse/run_id={ingest_run_id}/results.json`에 모아 쓴다(받은 03 §1: 쓰는 주체 = 적재 SF) |
@@ -99,7 +99,7 @@
 | 3 | 머리글 | 여러 쪽 위·아래에 반복되는 줄(`parse.header_min_pages: 3`쪽 이상, 같은 위치 ±1줄, 숫자는 `#`로 바꿔 비교) + `parse.header_patterns`·`footer_patterns` → `header_footer` |
 | 4 | 분할 | §4 규칙 → 조항 목록 |
 | 5 | `clause_key` | §5 문법. 전부 `rqa_common.ids` 검사를 통과해야 한다 |
-| 6 | 판 확정 | 수집 때와 같은 입력 묶음으로 `rqa_common.dates.identify_dates`를 다시 호출한다(`06-collect-dates.md` 10절): `api_fields` · `page_html`(`.meta.json` `page.s3_key`) · `text_head`(본문 앞 6,000자) · `text_tail`(본문 끝 3,000자) · `file_name`(`.meta.json`) · `fetched_at`(D-102). → `version_id`·`version_basis`·`published_at`·`effective_at`·`repealed_date` 확정. 같은 날짜 번호: 확정 날짜가 같은 문서의 다른 `content_hash` 판과 같으면 다음 N을 붙인다(처음 겹치면 `.r2`). 비교 대상은 레지스트리 `VER#` 항목의 `version_id`와 같은 묶음에서 먼저 처리한 항목의 확정 `version_id`다. 같은 `doc_id` 묶음은 직렬이라 번호가 겹치지 않고, 이미 적재된 판의 `version_id`는 바꾸지 않는다(`04-data-model.md` 7.3절). 부칙 "다만" → 조항별 `effective_override`(§4.1) |
+| 6 | 판 확정 | 수집 때와 같은 입력 묶음으로 `rqa_common.dates.identify_dates`를 다시 호출한다(`06-collect-dates.md` 10절): `api_fields` · `page_html`(`.meta.json` `page.s3_key`) · `text_head`(본문 앞 6,000자) · `text_tail`(본문 끝 3,000자) · `file_name`(`.meta.json`) · `fetched_at`(D-102). 본문 글은 수집과 같은 추출 함수·자르기로 만들고, `api_fields`는 본문 XML 기본정보에서 읽는다(수집 때의 검색 결과 필드는 저장되지 않음, D-114). → `version_id`·`version_basis`·`published_at`·`effective_at`·`repealed_date` 확정. 같은 날짜 번호: 확정 날짜가 같은 문서의 다른 `content_hash` 판과 같으면 다음 N을 붙인다(처음 겹치면 `.r2`). 비교 대상은 레지스트리 `VER#` 항목의 `version_id`와 같은 묶음에서 먼저 처리한 항목의 확정 `version_id`다. 같은 `doc_id` 묶음은 직렬이라 번호가 겹치지 않고, 이미 적재된 판의 `version_id`는 바꾸지 않는다(`04-data-model.md` 7.3절). 부칙 "다만" → 조항별 `effective_override`(§4.1) |
 | 7 | 검사 | §7 품질 검사 → `report.json`, 스키마 검사 ② |
 | 8 | 요약(반환) | `{doc_id, source, file_sha, registry_sk, version_id, version_basis, version_label, published_at, effective_at, repealed_date, doc_status, parsed_prefix, parser_version, clause_count, status, review_kinds[]}`. `status`는 `ok`·`review`·`failed`·`skipped` 중 하나 |
 
@@ -131,7 +131,7 @@
 | 머리글 | `header_footer` 블록은 건너뜀 |
 | 가지·삭제 조문 | `제38조의2`, "삭제" 조문은 키 유지. "삭제" 조문(본문이 `삭제`와 날짜 꺾쇠뿐)은 `is_deleted: true`로 두고 KB에 안 넣음 |
 | 같은 번호 | 위치(범위 마디)로 구분: 본문 `제1조` / `부칙/제1조` |
-| 부칙·별표·서식 | 범위 마디(§5). 부칙은 **그 판 자신의 부칙**만 조항으로 만든다(이 판의 공포번호·공포일과 맞는 부칙). 본문에 함께 실린 옛 부칙은 조항으로 만들지 않고 `report.coverage.known`에 센다(`04-data-model.md` 7.2절). 그 판의 부칙을 가려내지 못하면 부칙 조항을 만들지 않고 그 판을 검토 `parse_below`로. 조가 있는 부칙은 조마다, 조가 없는 부칙·별표는 통째로 한 조항 |
+| 부칙·별표·서식 | 범위 마디(§5). 부칙은 **그 판 자신의 부칙**만 조항으로 만든다(이 판의 공포번호·공포일과 맞는 부칙). 본문에 함께 실린 옛 부칙은 조항으로 만들지 않고 `report.coverage.known`에 센다(`04-data-model.md` 7.2절). 그 판의 부칙을 가려내지 못하면(번호, 번호가 없으면 공포일로 맞는 부칙이 정확히 1개가 아니면 — 부칙이 하나뿐이어도) 부칙 조항을 만들지 않고 그 판을 검토 `parse_below`(reason `addendum_unidentified`)로(D-114). 조가 있는 부칙은 조마다, 조가 없는 부칙·별표는 통째로 한 조항 |
 | 조항 안의 표 | 그 조항 본문에. `tables[]`에 표 HTML 문자열, 본문에는 자리표 `[표 n]`(받은 04 §3) |
 | 별표서식(빈 양식) | 첨부 + 제목 항목 1개(`서식{n}`) |
 | 그림 | 캡션만 |
@@ -245,7 +245,8 @@ num           = method별 번호(아래 표)
 | 스키마 | blocks ① · clauses ② · `clause_key` 문법 | 통과 | 판 실패 |
 
 - `expected_clauses`가 없으면(null) 조항 수·급감 검사는 `clause_count = 0`일 때만 급감으로 본다.
-- 누락 검사: 낱말 = NFKC 뒤 공백으로 나누고 문장부호를 뗀 것. `missing` = 쪽별 멀티셋 차의 합(`header_footer` 블록과 `parse.known_gaps` 제외, 제외한 수는 `known`). `moved` = 다른 쪽 조항에 들어간 낱말 수. `pages_low` = 덮임률이 `parse.coverage_page_min: 0.98` 미만인 쪽. 쪽이 없는 형식은 문서 전체가 1쪽이다. 비교 원천은 `blocks.json`이므로 분할 손실만 잡는다(어댑터 손실은 골든셋으로, §15).
+- 누락 검사: 낱말 = NFKC 뒤 공백으로 나누고 문장부호를 뗀 것. `missing` = 쪽별 멀티셋 차의 합(`header_footer` 블록·옛 부칙·`parse.known_gaps` 제외, 제외한 수는 `known`). `parse.known_gaps`는 `thresholds.yaml`의 전역 정규식 목록, 조항 쪽 낱말에는 `section_path`로 옮긴 제목 줄도 센다(D-114). `moved` = 다른 쪽 조항에 들어간 낱말 수. `pages_low` = 덮임률이 `parse.coverage_page_min: 0.98` 미만인 쪽. 쪽이 없는 형식은 문서 전체가 1쪽이다. 비교 원천은 `blocks.json`이므로 분할 손실만 잡는다(어댑터 손실은 골든셋으로, §15).
+- 실패 판(블록 스키마·키 문법·중복 키·어댑터 실패)은 `blocks.json`(유효할 때)과 `report.json`(`schema_ok.clauses = false`)만 쓰고 `clauses.json`은 쓰지 않는다. 요약 `status = failed`. `rules_mismatch` 판은 `status = review`로 돌려주고 Glue가 뺀다(D-114).
 - 검토 `kind` 이름 정본은 `04-data-model.md` §4.3(받은 03 §3.6). 1차에 만드는 값: `parse_below` · `rules_mismatch` · `format_changed` · `table_mismatch` · `effective_parse_fail` · `collection_basis` · `tbox_violation`. `window_conflict`는 값만 있고 1차에는 만들지 않는다(같은 날짜 겹침은 Map A가 `.rN`으로 풀고, 어긋남 검사는 Q10 — `08-graph.md`, D-102).
 
 ### 7.1 파서 버전 고정 (D-039)
@@ -256,7 +257,7 @@ num           = method별 번호(아래 표)
 | 부품 마디 | Python 잠금 파일 밖 부품만 적는다(1차 `kordoc` 하나). Python 의존성(pdfplumber·textractor 등)과 `rqa_common.dates`는 `parse-{semver}`에 귀속한다: 파싱 의존 그룹의 잠금이 바뀌었는데 semver가 같으면 테스트가 실패한다. Q06은 마디를 더하지 않는다 |
 | `h8` | sha256(`clause_rules.yaml`의 LF 바이트 + `\n` + 그 문서에 적용되는 `{parse, date_rules, expected_clauses}`의 키 정렬 JSON) 앞 8자. 날짜 규칙·기대 조항 수를 고쳐도 새 경로가 되어 옛 결과가 재사용되지 않는다 |
 | 읽는 쪽 | 문자열을 분해하지 않는다(같은지만 본다) |
-| 고정 | Python은 uv 잠금의 파싱 의존 그룹, Node는 `package-lock.json`으로 정확한 버전 고정. `kordoc` 버전은 P04 머지 뒤 WSL RIE 스모크 때 고정하고 이후 안 바꾼다 |
+| 고정 | Python은 uv 잠금의 파싱 의존 그룹, Node는 `package-lock.json`으로 정확한 버전 고정. `kordoc` 엔진은 P04에서 4.25.45로 고정했고(D-114) WSL RIE 스모크로 확인한다(H-31). 이후 바꾸면 `parser_version`이 바뀐다 |
 | 재파싱 | 같은 파일 + 같은 `parser_version`이면 안 한다. 같은 입력을 두 번 파싱하면 `parser_version`·`text_sha`가 같아야 한다(받은 P04 증거) |
 
 ## 8. 적재 SF `rqa-ingest` — 1차 단순형 [1차 P05] (받은 07 §8)
@@ -652,6 +653,7 @@ num           = method별 번호(아래 표)
 | D-099 | 폐지 문서의 판(DN-14) | 판·조항은 `final` + `valid_to` = 폐지일. `withdrawn`은 레지스트리 `DOC`·`LATEST`와 Regulation `props.lifecycle`에만. 폐지 전 시점 질의는 그 판으로 답함 | §0 · §3 · §9 · §10 · §11.4 · §19.2 |
 | D-101 | 파싱 골든셋 원문(DN-72) | H-28에서 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글. Q07부터 | §15 · §19.2 |
 | D-102 | 정합성 보정 | P04 의존 = P02 · 배포 확인은 다음 배포일에 · `clause_key`는 04 문법·정규식 안의 덧붙임만(`~k`·`부칙(yyyymmdd)` 없음, 허용 밖 글자·중복은 판 실패 + `parse_below`, 부칙은 그 판 자신의 것만) · `.rN`은 Map A가 매기고 같은 `doc_id` 직렬, 1차 `window_conflict` 없음 · `FAILED`는 적재 SF가 · `LATEST` 재계산 = `final` 판 중 `version_ord` 최대 · `RUN`/`LATEST_INGEST` + `manifest_run_id` · 검토 줄 파일 `{doc_id}.{file_sha}.jsonl` · Task별 시간 상한·Catch · `ingest_run_id`는 수집 `run_id`에서 · 날짜 확정은 수집과 같은 입력 묶음 + `repealed_date` · 적재 범위와 임시 문서 행의 문서 정보 · `draft` 판도 적재 · `source_url` · `superseded`는 예약만 · kg-propose는 Q10 U3 · 사유 요약은 수집 SF · PI-17/PI-18 나눔 · PI-06은 KG-02·KG-03을 가리킴 · parse-ci는 필수 체크 아님 | §1 · §3 · §5 · §7 · §8 · §9 · §10 · §14~§16 · §19 |
+| D-114 | P04 구현 값 | 부칙 식별 엄격 · 판 확정 입력(수집 추출 함수, `api_fields`는 본문) · `.rN` 비교 대상 · 실패 판 파일 · `known_gaps` 전역 · 조 제목은 `section_path`만 · 파싱 Lambda 입력 꼴·검토 줄 칸 · 잠금 지문 · `kordoc` 4.25.45 · 로컬 CLI `python -m ingest.parse.cli` | §3 · §4.1 · §7 · §7.1 |
 | D-103 | 과도 정리 | eCFR 어댑터는 입력에 행이 생길 때(`law_cfr`는 enum·합성 픽스처만) · GR-03 유사도 검사는 Q08 | §2 · §4.2 · §5 · §9 · §16 |
 
 - 남은 사람 결정: 없음(DN-14 → D-099, DN-72 → D-101).
@@ -690,9 +692,9 @@ num           = method별 번호(아래 표)
 
 | 무엇 | 언제(작업 ID) | 어떻게 |
 | --- | --- | --- |
-| `kordoc` 버전·HWPX·PDF 파싱 품질, Node 24.22.2에서의 동작, 컨테이너 ARM64 빌드 | P04 머지 뒤 | 사람이 WSL에서 `docker buildx` + RIE 스모크 1건씩 (H-31) |
+| `kordoc` 4.25.45의 HWPX·PDF 파싱 품질, Node 24.22.2에서의 동작, 컨테이너 ARM64 빌드 | P04 머지 뒤 | CI `make engine-smoke`(합성 PDF, H-67) · 사람이 WSL에서 `docker buildx` + RIE 스모크 1건씩 (H-31) · 실제 문서 표본 로컬 파싱 (H-69) |
 | 파싱 Lambda 메모리 3,008MB · 900초 · `/tmp` 4GB | P04 뒤 | 표본 실행에서 실측 (H-31) |
-| 법령·행정규칙 API XML이 부칙 단위마다 공포일·공포번호를, eCFR XML이 Subpart·§ 표제를 주는지(추정) | P04 | 실제 응답 1건으로 만든 짧은 픽스처. 그 판 자신의 부칙을 가려내는 데 필요하다. 가려내지 못하는 꼴이면 그 판은 `parse_below`(§4.2) |
+| 법령·행정규칙 API XML이 부칙 단위마다 공포일·공포번호를, eCFR XML이 Subpart·§ 표제를 주는지(추정) | P04 → H-68 | 실제 응답 1건으로 만든 짧은 픽스처. 그 판 자신의 부칙을 가려내는 데 필요하다. 가려내지 못하는 꼴이면 그 판은 `parse_below`(§4.2) |
 | `.txt.metadata.json` 이름 규칙이 KB 데이터 소스와 맞는지, 키에 `#`·`@`·`+`·한글이 있어도 수집되는지 | P05 뒤 | 표본 적재 후 KB 문서와 대조. 안 되면 계약(조각 파일 이름) 변경이라 멈추고 묻는다 (H-32) |
 | KB 숫자 필터 + HYBRID 동시 동작 | P05 뒤 | 사람이 `Retrieve` 1회. 안 되면 도구 후처리 (H-32) |
 | 사이드카만 바뀐 판이 재임베딩되는지 | P05 뒤·Q09 | SF `Done` 출력의 수집 통계 (H-32) |

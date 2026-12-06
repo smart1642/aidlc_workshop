@@ -505,6 +505,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | P04 | ID | `parser_version` 문법(부품 마디 0개 이상, `h8` 입력에 `date_rules` · `expected_clauses`) | D-039 |
 | P04 | ID | `clause_key` 조항 경로 꼴: 범위 마디 `별표n의m` · `서식n[의m]` · `Appendix` · `Part` · 범위 2단 · 도입부 `0` · 끝 마디 표 행 `r.`(마디 1~4개, 모두 마디 정규식 안. 공포일 접미 · `~k` 꼬리는 쓰지 않음) | D-102 |
 | P04 | S3 | `staging/review/run_id={run_id}/` 파일 이름 `{doc_id}.{file_sha}.jsonl`(받은 03 `*.jsonl` 안) | D-102 |
+| P04 | S3 | 검토 줄 한 줄 = `review.item` 칸(`id`·`kind`·`doc_id`·`version_id`·`clause_ver_id`·`reason`·`evidence`·`run_id`·`source_url`·`confidence`·`impact`·`payload{file_sha, parser_version, status, target}`), `id` = `rv-` + sha256 앞 24자 · 파싱 Lambda 입력 `{item, ingest_run_id, group}` | D-114 |
 | P05 | `contracts/` | `kb_metadata.schema.json`(필수 14 + `trust`, `published_at`은 알 때만) | D-022 · D-095 |
 | P05 | 날짜 | `open_no_start` 판의 `valid_from` 센티널 `10000101` = `"1000-01-01"` | D-043 |
 | P05 | 레지스트리 | 적재 실행 요약 `RUN#{ingest_run_id}`/`META` · `RUN`/`LATEST_INGEST`(+ 속성 `manifest_run_id`) | D-095 · D-102 |
