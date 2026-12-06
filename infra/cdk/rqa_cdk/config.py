@@ -27,6 +27,8 @@ ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
 DOMAIN_PREFIX_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+# Cognito callback fallback (13 3.6): the CloudFront site root, https and a trailing slash.
+WEB_ORIGIN_RE = re.compile(r"^https://[a-z0-9.-]+\.[a-z]{2,}/$")
 DOMAIN_RESERVED = ("aws", "amazon", "cognito")
 # AgentCore Runtime session limits (13 2.1, received decision infra-R9: values written out).
 RUNTIME_IDLE_MAX = 28800
@@ -103,6 +105,7 @@ FEATURE_DEPENDS = {
     "map_b": "ingest_guard",
     "glue_split": "glue_load",
     "runtime": "kb_main",
+    "web_api": "runtime",
 }
 _PHASE1_FEATURES = frozenset(
     {
@@ -264,6 +267,8 @@ class Ctx:
     runtime_idle_seconds: int = 900
     runtime_max_lifetime_seconds: int = 28800
     cognito_domain_prefix: str = ""
+    web_reserved_concurrency: int = 10
+    web_origin: str = ""
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -317,6 +322,12 @@ class Ctx:
             raise ContextError(
                 "cognito_domain_prefix: lower case letters, digits, hyphens; no aws/amazon/cognito"
             )
+        web_concurrency = _int(raw, "web_reserved_concurrency", 10)
+        if not 0 <= web_concurrency <= 100:
+            raise ContextError("web_reserved_concurrency must be 0..100")
+        web_origin = str(raw.get("web_origin") or "").strip()
+        if web_origin and not WEB_ORIGIN_RE.match(web_origin):
+            raise ContextError("web_origin must look like https://d1234abcd.cloudfront.net/")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -343,6 +354,8 @@ class Ctx:
             runtime_idle_seconds=idle,
             runtime_max_lifetime_seconds=lifetime,
             cognito_domain_prefix=prefix,
+            web_reserved_concurrency=web_concurrency,
+            web_origin=web_origin,
         )
 
     @classmethod
