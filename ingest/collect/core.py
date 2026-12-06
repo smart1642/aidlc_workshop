@@ -56,6 +56,13 @@ class R:
     UNREADABLE = "unreadable"
     ENCRYPTED = "encrypted"
     ZIP_BOMB = "zip_bomb"
+    # [2차] Q02 (14.2)
+    SHRINK = "shrink"
+    REVERTED = "reverted"
+    SAME_LABEL_HELD = "same_label_held"
+    HOST_SKIPPED = "host_skipped"
+    HUB_MAPPING_MISSING = "hub_mapping_missing"
+    KNOWN_ATTACHMENT = "known_attachment"
 
 
 # --- formats (3.5) -----------------------------------------------------------------------------
@@ -407,6 +414,16 @@ def normalize_for_hash(text: str, strip_patterns: Iterable[str] = ()) -> str:
     return _WS_RE.sub(" ", out).strip()
 
 
+def rows_for_hash(text: str, strip_patterns: Iterable[str] = ()) -> str:
+    """`hash.mode: rows`: strip_patterns on the whole text, then each line normalized, empty
+    lines dropped, sorted and joined with a line break."""
+    out = unicodedata.normalize("NFKC", text)
+    for pattern in strip_patterns:
+        out = re.sub(pattern, "", out, flags=re.MULTILINE)
+    lines = [_WS_RE.sub(" ", line).strip() for line in out.splitlines()]
+    return "\n".join(sorted(line for line in lines if line))
+
+
 def content_hash(
     data: bytes,
     text: str | None,
@@ -416,11 +433,18 @@ def content_hash(
     min_chars: int = 200,
     scanned: bool = False,
 ) -> tuple[str, str]:
-    """(content_hash, hash_basis). `file` when mode=file, no text, a scan, or under min_chars."""
+    """(content_hash, hash_basis). `file` when mode=file, no text, a scan, or under min_chars.
+
+    mode `rows` (table screens, 14.2): every line normalized on its own, empty lines dropped,
+    lines sorted, so a reordered table hashes the same."""
     fsha = sha256_hex(data)
     if mode == "file" or text is None or scanned:
         return fsha, HashBasis.FILE.value
-    norm = normalize_for_hash(text, strip_patterns)
+    norm = (
+        rows_for_hash(text, strip_patterns)
+        if mode == "rows"
+        else (normalize_for_hash(text, strip_patterns))
+    )
     if len(norm) < min_chars:
         return fsha, HashBasis.FILE.value
     return sha256_hex(norm.encode("utf-8")), HashBasis.TEXT.value

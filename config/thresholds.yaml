@@ -59,6 +59,10 @@ collect:
   hash_min_text_chars: 200      # below: content_hash = file_sha, hash_basis = file
   failed_source_ratio: 0.5      # FAILED sources / sources >= this -> COLLECT_FAILED
   html_sniff_bytes: 1024        # head scanned for <html / <!DOCTYPE
+  # [2차] Q02 (06 14.2, D-122)
+  shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
+  shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
+  host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
 
 reason:
   # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.
