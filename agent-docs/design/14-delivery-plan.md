@@ -503,7 +503,7 @@ graph LR
 | 할 것 | 예외 해소: 한·영 두 번 조회 → 번역 질의 튜닝 · 도쿄 Cohere 리랭크와 폴백(`rerank_fallback`), 문턱 `search.tau.rerank: 0.3`(D-062) · 기관 필터 완화 재검색(D-052) · 코드 조회 채널 정식형 `match` 칸(D-060) · 중복 접기 기준과 선택 칸 `dup_members[]`(D-082) · `codes` 필터: `meta.clause.codes text[]` + GIN 덧붙임(D-060) · KB 사이드카 추가 칸은 `codes`·`dup_group`만(D-075, Q06에서 옮김, D-102) · 문서당 상한 |
 | 하지 않을 것 | 임베딩 교체(R08) · 어휘(BM25) 채널(실험 X42) · 1홉 그래프 확장(실험 X43) · Graph 6노드(Q12) |
 | 먼저 읽을 것 | `09-retrieval-agent.md`(AG-13) · `10-graphrag-review.md`(GR-05·14·15·18·21·26·35) · `13-infra-security-ops.md`(도쿄 IAM) · 받은 P10 Q11 |
-| 수용 기준·증거 명령 | 리랭크 폴백·필터 완화·중복 접기 단위 테스트(가짜 리랭커) · 사람이 리랭크 앞뒤 r@5와 `rerank_fallback` 비율을 `docs/worklog.md`에 |
+| 수용 기준·증거 명령 | 리랭크 폴백·필터 완화·중복 접기 단위 테스트(가짜 리랭커) · 리랭크 앞뒤 r@5·`rerank_fallback` 비율 계산 경로(`make eval-rerank GOLD=… FAKE=1`, `tests/unit/eval/test_rerank_compare.py`) · 사람이 실측(`make eval-rerank … YES=1`) 값을 `docs/worklog.md`에(H-115) |
 | 다음에 넘길 것 | τ 시작값의 실측 · Q12가 쓸 검색 래퍼 인자 |
 
 ### 6.12 Q12 Strands Graph 6노드

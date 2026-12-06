@@ -139,14 +139,14 @@ D-056 · GR-28. 코드 한 곳(`rqa_common.dates.resolve_as_of`).
 | --- | --- | --- | --- | --- |
 | 1 | 인자 정리 | 모르는 인자 키는 버린다 → 형식·한도 검사(3.3절) | 함 | 같음 |
 | 2 | 필터 강제 | 2.2절. LLM 인자로 끄지 못한다. `agency`는 관할 묶음으로 넓힌다 | 함 | 같음 |
-| 3 | 번역 질의 | 원문 질의는 항상 쓰고 번역 질의를 더한다. 두 결과는 순위 기반(RRF)으로 합친다 | Runtime 쪽 래퍼(`agent/tools_local.py`)가 `QueryPlan.queries.ko`·`en`으로 impl을 두 번 부른다. 라우터는 `search_clauses`를 한 번만 부르고 도구 입력은 그대로다(받은 12 #11) | 도구 안에서 두 번 Retrieve. 선택 입력 `query_translated`를 더한다(MINOR). 값은 `query` 노드가 만든 `QueryPlan.queries`의 다른 언어 질의이고 라우터는 읽어 넘기기만 한다(D-102). 번역이 콘텐츠 필터에 막히면 원문만 |
-| 4 | 코드 조회 채널 | 질의의 조항번호를 코드가 뽑아 SQL로 찾는다(`rqa_common.codes.extract_codes`, 적재와 같은 정규식) | 최소형: 문서 단서(`doc_id` 인자 또는 문서 제목 일치)가 있을 때만 `meta.clause.number`를 `number = :n OR number LIKE :n \|\| '.%'`로 조회(공통 WHERE, 최대 5건). 찾은 조항은 후보 맨 앞, `score = 1.0`, `score_source`는 `kb` | 정식형: `meta.clause.codes text[]` + GIN, 항목 선택 칸 `match`(값 `code`). KB 사이드카 `codes`는 보조 |
+| 3 | 번역 질의 | 원문 질의는 항상 쓰고 번역 질의를 더한다. 두 결과는 순위 기반(RRF)으로 합친다 | Runtime 쪽 래퍼(`agent/tools_local.py`)가 `QueryPlan.queries.ko`·`en`으로 impl을 두 번 부른다. 라우터는 `search_clauses`를 한 번만 부르고 도구 입력은 그대로다(받은 12 #11) | 도구 안에서 두 번 Retrieve. 선택 입력 `query_translated`를 더한다(MINOR). 값은 `query` 노드가 만든 `QueryPlan.queries`의 다른 언어 질의이고 라우터는 읽어 넘기기만 한다(D-102). 번역이 콘텐츠 필터에 막히면 원문만. 래퍼는 한 번 부르고 코드가 `query_translated`를 채운다. 리랭크가 꺼졌거나 실패하면 두 목록의 RRF 순서를 쓴다(D-132) |
+| 4 | 코드 조회 채널 | 질의의 조항번호를 코드가 뽑아 SQL로 찾는다(`rqa_common.codes.extract_codes`, 적재와 같은 정규식) | 최소형: 문서 단서(`doc_id` 인자 또는 문서 제목 일치)가 있을 때만 `meta.clause.number`를 `number = :n OR number LIKE :n \|\| '.%'`로 조회(공통 WHERE, 최대 5건). 찾은 조항은 후보 맨 앞, `score = 1.0`, `score_source`는 `kb` | 정식형: `meta.clause.codes text[]` + GIN, 항목 선택 칸 `match`(값 `code`). KB 사이드카 `codes`는 보조. 문서 단서는 정식형도 필요하고 `codes`가 빈 행은 `number` 조건으로 찾는다(마이그레이션 0050, D-130) |
 | 5 | KB Retrieve | `overrideSearchType = HYBRID` · `numberOfResults = 30` | 질의당 1번 | 30조각 × 2 → 합집합 |
 | 6 | 묶기 | `clause_ver_id`로 묶는다. 조항 점수 = 조각 최고 점수 | 함 | 최고 점수 조각 + 같은 조항 인접 조각(Rerank 문맥은 질의 포함 4,096토큰, 넘으면 헤더 + 앞부분) |
 | 7 | `meta.clause` 재확인 | 표시 칸을 읽는 SQL 1회(`IN` 목록)의 값으로 강제 필터를 한 번 더 건다. 어긋난 항목은 버리고 후보의 다음 순위로 채운다. Aurora가 정본이고 KB는 후보 생성기다 | 함(`applied_filter.revalidated = true`, 지표 `kb_meta_stale_dropped`) | 같음 |
-| 8 | 리랭크 | 고유 조항만 도쿄 `bedrock-agent-runtime:Rerank`(Cohere Rerank 3.5, 클라이언트 `region_name="ap-northeast-1"`). 타임아웃 `search.rerank_timeout_s: 2` · 1회 재시도 · 실패하면 KB 점수 순 + `rerank_fallback` | 통과만 하는 단계(`search.rerank.enabled: false`, `score_source: kb`) | 함(`score_source: rerank`) |
-| 9 | 문서당 상한·중복 접기 | 문서당 `search.per_doc_max: 3`은 리랭크 뒤 → `dup_group` 접기("같은 내용: 기관 B") → 상위 `top_k` | 문서당 상한만 | 함(`dup_of` · `dup_members[]`) |
-| 10 | 기관 필터 완화 | 기관 필터 결과가 k보다 적거나 필터를 건 최고 점수가 τ 미만이면 `agency` 필터만 빼고 도구 안에서 한 번 더(재검색 예산과 별개) | 없음(관할 묶음으로 대신, D-052) | 함 |
+| 8 | 리랭크 | 고유 조항만 도쿄 `bedrock-agent-runtime:Rerank`(Cohere Rerank 3.5, 클라이언트 `region_name="ap-northeast-1"`). 타임아웃 `search.rerank_timeout_s: 2` · 1회 재시도 · 실패하면 KB 점수 순 + `rerank_fallback` | 통과만 하는 단계(`search.rerank.enabled: false`, `score_source: kb`) | 함(`score_source: rerank`). 재시도는 THROTTLED·UNAVAILABLE만, 그 밖은 바로 폴백 · 질의 언어 `search.rerank.query` · 지표 `rerank_calls`·`rerank_fallback`(D-130 · D-132) |
+| 9 | 문서당 상한·중복 접기 | 문서당 `search.per_doc_max: 3`은 리랭크 뒤 → `dup_group` 접기("같은 내용: 기관 B") → 상위 `top_k` | 문서당 상한만 | 함(`dup_members[]`. 접기 키 = 사이드카 `dup_group` + 같은 언어 + 같은 조항 경로, `dup_of`는 비움, D-131) |
+| 10 | 기관 필터 완화 | 기관 필터 결과가 k보다 적거나 필터를 건 최고 점수가 τ 미만이면 `agency` 필터만 빼고 도구 안에서 한 번 더(재검색 예산과 별개) | 없음(관할 묶음으로 대신, D-052) | 함(다시 돈 결과를 돌려주고 `applied_filter.agency_relaxed: true`, D-131) |
 | 11 | 표시 칸 채우기 | 7단계에서 읽은 값: `version_label`·`published_at`·`source_url`·`trust`는 `meta.clause` 추가 칸, `agency`는 `meta.clause.source` | 함 | 같음 |
 | 12 | 0건 | `status: ok` · `result.items = []` · `result.not_confirmed = true` | 함 | 같음 |
 | 13 | 크기 상한 | `max_items`·`max_chars`를 넘으면 `truncated: true` + `next_offset` | 함 | 같음 |
@@ -157,7 +157,7 @@ D-056 · GR-28. 코드 한 곳(`rqa_common.dates.resolve_as_of`).
 - 중복 접기 기준(GR-21, D-082): 같은 언어끼리만 · 후보 쌍은 대응 키가 같은 문서(같은 ICH 코드 또는 제목 일치)의 조항 · `filter.agency`가 있거나 기관 비교면 접지 않는다 · 대표 항목에 선택 칸 `dup_members[]{clause_ver_id, agency}`를 두고 접힌 조항도 `returned`에 넣는다(인용·채점 가능). 같은 출처 안의 같은 주소·같은 제목 중복은 수집에서 이미 하나로 합쳐져 대상이 아니다. 번역·기관 간 등가는 R09(`EQUIVALENT_TO`).
 - 기록(정의는 `12-eval.md`): 1차는 r@5, 2차(Q11)는 리랭크 앞 후보 재현율(r@30 자리)을 함께 잰다. P08에서 필터 손실률(`filter_loss`: 정답 문서의 `agency`·`doc_type`이 적용 필터에 걸러진 문항 비율, GR-14)과 SEMANTIC 대 HYBRID의 r@5·상위 30 겹침률(GR-17)을 잰다(D-102).
 - 공용 검색 함수(GR-35, D-102): `agent/retrieve.py`의 `retrieve_for_plan(plan, trace) -> list[Candidate]`. `QueryPlan`의 한·영 질의로 `search_clauses` impl을 부르고 RRF로 합친 후보를 돌려주며, `trace`에 질의별 KB 목록·합친 고유 조항·리랭크 점수·폴백을 적는다. P06에서 만들고 Runtime 래퍼(`agent/tools_local.py`)·Q12 재검색·평가 스크립트(P08, `top_k = 5`)가 같은 함수를 부른다.
-- Q11에서 비교할 것: 리랭크 질의 언어 3안(원문 · 영어 번역 · 둘 다 채점 후 최댓값) · Amazon Rerank 1.0 · Haiku LLM 리랭크.
+- Q11에서 비교할 것: 리랭크 질의 언어 3안(원문 · 영어 번역 · 둘 다 채점 후 최댓값, 설정 `search.rerank.query: original | en | max`) · Amazon Rerank 1.0 · Haiku LLM 리랭크. 비교 경로는 `eval/rerank_compare.py`(`make eval-rerank`): 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율(D-132, 실측은 사람 H-115).
 - 실험으로 둔 것: 어휘(BM25) 채널 X42 · 벡터 결과 1홉 그래프 확장 X43(→ `17-experiments.md`).
 
 ### 2.2 강제 필터
@@ -613,6 +613,9 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | D-100 | 모델 ID의 정본 | `config/models.yaml`. SSM은 배포 때 그 값으로 만들고, 바꾸려면 PR(H-38). R14 화면 변경은 다음 배포에서 되돌아감 | 7 |
 | D-102 | 정합성 보정 | Aurora 재시도 `aurora.resume_retries: 5`(03 정본) · 오류 코드 단계는 05 정본 · ping은 11 정본 · `top_k` 10 / LLM에 5개 · 1차 `notices[]` 원천 · Q12 LLM 몫 노드별 · 마지막 재검색 뒤 평가 없음 · `query_translated`는 `query` 노드 값 · Q12 전 `impact` → `clause_search` · 탐색 상한은 `kg_schema.yaml` · `retrieve_for_plan` · 다음 배포일 확인 · `query_log` 요청당 1행 · P08 측정(GR-14·GR-17) | 0 · 1.1 · 1.2 · 2.1 · 2.2 · 3.1 · 3.3 · 4 · 6 · 7 · 8 · 9.1 · 14 |
 | D-103 | 과도 정리 | 도구 `budget_guard` 없음(일일 한도는 웹 하나) · semantic tool search 끔(X44) · R12는 배포일 질문 전수 채점 | 3.3 · 3.5 · 10 · 12 · 13 |
+| D-130 | Q11 리랭크·코드 조회 | 어댑터 `rerank_bedrock` · 재시도 가능한 오류만 1회 · Runtime 역할에 Rerank(Q13까지) · `meta.clause.codes` + `number` 대체 · 문서 단서 유지 | 2.1 |
+| D-131 | Q11 접기·완화 | `dup_group` + 언어 + 조항 경로 · `dup_members[]`만(`dup_of` 비움) · 완화는 다시 돈 결과 | 2.1 |
+| D-132 | Q11 번역 질의·계약·증거 | 래퍼 한 번 + `query_translated` · RRF 폴백 순서 · `search_clauses` 1.2 · `kb_metadata` 1.1 · `eval/rerank_compare.py` | 2.1 |
 
 ## 받은 설계와 다른 곳
 

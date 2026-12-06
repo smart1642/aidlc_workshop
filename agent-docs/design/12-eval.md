@@ -530,7 +530,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 시점 | 판 정확도는 `as_of`가 있는 골든 문항으로 잰다. `SUPERSEDES` 쌍으로 시점 부분셋을 자동 생성하는 일과 시점 누수율은 실험 X44(D-103) |
 | 그래프(정의의 정본은 이 표, GR-36 · D-102) | 그래프 인용률 = 최종 인용 중 그 `clause_ver_id`가 그래프 도구 결과로 처음 들어온 비율 · 관계 사용률 = 간선 라벨별로 그 라벨을 거친 근거가 최종 인용에 남은 문항 비율 · 탐색 토큰 비율 = 문항의 도구 출력 토큰 중 그래프 도구 출력 토큰의 비율 · 그래프 도구 0건 비율 = 도구·라벨별. 모두 `app.query_log.tools`와 에이전트 실행 기록 값으로 계산한다 |
 | 에이전트 로그 지표 | 0건 도구 호출 비율 · 거절 재현율 · 거짓 거절률 · `cannot_answer` 적절성(받은 09 §16) |
-| 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수 |
+| 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수. 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율은 `eval/rerank_compare.py`(`make eval-rerank`, Q11 · D-132) |
 | 용어 3층 시험 | 같은 낱말 목록(고시·별표·해설서·Annex·Guidance…)을 스키마 / 도구(`find_anchor` 첫 후보) / 에이전트 답으로 따로 셈 |
 
 | 파싱 지표(시작값, `parse.gold.*`) | 계산식 |

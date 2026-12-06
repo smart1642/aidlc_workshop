@@ -340,7 +340,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 날짜 값 | `YYYY-MM-DD` 문자열. 현행 판의 `valid_to`는 `"9999-12-31"`, 시작일 모름 판의 `valid_from`은 `"1000-01-01"`(D-055 · D-043) |
 | 이어 읽기 | 1차 3종에 선택 입력 `offset`(기본 0)을 덧붙인다. `truncated`면 `next_offset`을 `offset`으로 다시 부른다. 음수는 `INVALID` |
 | 설명문 | 6항목 틀: [언제 쓰나] · [먼저 부를 것] · [답에 쓰는 필드] · [이어 읽기] · [0건·오류일 때] · [지어내지 않기](받은 09 §11-2) |
-| 1차 번역 질의 | 도구 입력은 그대로 두고 Runtime 쪽 래퍼가 `queries.ko` · `queries.en`으로 `search_clauses`를 두 번 불러 `clause_ver_id` 기준 RRF(k = 60)로 합친다. 도구 1회로 센다(받은 12 #11, D-062) |
+| 1차 번역 질의 | 도구 입력은 그대로 두고 Runtime 쪽 래퍼가 `queries.ko` · `queries.en`으로 `search_clauses`를 두 번 불러 `clause_ver_id` 기준 RRF(k = 60)로 합친다. 도구 1회로 센다(받은 12 #11, D-062). [2차] Q11부터는 래퍼가 한 번 부르고 다른 언어 질의를 `query_translated`로 넘겨 도구 안에서 합친다(D-132) |
 
 ### 8.2 1차 3종
 
@@ -381,7 +381,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 10종 배치 | `rqa-tools-search`: `search_clauses` · `get_clause` + 위 3종 / `rqa-tools-graph`: `revision_chain` + 위 4종 |
 | Gateway 도구 이름 | `{타깃}___{도구}` 꼴, 예 `rqa-tools-search___search_clauses`. Cedar action은 `AgentCore::Action::"rqa-tools-search___search_clauses"` → 함수 이름을 바꾸지 않는다(받은 결정 권한-R3). 모델·프롬프트·로그에는 맨이름만 보인다 |
 | 한도 이중 방어 | Cedar P3 `depth > 2` · P4 `top_k > 10` · P5 `kb == "compare"`(dev·admin·기계 클라이언트 외) forbid와 같은 한도를 도구 Lambda가 한 번 더 본다. 역할 claim은 `rqa_role`(`user` · `reviewer` · `admin` · `dev`) |
-| 1차 3종에 더하는 것([2차] Q11) | `search_clauses` 선택 입력 `query_translated`(MINOR — 도구 안에서 두 번 Retrieve) · `score_source = rerank` · 선택 출력 `rerank_fallback`(boolean, 리랭크 실패 때 KB 점수 순으로 답함) · `items[].dup_of` · `items[].dup_members[]{clause_ver_id, agency}`(접힌 조항, D-082) · `items[].match`(값 `code`, 코드 조회 채널 정식형 — D-060) · `queries`에 번역 질의 |
+| 1차 3종에 더하는 것([2차] Q11) | `search_clauses` 선택 입력 `query_translated`(MINOR — 도구 안에서 두 번 Retrieve) · `score_source = rerank` · 선택 출력 `rerank_fallback`(boolean, 리랭크 실패 때 KB 점수 순으로 답함) · `items[].dup_of` · `items[].dup_members[]{clause_ver_id, agency}`(접힌 조항, D-082) · `items[].match`(값 `code`, 코드 조회 채널 정식형 — D-060) · `queries`에 번역 질의 · `applied_filter.agency_relaxed`. 계약 판 `search_clauses` 1.2 · `kb_metadata` 1.1(선택 `codes[]` · `dup_group`). `dup_of`는 칸만 있고 Q11은 채우지 않는다(D-131 · D-132) |
 | 1차 3종에 더하는 것([2차] Q08 뒤) | `revision_chain`의 `change_type` 6값 전부 · `change_class` · `summary` |
 | `kb` | 값 `compare`는 `1.0`부터 enum에 있다. R07 전까지는 [1차]·[2차] 모두 도구와 API가 역할과 무관하게 `INVALID`로 거절한다(D-059). Cedar P5는 [2차] Q13에 배포해 두고 시험만 한다 → [3차] R07에서 비교 KB와 함께 동작 |
 
@@ -536,7 +536,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q10 | 그래프 | `kg.edge` 행 `ISSUED_BY` · `REPLACES` · `REFERENCES` · `ABOUT` · 판 → 판 `SUPERSEDES` · `kg.node` 라벨 `Agency` · `Topic` · `ExternalRef`(시점 없는 노드는 `valid_from = 0`) · `kg.judgement` 행 · `window_state` `conflict` · `same_date_review` · `REFERENCES` `props.dst_clause_key` · `review.item.kind` `about_rejected` | D-080 |
 | Q10 | 값 목록 | `l3_status` 값 `human_verified` · `human_rejected`. `how`·간선 `source`의 값 `human`은 `08-graph.md`가 정본이다 | D-078 |
 | Q10 | S3 · SSM | `kg/staging/` · `kg/proposals/` · `kg/judgement/` · `kg/export/run_id={run_id}/` · `kg/presence.json` 선택 키(`edges_draft` · `degree_max` 등) · SSM 키 `/rqa/models/kg_propose` · `kg_verify` | D-077 · D-019 |
-| Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` | D-082 · D-060 |
+| Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` · `applied_filter.agency_relaxed` → `search_clauses` 1.2 / `kb_metadata` 1.1 선택 `codes[]` · `dup_group` | D-082 · D-060 · D-132 |
 | Q11 | KB · Aurora | 사이드카 `codes` · `dup_group`(이 둘만, D-075) · 컬럼 `meta.clause.codes text[]` + GIN 인덱스(D-060) | D-075 · D-060 |
 | Q12 | sse_events | `stage.node = evaluate` · `question_type = impact` · `abort.reason` `token_budget` · `llm_calls` 쓰기 시작. `stage.node`에 값을 더하지 않는다 | D-053 · D-058 |
 | Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate` 읽기 시작(파라미터는 P06에 만들어 둠, `09-retrieval-agent.md` 모델 표) | D-053 |

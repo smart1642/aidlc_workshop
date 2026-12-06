@@ -102,7 +102,7 @@ agent:
 search:
   # 09-retrieval-agent.md 2.1 (P06 search_clauses; Q11 rerank, translated query, folding, relaxing).
   kb_results: 30                # numberOfResults of one HYBRID Retrieve
-  rrf_k: 60                     # ko + en merge (agent/tools_local.py)
+  rrf_k: 60                     # ko + en merge (tools/search/impl.py since Q11)
   per_doc_max: 3                # off with doc_id, revision_history or filter.agency
   code_max: 5                   # code lookup channel rows
   excerpt_chars: 600
