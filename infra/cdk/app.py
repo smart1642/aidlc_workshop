@@ -1,0 +1,34 @@
+"""rqa CDK app (13-infra-security-ops.md 1.2).
+
+context -> Ctx (account / allowed_accounts required) -> account guard -> stacks -> tags -> cdk-nag.
+P01 builds RqaSecurity, RqaNetwork (layer aurora) and RqaData. Later cards add RqaAgent (P06),
+RqaIngest (P02 · P05), RqaWeb (P07) and RqaObservability (Q18) here. No fromLookup: account and
+region come from context only. Run with `make synth` (fake account) or `npx cdk ...`.
+"""
+
+from __future__ import annotations
+
+from aws_cdk import App, Environment
+
+from rqa_cdk.config import Ctx
+from rqa_cdk.nag import apply_nag
+from rqa_cdk.stacks.data import DataStack
+from rqa_cdk.stacks.network import NetworkStack
+from rqa_cdk.stacks.security import SecurityStack
+from rqa_cdk.tags import apply_tags
+
+
+def build(app: App) -> App:
+    ctx = Ctx.from_node(app.node)
+    ctx.assert_allowed_account()
+    env = Environment(account=ctx.account, region=ctx.region)
+    SecurityStack(app, "RqaSecurity", ctx=ctx, env=env)
+    network = NetworkStack(app, "RqaNetwork", ctx=ctx, env=env) if ctx.on("aurora") else None
+    DataStack(app, "RqaData", ctx=ctx, network=network, env=env)
+    apply_tags(app, ctx)
+    apply_nag(app, ctx)
+    return app
+
+
+if __name__ == "__main__":
+    build(App()).synth()
