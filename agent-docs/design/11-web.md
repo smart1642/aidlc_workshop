@@ -175,7 +175,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 
 받은 10 §3 · 받은 12 #10 · 받은 09 §6 · 받은 04 §6. 이벤트 모양의 정본은 `05-contracts.md` 5절, 경우별 순서는 `09-retrieval-agent.md` 6절이다.
 
-### 4.1 서버(`web/api/app/services/sse.py` · `runtime.py`)
+### 4.1 서버(`web/api/rqa_web/services/sse.py` · `runtime.py`)
 
 | # | 동작 |
 | --- | --- |
@@ -194,7 +194,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 | 응답 헤더 | `Content-Type: text/event-stream` · `Cache-Control: no-cache` · `X-Accel-Buffering: no` · `X-Query-Id`. `/api/*`는 압축을 끈다 |
 | Lambda Web Adapter | `AWS_LWA_INVOKE_MODE=response_stream`, 포트 8080 |
 | 제한 시간 | `httpx` 연결 5초 · 읽기 75초 · 전체 100초(시작값 `web.runtime_connect_timeout_s` · `web.runtime_read_timeout_s` · `web.runtime_total_timeout_s`). 전체 100초는 FastAPI Lambda 120초보다 짧고 에이전트 요청 상한 60초보다 길다 |
-| 가짜 모드 | `RQA_RUNTIME_PROFILE=fake`면 `runtime.py`가 `contracts/examples/sse/`의 파일(`ok.txt` · `out_of_scope.txt` · `no_evidence.txt` · `abort.txt` · `error.txt`)을 재생한다. P06이 만든 파일을 그대로 쓴다 |
+| 가짜 모드 | `RQA_RUNTIME_PROFILE=fake`면 `runtime.py`가 `contracts/examples/sse/`의 파일(`ok.txt` · `out_of_scope.txt` · `no_evidence.txt` · `abort.txt` · `error.txt`)을 재생한다. P06이 만든 파일을 그대로 쓰고, 질문에 든 낱말(`abort`·`error`·`out_of_scope`·`no_evidence`)로 파일을 고르며 없으면 `ok.txt`. `meta.query_id`는 FastAPI가 만든 값으로 바꿔 보낸다(D-119) |
 | 로그 | `app.query_log` INSERT는 Runtime이 한다. 끝 이벤트 종류(`final`·`abort`·`error`)와 무관하게 요청당 1행이다(`09-retrieval-agent.md` 8.3절). 웹 API는 요청 로그(`query_id` · 경로 · 상태 코드 · 지연)와 질문 수 지표(2차 11절)만 남긴다. 토큰·질문 원문은 로그에 남기지 않는다 |
 
 ### 4.2 클라이언트(`web/spa/src/api/sse.ts`)
@@ -210,7 +210,7 @@ D-096. 채팅 화면 입력 아래와 결과 CSV 화면 아래에 항상 보인�
 
 ### 4.3 웹 계층 오류를 8종으로 옮기기
 
-D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7.2절의 8종만 쓴다. 상황별 HTTP·`code`·`retryable`·`detail` 표의 정본은 `05-contracts.md` 7.3절이다(D-102). 웹은 그 표를 `web/api/app/errors.py` 한 곳에서 구현한다.
+D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7.2절의 8종만 쓴다. 상황별 HTTP·`code`·`retryable`·`detail` 표의 정본은 `05-contracts.md` 7.3절이다(D-102). 웹은 그 표를 `web/api/rqa_web/errors.py` 한 곳에서 구현한다.
 
 - 웹이 직접 쓰는 HTTP 오류: 401 `FORBIDDEN`(로그인 없음·토큰 문제) · 403 `FORBIDDEN`(역할 부족) · 400 `INVALID` · 404 `NOT_FOUND` · 500 `CONFIG_ERROR` · 429 `QUOTA_EXCEEDED_DAILY`([2차] Q18, 11절). 값의 정본은 05다.
 - 세부 사유는 선택 칸 `detail`(문자열)에 싣는다. `message`는 사용자용 짧은 문장이다. 원문 예외·토큰·URL은 본문에 넣지 않고 CloudWatch 로그에만 남긴다.
@@ -219,7 +219,7 @@ D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7.2
 
 ## 5. 인증 흐름 [1차] P07
 
-받은 10 §4 · 받은 12 #12 · 받은 09 §6. 사용자 식별·권한 판정은 코드 한 곳(`web/api/app/auth.py`)에만 둔다(`AGENTS.md` 2절).
+받은 10 §4 · 받은 12 #12 · 받은 09 §6. 사용자 식별·권한 판정은 코드 한 곳(`web/api/rqa_web/auth.py`)에만 둔다(`AGENTS.md` 2절).
 
 | 단계 | 내용 |
 | --- | --- |
@@ -261,7 +261,7 @@ D-054. SSE `error.code`와 HTTP 오류 본문의 `code`는 `05-contracts.md` 7.2
 | Lambda `rqa-web-api` | 컨테이너(ARM64, LWA) · 제한 시간 120초 · 예약 동시성 `web_reserved_concurrency` · 역할 최소 권한(Aurora `rqa/aurora-app` 읽기, DynamoDB 레지스트리 읽기, SSM 읽기) · 환경 변수에 `RQA_AUTH_MODE` 없음 |
 | 스트리밍 | 첫 바이트 즉시 + 10초 ping → 오리진 응답 시간 제한(30초, 첫 바이트·패킷 사이 기준)을 늘리지 않는다 |
 | WAF | 쓰지 않는다(전부 Cognito 사용자). 비용 폭주는 Budgets와 일일 요청 상한(11절) |
-| SPA 배포 | 1차·2차 모두 `BucketDeployment` 하나(빌드 산출물 + `/config.json`, CloudFront 무효화 포함). 빌드 산출물 폴더가 없으면 `/config.json`만 올린다(synth가 SPA 빌드에 기대지 않게). [2차] `cd.yml`은 `cdk deploy`만 하고 `aws s3 sync`는 쓰지 않는다(Q17, 11절, D-102). 백엔드는 CDK 이미지 자산 |
+| SPA 배포 | 1차·2차 모두 `BucketDeployment` 둘: `SpaConfig`(`/config.json`만, `no-cache`, 지우기 없음) + `SpaAssets`(빌드 산출물, 지우기 있음, `config.json` 제외). 둘 다 CloudFront 무효화 포함. 빌드 산출물(`web/spa/dist/index.html`)이 없으면 `SpaAssets`를 만들지 않는다(synth가 SPA 빌드에 기대지 않게, D-119). [2차] `cd.yml`은 `cdk deploy`만 하고 `aws s3 sync`는 쓰지 않는다(Q17, 11절, D-102). 백엔드는 CDK 이미지 자산 |
 | SPA 설정·콜백 | `/config.json`은 캐시하지 않고(`Cache-Control: no-cache`) SPA가 시작할 때 한 번 읽는다. 계정 ID·리전·도메인·User Pool ID·클라이언트 ID를 코드·빌드 산출물에 박지 않는다. 콜백 주소는 `CognitoCallback`이 더하고 `make deploy`는 `RqaData` 뒤에 `RqaWeb`을 배포한다(1절) |
 
 POST 본문이 있는 OAC 호출은 `x-amz-content-sha256`이 없으면 403이 난다는 점과 리소스 정책 2개가 WB-01 왕복 검증 항목이다(받은 11 §9 단계 S0).
@@ -287,35 +287,42 @@ POST 본문이 있는 OAC 호출은 `x-amz-content-sha256`이 없으면 403이 �
 | Node | **24.22.2 고정**: `.nvmrc` · Dockerfile `node:X.Y.Z` · CI `node-version-file`. 하한 24.22.1 |
 | npm | 12.2.1 이상 |
 | 금지 | 떠다니는 태그(`24`, `lts`) |
-| 설치 스크립트 | 필요한 의존성은 `package.json`의 `allowScripts`에 사람이 확인한 뒤에만 승인 |
+| 설치 스크립트 | 필요한 의존성은 `package.json`의 `allowScripts`에 사람이 확인한 뒤에만 승인. P07 의존성 중 설치 스크립트가 있는 것은 macOS 전용 선택 의존 `fsevents`뿐이라 승인 없이 `npm ci --ignore-scripts`로 설치한다(D-119) |
+| `engines` | Node `>=24.22.1` · npm `>=12.2.1`. `infra/cdk`·`ingest/parse`와 같이 경고만이고 `.npmrc` `engine-strict`는 두지 않는다(D-119, H-89) |
 | 쓰는 곳 | SPA 빌드(P07). FastAPI 컨테이너(Python)에는 Node가 없다 |
 
 ```text
 web/
 ├─ api/                         # FastAPI
-│  ├─ app/main.py               # APIRouter(prefix="/api"), docs_url="/api/docs", openapi_url="/api/openapi.json"
-│  ├─ app/auth.py               # X-Auth-Token 검증, require_role(), 로컬 가짜 JWKS
-│  ├─ app/errors.py             # 웹 계층 오류 → 8종(4.3절)
-│  ├─ app/routers/              # auth.py chat.py clauses.py collect.py  (2차: documents revisions reviews eval admin_*)
-│  ├─ app/services/             # runtime.py sse.py aurora.py registry.py (2차: eval_repo.py models_cfg.py)
-│  ├─ app/schemas.py            # 웹 요청·응답 Pydantic 모델(contracts/sse_events.schema.json과 맞춤)
+│  ├─ pyproject.toml            # 작업 공간 멤버 rqa-web-api(그룹 web)
+│  ├─ rqa_web/main.py           # APIRouter(prefix="/api"), docs_url="/api/docs", openapi_url="/api/openapi.json"
+│  ├─ rqa_web/auth.py           # X-Auth-Token 검증, require_role(), 로컬 가짜 JWKS
+│  ├─ rqa_web/deps.py           # 환경 변수 → 어댑터(가짜·AWS), 시작값 web.*
+│  ├─ rqa_web/errors.py         # 웹 계층 오류 → 8종(4.3절)
+│  ├─ rqa_web/routers/          # auth.py chat.py clauses.py collect.py  (2차: documents revisions reviews eval admin_*)
+│  ├─ rqa_web/services/         # runtime.py sse.py aurora.py registry.py (2차: eval_repo.py models_cfg.py)
+│  ├─ rqa_web/schemas.py        # 웹 요청·응답 Pydantic 모델(contracts/sse_events.schema.json과 맞춤)
 │  ├─ Dockerfile                # LWA, 8080, AWS_LWA_INVOKE_MODE=response_stream
 │  └─ tests/
 └─ spa/
+   ├─ package.json · package-lock.json · eslint.config.js · vite.config.ts · tsconfig.json
    ├─ config.example.json       # /config.json의 가짜 값 예시(실제 값은 배포 때 생성)
+   ├─ scripts/                  # gen-types.mjs(계약 → src/types) · check-dist.mjs(산출물 검사)
    ├─ src/main.tsx · App.tsx    # /config.json 읽기 → Amplify 설정. 라우트: / /chat /collect (2차 화면 추가)
-   ├─ src/auth/                 # Amplify 설정(sessionStorage), RequireAuth, RequireRole
+   ├─ src/auth/                 # amplify.ts(sessionStorage) · fake.ts(개발 서버 전용) · AuthProvider(RequireAuth, RequireRole)
+   ├─ src/chat/useChat.ts       # 채팅 상태(2.3절)와 스트림
    ├─ src/api/                  # client.ts(fetch 래퍼) sse.ts(파서) endpoints.ts
    ├─ src/pages/                # ChatPage.tsx CollectCsvPage.tsx
-   ├─ src/components/           # StageBar AnswerView CitationCard ClausePanel CannotAnswer FilterChips ConfidenceTag Notice
+   ├─ src/components/           # StageBar AnswerView CitationCard ClausePanel CannotAnswer FilterChips ConfidenceTag Notice SafeHtmlTable
    ├─ src/constants.ts · messages.ts   # 문턱 상수 · 화면 문구
    ├─ src/types/                # 계약에서 생성
    └─ tests/                    # vitest: sse 파서(픽스처 재생), fetch 래퍼, CitationCard, 접근성(axe)
 ```
 
-- Pydantic 계약 모델은 `rqa_common.schemas`에 있고 `web/api/app/schemas.py`는 이를 맞춘다(받은 12 #9).
+- Pydantic 계약 모델은 `rqa_common.schemas`에 있고 `web/api/rqa_web/schemas.py`는 이를 맞춘다(받은 12 #9).
+- 웹 API 패키지 이름은 `rqa_web`이다(받은 10의 `app/`은 `infra/cdk/app.py`가 같은 이름으로 import 경로를 가려 바꿈, D-119). uvicorn 진입점은 `rqa_web.main:app`.
 - `web/api`는 `rqa_common`과 `tools`의 구현(`impl`)만 import한다(D-026).
-- 웹 컨테이너 번들 = `web/api` + `tools`(impl) + `kg/` + `rqa_common` + `config/`(D-102). 이미지 안에서도 리포 구조를 그대로 두고 번들 루트는 `RQA_BUNDLE_ROOT=/var/task`(Dockerfile `ENV`, `03-architecture.md` 4.3절 기본값)다. `config/*.yaml`·`kg/*.yaml`은 `bundle_path()`로만 연다.
+- 웹 컨테이너 번들 = `web/api` + `tools`(impl) + `kg/` + `rqa_common` + `config/`(D-102). 이미지 안에서도 리포 구조를 그대로 두고 번들 루트는 `RQA_BUNDLE_ROOT=/opt/rqa`(Dockerfile `ENV`, 에이전트 이미지와 같은 자리, D-119)다. `config/*.yaml`·`kg/*.yaml`은 `bundle_path()`로만 연다.
 
 ## 8. 접근성·보안 메모 [1차] P07
 
@@ -329,7 +336,7 @@ web/
 | 키보드 | 보내기 Enter · 중단 Esc · 카드 이동 Tab |
 | 자동 검사 | `eslint-plugin-jsx-a11y`(lint) + `vitest-axe`(화면별 컴포넌트 테스트에서 위반 0). 이 표의 항목을 사람 눈 대신 CI 잡 `web`이 본다 |
 | 표 HTML | DOMPurify: `table`·`thead`·`tbody`·`tr`·`th`·`td`·`br` + `colspan`·`rowspan`만 |
-| 답변 마크다운 | 렌더러 HTML 끔, 링크·이미지 요소 끔. `dangerouslySetInnerHTML` 안 씀(빌드 산출물 grep으로 확인) |
+| 답변 마크다운 | 렌더러 HTML 끔, 링크·이미지 요소 끔. `dangerouslySetInnerHTML`·`innerHTML` 안 씀(ESLint `no-restricted-syntax` + 빌드 산출물 중 라이브러리 청크 `vendor-*`를 뺀 우리 청크 grep으로 확인 — react-dom 자체가 그 속성 이름을 담고 있다, D-119). 표 HTML도 DOMPurify가 돌려준 DOM 조각을 React 요소로 다시 만든다 |
 | 원문 링크 | `citations[].source_url`만, `https`만. `rel="noopener noreferrer"` · `target="_blank"` |
 | 토큰 | `sessionStorage`(탭을 닫으면 사라짐) + 짧은 수명(30분·8시간). XSS 방어(위 세 줄 + CSP)가 곧 토큰 보호다(D-064) |
 | 사용자 식별 | `sub`는 검증된 토큰에서만 읽는다. 로그에 토큰·`X-Auth-Token`·질문 원문을 남기지 않는다 |
@@ -464,7 +471,7 @@ web/
 | --- | --- | --- |
 | `web/api/tests/` | SSE 순서(`: ping` → `stage`(`query`, `start`) → `meta` → `stage`… → `final`) · `contracts/examples/sse/` 다섯 경우 중계 · ping 간격 · 401(HTTP)·403 · 오류 옮김 표 전 행 · `kb = compare` → 400 · 요청 검증 경계 · `X-Query-Id` · `/stop` 세션 헤더가 `sub`마다 다름 · 역할 순위 · `/api/clauses?ver=` 404 · CSV 머리 18칸 · BOM · 17·18칸 빈 값 · 204 · `RQA_AUTH_MODE=fake` + `RQA_ENV≠local`이면 시작 실패 | FastAPI `TestClient`, 가짜 Runtime(픽스처 재생), 가짜 JWKS. 로컬 `uvicorn` 가짜 모드에서 `curl -N -X POST …/api/chat` |
 | `web/spa/tests/` | SSE 파서(같은 픽스처 재생·청크 경계·ping·끝 이벤트·끝 이벤트 전 끊김(`UNAVAILABLE` + `detail: "stream_closed"`)·모르는 이벤트 무시) · fetch 래퍼(401 재시도·본문 해시 재계산) · `CitationCard` · 없는 `[n]`은 글자 · 고정 문구 · 접근성(axe 위반 0) | `vitest` + `vitest-axe` |
-| 빌드 | SPA 빌드 통과 · 산출물에 `dangerouslySetInnerHTML`·`/api/dev/token`·User Pool ID 꼴 문자열 없음(grep) · 리포에 `config.json` 없음(`config.example.json`만) | CI 잡 `web` |
+| 빌드 | SPA 빌드 통과 · 우리 청크(`vendor-*` 제외)에 `dangerouslySetInnerHTML` 없음 · 모든 청크에 `/api/dev/token`·User Pool ID 꼴 문자열 없음 · 산출물에 `config.json` 없음 · `index.html`에 인라인 스크립트 없음(`scripts/check-dist.mjs`) · 리포에 `config.json` 없음(`config.example.json`만) · `src/types`가 계약에서 다시 만든 것과 같음 | CI 잡 `web`(`make web`) |
 | `infra/cdk/tests/` | `RqaWeb` 합성: Function URL 리소스 정책 2개 · `AuthType=AWS_IAM` · `RESPONSE_STREAM` · `/api/*` 동작 · 응답 헤더 정책(CSP `connect-src`에 `cognito-idp`) · 사용자 지정 오류 응답 없음 · 배포 Lambda에 `RQA_AUTH_MODE` 없음 · `CognitoCallback` 있음 · `/config.json` 배포 | CDK assertions, `cdk synth` |
 | E2E | [1차] 질문 1개 → 단계 → 답 + 카드 · CSV 열림(단계 S8, 배포 뒤 사람이) · [2차] 화면별 1회(Q15) | 가짜 Runtime으로 로컬, 실제는 사람이 배포 뒤 |
 | 주입 시험 | HTML·스크립트·링크·이미지를 심은 가짜 조항·답이 화면에서 실행·요청되지 않음 | SPA 컴포넌트 테스트(P07) + promptfoo(Q16) |
