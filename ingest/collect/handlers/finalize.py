@@ -15,8 +15,8 @@ source is named in the summary warnings.
 - RUN#{run_id}/META, and RUN/LATEST unless the run is COLLECT_FAILED;
 - staging/crawl/run_id=…/summary.json and summary.md (the first screen a person reads);
 - [2차] Q02: staging/crawl/run_id=…/review.jsonl (collect review lines, `review.item` shape;
-  the next load puts them in review.item, Q15) and the summary sections review items · robots exceptions · size
-  warnings · hub matching (06 14.2).
+  the next load puts them in review.item, Q15) and the summary sections review items · robots
+  exceptions · size warnings · hub matching (06 14.2).
 - [2차] Q18 (CL-16): one EMF line per source (`ingest/collect/metrics.py`).
 """
 
