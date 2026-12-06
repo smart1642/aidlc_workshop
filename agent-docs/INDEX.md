@@ -71,6 +71,7 @@
 | `common/rqa_common/models.py` · `codes.py` | 노드별 모델 설정(SSM `/rqa/models/{node}`·허용 목록·`StaticModels`·`default_store`) · 질문 속 조항 번호 `extract_codes` [P06, D-116] |
 | `common/rqa_common/adapters/bedrock.py` · `bedrock_kb.py` | `LLM` 포트 = Bedrock Converse(샘플링 값 없음, effort는 `output_config`, 구조 출력은 strict `emit` 도구) · `VectorSearch` 포트 = KB Retrieve(HYBRID, 중립 필터 → KB 필터, `RQA_KB_ID`). 등록 `llm:bedrock`·`vector_search:bedrock_kb` [P06, D-116 · D-117] |
 | `common/rqa_common/adapters/pg_local.py` | `pg` 테스트용 `Sql`(psycopg, `:name` → `%(name)s`, `RQA_TEST_PG_DSN`) [P01, D-050] |
+| `common/rqa_common/adapters/rerank_bedrock.py` · `codes.py`(Q11 칸) | `Rerank` 포트 = 도쿄 `bedrock-agent-runtime` `rerank`(리전·ARN은 설정, 재시도 0, 읽기 타임아웃 `search.rerank_timeout_s`) · `clause_codes`·`query_codes`·`dotted`·`dup_group` [Q11, D-130 · D-131] |
 | `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) + P06 `query_plan` · 예제(`{이름}[.{변형}].json`) · `examples/sse/*.txt` SSE 프레임 예제 5종(`ok`·`out_of_scope`·`no_evidence`·`abort`·`error`, `RQA_REGEN_SSE=1`로 재생성) · `examples/history/` 옛 판 (D-026 · D-027 · D-116) |
 | `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`, P02: `collect.*`, P03: `dates.*`, P04: `parse.*`·`curated.piece_max_tokens`, P05: `load.*`·`kg.close_ratio_max`·`curated.*`·`ingest.lock_ttl_s`·`kb.smoke_*`, P06: `agent.*`·`search.*`·`tools.*`) |
 | `config/models.yaml` · `runtime.aws.yaml` | 모델 ID 정본(P05 `kb_embedding` Titan V2 1024, P06 노드 `query`·`router`·`compose`와 허용 목록 → 배포 때 SSM, D-100 · D-115 · D-116) · 프로필 `aws` 어댑터(`llm: bedrock`·`vector_search: bedrock_kb`) |
@@ -122,7 +123,7 @@
 | `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`(P05: KB + SSM `kb_id`·`kb_data_source_id`)·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn` / P05: Glue 자산·`rqa-load`·manifest·파싱 이미지 Lambda·`rqa-ingest`·SSM `ingest_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, P05 5개 추가)·`aurora_ddl.py`·`kb.py`·`sfn_collect.py`·`sfn_ingest.py`(ASL 치환) · `rqa_cdk/models.py`(`config/models.yaml` 읽기, P06 `runtime_model_ids`·`invoke_arns`). P06: `data` Cognito(`rqa-users`·그룹·`rqa-spa`·도메인·SSM cognito 키) · `agent`(`RqaAgent`: Runtime `rqa_qa_runtime`·JWT 인바운드·SSM `/rqa/models/*`·`runtime_arn`) · `roles.py` `rqa-qa-runtime`. P07: `web`(`RqaWeb`: SPA 버킷·`rqa-web-api` Function URL·CloudFront·`BucketDeployment` 2개·SSM `web_url`) · `cognito_callback.py`(+ 핸들러 `rqa_cdk/webcfg/`) · `roles.py` `rqa-web-api`·`rqa-webcfg-lambda` |
 | `infra/cdk/rqa_cdk/ddl/` | `AuroraDdl` 핸들러(깨우기 5회·사용자 5개·적용) · `migrate.py`(파일 검사·장부 `meta.schema_migration`·적용·롤백) |
 | `infra/cdk/tests/` | 불변식(네트워크·암호화·removal·SSM 키)·IAM 와일드카드·계정 가드·태그·nag·12자리 계정 값 검사·핸들러/실행기(가짜 Data API, `cdk_fakes.py`) |
-| `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] |
+| `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] · `0050_clause_codes`(`meta.clause.codes` + GIN) [Q11, D-130] |
 | `tests/unit/db/` · `tests/pg.coveragerc` | 파일 짝·번호·받은 DDL 칼럼 대조·GRANT 규칙 · `pg` 마커 적용→롤백→재적용 · pg 잡 커버리지 설정 |
 | `eval/sample_s1.py` · `golden_docs.py` | 표본 50행·골든 문서 행 재현(시드 고정, `config/`와 바이트 일치) [P02, D-036] |
 | `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
@@ -132,6 +133,7 @@
 | `eval/golden.py` · `convert_v01.py` · `sources.py` · `check_gold.py` | 골든 로더·형식 검사·`golden_sha`·경로 검사 · v0.1 → 리포 형식 · 원문 읽기(픽스처·Aurora·`parsed/`) · 정답 인용 검사(EV-01) [P08] |
 | `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] |
 | `eval/run_dates.py` · `parse_gold.py` · `invariants.py` · `ablation.py` | 날짜 대조 행별 표(EV-06) · 파싱 대조 함수 · 적재 불변식(EV-08) · SEMANTIC 대 HYBRID(GR-17) [P08] |
+| `eval/rerank_compare.py` | 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율(`make eval-rerank`, 가짜 `OverlapRerank`·`--aws --yes`) [Q11, D-132] |
 | `tests/unit/eval/` · `tests/unit/fixtures/{eval_source/,qa_sample.jsonl,results.csv,dates_gold.csv}` | 평가 테스트(손 계산 지표·메타 테스트 가짜 에이전트 4종·저장 값 일치) · 가짜 원문·골든·결과 픽스처 [P08] |
 | `local/` | 로컬 구성 [R17] |
 
