@@ -2,8 +2,9 @@
 (09-retrieval-agent.md 1.1 · 8.1 · 8.3).
 
 `answer(request, wiring, emit)`: wake Aurora (`SELECT 1`, next to the query node), run the flow,
-then write `app.query_log` and one JSON log line. `stream(request, wiring)` runs `answer` in a
-thread and yields the events as they come (the Runtime streams them as SSE frames).
+then write `app.query_log`, the Memory turn (Q14, memory clients only) and one JSON log line.
+`stream(request, wiring)` runs `answer` in a thread and yields the events as they come (the
+Runtime streams them as SSE frames).
 """
 
 from __future__ import annotations
@@ -15,9 +16,10 @@ import uuid
 from collections.abc import Iterator, Mapping
 from typing import Any
 
-from agent import prompts, query_log
+from agent import log_fields, prompts, query_log
 from agent.evidence import evidence_chars
 from agent.flow import run
+from agent.memory import save_turn
 from agent.state import Emit, Request, RequestState
 from agent.wiring import Wiring
 from rqa_common.errors import InvalidError
@@ -31,8 +33,15 @@ _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _log = get_logger("agent")
 
 
-def parse_request(body: Mapping[str, Any], user_sub: str, trace_id: str | None = None) -> Request:
-    """The request body of 09 6 -> Request (InvalidError naming the field)."""
+def parse_request(
+    body: Mapping[str, Any],
+    user_sub: str,
+    trace_id: str | None = None,
+    *,
+    client_id: str | None = None,
+) -> Request:
+    """The request body of 09 6 -> Request (InvalidError naming the field). `user_sub` and
+    `client_id` come from the verified token, never from the body."""
     question = body.get("question")
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= MAX_QUESTION:
         raise InvalidError("question must be 1..2000 characters", hint="question")
@@ -57,6 +66,7 @@ def parse_request(body: Mapping[str, Any], user_sub: str, trace_id: str | None =
         as_of=as_of,
         kb=kb,
         trace_id=trace_id,
+        client_id=client_id or None,
     )
 
 
@@ -86,13 +96,16 @@ def answer(request: Request, wiring: Wiring, emit: Emit) -> RequestState:
         state = run(request, wiring.deps, emit)
         cfg = model_cfg(wiring.deps.models)
         query_log.write(wiring.log_sql, state, cfg)
+        save_turn(state, wiring.deps.memory, wiring.deps.memory_clients)
+        log_fields.emit_metrics(state)  # Q18 AG-17: EMF per request
         end = state.end_event or {}
         _log.event(
             "request",
             user_sub=request.user_sub,
             n_tool_calls=state.budget.tool_calls,
             n_llm_calls=state.budget.llm_calls,
-            tokens={"in": state.budget.tokens_in, "out": state.budget.tokens_out},
+            tokens=log_fields.tokens_field(state),
+            limit_hit=state.budget.hit,
             latency_ms=int(state.budget.elapsed() * 1000),
             as_of_source=state.as_of_source,
             evidence_chars=evidence_chars(state),

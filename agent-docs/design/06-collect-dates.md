@@ -206,14 +206,14 @@
 | `match.attach_pattern` | regex | 첨부 고르기(EMA "View" 대응) | — | 2차 |
 | `parse` | obj | 출처 행 덮어쓰기. 한 출처에 method가 둘 이상일 때(MFDS API와 게시판 파일 등) 문서 행에 적는다(→ `07-parse-ingest-kb.md`) | `{method: numbered}` | 1차 |
 | `hash.mode` · `hash.strip_patterns` | enum · list[regex] | 출처 행 덮어쓰기(7.1절) | `{mode: file}` | 1차 |
-| `fetch.browser` | bool | 브라우저 필요. 1차에서 true면 `skip: manual_required`(12절) | `false` | 1차(분기만) · 2차 Playwright |
-| `fetch.wait_for` | str | 표·본문 선택자 | `"table.docs"` | 2차 |
-| `fetch.main_link` | str | 본체 링크 문구·선택자(브라우저 화면) | `"Download the Final Guidance Document"` | 2차 |
-| `fetch.version` | str | 판 표기 읽는 곳 | `"#revision"` | 2차 |
+| `fetch.browser` | bool | 브라우저 필요. 1차(와 feature `playwright` 꺼짐)에서 true면 `skip: manual_required`(12절), 켜지면 14.3절 | `false` | 1차(분기만) · 2차 Playwright |
+| `fetch.wait_for` | str | 표·본문 CSS 선택자. 붙으면(attached) 읽는다(14.3절) | `"table.docs"` | 2차 Q03 |
+| `fetch.main_link` | str | 본체 링크 글자(대소문자·공백 무시 부분 일치, 브라우저 화면). `match.link_pattern`보다 앞선다(D-139) | `"Download the Final Guidance Document"` | 2차 Q03 |
+| `fetch.version` | str | 판 표기 읽는 CSS 선택자(`rqa_common.dates.select` 부분집합) → `version_label` | `"#revision"` | 2차 Q03 |
 | `expected_clauses` | int | 기대 조항 수(파싱 검사) | `57` | 1차 |
 | `reviewed_hash` | str | 규칙을 검토한 판의 `content_hash` | — | 2차 |
 | `robots_override` · `reason` | bool · str | robots 예외(9.2절). Q02 이후 사유와 함께 PR로만 | `true`, `"API 없음"` | 2차 |
-| `replaces` | list[str] | 이 문서가 대체하는 옛 문서의 `doc_id` 목록(선택). 사람이 PR로 넣는다. 폐지·대체 안내와 `REPLACES` 간선의 원천이다(D-045, 덧붙임 — `05-contracts.md` 10.2절) | `[OLD-DOC-ID]` | 1차(P05) |
+| `replaces` | list[str] | 이 문서가 대체하는 옛 문서의 `doc_id` 목록(선택). 사람이 PR로 넣는다. 폐지·대체 안내와 `REPLACES` 간선의 원천이다(D-045, 덧붙임 — `05-contracts.md` 10.2절). 스키마 칸은 Q10이 넣었다(`sources` 1.2, D-153 ②) | `[OLD-DOC-ID]` | 1차(P05) · 스키마 Q10 |
 | `sets` | list[str] | 실행 묶음 | `[s1]` | 1차 |
 | `trust` | enum | 출처 행 덮어쓰기(업로드 등) | — | 2차 |
 
@@ -383,7 +383,7 @@ python eval/sample_s1.py \
 | 하는 일 | `sources.yaml` 검사 → 입력 CSV 행과 문서 행 결합 → 문서 항목 목록 |
 | 결합 규칙 | 입력 행 `site_code` = 문서 행 `site_code`면 그 문서 행. 없으면 임시 문서 행(`doc_id = site_code`, 나머지는 입력 행 + 출처 행 값). 주소로는 결합하지 않는다(2.1절) |
 | `kind` | 문서 행 값 → 입력 행 값 → `kind_default` 순. 응답으로 바꾸지 않는다(D-034) |
-| `fetch_route` → 항목 | 2.2절 표. 문서 행에 직접 주소가 있으면 `http`. 문서 행 `fetch.browser: true`면 `skip: manual_required` |
+| `fetch_route` → 항목 | 2.2절 표. 문서 행에 직접 주소가 있으면 `http`. 문서 행 `fetch.browser: true`면 `skip: manual_required` — [2차] feature `playwright`(환경 변수 `RQA_COLLECT_BROWSER=on`)면 그 행과 입력 `browser` 행(직접 주소 없음)은 skip 없이 `browser`(14.3절, D-139) |
 | `version_of` 행 | 항목 `doc_id` = 부모 `doc_id`(판을 부모 문서에 붙인다), `kind = version_of` 유지 |
 | `dup_of` 행 | 항목을 만들지 않고 `dups:[{site_code, dup_of}]`로 따로 넘긴다(`rqa-collect-finalize`가 복사) |
 | 문서 항목 | `{doc_id, source, site_code, url, kind, title, doc_type, lang, issuer, doc_status, fetch_route, formats, link_pattern, api_kind, api_params, fetch_browser, backfill_versions, expected_clauses, skip}` |
@@ -546,7 +546,7 @@ python eval/sample_s1.py \
 | --- | --- |
 | `BLOCKED` | `manual_required` · `robots_disallow` · `robots_unreachable` · `connect_timeout` · `block_pattern` · `http_401`·`http_403`·`http_429`·`http_451` · `link_rule_missing` · `api_not_configured`(덧붙임, D-112) |
 | `NOT_FOUND` | `http_404`·`http_410` · `link_not_found` · `api_no_match` · `missing_result` |
-| `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` |
+| `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` · [2차] `browser_error`·`browser_wait_timeout`·`browser_page_too_large`(Q03, 14.3절, D-139) |
 | `QUARANTINED` | `domain` · `signature` · `html_disguise` · `size` · `unreadable` · `encrypted` · `zip_bomb` |
 
 ## 8. 파일 검사 · 사이드카 · 버전 키 [1차]
@@ -875,7 +875,7 @@ date_rules:
 | 판 날짜·표기는 같고 본문만 바뀜 | `same_label_policy`(아래 표, D-072) | 아래 표 |
 | 공식판 ≠ 현행본(eCFR 연간판) | 현행 시행일이 더 늦으면 검토 항목으로(실행 묶음에 CFR 문서가 있을 때만) | 검토 |
 | 해시 흔들림 | `hash.mode: rows`(표 화면: 행을 정렬한 텍스트로 해시). `wait_for`가 필요한 화면은 Q03. PDF는 `file_sha`가 달라도 정규화 텍스트가 같으면 `UNCHANGED`(1차와 같음) | — |
-| 같은 호스트 연속 실패 | 한 실행에서 같은 호스트가 연속 2회(`collect.host_fail_streak`) 실패하면(차단 페이지·429·연결 실패. 403은 세지 않음) 그 실행의 남은 요청을 생략하고 기록한다. 호스트 상태는 레지스트리 `PK=HOST#{host}`, `SK=STATE`(→ `04-data-model.md`). 본문이 200자 미만(`collect.browser_retry_min_chars`)일 때 브라우저로 다시 받는 것은 Q03에서 잇는다 | `BLOCKED`(`host_skipped`) |
+| 같은 호스트 연속 실패 | 한 실행에서 같은 호스트가 연속 2회(`collect.host_fail_streak`) 실패하면(차단 페이지·429·연결 실패. 403은 세지 않음) 그 실행의 남은 요청을 생략하고 기록한다. 호스트 상태는 레지스트리 `PK=HOST#{host}`, `SK=STATE`(→ `04-data-model.md`). 본문이 200자 미만(`collect.browser_retry_min_chars`)일 때 브라우저로 다시 받는 것은 Q03(14.3절, 구현됨) | `BLOCKED`(`host_skipped`) |
 | robots 예외 | 기본은 따른다. 다른 길이 없을 때만 문서 행 `robots_override: true` + `reason`을 PR로(판단은 사람, H-28). `scripts/check-policy.sh`의 검사를 "Q02 전 금지"에서 "`reason` 없는 예외 금지"로 바꾼다. 예외 건수를 실행 요약·결과에 남긴다 | — |
 | 허브·검색 매칭 | 아래 "허브 매칭" | 자동 수집 또는 `BLOCKED`(`hub_mapping_missing`) |
 | 첨부 | 첨부 키 `{doc_id}#{기관 파일 ID}` → 레지스트리 `SK=ATT#{기관 파일 ID}`. 받은 첨부는 다시 받지 않는다 | — |
@@ -901,7 +901,7 @@ date_rules:
 | 허브 화면 | 실행당 주소마다 1번 읽는다(ICH는 34행이 주소 3개를 함께 쓴다). `raw/`에 저장하지 않는다(실행 사본 `staging/crawl/run_id={run_id}/hub/{sha256(url) 16자}.html`). robots·간격·도메인 검사는 1차와 같다 |
 | 문서 찾기 | 문서 코드(예 `Q2(R2)`) 또는 제목으로 링크를 고른다. 1건이면 그 주소를 `http` 경로로 받는다(6.3절 5b·5c 검사 포함). 0건·2건 이상이면 받지 않고 `BLOCKED`(`hub_mapping_missing`) + 검토 항목 — 주소를 지어내지 않는다 |
 | `hub_search`(식약처 게시판) | 검색 결과 → 글 1건 → 첨부. 첨부는 `match.attach_pattern`으로 고른다. 화면이 서버 렌더링이 아니면 Q03으로 넘긴다 |
-| 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 P05에 `contracts/sources.schema.json`에 덧붙인 선택 칸이고(D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
+| 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 `contracts/sources.schema.json`의 선택 칸이고(스키마에는 Q10이 넣음, sources 1.2, D-153 ②, D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
 | `hub` 칸 | 출처 행 `hub{code_pattern, file_id_pattern}`(Q02, `sources.schema.json` 1.1, D-122). `code_pattern`은 입력 제목에서 문서 코드를 찾는 규칙(그룹 `code`), 허브 링크 글·주소에서 단어 경계로 고른다. 코드가 없으면 접은 제목이 같은 링크. `file_id_pattern`은 첨부 주소의 기관 파일 ID(그룹 `id`) → `ATT#{id}`. 값은 화면을 본 사람이 PR로(H-29 · H-98). `hub` 칸이 없는 출처의 허브 행은 1차처럼 `manual_required` |
 
 - 증거: 규칙별 단위 테스트 · 같은 픽스처로 두 번 실행해 가짜 새 판 0 · `same_label_policy` 두 값의 분기 테스트(받은 P10 Q02). 허브 매칭으로 자동이 된 행 수는 사람이 다시 실행해 `docs/worklog.md`에 적는다.
@@ -921,6 +921,22 @@ date_rules:
 | 새 URL | 목록 탐색에서 나온 새 주소는 `sources.yaml` PR 후보로만(자동 반영 없음) |
 | 사이드카 | `collector.stage = "playwright"` |
 | 증거 | 핸들러 단위 테스트(가짜 브라우저 포트) · `make synth`에 컨테이너 함수 · 브라우저 필요 기관 1건씩 자동 수집(사람, H-42) |
+
+- Q03 구현 값(D-139):
+
+| 항목 | 값 |
+| --- | --- |
+| 코드 | `ingest/collect/browser/render.py`(포트·본체 링크·판 표기·상태 묶음, 순수) · `browser/chromium.py`(Playwright 어댑터) · `handlers/browser.py`(Lambda) · `pipeline.fetch_browser`(다운로드 쪽) |
+| 이미지 | `ingest/collect/browser/Dockerfile`: `mcr.microsoft.com/playwright/python:v1.65.3-noble-arm64`(digest 고정, Chromium 포함) + `fonts-noto-cjk`·`fonts-nanum` + 그룹 `browser`(`playwright==1.65.3` — 이미지 버전과 같아야 함 · `awslambdaric`). Lambda 베이스 이미지가 아니므로 런타임 클라이언트로 띄운다 |
+| CDK | feature `playwright`(phase 2 켜짐): `DockerImageFunction` arm64, 역할 `rqa-collect-lambda`, 제한 시간 120초, `/tmp` 1,024MB, 메모리 context `browser_memory_mb`(2048 · 3008 · 4096, 기본 2048). 환경 변수는 `RQA_ENV`·`RQA_LOG_LEVEL`·`RQA_COLLECTOR_CONTACT`만(S3·레지스트리 이름 없음). 수집 Lambda에 `RQA_COLLECT_BROWSER=on`. 꺼지면 ASL에서 브라우저 상태 3개를 잘라 1차 동작 |
+| SF | `Spacing` → `NeedsBrowser`(`fetch_route = browser`이고 skip 없음) → `RenderPage`(`$.rendered`, 실패는 Catch → `$.rendered_error`) → `DownloadDocument` → `NeedsRender`(`render_again`이고 아직 렌더링 안 함 → `RenderPage`) → `NeedsReason` |
+| 렌더 | 주 프레임이 `allowed_domains` 밖으로 가면 막고 `domain`(→ `QUARANTINED`). 하위 프레임 밖 주소는 조용히 막음, 이미지·미디어는 받지 않음, 다운로드·서비스 워커 끔. `wait_for`는 `attached`, 없으면 network idle(최대 `collect.browser_idle_timeout_s`) 뒤 읽기 |
+| 상태 크기 | 렌더한 HTML은 UTF-8 → gzip → base64로 `$.rendered.html_gz`(상한 `collect.browser_max_payload_bytes` 200,000 — SF 256KiB). 넘거나 HTML이 `collect.browser_max_html_bytes`를 넘으면 `ERROR`(`browser_page_too_large`). `<meta charset>`는 utf-8로 바꾼다(DOM을 UTF-8로 내므로) |
+| 본체 링크 | 규칙 하나만: `fetch.main_link`(글자) → 없으면 `match.link_pattern` → 없으면 `match.attach_pattern`. 정한 규칙이 못 찾으면 `NOT_FOUND`(`link_not_found`) — 다음 규칙으로 넘어가지 않는다. 링크는 다운로드가 허용 도메인·robots·`wait_s` 뒤 HTTP로 받고 렌더 화면은 `page`로 `raw/`에 둔다. 규칙이 없으면 화면이 본체(5c `link_rule_missing` 그대로) |
+| 날짜·판 표기 | `date_rules`의 `where: page`는 렌더 화면에(화면이 본체일 때도). `fetch.version` 글자는 `version_label`(라벨만, 날짜 아님) |
+| 짧은 HTML | http 행에서 받은 HTML 본문 글자가 `collect.browser_retry_min_chars`(200) 미만이면 기록 없이 `render_again`으로 돌려 브라우저로 한 번 다시 받는다(결과 `rendered_again`, `fetch_route`는 `http` 그대로) |
+| 실행 요약 | `browser{rows, auto, ok, rendered_again}`. 자동으로 받은 browser 행(`browser_auto`)은 자동화율 분모에 들어간다 |
+| 아직 없는 것 | 목록 탐색(6.2절 "Playwright 목록 탐색" — 새 URL 후보 목록) · 로그인·CAPTCHA 자동 판별(`block_patterns`로만 막음) · browser 행의 사이트 값(`wait_for`·`main_link`·`link_pattern`·`version`·`allowed_domains`, H-130) |
 
 ### 14.4 Harness 수집 에이전트 (Q05 · CL-14)
 
@@ -969,7 +985,7 @@ date_rules:
 
 - 2차 알람은 Lambda `Errors`·SF 실패·Budgets만 만든다(Budgets는 `13-infra-security-ops.md`). 신선도·탐색 수·AI 보완 연속은 정기 실행이 있어야 뜻이 있으므로 Scheduler를 켜는 PR에서 만든다(D-103).
 
-- 지표(EMF, 네임스페이스 `RQA`, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 내는 곳은 `rqa-collect-finalize`. 알람·대시보드는 `RqaObservability`(→ `13-infra-security-ops.md` 8.2절), 알람은 운영 SNS `rqa-ops`로 간다.
+- 지표(EMF, 네임스페이스 `RQA`, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 내는 곳은 `rqa-collect-finalize`. Q18은 결과 행으로 셀 수 있는 앞 8개를 낸다(`failed` = ERROR + NOT_FOUND, `ingest/collect/metrics.py`). `download_ms`·`bytes`·`freshness_hours`는 Scheduler를 켜는 PR에서 알람과 함께(D-155). 알람·대시보드는 `RqaObservability`(→ `13-infra-security-ops.md` 8.2절), 알람은 운영 SNS `rqa-ops`로 간다.
 - 알람 1회 발생 시험(SF 실패 또는 Lambda 오류)이 Q18의 증거다(사람, H-50).
 - 패턴 승인 화면(Q19, 의존 Q15)은 `11-web.md`. 화면은 `date_rules` 초안·승인 상태·추출률을 보여 주고, 승인하면 사람이 올릴 패치 글·링크와 결정 기록을 만든다. 웹은 Git에 쓰지 않고 반영은 PR이다(D-090 · H-46).
 

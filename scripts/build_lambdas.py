@@ -8,7 +8,8 @@ rqa_common wheel, then the source folders copied at their repo paths
 (build/lambda/collect/ingest/collect/...) plus the data files read through bundle_path().
 `--sources-only` skips the dependency install (CDK synth tests: the asset only has to exist).
 Bundles: `collect` (P02, the 4 rqa-collect-* functions share it), `manifest` (P05) and `compare`
-(Q08, Map B: ingest/compare + glue/ + kg/, the `manifest` dependency group). The parse
+(Q08, Map B: ingest/compare + glue/ + kg/, the `manifest` dependency group) and `guard` (Q09,
+Guardrails G3: ingest/guard + glue/ + kg/, the same group). The parse
 Lambda is a container image (ingest/parse/Dockerfile), not a bundle here.
 
 P05 also writes the Glue assets (Q08: one bundle for `rqa-glue-abox-load` and
@@ -67,6 +68,13 @@ BUNDLES = (
         name="compare",
         group="manifest",
         packages=("ingest/compare", "glue", "kg"),
+        data=("config/*.yaml", "config/*.csv", "contracts/*.schema.json"),
+    ),
+    # Guardrails G3 (Q09, rqa-guard-lambda): ingest/guard reads the load's version list (glue/).
+    Bundle(
+        name="guard",
+        group="manifest",
+        packages=("ingest/guard", "glue", "kg"),
         data=("config/*.yaml", "config/*.csv", "contracts/*.schema.json"),
     ),
 )

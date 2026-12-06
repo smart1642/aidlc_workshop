@@ -1,7 +1,7 @@
 # Workspace root (agent-docs/design/03-architecture.md 2.1 · 3.2 · 7.3). Not a package itself.
 # Members: common (rqa-common, P00) · infra/cdk (rqa-cdk, P01) · web/api (rqa-web-api, P07).
 # Dependency groups: dev (P00, + moto · boto3 in P02) · cdk (P01, installs the rqa-cdk member) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
-# · reason (Q01) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
+# · reason (Q01) · browser (Q03) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
 [project]
 name = "rqa"
 version = "0.0.0"
@@ -58,6 +58,16 @@ agent = [
   "jsonschema==4.26.0",
   "pyyaml==6.0.4",
   "strands-agents==1.69.0",
+]
+
+# Browser Lambda (Q03, rqa-collect-browser): container image (ingest/collect/browser/Dockerfile)
+# installs this group. playwright equals the version of the Chromium image (mcr playwright/python);
+# awslambdaric is the runtime interface client of a non-Lambda base image.
+browser = [
+  "awslambdaric==4.2.3",
+  "jsonschema==4.26.0",
+  "playwright==1.65.3",
+  "pyyaml==6.0.4",
 ]
 
 [tool.uv]

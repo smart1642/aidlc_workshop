@@ -1,0 +1,733 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/sources.schema.json",
+  "x-schema-version": "1.1",
+  "title": "config/sources.yaml",
+  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02 · Q03): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub · fetch.wait_for · fetch.main_link · fetch.version, 파싱 method outline · parts_only(Q06). 다른 2차 칸(cycle·per_run_max 등)은 그 작업이 MINOR로 덧붙인다",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "defaults",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user_agent": {
+          "$ref": "#/$defs/user_agent"
+        },
+        "rate_limit": {
+          "$ref": "#/$defs/rate_limit"
+        },
+        "robots": {
+          "$ref": "#/$defs/robots"
+        },
+        "hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "formats": {
+          "$ref": "#/$defs/formats"
+        },
+        "size": {
+          "$ref": "#/$defs/size"
+        },
+        "scan": {
+          "$ref": "#/$defs/scan"
+        },
+        "unzip": {
+          "$ref": "#/$defs/unzip"
+        },
+        "block_patterns": {
+          "$ref": "#/$defs/block_patterns"
+        },
+        "same_label_policy": {
+          "$ref": "#/$defs/same_label_policy"
+        }
+      },
+      "description": "출처 행·문서 행이 같은 이름 칸을 덮는다(객체는 잎 단위, 목록은 통째로)"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stratum": {
+            "type": "string",
+            "minLength": 1
+          },
+          "site_code_pattern": {
+            "type": "string",
+            "minLength": 1,
+            "format": "regex"
+          },
+          "site_codes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allowed_domains": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+            },
+            "description": "정확히 일치(와일드카드 없음). 한 호스트는 한 출처에만"
+          },
+          "trust": {
+            "enum": [
+              "api_official",
+              "web_official",
+              "untrusted"
+            ]
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attribution": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_agent": {
+            "$ref": "#/$defs/user_agent"
+          },
+          "rate_limit": {
+            "$ref": "#/$defs/rate_limit"
+          },
+          "robots": {
+            "$ref": "#/$defs/robots"
+          },
+          "api": {
+            "$ref": "#/$defs/api"
+          },
+          "formats": {
+            "$ref": "#/$defs/formats"
+          },
+          "match": {
+            "$ref": "#/$defs/match"
+          },
+          "hash": {
+            "$ref": "#/$defs/hash"
+          },
+          "block_patterns": {
+            "$ref": "#/$defs/block_patterns"
+          },
+          "size": {
+            "$ref": "#/$defs/size"
+          },
+          "scan": {
+            "$ref": "#/$defs/scan"
+          },
+          "unzip": {
+            "$ref": "#/$defs/unzip"
+          },
+          "date_rules": {
+            "$ref": "#/$defs/date_rules"
+          },
+          "parse": {
+            "$ref": "#/$defs/parse"
+          },
+          "kind_default": {
+            "enum": [
+              "regulation",
+              "list_page",
+              "not_a_regulation",
+              "version_of"
+            ]
+          },
+          "same_label_policy": {
+            "$ref": "#/$defs/same_label_policy"
+          },
+          "hub": {
+            "$ref": "#/$defs/hub"
+          }
+        },
+        "required": [
+          "source",
+          "name",
+          "stratum",
+          "allowed_domains",
+          "trust",
+          "license",
+          "attribution"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "site_code_pattern"
+            ]
+          },
+          {
+            "required": [
+              "site_codes"
+            ]
+          }
+        ]
+      }
+    },
+    "docs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?$"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "site_code": {
+            "type": "string",
+            "pattern": "^PUB-(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))-\\d{3}$"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://",
+            "description": "문서 직접 주소. 있으면 수동 대상 행도 http로(D-029). 사람이 PR로(H-27)"
+          },
+          "kind": {
+            "enum": [
+              "regulation",
+              "list_page",
+              "not_a_regulation",
+              "version_of"
+            ]
+          },
+          "version_of": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?$"
+          },
+          "issuer": {
+            "type": "string",
+            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))$"
+          },
+          "doc_type": {
+            "enum": [
+              "regulation",
+              "guidance",
+              "guideline",
+              "annex",
+              "webpage"
+            ]
+          },
+          "doc_status": {
+            "enum": [
+              "final",
+              "draft"
+            ]
+          },
+          "lang": {
+            "enum": [
+              "ko",
+              "en"
+            ]
+          },
+          "formats": {
+            "$ref": "#/$defs/formats"
+          },
+          "api_params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            "description": "API 조회 값(법령 ID 등). 자유 칸"
+          },
+          "backfill": {
+            "$ref": "#/$defs/backfill"
+          },
+          "match": {
+            "$ref": "#/$defs/match"
+          },
+          "parse": {
+            "$ref": "#/$defs/parse"
+          },
+          "hash": {
+            "$ref": "#/$defs/hash"
+          },
+          "fetch": {
+            "$ref": "#/$defs/fetch"
+          },
+          "expected_clauses": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sets": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]+$"
+            }
+          },
+          "robots_override": {
+            "type": "boolean",
+            "description": "robots Disallow 예외(9.2). 다른 길이 없을 때만 reason과 함께 PR로(판단은 사람, H-28)"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "robots_override의 사유(필수)"
+          }
+        },
+        "required": [
+          "doc_id",
+          "source",
+          "site_code"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "version_of"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "version_of"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "robots_override"
+              ],
+              "properties": {
+                "robots_override": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reason"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "user_agent": {
+      "type": "string",
+      "pattern": "^rqa-collector/\\{version\\}( \\(\\+\\{contact\\}\\))?$",
+      "description": "틀만(D-028). {contact}는 배포 때 context collector_contact → RQA_COLLECTOR_CONTACT"
+    },
+    "rate_limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_interval_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1,
+          "description": "1차는 1만(간격을 SF Wait로 지킴)"
+        },
+        "connect_timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    },
+    "robots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "respect": {
+          "const": true,
+          "description": "true만 허용(06 9.2)"
+        }
+      }
+    },
+    "hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "text",
+            "file",
+            "rows"
+          ],
+          "description": "rows(Q02): 줄을 정규화·정렬한 텍스트로 해시(표 화면)"
+        },
+        "strip_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "format": "regex"
+          },
+          "description": "Python re, MULTILINE"
+        }
+      }
+    },
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "api",
+          "hwpx",
+          "pdf",
+          "hwp",
+          "html",
+          "xml"
+        ]
+      }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(api|hwpx|pdf|hwp|html|xml)$": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "properties": {
+        "drop_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "이전 판 크기 대비 이 비율 미만이면 실행 요약 경고(Q02, 판정은 본문 길이 규칙). 기본 0.5"
+        }
+      },
+      "description": "{형식: [min_bytes, max_bytes]} + drop_ratio(Q02)"
+    },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_chars_per_page": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "unzip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "block_patterns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "대소문자 무시 부분 문자열(1차는 단순 일치만)"
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "link_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "format": "regex"
+        },
+        "attach_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "format": "regex",
+          "description": "글 화면에서 첨부를 고르는 규칙(hub_search, Q02 · EMA View Q03)"
+        }
+      }
+    },
+    "parse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "numbered",
+            "law_kr",
+            "law_cfr",
+            "webpage",
+            "table_rows",
+            "whole",
+            "baseline",
+            "outline",
+            "parts_only"
+          ],
+          "description": "1.1: outline · parts_only 덧붙임(Q06, D-074)"
+        },
+        "header_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "format": "regex"
+          }
+        },
+        "footer_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "format": "regex"
+          }
+        }
+      },
+      "description": "1차는 method·머리글만. 나머지 칸은 P04·2차에 덧붙임(07-parse-ingest-kb.md)"
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "secret": {
+          "type": "string",
+          "pattern": "^rqa/[a-z0-9-]+$",
+          "description": "Secrets Manager 이름(값 아님)"
+        },
+        "base_url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "kind": {
+          "enum": [
+            "law",
+            "admrul",
+            "ecfr"
+          ]
+        }
+      },
+      "required": [
+        "secret"
+      ]
+    },
+    "date_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "enacted_date",
+            "effective_date",
+            "revised_date",
+            "published_at",
+            "version_label"
+          ]
+        },
+        "where": {
+          "enum": [
+            "api",
+            "page",
+            "text",
+            "file_name"
+          ]
+        },
+        "selector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "regex": {
+          "type": "string",
+          "pattern": "\\(\\?P<date>",
+          "description": "이름 그룹 (?P<date>…) 필수"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pick": {
+          "enum": [
+            "first",
+            "latest",
+            "earliest"
+          ]
+        },
+        "basis": {
+          "enum": [
+            "api_field",
+            "text_effective",
+            "page_field",
+            "text",
+            "file_name",
+            "collection"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "where",
+        "basis"
+      ]
+    },
+    "date_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "type": "boolean",
+          "description": "사람이 PR로 true(H-30). 에이전트는 false 초안만"
+        },
+        "approved_by": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "승인 PR 번호"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/date_rule"
+          }
+        }
+      },
+      "required": [
+        "approved",
+        "fields"
+      ]
+    },
+    "fetch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "browser": {
+          "type": "boolean",
+          "description": "브라우저 필요. Q03 전(또는 feature playwright 꺼짐)은 true면 skip: manual_required, 켜지면 rqa-collect-browser로"
+        },
+        "wait_for": {
+          "type": "string",
+          "minLength": 1,
+          "description": "이 CSS 선택자가 붙은 뒤 화면을 읽는다(Q03, 06 14.3). 값은 화면을 본 사람이 PR로"
+        },
+        "main_link": {
+          "type": "string",
+          "minLength": 1,
+          "description": "본체 링크의 글자(대소문자·공백 무시 부분 일치, Q03). match.link_pattern보다 앞선다"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "판 표기를 읽는 CSS 선택자(rqa_common.dates.select가 받는 부분집합, Q03) → version_label"
+        }
+      }
+    },
+    "backfill_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "backfill": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/backfill_version"
+          }
+        }
+      },
+      "required": [
+        "versions"
+      ]
+    },
+    "same_label_policy": {
+      "enum": [
+        "auto_r2",
+        "review"
+      ],
+      "description": "판 표기는 같고 본문만 바뀐 새 본문 처리(D-072). auto_r2: .rN 판(Q02 기본) · review: review/same_label/에 보관하고 검토 항목"
+    },
+    "hub": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "format": "regex",
+          "description": "입력 제목에서 문서 코드를 찾는 규칙(이름 그룹 code가 있으면 그 값). 허브 화면 링크를 그 코드로 고른다. 없거나 못 찾으면 제목이 같은 링크"
+        },
+        "file_id_pattern": {
+          "type": "string",
+          "pattern": "\\(\\?P<id>",
+          "format": "regex",
+          "description": "첨부 주소에서 기관 파일 ID를 꺼내는 규칙(이름 그룹 id 필수). 레지스트리 ATT#{id}"
+        }
+      },
+      "description": "허브·검색 화면 매칭(06 14.2, Q02). 있으면 이 출처의 hub_match·hub_search 행을 자동으로 받는다. 칸 값은 화면을 본 사람이 PR로(H-29)"
+    }
+  }
+}

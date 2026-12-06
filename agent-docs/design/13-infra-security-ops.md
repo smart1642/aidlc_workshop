@@ -99,6 +99,8 @@ infra/cdk/
 | `features` | list[str] | phase 프리셋 | 프리셋에 더하거나(`+x`) 빼기(`-x`) | [1차] |
 | `vector` | str | `aurora` | 메인 KB 벡터 저장소. `aurora`·`s3vectors`(`s3vectors`는 3차 R07) | [1차] |
 | `rerank_region` | str | `ap-northeast-1` | 도쿄 Rerank IAM 조건 | [2차] |
+| `guardrail_profile` | str | `apac.guardrail.v1:0` | Guardrails G1·G2 Standard tier 교차 리전 프로파일(꼴 `<접두>.guardrail.v<n>:<n>`) | [2차] Q14 |
+| `memory_expiry_days` | int | `30` | AgentCore Memory 이벤트 보관 일수(7~365) | [2차] Q14 |
 | `model_ids` | 경로 | `config/models.yaml` | 모델 ID의 정본. 배포 때 SSM `/rqa/models/*`를 이 값으로 만든다. 바꾸려면 `models.yaml`을 PR로(D-100, H-38). 모델 ID는 콘솔 확인값 | [1차] |
 | `aurora_engine_version` | str | `16.6` | 0 ACU 자동 일시정지·Data API·pgvector HNSW를 지원하는 버전으로 P01에서 고정(지원 여부는 첫 배포에서 확인, H-57, D-110) | [1차] |
 | `aurora_min_acu` · `aurora_max_acu` | float | `0` · `4`(시작값, 받은 판단 B16) | Serverless v2 용량 | [1차] |
@@ -111,6 +113,7 @@ infra/cdk/
 | `runtime_idle_seconds` · `runtime_max_lifetime_seconds` | int | `900` · `28800` | Runtime 세션(받은 결정 인프라-R9: 값 명시) | [1차] |
 | `cognito_domain_prefix` | str | `rqa-{env}-{account 뒤 4자}` | Hosted UI. context로 덮을 수 있다 | [1차] |
 | `collector_contact` | str | 없음 | 수집 User-Agent의 `{contact}`. 수집 Lambda 환경 변수로만 주입, 커밋 금지. 비면 이름·버전만(D-028, H-25) | [1차] |
+| `browser_memory_mb` | int | `2048` | `rqa-collect-browser` 메모리. `2048`·`3008`·`4096`만. Chromium이 모자라면 4096(`06-collect-dates.md` 14.3절, D-139, H-131) | [2차] Q03 |
 | `nag_level` | str | `warn` | cdk-nag. `warn`·`error`(prodlike) | [1차] |
 | `web_origin` | str | 없음 | Cognito 콜백 폴백(3.6절). 커스텀 리소스가 안 될 때만 | [1차] |
 | `alarm_email` | str | 없음 | 운영 SNS 구독. 값은 커밋 안 함 | [2차] |
@@ -156,7 +159,7 @@ infra/cdk/
 1. 리소스는 그 layer와 그 feature가 **둘 다** 켜져 있을 때만 만든다. `kb`·`kb_main`, layer `harness`·feature `harness`는 같은 스위치의 두 이름이다.
 2. `features` 문법: `+이름`은 프리셋에 더하고 `-이름`은 뺀다. 부호가 없으면 `+`로 읽는다.
 3. 알 수 없는 layer·feature 이름은 synth 실패.
-4. 의존: `policy` → `gateway` → `tool_lambdas` · `kb_main` → `ddl` → layer `aurora` · `scheduler` → `collect_sfn` · `map_b` → `ingest_guard` · `glue_split` → `glue_load` · `runtime` → `kb_main`(P06, Runtime 환경 변수가 KB ID를 받음, D-116) · `web_api` → `runtime`(P07, 웹 Lambda가 Runtime ARN을 받음, D-119) · `rerank` → `runtime`(Q11, D-130). 어기면 synth 실패. layer `web`에는 feature `cognito`도 있어야 한다(SPA 클라이언트·콜백).
+4. 의존: `policy` → `gateway` → `tool_lambdas` · `kb_main` → `ddl` → layer `aurora` · `scheduler` → `collect_sfn` · `map_b` → `ingest_guard` · `glue_split` → `glue_load` · `runtime` → `kb_main`(P06, Runtime 환경 변수가 KB ID를 받음, D-116) · `web_api` → `runtime`(P07, 웹 Lambda가 Runtime ARN을 받음, D-119) · `rerank` → `runtime`(Q11, D-130) · `guardrails`·`memory` → `runtime`(Q14, Runtime 환경 변수·역할에 붙음, D-144). 어기면 synth 실패. layer `web`에는 feature `cognito`도 있어야 한다(SPA 클라이언트·콜백).
 5. 받은 05 §2.2의 `prompt_mgmt`는 쓰지 않는다. 프롬프트 정본은 Git이고 Bedrock Prompt Management를 만들지 않는다(D-060). 이름이 오면 3번 규칙으로 실패한다.
 6. 규칙 2~4마다 `infra/cdk/tests`에 테스트 1개.
 7. layer `base`는 끌 수 없다(`RqaSecurity`·`RqaData`가 늘 있으므로). `layers`에 `base`가 없으면 synth 실패(D-110).
@@ -240,8 +243,8 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | 도구 Lambda 2개 | `rqa-tools-search` · `rqa-tools-graph` | zip(ARM64). 리소스 정책: `bedrock-agentcore.amazonaws.com` + `aws:SourceArn`=Gateway ARN | [2차] Q13 |
 | Gateway | `rqa-gw` | JWT 인바운드, semantic tool search ON(생성 때만), 타깃 2개 = Lambda | [2차] Q13(배포 때 문서 확인) |
 | Policy(Cedar) | — | Cedar P1~P5(`09-retrieval-agent.md`) | [2차] Q13(배포 때 문서 확인) |
-| Memory | — | USER_PREFERENCE만. SUMMARIZATION은 끄고 답 본문을 저장하지 않는다(D-084) | [2차] Q14(배포 때 문서 확인) |
-| Guardrails G1·G2 | `rqa-input-guard` · `rqa-output-guard` | Standard tier(`apac.guardrail.v1:0`) | [2차] Q14 |
+| Memory | `rqa_qa_memory`(서비스 이름 규칙은 Runtime과 같음) | `agentcore.Memory`(L2). USER_PREFERENCE만. SUMMARIZATION·SEMANTIC은 끄고 답 본문을 저장하지 않는다(D-084). 이벤트 보관 `memory_expiry_days`(30일) · Runtime 역할에 `CreateEvent`·단기 읽기(`ListEvents`·`GetEvent` 등)만, 장기 레코드 읽기·삭제 없음(D-144) | [2차] Q14(배포 때 문서 확인, H-136) |
+| Guardrails G1·G2 | `rqa-input-guard` · `rqa-output-guard` | `CfnGuardrail` + `CfnGuardrailVersion`(Runtime은 고정 버전을 부름). Standard tier(`guardrail_profile`, `apac.guardrail.v1:0`). G1: 프롬프트 공격(입력 HIGH) · 이메일·전화 ANONYMIZE. G2: 근거 일치 GROUNDING(임계 `guardrails.grounding_min`, action `NONE` = 탐지만) · 거부 주제 "개별 환자 치료 조언" · 관리형 금칙어 PROFANITY(D-142 · D-144) | [2차] Q14(H-135 · H-137) |
 | Guardrails G3 | `rqa-ingest-guard` | 프롬프트 공격 필터만. 적재가 쓰지만 `RqaAgent`에 둔다 | [2차] Q09 |
 | Harness | `rqa-collect-harness` | `CfnHarness`, 역할 `rqa-collect-runtime`, 제한 시간 ≤ 15분 | [2차] 조건부 Q05 |
 
@@ -250,23 +253,24 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | 리소스 | 이름 | 핵심 설정 | 단계 |
 | --- | --- | --- | --- |
 | 수집 Lambda 4개(Python zip, ARM64) | `rqa-collect-targets` · `-discover` · `-download` · `-finalize` | 역할 모두 `rqa-collect-lambda`. `collector_contact`는 환경 변수 `RQA_COLLECTOR_CONTACT`로(D-028). 핸들러 `ingest.collect.handlers.<이름>.handler`(`03-architecture.md` 3.3절) | [1차] P02 |
-| Playwright 컨테이너 Lambda | `rqa-collect-browser` | 같은 역할 | [2차] Q03 |
+| Playwright 컨테이너 Lambda | `rqa-collect-browser` | 같은 역할(`rqa-collect-lambda`, 역할에 덧붙인 권한 없음 — 렌더만 하고 쓰지 않는다). 이미지 `ingest/collect/browser/Dockerfile`(Playwright Chromium arm64 + 한글 폰트), 120초 · `/tmp` 1,024MB · 메모리 context `browser_memory_mb`. feature `playwright`가 켜지면 수집 Lambda에 `RQA_COLLECT_BROWSER=on`, 꺼지면 수집 SF에서 브라우저 상태를 잘라 낸다(`06-collect-dates.md` 14.3절, D-139) | [2차] Q03 |
 | 수집 SF | `rqa-collect` | 대상 목록 → 출처별 탐색 → 문서별 Map(1차 inline) → finalize(매니페스트·실행 요약) → 적재 SF `StartExecution.sync`. ASL `ingest/sfn/collect.asl.json` | [1차] P02 |
 | 매니페스트 검사 Lambda | `rqa-manifest-lambda` | 함수 이름 = 역할 이름(받은 07) | [1차] P05 |
 | 파싱 Lambda(컨테이너, Python 3.12 + Node 24.22.2 + kordoc, arm64) | `rqa-parse-lambda` | 함수 이름 = 역할 이름. 메모리·제한 시간·`/tmp`는 `07-parse-ingest-kb.md`. kordoc이 Node 24.22.2에서 안 돌면 멈추고 사람에게 묻는다(D-041) | [1차] P04 |
 | Glue Python Shell 작업 | `rqa-load` | 1차 Reduce 1개: meta·그래프·curated. 스크립트 `glue/load.py`. [2차] Q08이 아래 두 작업으로 바꿔 지움(D-129) | [1차] P05 |
 | 적재 SF | `rqa-ingest` | 검사·잠금 → `MapA`(파싱, inline, `MaxConcurrency` = `map_concurrency`) → `rqa-load`(`.sync`. Q08부터 `MapB` → `rqa-glue-abox-load` → `rqa-glue-curated-build`) → `StartIngestionJob` + Wait 루프 → 레지스트리 마무리(SF SDK 통합) → 잠금 해제. Task마다 개별 Timeout + Catch, 전체 `TimeoutSeconds`는 단계 상한 합보다 크게(`07-parse-ingest-kb.md`, D-102). 마지막 상태 `result_code`. ASL `ingest/sfn/ingest.asl.json` | [1차] P05 |
-| 건수 게이트 | 적재 SF 안 | 10% 감소 시 KB 수집 보류. 1차는 스모크만(받은 12 #6) | [2차] Q09 |
+| 건수 게이트 | 적재 SF 안 | 10% 감소 시 KB 수집 보류. 1차는 스모크만(받은 12 #6). Q09: curated-build가 `summary.json` `gate`에 판정을 쓰고 SF `IsHeld`가 `rqa-ops` 알림 → `LOAD_HELD`(D-149) | [2차] Q09 |
+| 적재 가드 Lambda | `rqa-guard-lambda` | Guardrails G3. 역할 `rqa-parse-lambda`(+ `bedrock:ApplyGuardrail`). Python 3.12 zip · arm64 · 512 MB · 225초, 번들 `build/lambda/guard`. SF `GuardMap`(Map B 뒤, abox-load 앞)이 문서마다 부른다(D-150) | [2차] Q09 |
 | Map B Lambda | `rqa-compare-lambda` | 역할 `rqa-parse-lambda`. Python 3.12 zip · arm64 · 1024 MB · 900초, 번들 `build/lambda/compare`(D-127) | [2차] Q08 |
 | Glue 3종 | `rqa-glue-abox-load` · `rqa-glue-curated-build` · `rqa-glue-kg-propose` | `rqa-load`를 나눔(같은 모듈 재사용). 이름 규칙이 1차와 다른 것은 받은 문서 그대로. `rqa-glue-kg-propose`는 Q10 U3에서 만든다(D-102). Q08: 같은 스크립트·번들에 기본 인자 `--stage abox`(45분)·`--stage curated`(15분)(D-129) | [2차] Q08 · Q10 |
 | Textract 단계 | SF 내장 서비스 통합 | `StartDocumentAnalysis` + Wait | [2차] Q06 |
 | EventBridge Scheduler | `rqa-collect-daily` | Asia/Seoul 새벽 1회, **기본 꺼짐**, 역할 `rqa-scheduler` | [2차] Q04 |
-| SNS 개정 토픽 | `rqa-revision` | 게시 = `rqa-sfn-ingest`만 | [2차] Q09 |
+| SNS 개정 토픽 | `rqa-revision` | 게시 = `rqa-sfn-ingest`만. feature `sns_revision`. 키 `aws/sns`·TLS만. 이메일 구독은 CDK에 두지 않고 사람이 단다(D-150, H-147) | [2차] Q09 |
 | 사유 요약 Lambda | `rqa-collect-reason`(1024MB·120초, 수집 묶음 그대로, 역할 `rqa-collect-reason` — 5절, D-121) | 수집 SF의 날짜 단계 뒤 한 단계. 레지스트리·결과 CSV에만 쓰고 `kg.judgement`에는 쓰지 않는다(D-102). 모델은 SSM `/rqa/models/reason`(`06-collect-dates.md` 14.5절) | [2차] Q01 |
 | Athena 워크그룹 | — | S3 Tables와 함께 | [3차] R03 |
 
 - 적재 마무리는 전용 Lambda 없이 SF SDK 통합(DynamoDB `UpdateItem`, `rqa-sfn-ingest` 권한)으로 한다(받은 12 #7).
-- SF 로깅은 1차에 끈다(실행 기록으로 본다). 켜는 것은 Q18.
+- SF 로깅은 1차에 끈다(실행 기록으로 본다). 켜는 것은 Q18. Q18 구현: 수준 `ALL`, 실행 데이터는 빼고(입력에 원문이 들 수 있음), X-Ray 켬, 로그 그룹 `/aws/vendedlogs/states/rqa-{collect,ingest}`(D-154).
 
 ### 3.6 RqaWeb
 
@@ -293,7 +297,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 
 | 항목 | 내용 |
 | --- | --- |
-| 리소스 | CloudWatch 대시보드 1개 · 알람(8.2절) · 운영 SNS `rqa-ops`(이메일) |
+| 리소스 | CloudWatch 대시보드 `rqa-ops` 1개 · 알람 4개(8.2절, D-154) · 운영 SNS `rqa-ops`(TLS 강제, 이메일 구독은 context `alarm_email`이 있을 때만) |
 | 참조 방식 | 다른 스택 리소스는 **이름 규칙 ARN·SSM `/rqa/infra/*`로만** 참조(스택 출력 참조 없음) |
 | 1차 | 이 스택 없음. CloudWatch 기본 로그만 |
 
@@ -358,13 +362,13 @@ SSM 인프라 키(`/rqa/infra/{키}`, 키 = 환경 변수 이름에서 `RQA_`를
 | 역할 | 주체 | 1차 핵심 권한 | 2차·3차에 더함 |
 | --- | --- | --- | --- |
 | `rqa-web-api` | lambda | `rds-data:ExecuteStatement` + 시크릿 `rqa/aurora-app`, `dynamodb:Query/GetItem`(테이블 + 인덱스 ARN, 결과 CSV는 GSI2 Query), `ssm:GetParameter`(`/rqa/models/*`), `kms:Decrypt`(ViaService). S3 권한 없음 — 출처 링크는 Aurora 값(D-102). Runtime 호출은 Bearer라 IAM 권한이 없다 | [3차] `ssm:PutParameter`(`/rqa/models/*`, R14 — D-066. 다음 배포에서 `config/models.yaml` 값으로 돌아감, D-100) · `states:StartExecution`(수집·적재 SF, R19 — D-091) |
-| `rqa-qa-runtime` | bedrock-agentcore | `bedrock:InvokeModel`·`InvokeModelWithResponseStream`(Haiku·Sonnet 5.5), `ssm:GetParameter`, `rds-data` + 시크릿 `rqa/aurora-logwriter`, 로그·xray·`cloudwatch:PutMetricData`, ECR pull 1개. **1차 한정**: `bedrock:Retrieve`(KB 메인) + 시크릿 `rqa/aurora-readonly` | `bedrock:Rerank`(도쿄 조건)·리랭크 모델 `bedrock:InvokeModel`(Q11, feature `rerank`, D-130 — 도구가 Runtime 안 함수인 동안), `bedrock:ApplyGuardrail`·Memory API(Q14), Opus·비교 모델, `s3:GetObject` `kg/presence.json`(Q10, D-079). Q13에서 Retrieve·readonly 시크릿·`presence.json`·Rerank 권한을 **뺀다** |
+| `rqa-qa-runtime` | bedrock-agentcore | `bedrock:InvokeModel`·`InvokeModelWithResponseStream`(Haiku·Sonnet 5.5), `ssm:GetParameter`, `rds-data` + 시크릿 `rqa/aurora-logwriter`, 로그·xray·`cloudwatch:PutMetricData`, ECR pull 1개. **1차 한정**: `bedrock:Retrieve`(KB 메인) + 시크릿 `rqa/aurora-readonly` | `bedrock:Rerank`(도쿄 조건)·리랭크 모델 `bedrock:InvokeModel`(Q11, feature `rerank`, D-130 — 도구가 Runtime 안 함수인 동안), `bedrock:ApplyGuardrail`(가드 2개 ARN + 프로파일 ARN)·Memory `CreateEvent`·단기 읽기(Q14, D-144), Opus·비교 모델, `s3:GetObject` `kg/presence.json`(Q10, D-079). Q13에서 Retrieve·readonly 시크릿·`presence.json`·Rerank 권한을 **뺀다** |
 | `rqa-sfn-collect` | states | 수집 Lambda `InvokeFunction`, 적재 SF `states:StartExecution` + 그 실행의 `DescribeExecution`·`StopExecution`, `events:PutTargets/PutRule/DescribeRule`(`.sync` 관리 규칙 1개). 1차는 inline Map이라 S3·KMS 없음(쓰기는 Lambda, D-112) | 자기 Distributed Map 실행 권한과 `ResultWriter`용 `s3` `manifests/*`·`staging/crawl/*`·KMS(Q04), `bedrock-agentcore:InvokeHarness`·`InvokeAgentRuntime`(Q05), `sns:Publish`(운영, Q18), Athena·S3 Tables(R03) |
-| `rqa-sfn-ingest` | states | 검사·파싱 Lambda `InvokeFunction`, `glue:StartJobRun/GetJobRun/GetJobRuns/BatchStopJobRun`(`rqa-load`), `bedrock:StartIngestionJob/GetIngestionJob`(KB 메인), `s3` `manifests/*`·`staging/*`, `s3:ListBucket`(prefix 조건), `dynamodb:PutItem/DeleteItem/UpdateItem`(조건부 잠금·레지스트리 마무리), KMS | `textract` 2개 + `parsed/*/_ocr/*` 쓰기(Q06), Glue 2종 `rqa-glue-abox-load`·`rqa-glue-curated-build` + Lambda `rqa-compare-lambda`(Q08 반영), kg-propose(Q10), `sns:Publish`·`events:PutEvents`(Q09), 자기 Distributed Map 실행 권한(Q04·Q06) |
+| `rqa-sfn-ingest` | states | 검사·파싱 Lambda `InvokeFunction`, `glue:StartJobRun/GetJobRun/GetJobRuns/BatchStopJobRun`(`rqa-load`), `bedrock:StartIngestionJob/GetIngestionJob`(KB 메인), `s3` `manifests/*`·`staging/*`, `s3:ListBucket`(prefix 조건), `dynamodb:PutItem/DeleteItem/UpdateItem`(조건부 잠금·레지스트리 마무리), KMS | `textract` 2개 + `parsed/*/_ocr/*` 쓰기(Q06), Glue 2종 `rqa-glue-abox-load`·`rqa-glue-curated-build` + Lambda `rqa-compare-lambda`(Q08 반영), kg-propose(Q10), `sns:Publish` `rqa-revision`·`rqa-ops`(Q09 반영, `events:PutEvents`는 받는 쪽이 없어 넣지 않음 — D-150) + Lambda `rqa-guard-lambda`(Q09 반영), 자기 Distributed Map 실행 권한(Q04·Q06) |
 | `rqa-collect-lambda` | lambda | `s3` `raw/*`(+`_quarantine/`)·`staging/crawl/*`·`manifests/*` 읽기·쓰기, `manifests/input/*` 읽기, `s3:ListBucket`(접두 `staging/crawl/*` 조건 — 없는 robots 사본의 HeadObject가 404를 받게), 레지스트리 `dynamodb:GetItem/Query/PutItem/UpdateItem/ConditionCheckItem`(테이블 + 인덱스. `TransactWriteItems`는 IAM 액션이 아니고 항목 작업 권한으로 검사된다, D-112), 시크릿 `rqa/law-api`, KMS(`kms:ViaService` s3·dynamodb·secretsmanager) | `s3:PutObject` `review/same_label/*`(같은 판 표기 새 본문 보관, Q02 — D-073 · D-122, 기준선 `review/*`보다 좁힘. 구현됨). Playwright도 같은 역할 |
-| `rqa-parse-lambda` | lambda | `s3:GetObject` `raw/*`·`parsed/*`, `s3:PutObject` `parsed/*`·`staging/review/*`(DeleteObject 없음), `s3:ListBucket`(prefix 조건 `parsed/`·`staging/review/`, D-115), `dynamodb:GetItem/Query`, KMS | Q08 반영: `s3:GetObject` `staging/parse/*` · `s3:PutObject` `staging/change/*` · `bedrock:InvokeModel`(노드 `compare` 모델만, `rqa_cdk.models.node_model_ids`) · `ssm:GetParameter` `/rqa/models/compare` · `rqa-compare-lambda` 로그 그룹(`roles.add_compare_permissions`). 나중: `bedrock:ApplyGuardrail`(Guardrails G3, Q09) |
-| `rqa-manifest-lambda` | lambda | `s3:GetObject` `manifests/*`, `kms:Decrypt` | — |
-| `rqa-glue` | glue | `s3:GetObject` `parsed/*`·`staging/*`·`glue-assets/*`·`curated/kb/*`, `s3:ListBucket`(prefix 조건 `curated/kb/`·`staging/review/`·`parsed/`, D-115 · Q08 `staging/change/`), `s3:Put/DeleteObject` `curated/kb/*`, `s3:PutObject` `kg/*`·`staging/load/*`(`plan.json`, D-102), `dynamodb:GetItem/Query/UpdateItem`, `rds-data` + 시크릿 `rqa/aurora-etl`, KMS, 로그 3개 액션(`/aws-glue/*`). `AWSGlueServiceRole` 안 붙임 | `bedrock:InvokeModel`(Haiku·Sonnet, kg-propose·kg-verify, Q10 — D-077) |
+| `rqa-parse-lambda` | lambda | `s3:GetObject` `raw/*`·`parsed/*`, `s3:PutObject` `parsed/*`·`staging/review/*`(DeleteObject 없음), `s3:ListBucket`(prefix 조건 `parsed/`·`staging/review/`, D-115), `dynamodb:GetItem/Query`, KMS | Q08 반영: `s3:GetObject` `staging/parse/*` · `s3:PutObject` `staging/change/*` · `bedrock:InvokeModel`(노드 `compare` 모델만, `rqa_cdk.models.node_model_ids`) · `ssm:GetParameter` `/rqa/models/compare` · `rqa-compare-lambda` 로그 그룹(`roles.add_compare_permissions`). Q09 반영: `bedrock:ApplyGuardrail`(`rqa-ingest-guard` + 교차 리전 프로필) · `rqa-guard-lambda` 로그 그룹(`roles.add_guard_permissions`, D-150) |
+| `rqa-manifest-lambda` | lambda | `s3:GetObject` `manifests/*`, `kms:Decrypt` | Q09 반영: `dynamodb:GetItem/Query`(무효화 대상 VER 항목 찾기, D-148) |
+| `rqa-glue` | glue | `s3:GetObject` `parsed/*`·`staging/*`·`glue-assets/*`·`curated/kb/*`, `s3:ListBucket`(prefix 조건 `curated/kb/`·`staging/review/`·`parsed/`, D-115 · Q08 `staging/change/` · Q10 `kg/staging/`), Q10 `s3:GetObject` `kg/staging/*`(어휘 대기열) · `bedrock:InvokeModel`(`kg_propose`·`kg_verify` 모델만) · `ssm:GetParameter` `/rqa/models/kg_propose`·`kg_verify`(D-153 ⑦), `s3:Put/DeleteObject` `curated/kb/*`, `s3:PutObject` `kg/*`·`staging/load/*`(`plan.json`, D-102), `dynamodb:GetItem/Query/UpdateItem`, `rds-data` + 시크릿 `rqa/aurora-etl`, KMS, 로그 3개 액션(`/aws-glue/*`). `AWSGlueServiceRole` 안 붙임 | `bedrock:InvokeModel`(Haiku·Sonnet, kg-propose·kg-verify, Q10 — D-077) |
 | `rqa-kb-main` | bedrock(`aws:SourceAccount` + `aws:SourceArn` 이 계정 `knowledge-base/*` — KB 자기 ARN은 순환이라, D-115) | `s3:GetObject/ListBucket` `curated/kb/*`, `bedrock:InvokeModel`(Titan V2), `rds-data` + `rds:DescribeDBClusters`(클러스터 1개) + 시크릿 `rqa/aurora-kb`, KMS | — |
 | `rqa-ddl-lambda` | lambda | 마스터 시크릿·DB 사용자 시크릿 5개 `GetSecretValue`, `rds-data:ExecuteStatement/BatchExecuteStatement/BeginTransaction/CommitTransaction/RollbackTransaction`(클러스터 1개), KMS. 배포 때만 돈다 | — |
 | `rqa-webcfg-lambda` | lambda | `cognito-idp:DescribeUserPoolClient`·`UpdateUserPoolClient`(User Pool 1개) | — |
@@ -453,6 +457,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 | `make leftovers` | 남은 리소스 조회(아래 표). `FIX=1`이면 정리까지 | P01 |
 | `make user` | Cognito 첫 사용자(첫 배포와 `make down-all` 뒤에만 — User Pool은 `RqaData`라 `make down`에는 남는다): `admin-create-user` + `admin-add-user-to-group`. 이메일·그룹은 환경 변수 `RQA_USER_EMAIL`·`RQA_USER_GROUP`(기본 `admin`)로만 받고 파일·로그에 남기지 않는다. 임시 비밀번호는 Cognito가 메일로 보낸다 | P06 |
 | `make export` · `make restore` | 최소 반출·복원(6.7절) | P05 뒤(전체형은 Q18) |
+| `make export-full` | 반출 전체형: Aurora 테이블(CSV + JSONL)·레지스트리 → 데이터 버킷 `export/{export_id}/`, 30일 만료(6.7절, D-156) | Q18 |
 
 - `make deploy`가 하는 일은 `npx cdk deploy <스택> $CDK_CTX --require-approval never`의 반복이다. `--outputs-file`은 쓰지 않는다(4절 규칙 3).
 - `AuroraDdl`이 Data 배포 중 Aurora를 깨운다(0 ACU → 수십 초). 실패하면 `make deploy STACKS=RqaData`로 Data만 다시.
@@ -562,7 +567,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 - 끝 검사: 행 수·객체 수를 `manifest.json`에 적고 복원 뒤 같은지 대조한다.
 - 스크립트 위치는 `scripts/ops/`(Python + boto3). 단위 테스트는 가짜 클라이언트로, 실행은 사람만.
 - P05 구현(D-115): `scripts/ops/backup.py`를 `scripts/ops.sh`가 계정 검사 뒤 부른다. Aurora는 클러스터 관리형 마스터 시크릿으로 `to_jsonb(행)`을 테이블별 JSONL로 내보내고, 복원은 `jsonb_populate_record` INSERT(`ON CONFLICT DO NOTHING`)라 타입이 그대로다. 반출 폴더가 리포 안이면 거부한다. `down-all`은 `NO_EXPORT=1`이 없으면 늘 반출부터 한다.
-- Q18 전체형: Aurora → S3 `export/{export_id}/…`(CSV·Parquet, 30일 만료 — D-089) + 로컬 재현(R18)과 맞춘 형식.
+- Q18 전체형(D-156): `make export-full` → 데이터 버킷 `export/{export_id}/`에 Aurora 테이블마다 `aurora/{table}.csv`·`aurora/{table}.jsonl`(로컬 반출과 같은 줄 — R18 로컬 재현과 같은 형식) · `registry.jsonl` · `manifest.json`(`kind: full`), 30일 만료(D-089). Parquet는 의존성이 없어 쓰지 않고 R18이 정한다. 버킷은 `make down-all`이 지우므로 긴 휴식의 백업은 여전히 로컬 `make export`다.
 
 ## 7. 보안·공개 리포
 
@@ -647,7 +652,7 @@ GitHub 저장소 보안 설정(사람, Q17 전 — H-48):
 
 ### 8.2 2차 Q18 — `RqaObservability`
 
-알람 → 운영 SNS `rqa-ops` → 이메일. 개정 알림 토픽 `rqa-revision`과 분리. 2차 알람은 Lambda Errors · SF 실패 · Budgets만이다(D-103). 숫자는 시작값이고 `config/thresholds.yaml`의 `ops.alarm.*` 키에 둔다.
+알람 → 운영 SNS `rqa-ops` → 이메일. 개정 알림 토픽 `rqa-revision`과 분리. 2차 알람은 Lambda Errors · SF 실패 · Budgets만이다(D-103). 숫자는 시작값이고 `config/thresholds.yaml`의 `ops.alarm.*` 키에 둔다. Q18 구현은 알람 4개다: `rqa-alarm-lambda-errors`(차원 없는 계정 전체 Lambda `Errors` — a 계정은 rqa 전용) · `rqa-alarm-collect-failed` · `rqa-alarm-load-failed` · `rqa-alarm-load-timed-out`(SF는 이름 규칙 ARN), 5분·데이터 없음은 정상(D-154).
 
 | 지표 | 출처 | 알람(시작값 · 키) |
 | --- | --- | --- |
@@ -662,7 +667,7 @@ GitHub 저장소 보안 설정(사람, Q17 전 — H-48):
 | 신선도·탐색 수 감소·AI 보완 연속 | EMF(조건의 정본은 `06-collect-dates.md` 14.6절) | Scheduler를 켤 때(H-43)만 만든다(D-103). 그 전에는 대시보드만 |
 | 적재 실패·시간 초과·KB 수집 | SF·EMF | `> 0` · `ops.alarm.load_failed`, TimedOut ≥ 1 |
 | `cannot_answer` 비율·검토 유입 | `app.query_log`, `review.item` | 대시보드만 |
-| 사용자별 일일 요청 수 | FastAPI(`app.query_log` 행 수, `11-web.md` 11절) | 상한 `web.daily_requests_per_sub: 200`(D-057). 넘으면 거절. 일일 한도는 이것 하나(D-103) |
+| 사용자별 일일 요청 수 | FastAPI(`app.query_log` 행 수, `11-web.md` 11절) | 상한 `web.daily_requests_per_sub: 200`(D-057). 넘으면 거절, 집계가 실패하면 503(D-154). 일일 한도는 이것 하나(D-103) |
 | 예산 | Budgets(스택 밖) | 20·50·100 USD |
 
 - 대시보드·알람은 Q18. [3차] R12는 상시 온라인 평가가 아니라 배포일 질문 전수 채점이다(`12-eval.md`, D-103). 알람 1회 발생 시험이 Q18의 증거다(H-50).
@@ -727,7 +732,7 @@ PR 검사는 기존 `ci.yml`에 잡을 더한다. `pr.yml`은 만들지 않는�
 
 | 장치 | 규칙 |
 | --- | --- |
-| `result_code` | 수집·적재 SF 마지막 상태: `OK` · `COLLECT_FAILED` · `LOAD_HELD` · `LOAD_FAILED` · `LOCKED`. 지표·알람이 이 한 값을 본다 |
+| `result_code` | 수집·적재 SF 마지막 상태: `OK` · `COLLECT_FAILED` · `LOAD_HELD` · `LOAD_FAILED` · `LOCKED`. 지표·알람이 이 한 값을 본다. 잠금을 못 얻은 적재 실행도 `RUN#…`/`META`에 `LOCKED`를 남긴다(Q18, D-154) |
 | 멈춰야 할 때 | 실행 겹침 = 잠금 · 건수 10% 감소 = KB 수집 보류(2차) · 그래프 줄어듦 가드 · 한도 초과 = 실행 실패 · 차단·급감 = 새 판 없음 |
 | 사람이 멈춤 | `make pause`(6.2절). 1차부터 있다 |
 | 알림 메일 | 실질 변경이 있을 때만. 묶음 순서 개정 → 검토 필요 → 목록 갱신, 머리 한 줄 `개정 N · 검토 N · 목록 N`. 제목·첫 줄은 ASCII로 시작, 본문 길이 제한 |
@@ -844,7 +849,10 @@ arm64 빌드 준비 명령은 받은 `aws_setup.md` §6(`tonistiigi/binfmt`, `do
 | D-100 | 일과 뒤 기본(DN-71) | `make pause`(스택 전부 유지) · `make down`은 고장·재설치용 · 오래 안 쓸 때 반출 뒤 `make down-all` · Cognito를 `RqaData`로 · 모델 ID 정본은 `config/models.yaml`, SSM은 배포 때 그 값으로(R14 변경은 다음 배포에서 되돌아감) · 쉬는 동안 월 4~8 USD 추정 | 0 · 2 · 3.3 · 3.4 · 3.6 · 4 · 6.2~6.7 · 10 · 14 |
 | D-102 | 정합성 보정 | 배포 확인은 다음 배포일에 · 로컬 확인 배포는 `develop`도 됨, `cd.yml`은 `main`만 · `PHASE=2`는 처음 Q PR · Secrets 7개 · Agent props 시크릿 2개 → Q13부터 1개 · `eval.yml` `--split all --save all` · 평가 역할 권한·저장소 secret · `cd.yml` `-c` 목록 · SPA는 `BucketDeployment`만 · `down-all`이 시크릿 즉시 삭제 · `web` 잡 = SPA · parse-ci 필수 체크 아님 · Glue `staging/load/*`·`curated/kb/*` · 웹 S3 권한 없음 · 사람 권한 목록 · 질문 원문 보존 | 1.3 · 2.2 · 3.3 · 3.5 · 4 · 5 · 6 · 7 · 9 · 11 |
 | D-103 | 과도 정리 | 권한 경계 묶음 구현 안 함(Q17은 OIDC 역할 2개 + sub 고정) · prodlike는 `profile` 하나만 구현, 나머지는 참고 표 · 2차 알람은 Lambda Errors·SF 실패·Budgets · `RqaAccess` 삭제 · 일일 한도는 웹 하나 | 0 · 1 · 3 · 5.5 · 7.3 · 8.2 · 12 · 14 |
+| D-154 | Q18 관찰·멈춤 장치 | 알람 4개(계정 전체 Lambda `Errors` · SF 실패 2 · 시간 초과) · SNS TLS만 · SF 로그 `ALL`·실행 데이터 뺌·X-Ray · 잠금 거부도 `LOCKED` 기록 · 일일 상한 집계 실패는 503 | 3.5 · 3.7 · 8.2 · 11 |
+| D-156 | 반출 전체형 | `make export-full` → `export/{export_id}/` CSV + JSONL · Parquet 안 씀 · Glue 보안 구성은 운영 전환 때 | 6.2 · 6.7 |
 | D-130 | Q11 리랭크 권한 | feature `rerank`(2차 on) · Ctx `rerank_region` · `rqa-qa-runtime`에 `bedrock:Rerank`(도쿄 조건)·리랭크 모델 InvokeModel, Q13에서 도구 Lambda로 옮김 | 2.2 · 5.1 |
+| D-144 | Q14 Guardrails·Memory 리소스 | feature `guardrails`·`memory`(2차 on, `runtime`에 기댐) · Ctx `guardrail_profile`·`memory_expiry_days` · 가드 2개 + 버전 · Memory USER_PREFERENCE만 · Runtime 환경 변수 6개 | 2.1 · 2.2 · 3.4 · 5.1 |
 
 - 남은 사람 결정: 없음.
 

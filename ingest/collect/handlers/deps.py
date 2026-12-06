@@ -32,6 +32,7 @@ class Deps:
     thresholds: Thresholds
     transport: Transport
     contact: str | None = None
+    browser: bool = False  # feature playwright: rqa-collect-browser is deployed (Q03, 14.3)
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     sleep: Callable[[float], None] = time.sleep
     secret: Callable[[str], str] = read_secret
@@ -103,6 +104,7 @@ def from_env() -> Deps:
         thresholds=thresholds(),
         transport=Urllib3Transport(),
         contact=settings().collector_contact,
+        browser=settings().get("collect_browser") == "on",
     )
 
 

@@ -1,0 +1,123 @@
+# Topics (agent-docs/design/08-graph.md 7.3, Q10 U3). Schema: kg/schema/topics.schema.json.
+# Draft written by the agent from the EU GMP Part I chapter titles and the ICH Q7 section titles;
+# a person reviews it in the PR (H-155). 20~30 items, broader depth <= 2, no narrower (derived).
+# The ABOUT proposal shows this whole list to the model, which may only pick from it (D-077);
+# scopeNote goes into the prompt as the picking rule. Topics no sample clause uses are removed
+# after the sample run (08 7.3).
+- id: quality_system
+  prefLabel: {ko: 의약품 품질 시스템, en: Pharmaceutical quality system}
+  altLabel: [품질경영, quality management]
+  broader: null
+  scopeNote: "품질 책임·경영 검토·품질 방침 같은 체계 전반"
+- id: risk_management
+  prefLabel: {ko: 품질 위험 관리, en: Quality risk management}
+  altLabel: [위험 평가, risk assessment]
+  broader: quality_system
+- id: deviation_capa
+  prefLabel: {ko: 일탈과 시정·예방 조치, en: Deviations and CAPA}
+  altLabel: [일탈 관리, CAPA]
+  broader: quality_system
+- id: change_control
+  prefLabel: {ko: 변경 관리, en: Change control}
+  altLabel: [변경 통제]
+  broader: null
+- id: personnel
+  prefLabel: {ko: 인원, en: Personnel}
+  altLabel: [조직, 책임자]
+  broader: null
+- id: training
+  prefLabel: {ko: 교육 훈련, en: Training}
+  altLabel: [교육]
+  broader: personnel
+- id: hygiene
+  prefLabel: {ko: 위생 관리, en: Personnel hygiene}
+  altLabel: [작업복, 건강 관리]
+  broader: personnel
+- id: premises_equipment
+  prefLabel: {ko: 시설과 장비, en: Premises and equipment}
+  altLabel: [건물, 설비]
+  broader: null
+- id: cleaning
+  prefLabel: {ko: 청소와 세척, en: Cleaning}
+  altLabel: [세척 밸리데이션]
+  broader: premises_equipment
+- id: documentation
+  prefLabel: {ko: 문서화, en: Documentation}
+  altLabel: [문서 관리, 표준작업지침서]
+  broader: null
+- id: records
+  prefLabel: {ko: 기록과 데이터 완전성, en: Records and data integrity}
+  altLabel: [기록 보관, data integrity]
+  broader: documentation
+- id: batch_record
+  prefLabel: {ko: 제조 기록, en: Batch records}
+  altLabel: [제조기록서, batch production record]
+  broader: documentation
+- id: production
+  prefLabel: {ko: 제조, en: Production}
+  altLabel: [생산]
+  broader: null
+- id: contamination_control
+  prefLabel: {ko: 오염 관리, en: Contamination control}
+  altLabel: [교차 오염, cross-contamination]
+  broader: production
+- id: in_process_control
+  prefLabel: {ko: 공정 관리, en: In-process controls}
+  altLabel: [공정 중 시험]
+  broader: production
+- id: packaging_labelling
+  prefLabel: {ko: 포장과 표시, en: Packaging and labelling}
+  altLabel: [라벨링, 포장 자재]
+  broader: production
+- id: materials
+  prefLabel: {ko: 원자재 관리, en: Materials management}
+  altLabel: [원료, 자재]
+  broader: null
+- id: supplier_qualification
+  prefLabel: {ko: 공급자 관리, en: Supplier qualification}
+  altLabel: [공급업체 평가]
+  broader: materials
+- id: quality_control
+  prefLabel: {ko: 품질 관리 시험, en: Quality control}
+  altLabel: [시험 관리, laboratory controls]
+  broader: null
+- id: sampling_testing
+  prefLabel: {ko: 검체 채취와 시험, en: Sampling and testing}
+  altLabel: [검체, 시험 방법]
+  broader: quality_control
+- id: stability
+  prefLabel: {ko: 안정성, en: Stability}
+  altLabel: [안정성 시험]
+  broader: quality_control
+- id: oos_investigation
+  prefLabel: {ko: 기준 일탈 조사, en: Out-of-specification investigation}
+  altLabel: [OOS]
+  broader: quality_control
+- id: validation
+  prefLabel: {ko: 밸리데이션, en: Validation}
+  altLabel: [적격성 평가, qualification]
+  broader: null
+- id: process_validation
+  prefLabel: {ko: 공정 밸리데이션, en: Process validation}
+  altLabel: [공정 검증]
+  broader: validation
+- id: computerised_systems
+  prefLabel: {ko: 컴퓨터화 시스템, en: Computerised systems}
+  altLabel: [전산 시스템, CSV]
+  broader: validation
+- id: outsourcing
+  prefLabel: {ko: 위탁 활동, en: Outsourced activities}
+  altLabel: [위탁 제조, contract manufacturing]
+  broader: null
+- id: storage_distribution
+  prefLabel: {ko: 보관과 유통, en: Storage and distribution}
+  altLabel: [출하, 운송]
+  broader: null
+- id: complaints_recall
+  prefLabel: {ko: 불만과 회수, en: Complaints and product recall}
+  altLabel: [회수, recall]
+  broader: null
+- id: self_inspection
+  prefLabel: {ko: 자체 점검, en: Self inspection}
+  altLabel: [내부 감사, internal audit]
+  broader: null

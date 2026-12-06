@@ -224,7 +224,7 @@ Regulation        ─EQUIVALENT_TO [3차]→            Regulation
 | 테이블 | 충돌 때 고치는 칸 | 고치지 않는 칸 |
 | --- | --- | --- |
 | `kg.node` | `props` · `valid_from` · `valid_to` · `doc_status` · `in_source = true` · `last_seen_at = now()` · `run_id` | `id` · `label` · `first_seen_at` |
-| `kg.edge` | `props` · `how` · `confidence` · `evidence` · `valid_from` · `valid_to` · `last_seen_at = now()` · `run_id` · `in_source`(= `l3_status`가 `human_rejected`면 `false` 그대로, 아니면 `true`) | `id` · `label` · `src` · `dst` · `source` · `first_seen_at` · `draft` · `l3_status`(9절 흐름만 고친다) |
+| `kg.edge` | `props` · `how` · `confidence` · `evidence` · `valid_from` · `valid_to` · `last_seen_at = now()` · `run_id` · `in_source`(= `l3_status`가 `human_rejected`면 `false` 그대로, 아니면 `true`) · Q10부터 `draft`·`l3_status`(저장된 `l3_status`가 `human_`으로 시작하면 둘 다 그대로, 9절 5단계 · D-153 ①) | `id` · `label` · `src` · `dst` · `source` · `first_seen_at` |
 
 - 닫기 가드(D-044): 한 문서에서 닫히는 행이 그 문서의 현행 `in_source` 행의 50%를 넘으면(시작값 `kg.close_ratio_max`) 닫지 않고 검토 `rules_mismatch`를 만든다. 같은 차집합을 `meta.clause`(`doc_status = 'invalid'`)와 curated 파일(삭제)에 적용하는 절차는 `07-parse-ingest-kb.md`다.
 - 닫힌 행이 다시 목록에 나타나면 upsert가 `in_source = true`로 되돌린다(사람이 반려한 간선만 예외).
@@ -281,7 +281,7 @@ ORDER BY c.depth DESC;
 
 | 부분 | 규칙 |
 | --- | --- |
-| 파라미터 | Data API 이름 파라미터만. 문자열 이어 붙이기 없음. `as_of`(`YYYY-MM-DD`, 없으면 오늘 KST)는 코드가 정수로 바꾼다. `:max_depth`는 `revisionMaxDepth` 20(1차는 `tools/graph/impl.py` 상수, Q10에 `kg_schema.yaml`의 `defaults`로 옮긴다) |
+| 파라미터 | Data API 이름 파라미터만. 문자열 이어 붙이기 없음. `as_of`(`YYYY-MM-DD`, 없으면 오늘 KST)는 코드가 정수로 바꾼다. `:max_depth`는 `revisionMaxDepth` 20(1차는 `tools/graph/impl.py` 상수, Q10부터 `kg_schema.yaml`의 `defaults`에서 읽고 `thresholds.yaml` `tools.revision_max_depth`는 지웠다, D-153 ③) |
 | 시작점 | `meta.clause`의 `clause_key_idx`(`clause_key`, `valid_from`)로 찾는다(`kg.node`의 `props->>` 등호는 인덱스를 못 탄다). `as_of`에 유효한 조항이 먼저, 없으면 가장 가까운 앞 판. `as_of`를 요청이 지정했으면 `window_state`가 `closed`·`open`인 것만, 기본값(오늘)이면 `open_no_start`도 받는다. 센티널 `valid_from`(`10000101`, D-043)은 정렬에서 `version_id` 날짜로 바꾼다 |
 | 따라가기 | `SUPERSEDES`를 옛 쪽(`dst`)으로 한 칸씩. 간선은 `in_source`이고 `draft`가 아닌 것, 끝점 노드는 `final`이고 `in_source`인 것만 지난다(무효·닫힌 판에서 사슬이 멈춘다). 지난 노드 배열로 순환을 막는다 |
 | 사슬의 구간 | 걸지 않는다(공통 WHERE 모드 `status`). 구간은 시작점에만(`upto`) |
@@ -370,7 +370,7 @@ ORDER BY c.depth DESC;
 | `lang` | 선택. `ko`·`en` |
 | `pattern` | 이름 그룹 정규식(Python `re`) |
 | `scope` | `same_doc`(같은 문서 안 인용) 또는 `cross_doc` |
-| `target` | `clause_key` 틀. `{name}` = 이름 그룹 값 · `{name?접두}` = 그룹이 잡혔을 때만 `접두 + 값` · 예약 변수 `{self_source}`·`{self_doc_id}`(`same_doc`에서만) |
+| `target` | `clause_key` 틀. `{name}` = 이름 그룹 값 · `{name?접두}` = 그룹이 잡혔을 때만 `접두 + 값` · 예약 변수 `{self_source}`·`{self_doc_id}`(`same_doc`에서만) · `{law_source}`·`{law_doc_id}`(이름 그룹 `law`가 있는 패턴: 법 이름 → `reg_vocab.yaml` `kind: regulation` 행의 `doc_id` → `config/sources.yaml` 문서 행의 `source`, 못 찾으면 대상 없음 = `ExternalRef`, D-152) |
 | `confidence` | 0.7~0.95 |
 | `priority` | 선택(기본 0). 겹치는 매치는 `priority` 큰 것 → 긴 매치 순으로 하나만 쓴다 |
 
@@ -530,7 +530,8 @@ enums:
 | Opus 감사 | Q10에서 하지 않는다. 층별 Opus 감사·`UNSURE` Opus 재판정은 실험 X41로 옮겼다(D-077 보정, D-103) |
 | S3 | 제안 `kg/proposals/run_id={run_id}/about.jsonl` · 판정 사본 `kg/judgement/run_id={run_id}.jsonl` · 이름표 대기열 `kg/staging/vocab_queue.jsonl` |
 | 프롬프트 | `kg/prompts/about_propose.md` · `kg/prompts/about_verify.md`(역할 · 입력 · 규칙 · 출력 JSON · 금지). 조항 본문은 구분 태그 안 데이터로만 넣고, 정해진 JSON만 받고, 도구 권한이 없다 |
-| 실행 | 에이전트(Claude)는 kg-propose를 실행하지 않는다. 코드·단위 테스트(모델 호출은 mock)까지이고 실행은 사람이 배포 뒤에 한다 |
+| 실행 | 에이전트(Claude)는 kg-propose를 실행하지 않는다. 코드·단위 테스트(모델 호출은 mock)까지이고 실행은 사람이 배포 뒤에 한다(H-157) |
+| 구현 값(D-153 ⑤ ⑥) | 적재 SF Map B → `GuardMap`(Q09 G3, 결합 뒤) → `KgPropose`(30분, 재시도 1회, 실패해도 적재는 이어감) → abox-load. 대상은 Glue 인자 `--doc_ids`(쉼표, 기본 빈 값 = 호출 없음)의 문서 중 이번 실행에 판이 있는 것. 판정 키 `subject = {clause_key}#{text_sha}` · `prompt_version = about_propose@1+about_verify@1` · 실행 예산 `kg.about_max_calls` 400 · 본문 `kg.about_text_max_chars` 4,000자. 판정을 간선으로 바꾸는 것은 abox-load(승계 `carry:`도 거기서). 실행 요약 `staging/load/run_id={run_id}/propose.json` |
 
 - `REFERENCES` 도착점(D-080): 1순위 인용하는 조항의 `valid_from`에 유효한 대상 판 → 2순위 없으면 그 `clause_key`의 가장 이른 판 → 3순위 그 키의 조항이 없으면 `ExternalRef`(`props.dst_clause_key`에 후보 키를 남겨 나중에 다시 잇는다). 1·2순위는 간선 `props`에 `dst_clause_key`·`dst_doc_id`·`cited_text`를 남기고, 조회 때 다시 고른다(8.2절). 끊긴 간선 0을 유지한다.
 - 판정 파일 다시 싣기(재검증 모드, LLM 없이 `kg/judgement/`를 다시 싣기)는 X41로 옮겼다(D-103). Q10은 판정 파일을 남기기만 한다.
@@ -549,8 +550,8 @@ enums:
 | `open` | 시작만 안다(현행) | [1차] P05 | 쓴다 |
 | `open_no_start` | 현행인데 시작일을 모른다 → `version_basis = collection`, 검토 `collection_basis` | [1차] P05 | 안 쓴다. 오늘 기준 질의에서만 "시작일 모름 — 지금 유효" |
 | `draft` | `doc_status = draft`. 구간 계산에서 뺀다 | [1차] P05 | 안 쓴다 |
-| `conflict` | 날짜 순서와 현행 표시가 엇갈린다 | [2차] Q10 U1 | 구간을 쓰지 않고 검토(`window_conflict`) |
-| `same_date_review` | 같은 날 파일이 둘 | [2차] Q10 U1 | 안 쓴다 |
+| `conflict` | 날짜 순서와 현행 표시가 엇갈린다. 정의(D-151): 확정 순서가 뒤인데 `version_id` 정렬로는 앞인 `final` 판 쌍 → 두 판 모두 | [2차] Q10 U1 | 구간을 쓰지 않고 검토(`window_conflict`) |
+| `same_date_review` | 같은 날 파일이 둘. 정의(D-151): 구간 시작(`order_from`)이 같은 `final` 판이 둘 이상 → 그 판 모두(`conflict`가 우선) | [2차] Q10 U1 | 안 쓴다 |
 
 | 항목 | 규칙 |
 | --- | --- |
@@ -560,6 +561,7 @@ enums:
 | 시점 질의 | `as_of` 지정 질의는 `window_state`가 `closed`·`open`이고 `version_basis ≠ collection`인 것만 |
 | 그날 판 없음 | 가장 가까운 앞 판 + "그날 판은 갖고 있지 않다"(`version_not_found` + 후보). `get_clause`의 `nearest_prior` |
 | `is_current` | `valid_from ≤ 오늘(KST) < valid_to` |
+| 상태만 바꿈(D-151) | `conflict`·`same_date_review`는 상태만 바꾸고 구간·확정 순서는 그대로 둔다. abox-load가 문서마다 `window_conflict` 한 줄(사유 = 상태, `payload.version_ids`)을 남긴다. 오늘 기준 질의(시점 없음)에는 이 판도 나온다 |
 | 검토 kind | `window_conflict`는 이름이 1차 목록에 있지만 만드는 곳은 Q10 U1뿐이다. 1차에는 `conflict` 판정이 없고, 같은 날짜 `.rN`은 Map A가 같은 `doc_id`를 직렬로 처리해 번호를 매기므로 1차에 생기지 않는다(D-102, `07-parse-ingest-kb.md`) |
 | 폐지(D-099) | 폐지 문서에서 현행이던 판·조항의 `valid_to` = 폐지일(`DateResult.repealed_date`, API 폐지일자 → `07-parse-ingest-kb.md`). `doc_status`는 `final` 그대로라 폐지 전 `as_of` 질의는 그 판으로 답하고 현행 질의에는 안 나온다. 문서 상태 `withdrawn`은 레지스트리 DOC·LATEST와 Regulation `props.lifecycle`에만 |
 
@@ -602,7 +604,7 @@ enums:
 | 존재표 | `kg/presence.json`에 `props`·`edges_draft`·`edges_by_source`·`degree_max`까지 | 행 수만 |
 
 - 실행 결과 코드의 이름(`LOAD_FAILED`·`LOAD_HELD` 등)은 `07-parse-ingest-kb.md`의 값을 쓴다. 문서 보류는 실행 결과를 바꾸지 않고 `summary.json`의 `n_docs_held`·`held[]`에 남는다.
-- 2차 적재 SF 순서: Map A → Map B → kg-propose(Q10 U3부터) → abox-load → curated-build → 건수 게이트 → KB 수집 → 마무리. 2차 abox-load = 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) → 레지스트리 + TBox 게이트.
+- 2차 적재 SF 순서: Map A → Map B → GuardMap(Q09 G3) → kg-propose(Q10 U3부터) → abox-load → curated-build → 건수 게이트 → KB 수집 → 마무리. 2차 abox-load = 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) → 레지스트리 + TBox 게이트.
 - 그래프 줄어듦 가드는 KB 건수 게이트(받은 07 §17, Q09)와 다른 장치다. 둘 다 운영 멈춤 장치다.
 - 무효화(D-042, [2차] Q09): 무효 판을 판 목록에서 빼고 5절의 문서 단위 재계산을 다시 돌리면 `SUPERSEDES`가 남은 판끼리 다시 이어지고 구간이 닫힌다(D-076). Map B는 그 문서의 인접 짝만 다시 계산한다. 실행별 되돌리기와 정정 알림은 [3차] R10.
 
@@ -696,7 +698,7 @@ enums:
 | `ABOUT` | 정밀도 0.8 | 주제별 | 20건 중 18건 이상이면 켠다 · 13건 이하면 끈다 · 14~17건이면 10건을 더 뽑아 30건 중 24건 이상이면 켠다 |
 | `EQUIVALENT_TO` | 정밀도 0.75 | 기관 쌍별 | 20쌍 중 15쌍 이상이면 켠다(R09) |
 
-- 표본은 층별로 고정 seed(`run_id`)로 뽑아 S3 `kg/staging/samples/{간선}_{run_id}.csv`에 둔다(커밋하지 않는다). 사람이 원문과 대조한다.
+- 표본은 층별로 고정 seed(`run_id`)로 뽑아 S3 `kg/staging/samples/{간선}_{run_id}.csv`에 둔다(커밋하지 않는다). 사람이 원문과 대조한다. 도구는 `eval/kg_sample.py`(`draw` 층 = 패턴×출처 / 주제, seed `{간선}:{run_id}` 순환 추출, `--more` 10건 · `score` 순차 규칙, D-153 ⑨, 절차 H-153).
 - `REFERENCES`의 "맞음"은 도착 조항이 맞거나, 대상이 수집 범위 밖이라 `ExternalRef`인 것이 맞는 경우다. 해석 성공률(대상이 수집 범위 안인 표본 중 `Clause`로 풀린 비율)은 함께 기록하고 0.9 미만이면 패턴을 고친 뒤 다시 뽑는다.
 - 수치와 포함 여부(`enabled`)를 `docs/worklog.md`에 남기고, 기준을 바꾸면 값과 이유도 남긴다. 못 미치면 `enabled: false`(지도·도구에서 숨김).
 
@@ -750,6 +752,9 @@ enums:
 | D-099 | 폐지 문서의 판·조항 | KB 사이드카·`meta.clause`·`kg.node`에서 `final` + `valid_to` = 폐지일. `withdrawn`은 레지스트리 DOC·LATEST와 Regulation `props.lifecycle`에만. `notices[]`·`replaces`는 함께 쓴다 | 4.2 · 5 · 8.2 · 10.1 |
 | D-100 | 모델 ID의 정본 | `config/models.yaml`. SSM `/rqa/models/*`는 배포 때 그 값으로 만든다 | 9 |
 | D-102 | 정합성 보정 | `window_conflict`는 Q10만 · `kg.judgement`는 Q10만 씀(Q01은 쓰지 않음) · PI-06은 KG-02·KG-03을 가리킴 · 1차 `notices[]` 원천은 `kg` Regulation `props` + `meta.clause` · `presence.json` `schema_version` `"1.0"`과 스키마 파일 · `rqa-glue-kg-propose`는 Q10 U3 · `VALID_FROM_TIMELESS = 0` · 탐색 상한은 `kg_schema.yaml` · R01은 Q10 U3에 의존 | 머리 · 2.1 · 4.1 · 9 · 10.1 · 11 · 12 · 13.1 · 14 |
+| D-151 | 판 구간 상태 정의 | `conflict`·`same_date_review` 조건, 상태만 바꾸고 `window_conflict` 한 줄 | 10.1 |
+| D-152 | 인용 예약 변수 | `{law_source}`·`{law_doc_id}`는 `reg_vocab` 법 이름 행 + `sources.yaml` 문서 행 | 7.4 |
+| D-153 | Q10 구현 값 | 간선 upsert의 `draft`·`l3_status` · 깊이 상한은 TBox `defaults`만 · kg-propose SF 자리·인자·예산 · 표본 스크립트 `eval/kg_sample.py` | 5 · 9 · 13.2 |
 | D-103 | 과도 정리 | 위치형 키 유사도 검사는 Q08 · `ABOUT`은 표본 범위만(전체 적용·Opus 감사·재판정·다시 싣기는 X41) · `Topic` 지나가기는 X41 전까지 없음 | 2.1 · 4.4 · 8.1 · 9 · 11.3 · 13.1 |
 
 - 남은 사람 결정: 없음.

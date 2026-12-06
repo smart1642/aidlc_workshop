@@ -69,12 +69,19 @@ PARSE_WRITE_PREFIXES = ("parsed/*", "staging/review/*")
 COMPARE_READ_PREFIXES = ("staging/parse/*",)
 COMPARE_WRITE_PREFIXES = ("staging/change/*",)
 # rqa-load (07 9): reads parsed/, staging/ (results, review lines), glue-assets/, curated/kb/.
-GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*")
+# Q10: kg/staging/ holds the vocabulary queue that abox-load merges (08 6-2).
+GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*", "kg/staging/*")
 GLUE_WRITE_PREFIXES = ("curated/kb/*", "kg/*", "staging/load/*")
 # ListBucket prefixes: a GetObject / HeadObject of a missing key answers 404 (not 403) only with
 # ListBucket; the load lists curated/kb/ and staging/review/ (D-115) and, from Q08, the Map B
 # files in staging/change/.
-GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*", "staging/change/*")
+GLUE_LIST_PREFIXES = (
+    "curated/kb/*",
+    "staging/review/*",
+    "parsed/*",
+    "staging/change/*",
+    "kg/staging/*",
+)
 RDS_DATA_ACTIONS = (
     "rds-data:ExecuteStatement",
     "rds-data:BatchExecuteStatement",
@@ -324,9 +331,15 @@ def _list_bucket(bucket: s3.IBucket, prefixes: Sequence[str]) -> iam.PolicyState
 
 
 def manifest_lambda_role(
-    scope: Construct, *, bucket: s3.IBucket, key: kms.IKey, log_group: logs.ILogGroup
+    scope: Construct,
+    *,
+    bucket: s3.IBucket,
+    key: kms.IKey,
+    log_group: logs.ILogGroup,
+    table_arn: str | None = None,
 ) -> iam.Role:
-    """`rqa-manifest-lambda`: read manifests/ (13 5.1)."""
+    """`rqa-manifest-lambda`: read manifests/ (13 5.1); Q09: registry GetItem / Query to resolve
+    an `action = invalidate` item to its VER item (`table_arn`)."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -340,7 +353,14 @@ def manifest_lambda_role(
             actions=["s3:GetObject"], resources=[bucket.arn_for_objects("manifests/*")]
         )
     )
-    role.add_to_policy(_kms_via(stack, key, ["s3"], "kms:Decrypt"))
+    if table_arn:
+        role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["dynamodb:GetItem", "dynamodb:Query"], resources=[table_arn]
+            )
+        )
+    services = ["s3", "dynamodb"] if table_arn else ["s3"]
+    role.add_to_policy(_kms_via(stack, key, services, "kms:Decrypt"))
     role.add_to_policy(_log_statement(log_group))
     return role
 
@@ -427,6 +447,52 @@ def add_compare_permissions(
     role.add_to_policy(_log_statement(log_group))
 
 
+def add_guard_permissions(
+    role: iam.Role,
+    *,
+    bucket: s3.IBucket,
+    guardrail_arns: Sequence[str],
+    log_group: logs.ILogGroup,
+) -> None:
+    """Q09: what `rqa-guard-lambda` (Guardrails G3) needs beyond the parse role (07 17.3, 13 5.1):
+    Map A results (staging/parse/), `bedrock:ApplyGuardrail` on `rqa-ingest-guard` (and the
+    cross-region guardrail profile it routes through) and its own log group. The review lines go
+    to staging/review/ (already a parse write prefix). No Aurora, no registry writes."""
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"], resources=[bucket.arn_for_objects("staging/parse/*")]
+        )
+    )
+    if guardrail_arns:
+        role.add_to_policy(
+            iam.PolicyStatement(actions=["bedrock:ApplyGuardrail"], resources=list(guardrail_arns))
+        )
+    role.add_to_policy(_log_statement(log_group))
+
+
+def add_glue_model_permissions(
+    role: iam.Role, *, model_arns: Sequence[str], model_nodes: Sequence[str]
+) -> None:
+    """Q10 U3: `rqa-glue-kg-propose` calls the `kg_propose` / `kg_verify` models through Bedrock
+    and reads their `/rqa/models/{node}` parameters (08 9 · 11, D-077). Same shape as the compare
+    grant; the other Glue jobs share the role but make no model call."""
+    stack = Stack.of(role)
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(
+                    service="ssm", resource="parameter", resource_name="rqa/models/" + node
+                )
+                for node in model_nodes
+            ],
+        )
+    )
+
+
 def glue_role(
     scope: Construct,
     *,
@@ -504,10 +570,13 @@ def ingest_sfn_role(
     bucket: s3.IBucket,
     table_arn: str,
     key: kms.IKey,
+    topic_arns: Sequence[str] = (),
 ) -> iam.Role:
-    """`rqa-sfn-ingest`: the Lambdas (manifest, parse, compare), the Glue jobs .sync (Q08:
-    abox-load, curated-build), KB ingestion, manifests/ +
-    staging/, the lock and registry finishing items (13 5.1)."""
+    """`rqa-sfn-ingest`: the Lambdas (manifest, parse, compare, Q09 guard), the Glue jobs .sync
+    (Q08: abox-load, curated-build), KB ingestion, manifests/ +
+    staging/, the lock and registry finishing items (13 5.1). Q09: `sns:Publish` on the revision
+    topic `rqa-revision` and the ops topic `rqa-ops` (`topic_arns`; the only publisher of
+    `rqa-revision`, 07 17.3)."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -557,6 +626,8 @@ def ingest_sfn_role(
     role.add_to_policy(
         _kms_via(stack, key, ["s3", "dynamodb"], "kms:Decrypt", "kms:GenerateDataKey")
     )
+    if topic_arns:
+        role.add_to_policy(iam.PolicyStatement(actions=["sns:Publish"], resources=list(topic_arns)))
     return role
 
 
@@ -789,3 +860,26 @@ def grant_ocr(role: iam.Role, bucket: s3.IBucket) -> None:
             resources=[bucket.arn_for_objects(p) for p in OCR_PREFIXES],
         )
     )
+
+
+# Q18 (13 3.5 · D-112): state machine logs to CloudWatch Logs and X-Ray traces. The log delivery
+# actions and X-Ray take Resource "*" only (Step Functions docs); no other action is added.
+SFN_OBSERVE_ACTIONS = (
+    "logs:CreateLogDelivery",
+    "logs:GetLogDelivery",
+    "logs:UpdateLogDelivery",
+    "logs:DeleteLogDelivery",
+    "logs:ListLogDeliveries",
+    "logs:PutResourcePolicy",
+    "logs:DescribeResourcePolicies",
+    "logs:DescribeLogGroups",
+    "xray:PutTraceSegments",
+    "xray:PutTelemetryRecords",
+    "xray:GetSamplingRules",
+    "xray:GetSamplingTargets",
+)
+
+
+def grant_sfn_observe(role: iam.Role) -> None:
+    """`rqa-sfn-collect` / `rqa-sfn-ingest`: deliver execution logs and send traces (Q18)."""
+    role.add_to_policy(iam.PolicyStatement(actions=list(SFN_OBSERVE_ACTIONS), resources=["*"]))

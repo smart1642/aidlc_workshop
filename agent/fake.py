@@ -5,7 +5,8 @@
   `agent/fake_corpus.json`, applying the same forced filter in Python. The real SQL is tested on
   PostgreSQL (`tests/unit/tools/test_tools_pg.py`); this is only a stand-in for local runs.
 - `CorpusKb` scores pieces by shared words and applies the neutral KB filter.
-- `RuleLLM` plays the four model nodes: a plan from simple rules, a router that searches once
+- `RuleLLM` plays the four model nodes: a plan from simple rules (Q14: plus the previous
+  question when the message has `previous_turn`), a router that searches once
   (plus revision_chain for history questions), an evaluate judge that is satisfied with any
   evidence (Q12) and a compose that quotes the first sentence of each evidence clause (one per
   agency for agency_compare). Its output passes the same schemas as a real model's.
@@ -297,14 +298,26 @@ class RuleLLM:
         self.calls.append(node)
         text = _text_of(messages)
         if node == "query":
-            return {**self._plan(json.loads(text)["question"]), "_usage": _usage(text)}
+            message = json.loads(text)
+            plan = self._plan(message["question"], message.get("previous_turn"))
+            return {**plan, "_usage": _usage(text)}
         if node == "compose":
             return {**self._compose(text), "_usage": _usage(text)}
         if node == "evaluate":
             return {**self._evaluate(text), "_usage": _usage(text)}
         raise ValueError("RuleLLM has no structured node " + node)
 
-    def _plan(self, question: str) -> dict[str, Any]:
+    def _plan(self, question: str, previous: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Q14: with `previous_turn` the search words carry the previous question too."""
+        plan = self._plan_one(question)
+        if previous and previous.get("question"):
+            words = str(previous["question"]) + " " + question
+            plan["queries"] = {"ko": words, "en": words}
+            for sub in plan["sub_questions"]:
+                sub["text"] = words
+        return plan
+
+    def _plan_one(self, question: str) -> dict[str, Any]:
         lowered = question.lower()
         out_of_scope = any(w in lowered for w in _OUT_OF_SCOPE)
         history = any(w in lowered for w in _HISTORY)

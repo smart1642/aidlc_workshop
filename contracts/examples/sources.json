@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "defaults": {
     "user_agent": "rqa-collector/{version} (+{contact})",
     "rate_limit": {"min_interval_s": 0.4, "max_concurrency": 1, "connect_timeout_s": 10},
@@ -76,7 +76,8 @@
       "hash": {"mode": "text", "strip_patterns": []},
       "fetch": {"browser": false},
       "expected_clauses": 12,
-      "sets": ["s1"]
+      "sets": ["s1"],
+      "replaces": ["LAW-EXAMPLE-OLD-ACT"]
     },
     {
       "doc_id": "LAW-EXAMPLE-ACT-2008",
@@ -90,7 +91,13 @@
       "source": "EMA",
       "site_code": "PUB-EMA-001",
       "robots_override": true,
-      "reason": "예시: API·다른 주소 없음(사람이 PR로 판단)"
+      "reason": "예시: API·다른 주소 없음(사람이 PR로 판단)",
+      "fetch": {
+        "browser": true,
+        "wait_for": "table.docs",
+        "main_link": "Download the document",
+        "version": "#revision"
+      }
     }
   ]
 }

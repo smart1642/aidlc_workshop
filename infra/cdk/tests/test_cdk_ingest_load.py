@@ -97,7 +97,7 @@ def test_kb_role_trust_and_permissions(dev: Synth) -> None:
 
 
 def test_kb_off_without_feature(synth) -> None:  # type: ignore[no-untyped-def]
-    s = synth(features="-kb_main,-ingest_sfn,-runtime,-web_api,-rerank")
+    s = synth(features="-kb_main,-ingest_sfn,-runtime,-web_api,-rerank,-guardrails,-memory")
     s.template("RqaData").resource_count_is("AWS::Bedrock::KnowledgeBase", 0)
     assert "/rqa/infra/kb_id" not in json.dumps(s.raw("RqaData"))
 
@@ -113,10 +113,12 @@ def _glue_jobs(s: Synth) -> dict[str, dict[str, Any]]:
 
 
 def test_glue_jobs_python_shell(dev: Synth) -> None:
-    """Q08 (07 16, D-129): `rqa-load` is split into 2 jobs on the same script and bundle."""
+    """Q08 (07 16, D-129): `rqa-load` is split into jobs on the same script and bundle; Q10 U3
+    adds kg-propose (08 9)."""
     jobs = _glue_jobs(dev)
-    assert set(jobs) == {"rqa-glue-abox-load", "rqa-glue-curated-build"}
+    assert set(jobs) == {"rqa-glue-abox-load", "rqa-glue-curated-build", "rqa-glue-kg-propose"}
     for name, stage, timeout in (
+        ("rqa-glue-kg-propose", "propose", 30),
         ("rqa-glue-abox-load", "abox", 45),
         ("rqa-glue-curated-build", "curated", 15),
     ):
@@ -137,6 +139,11 @@ def test_glue_jobs_python_shell(dev: Synth) -> None:
     a, c = (jobs[n]["DefaultArguments"] for n in ("rqa-glue-abox-load", "rqa-glue-curated-build"))
     assert {k: v for k, v in a.items() if k != "--stage"} == {
         k: v for k, v in c.items() if k != "--stage"
+    }
+    p = jobs["rqa-glue-kg-propose"]["DefaultArguments"]
+    assert p["--doc_ids"] == ""  # D-103: no document until people name the sample
+    assert {k: v for k, v in p.items() if k not in ("--stage", "--doc_ids")} == {
+        k: v for k, v in a.items() if k != "--stage"
     }
     # the stage names are the ones glue/load.py accepts
     from glue.load import STAGES
@@ -166,9 +173,16 @@ def test_glue_role(dev: Synth) -> None:
         "secretsmanager:GetSecretValue",
         "logs:PutLogEvents",
     }
-    assert "bedrock:InvokeModel" not in actions
+    # Q10 U3: kg-propose calls kg_propose (Haiku) and kg_verify (Sonnet) only
+    assert actions >= {"bedrock:InvokeModel", "ssm:GetParameter"}
+    text = json.dumps(statements)
+    for part in ("rqa/models/kg_propose", "rqa/models/kg_verify", "haiku", "sonnet"):
+        assert part in text, part
+    for absent in ("opus", "rqa/models/compare", "rqa/models/compose"):
+        assert absent not in text, absent
     (listing,) = [st for st in statements if st["Action"] == "s3:ListBucket"]
     assert "staging/change/*" in listing["Condition"]["StringLike"]["s3:prefix"]
+    assert "kg/staging/*" in listing["Condition"]["StringLike"]["s3:prefix"]
     (delete,) = [st for st in statements if st["Action"] == "s3:DeleteObject"]
     assert "curated/kb/*" in json.dumps(delete["Resource"])
 
@@ -208,6 +222,7 @@ def test_ingest_state_machine(synth) -> None:  # type: ignore[no-untyped-def]
     assert set(props["DefinitionSubstitutions"]) == set(SUBSTITUTIONS)
     subs = props["DefinitionSubstitutions"]
     assert subs["AboxJobName"] == "rqa-glue-abox-load"
+    assert subs["KgProposeJobName"] == "rqa-glue-kg-propose"
     assert subs["CuratedJobName"] == "rqa-glue-curated-build"
     assert "Compare" in json.dumps(subs["CompareFunctionArn"])
     text = json.dumps(props["DefinitionString"])
@@ -250,6 +265,8 @@ def test_ingest_roles(dev: Synth) -> None:
     _, manifest = _role(dev, "RqaIngest", roles.MANIFEST_LAMBDA_ROLE)
     assert _actions(manifest) == {
         "s3:GetObject",
+        "dynamodb:GetItem",  # Q09: invalidation targets
+        "dynamodb:Query",
         "kms:Decrypt",
         "logs:CreateLogStream",
         "logs:PutLogEvents",
@@ -277,6 +294,7 @@ def test_ingest_roles(dev: Synth) -> None:
     text = json.dumps(sfn)
     assert "job/rqa-glue-abox-load" in text
     assert "job/rqa-glue-curated-build" in text
+    assert "job/rqa-glue-kg-propose" in text
     assert "rqa-load" not in text
     textract = [st for st in sfn if "textract:StartDocumentAnalysis" in st["Action"]]
     assert len(textract) == 1
