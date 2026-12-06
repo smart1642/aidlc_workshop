@@ -6,6 +6,7 @@
 
 ### Added
 
+- Q18 관찰·멈춤 장치·반출 — 7번째 스택 `RqaObservability`(SNS `rqa-ops`, 알람 4개: Lambda 오류·수집 실패·적재 실패·적재 시간 초과, 대시보드 `rqa-ops`), 수집·적재 SF 실행 로그(입출력 데이터 없음)·X-Ray, 수집 출처별 지표와 에이전트 지표(EMF 네임스페이스 `RQA`), 적재 잠금에 걸린 실행도 `result_code` LOCKED 기록, 웹 하루 요청 한도(`sub`당 200회, 서울 자정 기준, 넘으면 429·셀 수 없으면 503, 색인 0120), `app.query_log` 로그 칸 채움(도구 이유·결과·한도 도달, 의도, 근거 종류, 토큰 탐색·작성 나눔), `make export-full`(Aurora·레지스트리를 CSV·JSONL로 S3 `export/`, 30일 보관)
 - 갈래 결합(Q06·Q07 · Q08 · Q11) — Glue가 대체 경로(`method: baseline`) 판을 빼지 않고 싣고 검토에 남김, 파싱의 `rules_reviewed`를 `meta.clause`로 옮김, 조항번호 코드(`meta.clause.codes`·사이드카 `codes`)와 중복 묶음 키(사이드카 `dup_group`)를 적재가 채움. 합친 뒤 첫 적재는 기존 행·사이드카를 한 번 모두 다시 씀(KB 전체 재수집 1회)
 - Q12 에이전트 그래프 — 흐름을 Strands Graph 6노드(`query`·`router`·`evaluate`·`compose`·`verify`·`review`)로 바꿈. 평가 노드: 유형별 코드 검사(조항 검색 τ·기관 비교·개정 이력·시점 질의) → LLM 충분성 판정(`evaluate@1`, 최대 2회) → 코드 재검색(LLM 없이 최대 2회, 마지막 재검색 뒤엔 판정 없음). 호출 예산: 노드별 LLM 몫(조합 2·평가 2 예약), 토큰 합계 상한, 새 끝 이유 `abort{llm_calls}`·`abort{token_budget}`. `review` 노드가 개정 판단이 낮은 답을 `review.item`에 등록(`rqa_logwriter` INSERT, 마이그레이션 0060). 평가 실행에 라우터 재현율(`router_recall`·`router_ok`). SSE 예제에 `evaluate` 단계 줄이 덧붙음(스키마 그대로). 실제 모델·배포 확인은 사람(H-120~H-123) (D-133~D-135)
 - Q11 검색 품질 — 도쿄 Cohere 리랭크(재시도 1회, 실패하면 KB 순서 + `rerank_fallback`, 리전·모델은 설정), 번역 질의를 도구 안에서 함께 조회해 RRF로 합침, 조항번호 코드 채널(`meta.clause.codes`, 마이그레이션 0050), 중복 문서 접기(`dup_members`), 기관 필터 결과가 모자라면 완화. 리랭크 앞뒤 r@5·폴백 비율 비교 `make eval-rerank`(가짜 데이터로 돌고, 실측은 사람 H-115). 계약 `search_clauses` 1.2·`kb_metadata` 1.1(덧붙이기만) (D-130~D-132)

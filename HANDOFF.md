@@ -146,6 +146,12 @@
 - [ ] **H-121 토큰 예산 시작값 정하기(Q12, D-058 · D-133)** — 배포 뒤 골든셋을 한 번 돌려(`make eval-qa SPLIT=dev YES=1`, 실제 모델 호출) 요청당 토큰(입력 + 출력) 평균을 잼 → ✔ 평균 × 3을 `agent.max_tokens_total`(지금 시작값 120000)에 넣고 값과 이유를 `docs/worklog.md`에. `n_llm_calls` 분포로 `agent.max_llm_calls: 12`를 올릴지도 같이 본다
 - [ ] **H-122 Q12 질문 점검(카드 사람 할 일, D-083)** — Q12가 든 `RqaAgent` 배포 뒤 웹이나 `python -m agent.cli ask`로 조항 검색·개정 이력·기관 비교 각 1문항 + 시점 질의 1문항 + 답 없음 1문항 → ✔ 앞 4개는 인용 `[n]`이 붙은 답, 마지막은 모른다는 답. `app.query_log`의 `n_llm_calls`가 12 이하이고 `model_cfg.evaluate`가 SSM `/rqa/models/evaluate` 값. 라우터 재현율은 `make eval-qa`의 `router_recall`(문항에 `expected_tools`가 있어야 함, 지금 `qa_gold.jsonl`엔 없음 → 골든 검수 때 채움)을 `docs/worklog.md`에
 - [ ] **H-123 Runtime 안 Strands Graph(Q12, D-133)** — 첫 Q12 배포의 Runtime 로그 → ✔ 요청마다 `stage` 순서가 `query → router → evaluate → compose → verify`이고 `graph_stopped` 경고·`internal` 오류가 없음. 로컬(`strands-agents` 1.69)에서만 확인했다
+- [ ] **H-159 `RqaObservability` 배포·알림 구독(Q18, D-154)** — `alarm_email`을 CDK 컨텍스트에 넣고 `make deploy`(7번째 스택) → ✔ SNS `rqa-ops`에 이메일 구독 확인 메일이 와서 승인, 알람 4개(`rqa-alarm-lambda-errors`·`-collect-failed`·`-load-failed`·`-load-timed-out`)가 `OK` 또는 `INSUFFICIENT_DATA`, 대시보드 `rqa-ops`가 열림
+- [ ] **H-160 알람 1회 발생(Q18, H-50 · D-154)** — 수집 SF를 일부러 실패시키거나(잘못된 매니페스트) Lambda 하나를 오류로 끝냄 → ✔ 5분 안에 해당 알람이 `ALARM`이 되고 메일이 옴. 차원 없는 계정 전체 `AWS/Lambda Errors` 지표가 실제로 있는지(없으면 `INSUFFICIENT_DATA`로 남음 → 함수별 지표로 바꿀지 결정)도 본다
+- [ ] **H-161 SF 실행 로그·X-Ray(Q18, D-154)** — 첫 배포 뒤 수집·적재 SF 1회 → ✔ `/aws/vendedlogs/states/rqa-collect`·`rqa-ingest` 로그 그룹에 실행 기록(입출력 데이터 없음)이 쌓이고 X-Ray 추적이 보임. 로그 전달 권한 오류로 배포가 막히면 그 오류 전문을 남김
+- [ ] **H-162 마이그레이션 0120·일일 한도(Q18, D-154)** — 배포의 DDL 커스텀 리소스가 `0120_query_log_user_day` 적용 → ✔ `query_log_user_ts_idx`가 있음. 웹에서 한도를 넘기면 429 `QUOTA_EXCEEDED_DAILY`, Aurora가 깨어나는 중이면 503 `UNAVAILABLE`(재시도 뒤 정상)인지 확인. 로컬 PostgreSQL에서는 `rqa_app`으로 확인함
+- [ ] **H-163 `make export-full` 1회(Q18, H-50 · D-156)** — 데이터가 있는 상태에서 `make export-full` → ✔ `export/<id>/manifest.json`의 표별 건수가 Aurora `count(*)`·레지스트리 Scan 수와 같고, 객체가 KMS로 암호화됐으며, 수명 주기 규칙 `export`(30일)가 버킷에 있음. 가짜 저장소로만 돌려 봤다
+- [ ] **H-164 AG-17 로그 칸·RQA 지표(Q18, D-155)** — 배포 뒤 질문 몇 개 → ✔ `app.query_log`의 `tools.calls[].tool_why`·`tool_result`, `intent.ids`·`need`·`askback`, `answer_basis.clause`·`graph_edge`·`revision`, `tokens.explore`·`write`가 채워지고, CloudWatch 네임스페이스 `RQA`에 `service=agent` 지표와 수집 `source` 지표가 보여 대시보드 위젯에 값이 나옴
 
 ## 6. 3차·실험 (R01~R19 · X)
 
