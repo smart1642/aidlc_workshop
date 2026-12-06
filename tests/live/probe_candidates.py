@@ -1,6 +1,7 @@
 """Probe candidate regulatory sources (research only, PEOPLE ONLY, by hand).
 
-    RQA_LIVE=1 uv run python tests/live/probe_candidates.py [--only ID,ID] [--out PATH]
+    RQA_LIVE=1 PYTHONPATH=. uv run python tests/live/probe_candidates.py [--only ID,ID] [--out PATH]
+    RQA_LIVE=1 PYTHONPATH=. uv run python tests/live/probe_candidates.py --prefix KR-  # KR only
 
 Reads tests/live/candidates.csv, and for each row:
   1. fetches robots.txt of the host once and checks the URL against it (Disallow -> skipped),
@@ -39,7 +40,9 @@ MIN_INTERVAL_S = 3.0
 HOST_INTERVAL_S = {"www.fda.gov": 60.0}  # same as config/sources.yaml (abuse detection)
 MAX_BYTES = 30 * 1024 * 1024
 TIMEOUT = (10, 40)
-DOC_LINK = re.compile(r"\.(pdf|docx?|xlsx?|hwpx?|zip)(\?|$)|/download|/docview/|/media/\d+", re.I)
+DOC_LINK = re.compile(
+    r"\.(pdf|docx?|xlsx?|hwpx?|zip)(\?|$)|/download|/docview/|/media/\d+|/view\.do|fileDown", re.I
+)
 
 
 class _Html(HTMLParser):
@@ -191,11 +194,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
+    ap.add_argument("--prefix", default="", help="only cand_id starting with this, e.g. KR-")
     ap.add_argument("--out", default="")
     a = ap.parse_args(argv)
     only = {x for x in a.only.split(",") if x}
     with CANDIDATES.open(encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f) if not only or r["cand_id"] in only]
+        rows = [
+            r
+            for r in csv.DictReader(f)
+            if (not only or r["cand_id"] in only) and r["cand_id"].startswith(a.prefix)
+        ]
     probe = Probe()
     fields = [
         "cand_id",

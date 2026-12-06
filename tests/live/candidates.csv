@@ -57,3 +57,10 @@ CA-HC-FLU,vac,Health Canada,CA,doc,https://www.canada.ca/en/health-canada/servic
 JP-PMDA-BIORAW,vac,PMDA,JP,doc,https://www.pmda.go.jp/files/000268474.pdf,생물유래원료기준 등 영문(백신·바이오 원료)
 UK-MHRA-BATCH,vac,MHRA,UK,api,https://www.gov.uk/api/search.json?filter_organisations=medicines-and-healthcare-products-regulatory-agency&q=batch+release&count=5,영국 생물의약품 배치 출하 관련 문서 검색
 US-ECFR-V600,vac,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=600,21 CFR 600 생물학적제제 일반
+KR-MFDS-GMPHUB,mfg,식약처,KR,list,https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq=&data_stts_gubun=C9999&srchTp=0&srchWord=%EC%99%84%EC%A0%9C%EC%9D%98%EC%95%BD%ED%92%88+%EC%A0%9C%EC%A1%B0+%EB%B0%8F+%ED%92%88%EC%A7%88%EA%B4%80%EB%A6%AC%EA%B8%B0%EC%A4%80%28GMP%29+%EA%B0%80%EC%9D%B4%EB%8D%98%EC%8A%A4,기존 PUB-MFDS-012 검색 화면 구조 확인(서버 렌더링·글 링크 수)
+KR-MFDS-PUPSIT,mfg,식약처,KR,list,https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq=&data_stts_gubun=C9999&srchTp=0&srchWord=PUPSIT,무균 이행 안내서(2026-11-27) 게시 여부
+KR-MFDS-LYO,mfg,식약처,KR,list,https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq=&data_stts_gubun=C9999&srchTp=0&srchWord=%EB%8F%99%EA%B2%B0%EA%B1%B4%EC%A1%B0%EA%B3%B5%EC%A0%95,동결건조 작업원 간섭 최소화 안내서
+KR-MFDS-DI,mfg,식약처,KR,list,https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq=&data_stts_gubun=C9999&srchTp=0&srchWord=%EB%8D%B0%EC%9D%B4%ED%84%B0+%EC%99%84%EC%A0%84%EC%84%B1,데이터 완전성 평가지침
+KR-LAW-ATMP,atmp,국가법령정보센터,KR,doc,https://www.law.go.kr/법령/첨단재생의료및첨단바이오의약품안전및지원에관한법률,첨단재생바이오법(웹 화면, 본문은 JS → API)
+KR-LAW-CDMO,mfg,국가법령정보센터,KR,doc,https://www.law.go.kr/법령/바이오의약품위탁개발생산기업등의규제지원에관한특별법,CDMO 특별법(2026-12-31 시행)
+KR-LAW-KP,gen,국가법령정보센터,KR,doc,https://www.law.go.kr/행정규칙/대한민국약전,대한민국약전(고시)
