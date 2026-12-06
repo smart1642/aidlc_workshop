@@ -142,6 +142,10 @@
 - [ ] **H-112 Q08 배포 확인(change_type)** — 판 2개 실제 문서 1건: `meta.clause_change` 행(`change_type`·`change_class`·`from_key`) · 레지스트리 판 `status` `REVISED`/`EDITORIAL`/`UNCHANGED`·`revision_counts` · `summary.json` `fingerprints`·`compare_missing` 빈 목록 · 검토함 `change_low_conf` → ✔ 증거를 `docs/worklog.md`에(14 Q08 "배포 확인")
 - [ ] **H-113 다시 비교한 쌍의 옛 행(Q08 한계)** — 같은 판 쌍을 다시 비교해 짝이 바뀌면 사라진 짝의 `meta.clause_change` 행이 남는다(`rqa_etl`에 DELETE 없음, D-128). 3차 R10(무효화 정리)까지 이대로 둘지 → ✔ 이대로면 "확인", 아니면 `DECISIONS-NEEDED.md`에 올림
 - [ ] **H-126 결합 뒤 첫 적재의 전체 다시 쓰기(D-136, H-117 · H-108 뒤)** — 0050 적용 뒤 첫 적재 1회 → ✔ `summary.json`의 upsert 수가 기존 `meta.clause` 행 수와 같고(지문에 `rules_reviewed`·`codes`가 더해져 한 번 모두 다시 씀), 그다음 적재는 0. curated 사이드카도 한 번 모두 바뀌어 KB 수집이 전체 1회(시간·비용 확인). `meta.clause.codes`가 번호 있는 조항에 채워지고 사이드카에 `codes`·`dup_group`이 있음. 대체 경로(`method: baseline`) 판은 `held[]`가 아니라 실리고 검토 줄이 남음
+- [ ] **H-120 마이그레이션 0060 적용(Q12, D-053 · D-135)** — 배포의 DDL 커스텀 리소스가 `0060_logwriter_review`를 적용 → ✔ `rqa_logwriter`가 `review.item`에 INSERT만 되고 SELECT는 거절됨(로컬 PostgreSQL에서는 확인함, Aurora에서 다시)
+- [ ] **H-121 토큰 예산 시작값 정하기(Q12, D-058 · D-133)** — 배포 뒤 골든셋을 한 번 돌려(`make eval-qa SPLIT=dev YES=1`, 실제 모델 호출) 요청당 토큰(입력 + 출력) 평균을 잼 → ✔ 평균 × 3을 `agent.max_tokens_total`(지금 시작값 120000)에 넣고 값과 이유를 `docs/worklog.md`에. `n_llm_calls` 분포로 `agent.max_llm_calls: 12`를 올릴지도 같이 본다
+- [ ] **H-122 Q12 질문 점검(카드 사람 할 일, D-083)** — Q12가 든 `RqaAgent` 배포 뒤 웹이나 `python -m agent.cli ask`로 조항 검색·개정 이력·기관 비교 각 1문항 + 시점 질의 1문항 + 답 없음 1문항 → ✔ 앞 4개는 인용 `[n]`이 붙은 답, 마지막은 모른다는 답. `app.query_log`의 `n_llm_calls`가 12 이하이고 `model_cfg.evaluate`가 SSM `/rqa/models/evaluate` 값. 라우터 재현율은 `make eval-qa`의 `router_recall`(문항에 `expected_tools`가 있어야 함, 지금 `qa_gold.jsonl`엔 없음 → 골든 검수 때 채움)을 `docs/worklog.md`에
+- [ ] **H-123 Runtime 안 Strands Graph(Q12, D-133)** — 첫 Q12 배포의 Runtime 로그 → ✔ 요청마다 `stage` 순서가 `query → router → evaluate → compose → verify`이고 `graph_stopped` 경고·`internal` 오류가 없음. 로컬(`strands-agents` 1.69)에서만 확인했다
 
 ## 6. 3차·실험 (R01~R19 · X)
 

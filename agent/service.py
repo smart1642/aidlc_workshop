@@ -64,7 +64,7 @@ def model_cfg(models: Any) -> dict[str, Any]:
     """`query_log.model_cfg`: per node model_id, effort, max_tokens, source and prompt_version."""
     out: dict[str, Any] = {}
     versions = prompts.versions()
-    for node in ("query", "router", "compose"):
+    for node in ("query", "router", "evaluate", "compose"):
         cfg = models.get(node)
         out[node] = {**cfg.log_fields(), "prompt_version": versions[node]}
     return out

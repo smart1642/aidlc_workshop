@@ -89,25 +89,36 @@ def plan(question: str, **over: Any) -> dict[str, Any]:
     return base
 
 
+SUFFICIENT = {"sufficient": True, "missing": [], "followup_query": None, "reason": None}
+
+
 class ScriptLLM:
-    """Gives back scripted outputs per node; records every call (messages included)."""
+    """Gives back scripted outputs per node; records every call (messages included).
+
+    `evaluate` (Q12) answers `SUFFICIENT` when nothing is scripted for it, so the P06-era tests
+    keep their scripts; tests of the evaluate node script it.
+    """
 
     def __init__(
         self,
         query: list[Any] | None = None,
         router: list[Any] | None = None,
         compose: list[Any] | None = None,
+        evaluate: list[Any] | None = None,
     ) -> None:
         self.queues: dict[str, deque[Any]] = {
             "query": deque(query or []),
             "router": deque(router or []),
             "compose": deque(compose or []),
+            "evaluate": deque(evaluate or []),
         }
         self.calls: list[tuple[str, list[dict[str, Any]]]] = []
 
     def _next(self, node: str, messages: list[dict[str, Any]]) -> Any:
         self.calls.append((node, json.loads(json.dumps(messages, default=str))))
         queue = self.queues[node]
+        if not queue and node == "evaluate":
+            return dict(SUFFICIENT)
         if not queue:
             raise AssertionError("no scripted output left for " + node)
         item = queue.popleft()

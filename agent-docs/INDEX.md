@@ -87,10 +87,11 @@
 | `tools/spec.py` · `gateway_tools.json` · `common.py` · `run.py` | 도구 명세(입력 스키마·`drop_unknown`·크기 자르기) · 공용 조각(`ToolDeps`·공통 WHERE·출력 칸) · 한 번 호출 `call_tool`(09 3.5 순서: 모르는 키 버림 → 입력 스키마 → 구현(한도·강제 필터) → 크기 자르기 → 봉투) [P06] |
 | `tools/search/impl.py` · `filters.py` · `tools/graph/impl.py` | `search_clauses`·`get_clause` · 강제 필터(D-030) · `revision_chain` [P06]. 핸들러·MCP는 Q13 |
 | `agent/flow.py` · `state.py` · `nodes.py` · `router.py` · `port_model.py` | 흐름 query → 시점 → 라우터 → 근거 → 작성 → 검증 → 최종·`cannot_answer` 사다리 · 요청 상태·예산 · LLM 노드 `query`·`compose` · Strands 라우터(요청마다 새 Agent, 캐시·한도) · `LLM` 포트 위 Strands 모델(D-117) [P06] |
+| `agent/graph.py` · `evaluate.py` · `review.py` | Strands Graph 6노드(코드 노드 `CodeNode`, 재조합 고리, 실행 상한) · 평가 노드(유형별 코드 검사·`evaluate@1` 판정·코드 재검색) · `review.item` 등록(`rqa_logwriter`, final 뒤) [Q12, D-133~D-135] |
 | `agent/retrieve.py` · `evidence.py` · `verify.py` · `sanitize.py` | 공용 검색 · 근거 고르기·줄이기 · 인용 검증 7단계·`code_checks` · 정규화·근거 블록(임의 접미사)·주입 무력화 [P06] |
 | `agent/service.py` · `app.py` · `auth.py` · `events.py` · `query_log.py` | 한 요청(깨우기·흐름·`app.query_log`·로그) · Runtime 진입점(`rqa_qa_runtime`, D-118) · JWT `sub` 한 곳 · SSE 프레임 · 질의 기록(`rqa_logwriter`) [P06] |
 | `agent/cli.py` · `wiring.py` · `fake.py` · `fake_corpus.json` · `tools_local.py` | 로컬 CLI(`ask --fake`·`tool`·`--record`/`--replay`) · 모드별 포트 조립 · 가짜 말뭉치·규칙 LLM · 프로세스 안 도구 [P06] |
-| `agent/prompts/` · `agent/Dockerfile` | 프롬프트 `query`·`router`·`compose` + `versions.lock`(해시 잠금) · Runtime 이미지 정의(`uv export --group agent`, 빌드는 사람 H-81) [P06] |
+| `agent/prompts/` · `agent/Dockerfile` | 프롬프트 `query`·`router`·`compose` + `versions.lock`(해시 잠금), Q12 `evaluate` · Runtime 이미지 정의(`uv export --group agent`, 빌드는 사람 H-81) [P06] |
 | `tests/unit/agent/` · `tests/unit/common/test_bedrock_adapters.py` | 흐름·SSE 예제·인용 검증·라우터·노드·부품·진입점·이미지 정의·`pg` 질의 기록(strands 없으면 모으지 않음) · Bedrock 어댑터(가짜 클라이언트, py39) [P06] |
 | `ingest/collect/config.py` · `core.py` · `targets.py` | `sources.yaml` 로더·입력 검사 · 판정·해시·reason 상수(순수 함수, CL-04~CL-08) · 입력 행 → 문서 항목(site_code로만 조인, 직접 URL 우선 D-029) [P02] |
 | `ingest/collect/robots.py` · `http.py` · `lawapi.py` | robots 판정·캐시 · HTTP 포트(재시도·크기 제한·오류 분류) · 법령 API(`base_url` 없으면 `api_not_configured`, 같은 ID 여러 판은 최신 공포) [P02] |
@@ -129,7 +130,7 @@
 | `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`(P05: KB + SSM `kb_id`·`kb_data_source_id`)·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn` / P05: Glue 자산·`rqa-load`·manifest·파싱 이미지 Lambda·`rqa-ingest`·SSM `ingest_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, P05 5개 추가)·`aurora_ddl.py`·`kb.py`·`sfn_collect.py`·`sfn_ingest.py`(ASL 치환) · `rqa_cdk/models.py`(`config/models.yaml` 읽기, P06 `runtime_model_ids`·`invoke_arns`). P06: `data` Cognito(`rqa-users`·그룹·`rqa-spa`·도메인·SSM cognito 키) · `agent`(`RqaAgent`: Runtime `rqa_qa_runtime`·JWT 인바운드·SSM `/rqa/models/*`·`runtime_arn`) · `roles.py` `rqa-qa-runtime`. P07: `web`(`RqaWeb`: SPA 버킷·`rqa-web-api` Function URL·CloudFront·`BucketDeployment` 2개·SSM `web_url`) · `cognito_callback.py`(+ 핸들러 `rqa_cdk/webcfg/`) · `roles.py` `rqa-web-api`·`rqa-webcfg-lambda` |
 | `infra/cdk/rqa_cdk/ddl/` | `AuroraDdl` 핸들러(깨우기 5회·사용자 5개·적용) · `migrate.py`(파일 검사·장부 `meta.schema_migration`·적용·롤백) |
 | `infra/cdk/tests/` | 불변식(네트워크·암호화·removal·SSM 키)·IAM 와일드카드·계정 가드·태그·nag·12자리 계정 값 검사·핸들러/실행기(가짜 Data API, `cdk_fakes.py`) |
-| `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] · `0050_clause_codes`(`meta.clause.codes` + GIN) [Q11, D-130] |
+| `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] · `0050_clause_codes`(`meta.clause.codes` + GIN) [Q11, D-130] · `0060_logwriter_review`(`rqa_logwriter` `review.item` INSERT) [Q12, D-135] |
 | `tests/unit/db/` · `tests/pg.coveragerc` | 파일 짝·번호·받은 DDL 칼럼 대조·GRANT 규칙 · `pg` 마커 적용→롤백→재적용 · pg 잡 커버리지 설정 |
 | `eval/sample_s1.py` · `golden_docs.py` | 표본 50행·골든 문서 행 재현(시드 고정, `config/`와 바이트 일치) [P02, D-036] |
 | `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
@@ -137,7 +138,7 @@
 | `eval/kb_smoke.py` · `smoke_queries.yaml` | KB 스모크 6검사(사람이 실행, H-32) · 기관별 표본 질의 [P05, D-115] |
 | `tests/golden/` | 골든셋: `schema/{qa,dates,parse}.schema.json` · `qa/qa_gold.jsonl`·`dates/dates_gold.csv`(v0.1 변환, 전부 `draft`, H-36·H-94) · `*/template.*` 빈 틀 · `parse/{dev,holdout}/`(합성 사례 7건 `source.*`·`case.yaml`·`expected.yaml` draft, `test_parse_golden.py` = `make golden`, Q07 · D-126) · `check_gold.py`(→ `eval.check_gold`) [P08, D-068~D-070] |
 | `eval/golden.py` · `convert_v01.py` · `sources.py` · `check_gold.py` | 골든 로더·형식 검사·`golden_sha`·경로 검사 · v0.1 → 리포 형식 · 원문 읽기(픽스처·Aurora·`parsed/`) · 정답 인용 검사(EV-01) [P08] |
-| `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] |
+| `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] · 라우터 재현율 `router_recall`·`router_ok` [Q12, D-135] |
 | `eval/run_dates.py` · `parse_gold.py` · `invariants.py` · `ablation.py` | 날짜 대조 행별 표(EV-06) · 파싱 대조 함수 · 적재 불변식(EV-08) · SEMANTIC 대 HYBRID(GR-17) [P08] |
 | `eval/rerank_compare.py` | 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율(`make eval-rerank`, 가짜 `OverlapRerank`·`--aws --yes`) [Q11, D-132] |
 | `eval/parse_ci.py` | 파싱 골든 실행기(사례 실행 → `parse_gold` 대조 + 빈 조항·표 모양·스캔 쪽, `python -m eval.parse_ci`) [Q07, D-126] |

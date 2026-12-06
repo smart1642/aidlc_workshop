@@ -82,6 +82,11 @@ def test_apply_rollback_reapply(clean: Any) -> None:
     assert pg.query("SELECT to_regclass('meta.clause_codes_gin') IS NOT NULL AS ok") == [
         {"ok": True}
     ]
+    # Q12 (0060): the review node inserts review.item as rqa_logwriter, nothing more (D-053)
+    assert _priv(pg, "rqa_logwriter", "review.item", "INSERT")
+    assert not _priv(pg, "rqa_logwriter", "review.item", "SELECT")
+    assert not _priv(pg, "rqa_logwriter", "review.item", "UPDATE")
+    assert not _priv(pg, "rqa_logwriter", "review.decision", "INSERT")
 
     assert migrate.rollback(pg, migrations).rolled_back == versions[::-1]
     assert _schemas(pg) == set()

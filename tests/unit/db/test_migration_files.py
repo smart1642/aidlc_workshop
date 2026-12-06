@@ -126,3 +126,19 @@ def test_q11_codes_migration_is_additive() -> None:
     assert "USING gin (codes)" in forward
     assert "NOT NULL" not in forward
     assert "DROP COLUMN IF EXISTS codes" in back
+
+
+def test_q12_logwriter_review_grant_is_one_insert() -> None:
+    forward = _strip_comments(
+        (MIGRATIONS / "20261206_0060_logwriter_review.sql").read_text("utf-8")
+    )
+    back = _strip_comments(
+        (MIGRATIONS / "20261206_0060_logwriter_review_rollback.sql").read_text("utf-8")
+    )
+    grants = [line for line in forward.splitlines() if line.startswith("GRANT")]
+    assert grants == [
+        "GRANT USAGE ON SCHEMA review TO rqa_logwriter;",
+        "GRANT INSERT ON review.item TO rqa_logwriter;",
+    ]
+    assert "REVOKE INSERT ON review.item FROM rqa_logwriter;" in back
+    assert "REVOKE USAGE ON SCHEMA review FROM rqa_logwriter;" in back

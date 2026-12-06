@@ -81,8 +81,9 @@ class RouterTools:
             }
         state.budget.tool_calls += 1
         if name == "search_clauses":
-            trace: dict[str, Any] = {}
+            trace: dict[str, Any] = {"by": "llm"}
             env = bilingual_search(self.tools.call_full, args, state.plan, trace)
+            state.search_trace.append(trace)  # evaluate reads score_source / rerank_fallback
         else:
             env = self.tools.call(name, args)
         self.cache[key] = env
@@ -96,18 +97,9 @@ class RouterTools:
         as_of = args.get("as_of")
         n_items: int | None = None
         if env["status"] == "ok" and name == "search_clauses":
-            n_items = len(result.get("items") or [])
-            for item in result.get("items") or []:
-                entry = state.returned.setdefault(item["clause_ver_id"], _entry())
-                entry.add(name, as_of or result.get("as_of"), float(item.get("score") or 0.0))
-                entry.title = entry.title or _title(item)
-                for no in item.get("piece_nos") or []:
-                    if no not in entry.piece_nos:
-                        entry.piece_nos.append(no)
-                for member in item.get("dup_members") or []:  # folded clauses (D-082)
-                    state.returned.setdefault(member["clause_ver_id"], _entry()).add(
-                        name, as_of or result.get("as_of"), float(item.get("score") or 0.0)
-                    )
+            items = result.get("items") or []
+            n_items = len(items)
+            record_search_items(state, items, as_of or result.get("as_of"))
         elif env["status"] == "ok" and name == "get_clause":
             clause = result.get("clause")
             if clause:
@@ -151,6 +143,33 @@ class RouterTools:
 
             out.append(PythonAgentTool(name, spec, func))  # type: ignore[arg-type]
         return out
+
+
+def record_search_items(
+    state: RequestState, items: list[dict[str, Any]], as_of: str | None
+) -> list[str]:
+    """Put search_clauses items (and their folded members, D-082) into `returned`.
+
+    Used by the router wrapper and the evaluate re-search; returns the clause_ver_ids that were
+    not in `returned` before, in order.
+    """
+    new: list[str] = []
+    for item in items:
+        score = float(item.get("score") or 0.0)
+        members = [item["clause_ver_id"]] + [
+            m["clause_ver_id"] for m in item.get("dup_members") or []
+        ]
+        for i, cvid in enumerate(members):
+            if cvid not in state.returned:
+                new.append(cvid)
+            entry = state.returned.setdefault(cvid, _entry())
+            entry.add("search_clauses", as_of, score)
+            if i == 0:
+                entry.title = entry.title or _title(item)
+                for no in item.get("piece_nos") or []:
+                    if no not in entry.piece_nos:
+                        entry.piece_nos.append(no)
+    return new
 
 
 def _entry() -> ReturnedEntry:

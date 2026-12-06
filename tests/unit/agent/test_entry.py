@@ -183,7 +183,13 @@ def test_cli_ask_fake_prints_a_contract_final() -> None:
     assert final["citations"][0]["clause_ver_id"] == CV_NEW
     stages = [json.loads(x) for x in err.splitlines() if x.startswith('{"type"')]
     nodes = [(e["node"], e["status"]) for e in stages if e["type"] == "stage"]
-    assert [n for n, s in nodes if s == "start"] == ["query", "router", "compose", "verify"]
+    assert [n for n, s in nodes if s == "start"] == [
+        "query",
+        "router",
+        "evaluate",
+        "compose",
+        "verify",
+    ]
 
 
 def test_cli_record_then_replay(tmp_path: Path) -> None:

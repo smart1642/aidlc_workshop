@@ -40,6 +40,8 @@ OK_ORDER = [
     ("stage", "query", "done"),
     ("stage", "router", "start"),
     ("stage", "router", "done"),
+    ("stage", "evaluate", "start"),
+    ("stage", "evaluate", "done"),
     ("stage", "compose", "start"),
     ("stage", "compose", "done"),
     ("stage", "verify", "start"),
@@ -120,9 +122,10 @@ def test_ok_order_and_final_contract() -> None:
     assert events[4]["tool_calls"] >= 1
 
 
-def test_out_of_scope_skips_three_nodes() -> None:
+def test_out_of_scope_skips_four_nodes() -> None:
     events = _ask("오늘 서울 날씨 어때?")
-    assert [e.get("status") for e in events if e["type"] == "stage"][2:] == ["skip"] * 3
+    stages = [(e["node"], e.get("status")) for e in events if e["type"] == "stage"][2:]
+    assert stages == [(n, "skip") for n in ("router", "evaluate", "compose", "verify")]
     assert events[-1]["cannot_answer_reason"] == "out_of_scope"
     _check_schema(events)
 
@@ -251,7 +254,7 @@ def test_service_writes_query_log_and_one_log_line(capsys: pytest.CaptureFixture
     row = sql.inserted[0]
     assert row["id"] == QUERY_ID
     assert row["citations"]["items"][0]["clause_ver_id"] == CV_NEW
-    assert set(row["model_cfg"]) == {"query", "router", "compose"}
+    assert set(row["model_cfg"]) == {"query", "router", "evaluate", "compose"}
     lines = [json.loads(x) for x in capsys.readouterr().out.splitlines() if x.startswith("{")]
     assert [x for x in lines if x.get("event") == "request"]
 
