@@ -140,7 +140,7 @@ FAKE ?=
 YES ?=
 CSV ?=
 RUN ?=
-.PHONY: check-gold eval-qa eval-dates eval-rerank
+.PHONY: check-gold eval-qa eval-dates eval-rerank eval-report eval-injection
 
 check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=, SOURCE=fixture|aurora)
 	$(UV) run python tests/golden/check_gold.py --qa $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
@@ -153,6 +153,13 @@ eval-qa: ## Q&A evaluation -> eval/out/<run_id>.json (GOLD=, SPLIT=dev|test|all,
 eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, SPLIT=, OUT=, FAKE=1 [FAIL_EVERY=N] or YES=1 for AWS)
 	$(UV) run python -m eval.rerank_compare --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
 	  --split $(SPLIT) $(if $(OUT),--out $(OUT),) $(if $(FAKE),--fake $(if $(FAIL_EVERY),--fail-every $(FAIL_EVERY),),--aws $(if $(YES),--yes,))
+
+eval-report: ## Q16 full metric report over stored runs (RUNS="<run_id> [<run_id>]", GOLD=, INJ=, OUT=, MD=)
+	$(UV) run python -m eval.report $(RUNS) --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+		$(if $(INJ),--injection $(INJ)) $(if $(OUT),--out $(OUT)) $(if $(MD),--md $(MD))
+
+eval-injection: ## Q16 injection set through the provider + checks (fake; OUT=). promptfoo itself: H-47
+	$(UV) run python -m eval.injection --fake $(if $(OUT),--out $(OUT))
 
 eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
 	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \
