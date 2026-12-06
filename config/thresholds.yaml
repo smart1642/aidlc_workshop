@@ -8,6 +8,18 @@ aurora:
   # The DataApi signature default stays 3; callers pass this value (03-architecture.md 5).
   resume_retries: 5
 
+parse:
+  # 07-parse-ingest-kb.md 3 · 7 (P04). Changing one: a line in docs/worklog.md.
+  header_min_pages: 3           # a line repeated at the same place on this many pages = header/footer
+  clause_count_tolerance: 0.10  # |clause_count - expected_clauses| over this share -> parse_below
+  clause_drop_ratio: 0.5        # clause_count below expected * this (or 0) -> rules_mismatch (D-040)
+  coverage_page_min: 0.98       # page word coverage below this -> coverage.pages_low
+  known_gaps: []                # regexes of block texts known to be left out (counted in coverage.known)
+
+curated:
+  # 07-parse-ingest-kb.md 11.3 (read by P04 report.length, used by curated-build in P05).
+  piece_max_tokens: 1500        # body tokens per piece; tokens = Hangul/Han chars + ceil(rest / 4)
+
 collect:
   # 06-collect-dates.md 5.2 · 6.3 · 7.1 · 9.2 (P02). Changing one: a line in docs/worklog.md.
   crawl_delay_max_s: 60         # cap of wait_s (robots Crawl-delay, min_interval_s)

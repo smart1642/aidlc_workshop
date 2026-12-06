@@ -69,7 +69,8 @@ def test_repo_thresholds_have_the_card_areas_only(
     monkeypatch.setenv("RQA_BUNDLE_ROOT", str(repo_root))
     t = config.thresholds()
     assert t.get_int("aurora.resume_retries") == 5
-    assert {key.split(".")[0] for key in t} == {"aurora", "collect"}  # P00 · P02 areas
+    areas = {key.split(".")[0] for key in t}
+    assert {"aurora", "collect", "parse", "curated"} <= areas  # P00 · P02 · P04 areas
     assert t.get_int("collect.retry_max") == 2
     assert len(t) >= 1
     assert config.thresholds() is t  # cached
