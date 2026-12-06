@@ -45,7 +45,7 @@ aidlc_workshop/
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기)
 ├── .github/                       ← CI · Dependabot · PR 양식
 ├── Makefile · pyproject.toml · uv.lock · .python-version · .env.example   ← 빌드·검사 (P00)
-├── common/                        ← 공통 패키지 rqa_common (P00 골격)
+├── common/                        ← 공통 패키지 rqa_common (P00 골격 · P03 날짜 식별·결과 CSV)
 ├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
 ├── tests/                         ← unit/(P00부터) · fixtures/ · golden/ · live/(수동)
 ├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01) · RqaIngest 수집 (P02), 배포 순서는 infra/cdk/README.md
