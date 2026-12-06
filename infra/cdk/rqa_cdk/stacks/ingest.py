@@ -145,6 +145,12 @@ class IngestStack(Stack):
             "AwsSolutions-SF1",
             "AwsSolutions-SF2",
         )
+        acknowledge(
+            self.collect_sfn,
+            "The ${...} names in the definition are DefinitionSubstitutions, filled by "
+            "CloudFormation (ingest/sfn/collect.asl.json keeps them as the source of truth).",
+            "CloudFormation-Validate::E1029",
+        )
         name = naming.ssm_infra("RQA_COLLECT_SFN_ARN")
         ssm.StringParameter(
             self,
