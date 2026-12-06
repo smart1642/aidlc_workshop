@@ -68,7 +68,8 @@ def test_every_file_is_named_and_paired() -> None:
     assert forward == rollback
     numbers = [int(NAME_RE.match(s + ".sql").group(2)) for s in sorted(forward)]  # type: ignore[union-attr]
     assert len(numbers) == len(set(numbers))
-    assert numbers == [1, 2, 3, 4, 5, 6, 9]  # 0007 · 0008 left for P04 (04-data-model.md 4.1)
+    assert numbers[:7] == [1, 2, 3, 4, 5, 6, 9]  # 0007 · 0008 left for P04 (04-data-model.md 4.1)
+    assert 40 in numbers  # Q08 meta.clause_change.from_key (D-128); later cards add theirs
 
 
 def test_column_parser_reads_a_table() -> None:
