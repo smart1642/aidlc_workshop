@@ -1,0 +1,45 @@
+{
+  "doc": {
+    "source": "FDA",
+    "doc_id": "KGT-DRAFT",
+    "title": "Fake draft guidance",
+    "doc_type": "guidance",
+    "lang": "en",
+    "issuer": "FDA"
+  },
+  "method": "whole",
+  "versions": {
+    "v1": {
+      "version_id": "2025-05-01",
+      "version_basis": "issue",
+      "published_at": "2025-05-01",
+      "clauses": [
+        {
+          "loc": "h.1",
+          "text": "Fake final guidance text."
+        }
+      ]
+    },
+    "v2": {
+      "version_id": "2026-08-01",
+      "version_basis": "issue",
+      "published_at": "2026-08-01",
+      "doc_status": "draft",
+      "clauses": [
+        {
+          "loc": "h.1",
+          "text": "Fake draft guidance text.\n[표 1]",
+          "tables": [
+            "<table><tr><th>A</th><th>B</th></tr><tr><td rowspan=\"2\">x</td><td>1</td></tr><tr><td>2</td></tr></table>"
+          ]
+        }
+      ]
+    }
+  },
+  "runs": [
+    [
+      "v1",
+      "v2"
+    ]
+  ]
+}
