@@ -179,8 +179,8 @@ def test_whole_is_one_clause(rules: Any) -> None:
 
 
 def test_unknown_method_fails(rules: Any) -> None:
-    with pytest.raises(InvalidError, match="phase 1"):
-        split([], "outline", SplitContext("A", "B", None), rules)
+    with pytest.raises(InvalidError, match="no splitter"):
+        split([], "baseline", SplitContext("A", "B", None), rules)
 
 
 def test_choose_method_order() -> None:

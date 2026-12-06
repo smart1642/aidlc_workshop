@@ -14,6 +14,10 @@ WHO, EMA, ICH and Korean board files. Number styles come from clause_rules.yaml:
 - Within a scope, text before the first number is merged into `0`; headings outside the chain
   (`unnumbered_headings`: Glossary, References, 용어 ...) are `h.{k}` in order of appearance.
 - Key number = the path tokens joined by `.` (`3.가.1)`, `5.21`, `Annex2/1.3`).
+
+Method `outline` (Q06, FDA guidance `I. > A. > 1.`) is the same chain with its own styles
+(roman, capital, digits); `split_outline` runs it. When a line matches several styles (`I.` is
+roman and capital), the first style the chain accepts wins.
 """
 
 from __future__ import annotations
@@ -51,7 +55,9 @@ class Label:
     dotted: bool
 
 
-def parse_label(text: str, styles: tuple[Style, ...]) -> Label | None:
+def parse_labels(text: str, styles: tuple[Style, ...]) -> list[Label]:
+    """Every style match of the line, in style order."""
+    out = []
     for s in styles:
         found = s.pattern.match(text)
         if not found:
@@ -59,16 +65,46 @@ def parse_label(text: str, styles: tuple[Style, ...]) -> Label | None:
         raw = found.group("label")
         if s.depth is None:
             tokens = tuple(raw.rstrip(".").split("."))
-            return Label(raw, tokens, len(tokens), s.sequence, True)
+            out.append(Label(raw, tokens, len(tokens), s.sequence, True))
+            continue
         token = raw[:-1] if raw.endswith(".") else raw
-        return Label(raw, (token,), s.depth, s.sequence, False)
-    return None
+        out.append(Label(raw, (token,), s.depth, s.sequence, False))
+    return out
+
+
+def parse_label(text: str, styles: tuple[Style, ...]) -> Label | None:
+    labels = parse_labels(text, styles)
+    return labels[0] if labels else None
+
+
+ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+
+
+def roman_value(token: str) -> int | None:
+    """`IV` -> 4; None for anything that is not a canonical roman numeral up to 399."""
+    if not token or any(ch not in ROMAN for ch in token):
+        return None
+    total = 0
+    for i, ch in enumerate(token):
+        v = ROMAN[ch]
+        total += -v if i + 1 < len(token) and ROMAN[token[i + 1]] > v else v
+    return total if 0 < total < 400 and to_roman(total) == token else None
+
+
+def to_roman(n: int) -> str:
+    out = ""
+    for value, sym in ((100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX")):
+        while n >= value:
+            out, n = out + sym, n - value
+    return out + ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")[n]
 
 
 def _value(token: str, sequence: str, rules: Rules) -> int | None:
     base = token.strip("()")
     if sequence == "digits":
         return int(base) if base.isdigit() else None
+    if sequence == "roman":
+        return roman_value(base)
     letters = rules.sequences.get(sequence, "")
     i = letters.find(base)
     return i + 1 if base and i >= 0 else None
@@ -135,9 +171,11 @@ class Chain:
         return None
 
 
-def split_numbered(blocks: list[dict[str, Any]], ctx: SplitContext, rules: Rules) -> SplitResult:
-    m = rules.method(METHOD)
-    res = SplitResult(METHOD, [], m.key_stability)
+def split_numbered(
+    blocks: list[dict[str, Any]], ctx: SplitContext, rules: Rules, method: str = METHOD
+) -> SplitResult:
+    m = rules.method(method)
+    res = SplitResult(method, [], m.key_stability)
     placeholder = rules.table_placeholder
     title = ctx.title or next((b["text"] for b in blocks if b["type"] == "heading"), ctx.doc_id)
     drafts: list[Draft] = []
@@ -179,8 +217,11 @@ def split_numbered(blocks: list[dict[str, Any]], ctx: SplitContext, rules: Rules
             cur = new(Draft(scope, "h." + str(h_count), path, head_line=True))
             cur.add(b, placeholder)
             continue
-        label = None if stopped else parse_label(text, m.styles)
-        skipped = chain.accept(label) if label is not None else None
+        label, skipped = None, None
+        for candidate in [] if stopped else parse_labels(text, m.styles):
+            label, skipped = candidate, chain.accept(candidate)
+            if skipped is not None:
+                break
         if label is not None and skipped is not None:
             res.skipped += skipped
             if label.depth > m.max_depth:
@@ -227,3 +268,26 @@ def split_numbered(blocks: list[dict[str, Any]], ctx: SplitContext, rules: Rules
 
 def _ancestors(chain: Chain, depth: int) -> list[Draft]:
     return [lv.draft for lv in chain.levels[: depth - 1] if lv.draft is not None]
+
+
+def split_outline(blocks: list[dict[str, Any]], ctx: SplitContext, rules: Rules) -> SplitResult:
+    """Method `outline` (Q06): the numbered chain with the outline styles."""
+    return split_numbered(blocks, ctx, rules, "outline")
+
+
+def outline_markers(blocks: list[dict[str, Any]], rules: Rules) -> tuple[int, int]:
+    """(roman / capital title lines, dotted-number title lines) for the outline choice (07 14)."""
+    outline = rules.methods.get("outline")
+    if outline is None:
+        return 0, 0
+    top = tuple(s for s in outline.styles if s.sequence in ("roman", "upper_letters"))
+    dotted = tuple(s for s in rules.method(METHOD).styles if s.sequence == "digits")
+    marks = dots = 0
+    for b in blocks:
+        if b["type"] in ("header_footer", "table") or not is_title_line(b):
+            continue
+        if parse_labels(b["text"], top):
+            marks += 1
+        elif parse_labels(b["text"], dotted):
+            dots += 1
+    return marks, dots
