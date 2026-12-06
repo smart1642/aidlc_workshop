@@ -127,9 +127,10 @@ class LawApi:
             hits = [h for h in hits if (h.get("promulgation_no"), h.get("promulgated")) == pair]
         if not hits:
             raise ApiError("NOT_FOUND", R.API_NO_MATCH, title)
-        if len(hits) > 1:
+        if len({h.get("id") for h in hits}) > 1:
             raise ApiError("ERROR", R.API_AMBIGUOUS, str(len(hits)) + " matches")
-        hit = hits[0]
+        # one law id with several versions and no version pair: the latest promulgation
+        hit = max(hits, key=lambda h: h.get("promulgated") or "")
         return hit["id"], api_fields(hit)
 
 
