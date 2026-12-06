@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from rqa_common.errors import InvalidError, NotFoundError
 from rqa_web.paging import Page
+from rqa_web.services.values import json_object
 
 ITEM_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 KIND_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -113,7 +114,7 @@ def _item(row: dict[str, Any]) -> dict[str, Any]:
         "source_url": row.get("source_url"),
         "confidence": row.get("confidence"),
         "impact": row.get("impact"),
-        "payload": row.get("payload") or {},
+        "payload": json_object(row.get("payload")),
         "created_at": row.get("created_at"),
         "state": "open" if decision is None else "closed",
         "decision": None
