@@ -220,3 +220,86 @@ def test_rerank_model_id_errors(tmp_path: Path) -> None:
     bad.write_text("rerank: {model_id: bedrock/x}\n", encoding="utf-8")
     with pytest.raises(ContextError, match="rerank"):
         models.rerank_model_id(bad)
+
+
+# --- Q14 Guardrails G1 · G2 and Memory (D-142 · D-143 · D-144) -------------------------------
+
+
+def _resources(s: Synth, type_: str) -> dict[str, dict[str, Any]]:
+    return {k: dict(v["Properties"]) for k, v in s.resources("RqaAgent", type_).items()}
+
+
+def test_guardrails_feature_makes_two_standard_guards_with_versions(synth: Any) -> None:
+    s = synth(features="+guardrails", nag_level="error")
+    guards = {p["Name"]: p for p in _resources(s, "AWS::Bedrock::Guardrail").values()}
+    assert set(guards) == {"rqa-input-guard", "rqa-output-guard"}
+    assert len(_resources(s, "AWS::Bedrock::GuardrailVersion")) == 2
+    g1, g2 = guards["rqa-input-guard"], guards["rqa-output-guard"]
+    assert g1["ContentPolicyConfig"]["FiltersConfig"] == [
+        {"InputStrength": "HIGH", "OutputStrength": "NONE", "Type": "PROMPT_ATTACK"}
+    ]
+    assert g1["ContentPolicyConfig"]["ContentFiltersTierConfig"] == {"TierName": "STANDARD"}
+    pii = g1["SensitiveInformationPolicyConfig"]["PiiEntitiesConfig"]
+    assert sorted((p["Type"], p["Action"]) for p in pii) == [
+        ("EMAIL", "ANONYMIZE"),
+        ("PHONE", "ANONYMIZE"),
+    ]
+    grounding = g2["ContextualGroundingPolicyConfig"]["FiltersConfig"]
+    assert grounding == [{"Action": "NONE", "Enabled": True, "Threshold": 0.7, "Type": "GROUNDING"}]
+    assert g2["TopicPolicyConfig"]["TopicsConfig"][0]["Type"] == "DENY"
+    assert g2["TopicPolicyConfig"]["TopicsTierConfig"] == {"TierName": "STANDARD"}
+    assert g2["WordPolicyConfig"] == {"ManagedWordListsConfig": [{"Type": "PROFANITY"}]}
+    for guard in (g1, g2):
+        profile = json.dumps(guard["CrossRegionConfig"]["GuardrailProfileArn"])
+        assert "guardrail-profile/apac.guardrail.v1:0" in profile
+    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    for name in ("INPUT", "OUTPUT"):
+        assert "GuardrailId" in json.dumps(env["RQA_GUARDRAIL_" + name + "_ID"])
+        assert "Version" in json.dumps(env["RQA_GUARDRAIL_" + name + "_VERSION"])
+    apply = [st for st in _policy_statements(s) if st["Action"] == "bedrock:ApplyGuardrail"]
+    assert len(apply) == 1
+    resources = json.dumps(apply[0]["Resource"])
+    assert "InputGuard" in resources
+    assert "OutputGuard" in resources
+    assert "guardrail-profile/apac.guardrail.v1:0" in resources
+    assert "*" not in resources
+
+
+def test_memory_feature_keeps_user_preference_only(synth: Any) -> None:
+    s = synth(features="+memory", nag_level="error")
+    (mem,) = _resources(s, "AWS::BedrockAgentCore::Memory").values()
+    assert mem["Name"] == "rqa_qa_memory"
+    assert mem["EventExpiryDuration"] == 30
+    kinds = [next(iter(strategy)) for strategy in mem["MemoryStrategies"]]
+    assert kinds == ["UserPreferenceMemoryStrategy"]  # no SUMMARIZATION / SEMANTIC (D-084)
+    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert "MemoryId" in json.dumps(env["RQA_MEMORY_ID"])
+    assert "UserPoolSpaClient" in json.dumps(env["RQA_MEMORY_CLIENT_IDS"])
+    actions = {
+        a
+        for st in _policy_statements(s)
+        for a in (st["Action"] if isinstance(st["Action"], list) else [st["Action"]])
+        if a.startswith("bedrock-agentcore:") and "Event" in a
+    }
+    assert {"bedrock-agentcore:CreateEvent", "bedrock-agentcore:ListEvents"} <= actions
+    assert not any("Delete" in a or "MemoryRecord" in a for a in actions)
+
+
+def test_q14_is_off_in_phase_1_and_context_values_are_checked(dev: Synth, synth: Any) -> None:
+    assert _resources(dev, "AWS::Bedrock::Guardrail") == {}
+    assert _resources(dev, "AWS::BedrockAgentCore::Memory") == {}
+    env = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert not any(k.startswith(("RQA_GUARDRAIL_", "RQA_MEMORY_")) for k in env)
+    s = synth(
+        features="+guardrails,+memory", guardrail_profile="us.guardrail.v1:0", memory_expiry_days=90
+    )
+    (mem,) = _resources(s, "AWS::BedrockAgentCore::Memory").values()
+    assert mem["EventExpiryDuration"] == 90
+    profiles = json.dumps(list(_resources(s, "AWS::Bedrock::Guardrail").values()))
+    assert "guardrail-profile/us.guardrail.v1:0" in profiles
+    with pytest.raises(ContextError, match="guardrail_profile"):
+        synth(features="+guardrails", guardrail_profile="apac")
+    with pytest.raises(ContextError, match="memory_expiry_days"):
+        synth(features="+memory", memory_expiry_days=3)
+    with pytest.raises(ContextError, match="runtime"):
+        synth(features="-runtime,-web_api,+memory")
