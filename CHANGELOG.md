@@ -6,6 +6,7 @@
 
 ### Added
 
+- P04 파싱 — 어댑터 4개(HWP·HWPX·PDF는 kordoc, PDF 대체 pdfplumber, HTML, 법령 API XML), 머리말·꼬리말 제거, 조항 분할 4방식(`law_kr`·`law_cfr`·`numbered`·`whole`)과 `clause_key` 정규화, 규칙 파일 `config/clause_rules.yaml`(계약 스키마 포함), 품질 검사와 `report.json`, `parser_version`(규칙 해시 + 잠금 지문), 로컬 파싱 CLI(`python -m ingest.parse.cli`)와 `eval/parse_report.py`, Lambda 핸들러, 파싱 컨테이너 정의(`ingest/parse/Dockerfile`, 빌드는 사람), `make engine-smoke`·CI 엔진 스모크, 라이선스 표 `docs/licenses.md`. 이미지 빌드·RIE·실제 원문 확인은 사람(H-31 · H-67~H-69) (D-114)
 - P02 수집 — 출처 설정 `config/sources.yaml`(15개)·스키마, 표본 50행·골든 문서 재현 스크립트(`eval/`), 판정·해시 규칙, Lambda 4개와 Step Functions `rqa-collect`(스택 `RqaIngest`, `ingest` 켤 때), 실행 CLI(`plan`·`start`, `--no-ingest`), 손으로 받은 파일 넣기 `manual_put.py`, 실행 요약 `summary.md`, `make build-lambdas`. 매니페스트 계약 `1.1`(덧붙이기만). 배포·첫 실행은 사람(H-61~H-63) (D-112)
 - P01 CDK 앱과 기반 스택 — `RqaSecurity`(CloudTrail·Access Analyzer)·`RqaNetwork`(Aurora 전용 VPC, NAT·IGW 0)·`RqaData`(KMS·버킷·레지스트리·Aurora 0 ACU·Data API·시크릿·SSM `/rqa/infra/*`·커스텀 리소스 `AuroraDdl`), 계정 가드·태그 `project=rqa`·cdk-nag 경고만, 첫 DB 테이블(`db/migrations/` 0001~0006·0009 + 짝 롤백), `make synth`(스택 3개)·`make test-pg`·CI 잡 `pg`, 배포 수명 `make` 대상 9개(사람만, `scripts/ops.sh`), CDK 안내 `infra/cdk/README.md`, 정책 검사 7번(CDK 로컬 파일) (D-110)
 - P00 바닥 — 빌드·검사(`make check`·`make test-py39`·`make audit`, uv 작업 공간), CI 잡 `build-test`·`py39`, 공통 패키지 `rqa_common` 골격(ID·S3 키·봉투·오류·설정·로그·포트·가짜 어댑터·Data API), 계약 스키마 11개와 예제, 폴더 골격, 작업 로그 `docs/worklog.md`, make 안내 `docs/guide/make.md`, 픽스처 크기·형식 검사 (D-021, D-025~D-027, D-109)
