@@ -68,7 +68,9 @@ def check_account(caller: Callable[[], str], env: Mapping[str, str] | None = Non
     return account
 
 
-def plan(inputs: Sequence[Path], run_id: str, out: Path) -> dict[str, Any]:
+def plan(
+    inputs: Sequence[Path], run_id: str, out: Path, *, start_ingest: bool = True
+) -> dict[str, Any]:
     ids.check("run_id", run_id)
     targets = read_rows(bundle_path(TARGETS).read_bytes())
     rows = union_rows(targets, *(read_rows(inside(p).read_bytes()) for p in inputs))
@@ -80,7 +82,7 @@ def plan(inputs: Sequence[Path], run_id: str, out: Path) -> dict[str, Any]:
         "run_id": run_id,
         "trigger": "manual",
         "input_csv": "manifests/input/" + run_id + ".csv",
-        "start_ingest": True,
+        "start_ingest": start_ingest,
     }
     (folder / "input.json").write_text(
         json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -129,12 +131,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--input", action="append", type=Path, required=True)
     p.add_argument("--run-id", required=True)
     p.add_argument("--out", type=Path, help="default build/collect/{run_id}")
+    p.add_argument(
+        "--no-ingest",
+        action="store_true",
+        help="start_ingest=false (before rqa-ingest exists, P05)",
+    )
     s = sub.add_parser("start", help="PEOPLE ONLY: upload and start rqa-collect")
     s.add_argument("--plan", type=Path, required=True)
     args = ap.parse_args(argv)
     try:
         if args.cmd == "plan":
-            result = plan(args.input, args.run_id, args.out or Path("build/collect") / args.run_id)
+            out = args.out or Path("build/collect") / args.run_id
+            result = plan(args.input, args.run_id, out, start_ingest=not args.no_ingest)
         else:
             result = start(args.plan)
     except (RqaError, OSError, KeyError) as e:

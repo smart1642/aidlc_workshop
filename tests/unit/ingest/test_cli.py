@@ -46,6 +46,22 @@ def test_plan_writes_the_union_and_the_run_input(
         "start_ingest": True,
     }
     assert (out / (RUN + ".csv")).read_bytes().count(b"\n") == 65
+    assert (
+        cli.main(
+            [
+                "plan",
+                "--input",
+                "config/s1_sample.csv",
+                "--run-id",
+                RUN,
+                "--out",
+                str(out),
+                "--no-ingest",
+            ]
+        )
+        == 0
+    )
+    assert json.loads((out / "input.json").read_text(encoding="utf-8"))["start_ingest"] is False
 
 
 def test_plan_errors(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
