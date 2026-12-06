@@ -6,7 +6,7 @@
 #
 #   outputs    SSM /rqa/infra/* -> cdk-outputs.json (local, never committed)
 #   env        SSM /rqa/infra/* -> .env (RQA_* names, local, never committed)
-#   deploy     synth -> stacks one by one in order (STACKS="RqaData" for some) -> outputs
+#   deploy     build-lambdas -> synth -> stacks one by one in order (STACKS="RqaData" for some) -> outputs
 #   pause      stop what runs (Scheduler · web concurrency 0 · running SF); deletes nothing
 #   resume     web concurrency back (SCHEDULER=on also turns the Scheduler on)
 #   down       delete RqaObservability · RqaWeb · RqaIngest · RqaAgent (repair / reinstall)
@@ -88,6 +88,7 @@ stack_exists() {
 
 cmd_deploy() {
   local wanted=(${STACKS:-${DEPLOY_ORDER[*]}}) stack start
+  make build-lambdas   # zip Lambda folders the synth puts in assets (P02, 03 3.3)
   (cd infra/cdk && npm ci --silent && npx cdk synth $CDK_CTX -q)
   for stack in "${DEPLOY_ORDER[@]}"; do
     [[ " ${wanted[*]} " == *" $stack "* ]] || continue
