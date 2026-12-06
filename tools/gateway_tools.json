@@ -1,0 +1,152 @@
+{
+  "$comment": "Tool descriptions, input schemas and size limits (05-contracts.md 8, 09-retrieval-agent.md 3). Names and inputs are add-only (D-027); tests/unit/contracts/test_tool_inputs.py checks them.",
+  "tools": [
+    {
+      "name": "search_clauses",
+      "target": "rqa-tools-search",
+      "description": "[When to use] Find regulation clauses for a question or a clause number (one call per sub-question and agency). [Call first] Nothing; pass doc_id when you already know the document. [Fields for the answer] clause_ver_id, clause_key, excerpt, version_id, valid_from, valid_to, version_basis, window_state, trust, notices. [Continue reading] If truncated is true, call again with offset = next_offset. [Zero results / errors] not_confirmed = true means 'not confirmed by this search', not 'does not exist'; try other words or revision_chain. INVALID means fix the argument named in the hint. [Do not invent] Never cite a clause_ver_id, date or number that is not in a result.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Search words in the language of `lang`"
+          },
+          "lang": {
+            "enum": [
+              "ko",
+              "en"
+            ],
+            "description": "Language of `query`"
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "agency": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Agency codes named in the question"
+              },
+              "doc_type": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Document types named in the question"
+              }
+            }
+          },
+          "include_draft": {
+            "type": "boolean",
+            "default": false,
+            "description": "true only when the question asks about drafts"
+          },
+          "doc_id": {
+            "type": "string",
+            "description": "Limit to one document"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "YYYY-MM-DD; omit for today"
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Items to skip (continue reading)"
+          },
+          "kb": {
+            "enum": [
+              "main",
+              "compare"
+            ],
+            "default": "main",
+            "description": "Only main until R07"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/search_clauses.schema.json",
+      "max_items": 5,
+      "max_chars": 6000
+    },
+    {
+      "name": "get_clause",
+      "target": "rqa-tools-search",
+      "description": "[When to use] Read the full text of one clause when the excerpt is not enough to choose. [Call first] search_clauses, to get clause_ver_id or clause_key. [Fields for the answer] clause.text, clause.version_id, clause.valid_from, clause.valid_to, clause.doc_status, clause.version_basis, nearest_prior. [Continue reading] If truncated is true, call again with offset = next_offset (characters of text). [Zero results / errors] found = false with nearest_prior means no version on that date; NOT_FOUND means call search_clauses first. [Do not invent] Quote only text that is in clause.text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "clause_ver_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One version; wins when both are given"
+          },
+          "clause_key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Clause across versions; read with as_of"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "With clause_key only; omit for today"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Characters of text to skip"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/get_clause.schema.json",
+      "max_items": 1,
+      "max_chars": 8000
+    },
+    {
+      "name": "revision_chain",
+      "target": "rqa-tools-graph",
+      "description": "[When to use] Revision and history questions: the versions of one clause from old to new. [Call first] search_clauses, to get clause_key. [Fields for the answer] steps[].clause_ver_id, version_id, valid_from, valid_to, change_type, edge_confidence (below 0.8 say 'possibly'), skipped, is_current. [Continue reading] If truncated is true, call again with offset = next_offset (steps). [Zero results / errors] not_confirmed = true means the graph has no chain for this key, not that nothing changed. [Do not invent] Do not compute dates or name versions that are not in steps.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "clause_key"
+        ],
+        "properties": {
+          "clause_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Start at the version valid on this date; omit for today"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Steps to skip"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/revision_chain.schema.json",
+      "max_items": 20,
+      "max_chars": 4000
+    }
+  ]
+}
