@@ -216,7 +216,9 @@ def research(state: RequestState, tools: Any, query: str, agency: str | None = N
     args: dict[str, Any] = {"query": query}
     if agency:
         args["filter"] = {"agency": [agency]}
-    state.tool_log.append(ToolCallLog("search_clauses", args, "code", status, None, len(items)))
+    state.tool_log.append(
+        ToolCallLog("search_clauses", args, "code", status, None, len(items), why="research")
+    )
     state.research.append({"query": query, "agency": agency, "n_items": len(items), "new": new})
     if set(found) - {e["clause_ver_id"] for e in state.evidence}:
         state.evidence = []

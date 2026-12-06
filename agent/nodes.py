@@ -148,7 +148,7 @@ def _structured(
     result = llm.structured(
         node, messages, schema, system=system, max_tokens=cfg.max_tokens or 2000
     )
-    state.budget.count_llm(result.get("_usage") if isinstance(result, dict) else None)
+    state.budget.count_llm(result.get("_usage") if isinstance(result, dict) else None, node)
     if not isinstance(result, dict):
         return None
     stop = result.get(STOP_REASON)

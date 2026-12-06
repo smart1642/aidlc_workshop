@@ -111,7 +111,7 @@ class PortModel(Model):
                 tools=[{"toolSpec": s} for s in tool_specs or []] or None,
                 max_tokens=int(self.config["max_tokens"]),
             )
-            self.budget.count_llm(response.get("usage"))
+            self.budget.count_llm(response.get("usage"), self.node)
             if self.on_response is not None:
                 self.on_response(response)
         for event in to_stream(response):
