@@ -48,6 +48,16 @@ parse = [
   "pyyaml==6.0.4",
 ]
 
+# Agent Runtime (P06, agent/ + tools/): container image (agent/Dockerfile) installs this group.
+# strands-agents: the router agent (09 3.1); bedrock-agentcore: the Runtime entry point (09 6).
+agent = [
+  "bedrock-agentcore==1.30.0",
+  "boto3==1.44.19",
+  "jsonschema==4.26.0",
+  "pyyaml==6.0.4",
+  "strands-agents==1.69.0",
+]
+
 [tool.uv]
 package = false
 required-version = ">=0.11.32,<0.12"
