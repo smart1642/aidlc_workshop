@@ -16,7 +16,7 @@ PY39_DIR := build/py39
 SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 1
 
-.PHONY: help sync lint fmt typecheck test test-py39 contracts synth policy lint-md check audit
+.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts synth policy lint-md check audit
 
 help: ## Show the targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -33,7 +33,7 @@ fmt: ## Format and auto-fix (ruff format + ruff check --fix)
 	$(UV) run ruff format .
 	$(UV) run ruff check --fix .
 
-typecheck: ## mypy --strict on common/rqa_common
+typecheck: ## mypy --strict on common/rqa_common and infra/cdk/rqa_cdk
 	$(UV) run mypy
 
 test: ## Unit tests without live/aws/golden/pg, line coverage 80% or more
@@ -47,6 +47,10 @@ test-py39: ## rqa_common wheel in a Python 3.9 venv + tests marked py39
 	  -c common/constraints-glue.txt $(PY39_DIR)/dist/rqa_common-*.whl pyyaml $(PY39_PYTEST)
 	$(PY39_DIR)/venv/bin/python -m pytest -m py39 -p no:cacheprovider \
 	  -o addopts="--strict-markers -ra" tests/unit
+
+test-pg: ## pg tests (migrations apply/rollback/apply, pg_local) on RQA_TEST_PG_DSN, coverage 80%
+	@test -n "$${RQA_TEST_PG_DSN:-}" || { echo "test-pg: RQA_TEST_PG_DSN 필요 (docs/guide/make.md)"; exit 2; }
+	$(UV) run pytest -m pg --cov --cov-config=tests/pg.coveragerc --cov-report=term
 
 contracts: ## Schemas, examples and Pydantic models agree (tests/unit/contracts)
 	$(UV) run pytest -q tests/unit/contracts tests/unit/common/test_schemas_read.py

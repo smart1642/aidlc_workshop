@@ -1,0 +1,11 @@
+# Coverage of the pg job (make test-pg, CI job pg): the modules that need a real PostgreSQL.
+# `make test` omits pg_local.py (pyproject.toml [tool.coverage.run]); it is measured here.
+[run]
+branch = False
+include =
+    */rqa_common/adapters/pg_local.py
+    */rqa_cdk/ddl/migrate.py
+
+[report]
+fail_under = 80
+show_missing = True
