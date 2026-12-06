@@ -24,7 +24,7 @@
 | 프로젝트 전제(리포 분리·작업 흐름·코드 규칙) | **105**, **106**, **107**, **108** |
 | 제품(rqa)·받은 설계 묶음 | **015**, 016, 104 |
 | 설계 기준선(`agent-docs/design/`)·일괄 확정·ID 규칙 | **018**, **019**, **020**, 102, 103 |
-| 기술 스택·리포 뼈대·검사 | **021**, 022~027, 050, 109 |
+| 기술 스택·리포 뼈대·검사 | **021**, 022~027, 050, 109, 110 |
 | 브랜치·머지·보호 | 002, 005 |
 | 커밋·PR | 003, 105 |
 | CI·검사·Dependabot | 007, 008, 009, 011, 025, 087, 088 |
@@ -45,7 +45,7 @@
 | 작업 | D-번호 |
 | --- | --- |
 | P00 | 021~027, 095, 097, 102, 103, 109 |
-| P01 | 037, 050, 093, 100 |
+| P01 | 037, 050, 093, 100, 110 |
 | P02 | 028~036, 038, 094 |
 | P03 | 094 |
 | P04 | 039~041 |
@@ -180,3 +180,4 @@
 | D | 작업 | 결정 | 이유 | 출처 | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | D-109 | P00 | **P00 구현 값**: ① mypy `python_version = "3.10"`(기준선은 `"3.9"`). 3.9 문법은 ruff `per-file-target-version = "py39"`(`common/`·`glue/`·`kg/`·`tests/unit/common/`)과 `make test-py39`(3.9.25 venv에서 py39 마커 테스트)가 지킨다 ② 3.9 venv의 pytest는 `8.4.2`(`Makefile` `PY39_PYTEST`) ③ 버전 핀 표(`03-architecture.md` 2.3절) ④ `make audit`(`pip-audit --strict --require-hashes` + `scripts/check_deps.py` 라이선스·금지 패키지 검사, LGPL 허용) ⑤ 테스트 폴더는 ruff `S105`·`S106`(가짜 비밀 문자열)을 끈다 ⑥ `tests/unit/contracts`는 `jsonschema`가 없으면 모듈째 건너뛴다(3.9 venv에서 `pytest -m py39 tests/unit`이 모으기 단계에서 깨지지 않게) ⑦ 도구 입력 스키마 검사는 `05-contracts.md` 1.3절대로 P06(`tools/gateway_tools.json`이 생길 때)에 만든다 | mypy 2.4.1이 "Python 3.9 is not supported"로 실행을 거부함(이 세션에서 확인). pytest 9는 3.9를 지원하지 않음. 나머지는 기준선이 이름만 정하고 값을 비운 곳 | 에이전트 | |
+| D-110 | P01 | **P01 구현 값**: ① 핀 — `aws-cdk-lib==2.278.0`·`constructs==10.8.1`·`cdk-nag==3.1.0`(멤버 `infra/cdk`, 루트 그룹 `cdk`), CDK CLI `aws-cdk` 2.1149.0(`package.json`+잠금 파일), `psycopg[binary]==3.3.9`(dev), CI `pg` 이미지 `pgvector/pgvector:0.8.7-pg16`(digest 고정), Aurora `aurora_engine_version` 기본 `16.6`(`03-architecture.md` 2.3절) ② CDK 앱 명령 `uv run --locked --project ../.. --group cdk python app.py`(멤버 폴더에서는 루트 그룹이 안 보여서) · `Ctx.from_node` ③ layer `base`는 끌 수 없다(없으면 synth 실패, 13 2.2절 규칙 7 — 기준선에 없던 규칙) ④ 네트워크 — 보안 그룹 실제 이름 `rqa-aurora`(AWS가 `sg-` 접두 이름을 거부), 라우팅 테이블은 서브넷마다 1개(L2 기본, 기준선은 1개), 서브넷 CIDR은 L2 값을 덮어씀, AZ는 context 리전 + `a`·`c`(`fromLookup` 없음), `restrict_default_security_group=False`(켜면 커스텀 리소스 Lambda·역할이 생김) ⑤ cdk-nag 3.x는 위반이 있으면 synth를 실패시키므로 `nag_level=warn`은 결과를 출력하고 성공을 돌려주는 래퍼(`nag.WarnOnly`). 예외는 `Validations.acknowledge`(사유 필수). DDL·Provider Lambda의 런타임 최신화 규칙(L1)은 Python 3.12 고정(2.3절)이라 예외로 둠 ⑥ `AuroraDdl` — Provider 프레임워크 + 핸들러 Lambda(Python 3.12·arm64·900초), 번들은 synth 때 `build/lambda/aurora-ddl/`에 만든다(Docker·pydantic 없이 `rqa_cdk`·`rqa_common` 일부·`db/migrations`). DB 사용자 5개는 핸들러가 시크릿 값으로 `CREATE/ALTER ROLE`(비밀번호는 `[A-Za-z0-9]{16,128}`만, 시크릿은 `exclude_punctuation`), GRANT는 마이그레이션 `0009_grants`. 마스터는 Aurora 관리형 시크릿(사용자 `rqa_master`) ⑦ 마이그레이션 파일 날짜 `20261206`, 번호 0001~0006·0009(0007·0008은 P04 몫으로 비움), 장부 행은 롤백 때 먼저 지운다(0001 롤백이 `meta`를 지우므로) ⑧ 배포 수명 대상 9개(`outputs`·`env`·`deploy`·`pause`·`resume`·`down`·`down-all`·`leftovers`·`user`)를 P01이 `scripts/ops.sh`로 모두 정의(기준선은 P02·P05·P06·P07에 나눔). 아직 없는 리소스는 건너뛰고, `down-all`은 `make export`(P05) 전에는 `NO_EXPORT=1`이 있어야 돈다 ⑨ mypy strict 대상에 `rqa_cdk` 추가 · `make test-pg`(커버리지 설정 `tests/pg.coveragerc`, `pg_local`·`migrate` 80%) · `check-policy.sh` 7번(`cdk.context.json`·`cdk-outputs*.json`·`*.local.json`) · CloudTrail 버킷 이름 `rqa-trail-{account}`(S3 이름 규칙대로, 기준선은 이름 없음) | 모두 이 세션에서 synth·테스트로 확인한 제약 또는 기준선이 값을 비운 곳. ①의 Aurora 버전 지원과 ⑥의 Data API·관리형 시크릿 조합은 배포 전 확인 못 함(H-57 · H-59) | 에이전트 | |
