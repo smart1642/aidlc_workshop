@@ -15,7 +15,7 @@
 | `SECURITY.md` · `CHANGELOG.md` | 비밀 노출 대응 (D-010) · Keep a Changelog "미배포" |
 | `docs/guide/github-settings.md` · `git-commands.md` · `make.md` | 머지 옵션(2절)·ruleset(3절, 필수 체크)·보안(4절)·확인(5절) · git 명령 · `make` 대상 따라하기 |
 | `docs/worklog.md` | 작업 로그(D-024): `## YYYY-MM-DD HH:MM · S{n}` + 배경·작업·결과·후속, 덧붙이기만. 형식 검사 `tests/unit/repo/test_worklog.py` |
-| `docs/research/source-expansion.md` · `source-expansion-probe.csv` | 수집 대상 확대 조사(국내외 기관 후보 58개, 접속 시험 결과). 조사만, `config/` 미반영(범위 변경은 사람 결정) |
+| `docs/research/source-expansion.md` · `source-expansion-list.csv` · `source-expansion-probe.csv` | 수집 대상 확대 조사(추가 후보 52건 중요도 A·B·C, 현재 목록 점검, 접속 시험 58개). 조사만, `config/` 미반영(범위 변경은 사람 결정) |
 | `inputs/README.md` | 받은 원본 폴더 안내: 정본 관계·경로 메모(0절)·파일별 상태(1절)·리포 정책과 다른 곳(2절)·바꾼 용어(3절)·읽는 순서(4절) (D-015 · D-016 · D-104) |
 | `inputs/design/` | rqa 설계 v10 00~13, 14(3차·실험), `DECISIONS_FOR_DONGRYUL.md`, `_brief.md`, `prompts/` P00~P10 — 받은 원본(고치지 않음), 우선순위 13 → 14 → 판단 0절 → 12 → 03·04·05. 안쪽 `docs/inputs/…` 경로 = `inputs/…` |
 | `inputs/{reference,setup,golden/v0.1,aidlc-v1,kickoff}/` | 아키텍처 HTML·비용 · AWS 설정 · 골든셋(`build_golden.py`로 재생성 가능) · v1 입력(참고) · 첫 세션 초안(대체됨) |
