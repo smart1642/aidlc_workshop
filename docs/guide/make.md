@@ -22,10 +22,34 @@
 | `make audit` | 의존성을 바꾼 뒤(네트워크 필요) | `pip-audit` 취약점 + 라이선스·금지 패키지 검사 | `No known vulnerabilities found` · `check_deps: OK` |
 | `make build-lambdas` | `ingest/`·`common/`을 고친 뒤(`synth`가 먼저 부름) | Lambda zip 재료를 `build/lambda/collect/`에(소스·`config/`·`contracts/` + arm64 의존성, 네트워크 필요) | `build-lambdas: collect -> build/lambda/collect (… files)` |
 | `make synth` | `infra/cdk/`를 고친 뒤 | `build-lambdas` → `infra/cdk`에서 `npm ci` → 가짜 계정 `111111111111`로 `cdk synth`(AWS 호출 없음, cdk-nag 경고만) | `synth: RqaData.template.json` 등 4줄 |
+| `make engine-smoke` | `ingest/parse/package*.json`·kordoc 어댑터를 고친 뒤(네트워크 필요) | `ingest/parse`에서 `npm ci`(optional·설치 스크립트 없이) → 이 PC의 Node로 kordoc 엔진을 띄워 합성 PDF 1건 파싱 | `2 passed` |
 | `make test-pg` | `db/migrations/`·`pg_local`을 고친 뒤 | 로컬 PostgreSQL 16 + pgvector에서 마이그레이션 적용 → 롤백 → 재적용, 권한 확인, 커버리지 80% | `Required test coverage of 80.0% reached` |
 
 - 테스트 하나만: `uv run pytest tests/unit/common/test_ids.py -q`
 - `make test-pg` 준비(한 번): PostgreSQL 16과 pgvector를 설치하고 슈퍼유저·DB `rqa`를 만든 뒤 `export RQA_TEST_PG_DSN=postgresql://<사용자>:<비밀번호>@localhost:5432/rqa`. 테스트는 localhost만 받고, DB 사용자 5개(`rqa_kb` 등)와 스키마를 만들었다가 지운다(가짜 비밀번호). Docker가 있으면 CI와 같은 이미지(`ci.yml`의 `pg` 잡)를 써도 된다.
+
+## 1.0 로컬 파싱 (P04)
+
+```bash
+# 파일 하나 → eval/out/parse/parsed/{source}/{doc_id}/{file_sha}/{parser_version}/{blocks,clauses,report}.json
+uv run python -m ingest.parse.cli <파일> --source MFDS --doc-id MFDS-GMP-REG --fetched-at 2026-12-01T09:00:00+09:00
+# kordoc 없이(PDF는 pdfplumber로, HWP·HWPX는 실패): --no-kordoc
+# kordoc을 쓰려면 먼저 make engine-smoke, 그리고
+export KORDOC_CLI=$PWD/ingest/parse/node_modules/kordoc/dist/cli.js
+# 문서별 표(조항 수·기대 대비·missing·길이 p95·positional 비율)
+uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out/parse_report.csv
+```
+
+- 정상 신호: 요약 JSON의 `status`가 `ok` 또는 `review`, 세 파일이 생김. `failed`면 종료 코드 1이고 `clauses.json`이 없다.
+- 파일·`--out`은 작업 폴더 안만 받는다. 문서 행은 `config/sources.yaml`에 있으면 읽는다(없으면 출처 기본값).
+
+## 1.0.1 파싱 컨테이너 (사람만, WSL, H-31)
+
+1. `make build-images` — `docker buildx`로 arm64 이미지 `rqa-parse-lambda:local`(x86 PC는 QEMU, 느림)
+   - 정상 신호: 빌드 중 `node --version`이 `v24.22.2`, `kordoc` 엔진이 `4.25.45`를 출력
+2. RIE 스모크: `docker run --rm -p 9000:8080 -e RQA_RUNTIME_PROFILE=aws -e RQA_DATA_BUCKET=... -e RQA_REGISTRY_TABLE=... -e AWS_REGION=ap-northeast-2 -v ~/.aws:/root/.aws:ro rqa-parse-lambda:local`(Lambda 기본 이미지에 RIE가 들어 있음) 뒤 다른 창에서 `curl -s localhost:9000/2015-03-31/functions/function/invocations -d @event.json`. `event.json` = `{"item": <매니페스트 항목 1개>, "ingest_run_id": "ingest-YYYY-MM-DD", "group": [<같은 doc_id 항목들>]}`
+   - 정상 신호: 요약 JSON(`status`·`clause_count`·`parsed_prefix`), S3 `parsed/…/report.json` 생김. HWPX·PDF 1건씩
+3. 결과·빌드 시간·메모리 사용을 `docs/worklog.md`에
 
 ## 1.1 배포 수명 대상 (사람만, WSL)
 
@@ -52,3 +76,5 @@
 | 커버리지 80% 미만 | 테스트를 더한다(기준을 낮추지 않는다, `AGENTS.md` 8절) |
 | `make test-pg`: `RQA_TEST_PG_DSN 필요` | 1절 `make test-pg` 준비 |
 | `make synth`: `npm warn EBADENGINE` | Node가 24.22.2가 아님(경고만). `nvm use` |
+| 파싱 CLI·핸들러: `kordoc: engine error KordocStartError` | `KORDOC_CLI`가 비었거나 엔진이 없음 → `make engine-smoke` 뒤 1.0절 `export` |
+| `test_lock_fingerprint_matches_the_current_semver` 실패 | 파싱 의존 그룹 잠금이나 `rqa_common.dates`가 바뀜 → `ingest/parse/__init__.py`의 `VERSION`을 올리고 실패 메시지의 지문을 `LOCK_FINGERPRINTS`에 더함(D-039) |

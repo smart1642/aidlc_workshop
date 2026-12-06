@@ -39,10 +39,12 @@ from rqa_common.enums import (
     ErrorCode,
     HashBasis,
     HashMode,
+    KeyStability,
     Kind,
     Lang,
     ManifestAction,
     ManifestChangeType,
+    NumberSequence,
     QuestionType,
     ReportVerdict,
     ScoreSource,
@@ -714,6 +716,75 @@ class RawMeta(Contract):
     attribution: str
 
 
+# --- clause_rules (config/clause_rules.yaml, 07-parse-ingest-kb.md 4 · 5, P04) ------------------
+
+
+class ClauseRulesReplace(Contract):
+    pattern: str
+    repl: str
+
+
+class ClauseRulesNormalize(Contract):
+    circled_prefix: str
+    replace: list[ClauseRulesReplace]
+    strip_trailing_dot: Optional[bool] = None
+
+
+class ClauseRulesSequences(Contract):
+    ko_letters: Optional[str] = None
+    lower_letters: Optional[str] = None
+
+
+class ClauseRulesMarker(Contract):
+    pattern: str
+    own_only: Optional[bool] = None
+
+
+class ClauseRulesStyle(Contract):
+    name: str
+    pattern: str
+    depth: Optional[int] = None
+    sequence: Optional[Annotated[str, EnumRef(NumberSequence)]] = None
+
+
+class ClauseRulesOverride(Contract):
+    proviso: str
+    date: str
+    range: str
+    article: str
+    sub_unit: Optional[str] = None
+
+
+class ClauseRulesMethod(Contract):
+    key_stability: Annotated[str, EnumRef(KeyStability)]
+    clause_labels: Optional[list[str]] = None
+    context_labels: Optional[list[str]] = None
+    scope_markers: Optional[list[ClauseRulesMarker]] = None
+    styles: Optional[list[ClauseRulesStyle]] = None
+    paragraph_label: Optional[str] = None
+    max_depth: Optional[int] = None
+    max_skip: Optional[int] = None
+    unnumbered_headings: Optional[list[str]] = None
+    stop_headings: Optional[list[str]] = None
+    effective_override: Optional[ClauseRulesOverride] = None
+
+
+class ClauseRulesMethods(Contract):
+    law_kr: ClauseRulesMethod
+    law_cfr: ClauseRulesMethod
+    numbered: ClauseRulesMethod
+    whole: ClauseRulesMethod
+
+
+class ClauseRulesFile(Contract):
+    schema_version: SchemaVersion
+    normalize: ClauseRulesNormalize
+    deleted_pattern: Optional[str] = None
+    table_placeholder: Optional[str] = None
+    sequences: Optional[ClauseRulesSequences] = None
+    methods: ClauseRulesMethods
+
+
 # --- registry of contract files -> models -------------------------------------------------------
 
 # Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
@@ -730,6 +801,7 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "tool_outputs/revision_chain.schema.json": RevisionChainResult,
     "sources.schema.json": SourcesFile,
     "raw_meta.schema.json": RawMeta,
+    "clause_rules.schema.json": ClauseRulesFile,
 }
 SSE_SCHEMA = "sse_events.schema.json"
 

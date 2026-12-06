@@ -2,6 +2,7 @@
 # P00 targets: sync lint fmt typecheck test test-py39 contracts synth check audit.
 # P01 targets: test-pg + the deploy lifecycle (people only, scripts/ops.sh; agents never run them).
 # P02 targets: build-lambdas (synth depends on it).
+# P04 targets: engine-smoke (kordoc on the local Node, needs npm network) · build-images (people only).
 # Later cards add: export restore (P05) · ...
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -18,7 +19,7 @@ PY39_DIR := build/py39
 SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 1
 
-.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas synth policy lint-md check audit
+.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit
 LIFECYCLE := outputs env deploy pause resume down down-all leftovers user
 .PHONY: $(LIFECYCLE)
 
@@ -61,6 +62,14 @@ contracts: ## Schemas, examples and Pydantic models agree (tests/unit/contracts)
 
 build-lambdas: ## zip Lambda folders build/lambda/<name> (deps for arm64 + sources at repo paths)
 	$(UV) run python scripts/build_lambdas.py
+
+engine-smoke: ## kordoc from ingest/parse/package-lock.json on the local Node + one synthetic PDF
+	cd ingest/parse && npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund --silent
+	KORDOC_CLI=$(CURDIR)/ingest/parse/node_modules/kordoc/dist/cli.js \
+	  $(UV) run pytest -q -p no:cacheprovider tests/unit/parse/test_engine.py
+
+build-images: ## arm64 container images, tag :local (people only; RIE smoke in docs/guide/make.md)
+	docker buildx build --platform linux/arm64 --load -f ingest/parse/Dockerfile -t rqa-parse-lambda:local .
 
 synth: build-lambdas ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
 	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \

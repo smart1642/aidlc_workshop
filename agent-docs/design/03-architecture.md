@@ -226,6 +226,8 @@ P01에서 정한 핀(설치 시점 값, D-110):
 | 3.9(`common/constraints-glue.txt`) | `pydantic==2.13.5` · `pydantic-core==2.46.5` · `pyyaml==6.0.3` · `typing-extensions==4.16.0` · `typing-inspection==0.4.2` · `annotated-types==0.7.0`. 3.9 venv의 pytest는 `8.4.2`(pytest 9는 3.9를 받지 않음, `Makefile` `PY39_PYTEST`) |
 | GitHub Action | `astral-sh/setup-uv` v9.0.0 · `actions/checkout` v7.0.1 · `actions/setup-node` v7.1.0(전체 SHA는 `ci.yml`) |
 
+P04에서 정한 핀(설치 시점 값, D-114): 그룹 `parse` — `defusedxml==0.7.1` · `jsonschema==4.26.0` · `kordoc==0.2.1`(SDK) · `pdfplumber==0.11.11` · `pyyaml==6.0.4`, Node 엔진 `kordoc` 4.25.45(`ingest/parse/package.json`·`package-lock.json`), 컨테이너 베이스 `public.ecr.aws/lambda/python:3.12.2026.11.19.01-arm64` · `node:24.22.2-bookworm-slim` · `ghcr.io/astral-sh/uv:0.11.32`(빌드 단계만, 모두 digest는 Dockerfile).
+
 P02에서 정한 핀(설치 시점 값, D-112): 그룹 `collect` — `defusedxml==0.7.1` · `jsonschema==4.26.0` · `pdfplumber==0.11.11` · `pyyaml==6.0.4` · `urllib3==2.8.0`(boto3는 Lambda 런타임 것). `dev` 그룹 추가 — `moto[dynamodb,s3,stepfunctions]==5.2.6` · `boto3`.
 
 Dependabot(`.github/dependabot.yml`, 대상 `develop`): P00 `uv`(`/`) · P04 `docker`·`npm`(`/ingest/parse`) · P06 `docker`(`/agent`) · P07 `npm`(`/web/spa`)·`docker`(`/web/api`). `node`·`python` 이미지는 major·minor 올림을 무시한다(Node 고정 정책).
@@ -332,7 +334,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- | --- | --- | --- | --- | --- |
 | `AuroraDdl` 커스텀 리소스 Lambda | `infra/cdk/`의 핸들러 + `db/migrations/` + `rqa_common` | `rqa_common[aws]` | Python 3.12 zip · arm64 | `13-infra-security-ops.md` | zip | P01 |
 | 수집 Lambda 4개 `rqa-collect-*` | `ingest/collect/` + `config/` + `rqa_common` | 그룹 `collect` | Python 3.12 zip · arm64 | `ingest.collect.handlers.<이름>.handler` | zip | P02 |
-| 파싱 Lambda `rqa-parse-lambda` | `ingest/parse/` + `config/` + `rqa_common` | 그룹 `parse` + `package-lock.json`(kordoc) | 컨테이너 arm64(Python 3.12 + Node 24.22.2) | `ingest.parse.handler.handler` | 이미지 `ingest/parse/Dockerfile` | P04 |
+| 파싱 Lambda `rqa-parse-lambda` | `ingest/parse/` + `ingest/collect/`(날짜 입력용 본문 추출·`sources.yaml` 로더, D-114) + `config/` + `contracts/` + `rqa_common` | 그룹 `parse` + `package-lock.json`(kordoc) | 컨테이너 arm64(Python 3.12 + Node 24.22.2) | `ingest.parse.handler.handler` | 이미지 `ingest/parse/Dockerfile` | P04 |
 | 매니페스트 Lambda `rqa-manifest-lambda` | `ingest/manifest/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.manifest.handler.handler` | zip | P05 |
 | Glue `rqa-load`(2차 `rqa-glue-*` 3종) | `glue/` + `kg/` + `config/` + `rqa_common` 휠 | `common/constraints-glue.txt` | Glue Python Shell(3.9 가정) | `glue/load.py` | 스크립트 + 휠 + `glue`·`kg` zip을 S3 `glue-assets/`에(CDK 자산) | P05 · Q08 · Q10(`kg-propose`) |
 | Runtime `rqa-qa-runtime` | `agent/` + `tools/` + `kg/` + `config/` + `rqa_common` | 그룹 `agent` | 컨테이너 arm64(Python 3.12) | `agent/app.py`(`BedrockAgentCoreApp`) | 이미지 `agent/Dockerfile` | P06 |
@@ -622,6 +624,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `export` · `restore` | 위와 같음. 반출·복원은 최소형(전체형은 Q18) | P05 |
 | `build-lambdas` | 3.3절 zip 번들 | P02 |
 | `build-images` | arm64 이미지. 사람이 실행 | P04 |
+| `engine-smoke` | `ingest/parse`에서 `npm ci` 뒤 kordoc 엔진을 로컬 Node로 띄워 합성 PDF 1건(네트워크는 npm만). CI `build-test`도 부름(D-114) | P04 |
 | `check-gold` · `eval-qa` · `eval-dates` | 인용문 대조 · 평가(사람이 실행) | P08 |
 | `golden` | 파싱 골든 대조 `pytest tests/golden/parse`(마커 없음, parse-ci와 같음, D-102) | Q07 |
 
@@ -795,7 +798,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | `pydantic` v2 최신판의 Python 3.9 지원(안 되면 `constraints-glue.txt`에서 지원 판으로 고정) | P00 | 3.9 venv 설치 |
 | `aws-cdk-lib`(jsii)가 Node 24.22.2에서 경고 없이 도는지 | P01 | `make synth` |
 | `strands-agents`·`bedrock-agentcore`·`mcp` 고정 버전, MCP SDK 2.x의 `MCPServer` | P06 · Q13 | 설치 시점 릴리스 확인 → `uv.lock` |
-| kordoc·pdfplumber 고정 버전, kordoc가 Node 24.22.2에서 동작 | P04(CI에서 `npm ci` + import 스모크) · P04 배포 | 컨테이너 빌드 + RIE 스모크(H-31) |
+| kordoc·pdfplumber 고정 버전, kordoc가 Node 24.22.2에서 동작 | P04(CI `build-test`의 `make engine-smoke`: `npm ci` + 합성 PDF 1건 파싱, D-114) · P04 배포 | 컨테이너 빌드 + RIE 스모크(H-31) |
 | AgentCore L2 alpha 패키지 이름, Runtime 속성 이름(JWT 인바운드 · Authorization 헤더 허용 · 유휴 900초) | P06 | 배포 때 문서 확인. 막히면 그 부분만 AgentCore CLI(H-34) |
 | Gateway·Policy·Memory의 CDK 지원 범위, `cognito:groups`를 Cedar에서 바로 비교할 수 있는지, Gateway 너머 `query_id` 전달 | Q13 · Q14 | 문서·정책 엔진으로 확인(H-42) |
 | 글로벌 추론 프로파일 ID와 플랜에서의 호출 가능 여부 | P06 배포 전 | 서울 콘솔 → `config/models.yaml`(H-21) |
