@@ -72,6 +72,10 @@ SCHEMA_VERSIONS: dict[str, str] = {
     "tool_outputs/search_clauses.schema.json": "1.1",
     "tool_outputs/get_clause.schema.json": "1.1",
     "tool_outputs/revision_chain.schema.json": "1.1",
+    "clauses.schema.json": "1.1",
+    "report.schema.json": "1.1",
+    "clause_rules.schema.json": "1.1",
+    "sources.schema.json": "1.1",
 }
 MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
 
@@ -243,6 +247,13 @@ class ReportTables(Contract):
     row_col_mismatch: Optional[int] = None
 
 
+class ReportComparedTable(Contract):
+    found: Optional[bool] = None
+    blocks: Optional[int] = None
+    article_lines: Optional[int] = None
+    diff_lines: Optional[int] = None
+
+
 class ReportSchemaOk(Contract):
     blocks: Optional[bool] = None
     clauses: Optional[bool] = None
@@ -262,6 +273,7 @@ class Report(Contract):
     length: Optional[ReportLength] = None
     tables: Optional[ReportTables] = None
     scan_pages: Optional[list[int]] = None
+    compared_table: Optional[ReportComparedTable] = None
     schema_ok: ReportSchemaOk
     verdict: Annotated[str, EnumRef(ReportVerdict)]
     review_kinds: Optional[list[str]] = None
@@ -791,6 +803,7 @@ class ClauseRulesNormalize(Contract):
 class ClauseRulesSequences(Contract):
     ko_letters: Optional[str] = None
     lower_letters: Optional[str] = None
+    upper_letters: Optional[str] = None
 
 
 class ClauseRulesMarker(Contract):
@@ -825,6 +838,8 @@ class ClauseRulesMethod(Contract):
     unnumbered_headings: Optional[list[str]] = None
     stop_headings: Optional[list[str]] = None
     effective_override: Optional[ClauseRulesOverride] = None
+    symbols: Optional[dict[str, str]] = None
+    min_markers: Optional[int] = None
 
 
 class ClauseRulesMethods(Contract):
@@ -832,6 +847,23 @@ class ClauseRulesMethods(Contract):
     law_cfr: ClauseRulesMethod
     numbered: ClauseRulesMethod
     whole: ClauseRulesMethod
+    outline: Optional[ClauseRulesMethod] = None
+    parts_only: Optional[ClauseRulesMethod] = None
+    table_rows: Optional[ClauseRulesMethod] = None
+    webpage: Optional[ClauseRulesMethod] = None
+
+
+class ClauseRulesCleanup(Contract):
+    replace: Optional[list[ClauseRulesReplace]] = None
+    foreign_ratio_min: Optional[float] = None
+    foreign_min_chars: Optional[int] = None
+
+
+class ClauseRulesComparedTable(Contract):
+    name_pattern: str
+    article_line: str
+    diff_line: str
+    min_lines: int
 
 
 class ClauseRulesFile(Contract):
@@ -839,6 +871,8 @@ class ClauseRulesFile(Contract):
     normalize: ClauseRulesNormalize
     deleted_pattern: Optional[str] = None
     table_placeholder: Optional[str] = None
+    cleanup: Optional[ClauseRulesCleanup] = None
+    compared_table: Optional[ClauseRulesComparedTable] = None
     sequences: Optional[ClauseRulesSequences] = None
     methods: ClauseRulesMethods
 

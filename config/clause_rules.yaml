@@ -4,7 +4,7 @@
 # Every regex that yields a number or a scope has a named group `label`; the label goes through
 # `normalize` (5: rules 1-4) and must then pass rqa_common.ids (rules 5-6: no rewriting).
 # Changing this file changes `+rules-{h8}` of parser_version, so old parse results are not reused.
-schema_version: "1.0"
+schema_version: "1.1"
 
 normalize:
   circled_prefix: c                 # 1: ① -> c1 (before NFKC, which would fold it to 1)

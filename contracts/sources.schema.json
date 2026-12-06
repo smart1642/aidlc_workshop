@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/sources.schema.json",
+  "x-schema-version": "1.1",
   "title": "config/sources.yaml",
   "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1차 칸만. 2차 칸(robots_override·hub·cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
   "type": "object",
@@ -461,8 +462,11 @@
             "webpage",
             "table_rows",
             "whole",
-            "baseline"
-          ]
+            "baseline",
+            "outline",
+            "parts_only"
+          ],
+          "description": "1.1: outline · parts_only 덧붙임(Q06, D-074)"
         },
         "header_patterns": {
           "type": "array",

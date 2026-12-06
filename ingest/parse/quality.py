@@ -32,11 +32,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from rqa_common.enums import ReviewKind
+from rqa_common.schemas import schema_version_of
 
 from .blocks import read_table, strip_tags, table_shape
 from .split import SplitResult
 
-REPORT_SCHEMA_VERSION = "1.0"
+REPORT_SCHEMA_VERSION = schema_version_of("report.schema.json")
 _PLACEHOLDER_RE = re.compile(r"\[표 \d+\]")
 
 

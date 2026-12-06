@@ -32,6 +32,7 @@ from ingest.collect import core as collect_core
 from rqa_common import ids
 from rqa_common.dates import DateLimits, DateResult, identify_dates, split_text
 from rqa_common.enums import ReviewKind, VersionBasis
+from rqa_common.schemas import schema_version_of
 
 from .adapters import detect_format, run_adapter
 from .blocks import AdapterError, AdapterOutput
@@ -42,7 +43,8 @@ from .split import SplitContext, choose_method, split
 from .version import parser_version
 
 LOG = logging.getLogger(__name__)
-SCHEMA_VERSION = "1.0"
+BLOCKS_SCHEMA_VERSION = schema_version_of("blocks.schema.json")
+CLAUSES_SCHEMA_VERSION = schema_version_of("clauses.schema.json")
 DOMESTIC = frozenset({"LAW", "MFDS"})
 KordocEngine = Callable[[bytes], Mapping[str, Any]]
 
@@ -241,7 +243,7 @@ def parse_document(
     if not out.labelled:
         assign_labels(out.blocks, rules.method(method))
     blocks_doc = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": BLOCKS_SCHEMA_VERSION,
         "doc_id": inp.doc_id,
         "file_sha": file_sha,
         "parser_version": pv,
@@ -344,7 +346,7 @@ def build_clauses(
             }
         )
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": CLAUSES_SCHEMA_VERSION,
         "source": source,
         "doc_id": doc_id,
         "version_id": version_id,
