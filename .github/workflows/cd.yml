@@ -1,0 +1,86 @@
+name: cd
+
+# Manual deploy of `main` (13-infra-security-ops.md 9.1, D-088 · D-102 · D-168). Never on merge.
+# The job runs in the approval environment `rqa-deploy` (a person approves each run), assumes
+# `rqa-cd-github` by OIDC (sub = repo:<owner>/<repo>:environment:rqa-deploy; no long-lived key) and
+# runs `cdk deploy` only: image assets, the SPA BucketDeployment and the CloudFront invalidation
+# all run inside it (no `aws s3 sync`). Agents write this file but never run or approve it.
+#
+# Environment secrets of `rqa-deploy` (never in this file, the log is public):
+#   AWS_ROLE_ARN (rqa-cd-github) · AWS_ACCOUNT · ALLOWED_ACCOUNTS · COLLECTOR_CONTACT · ALARM_EMAIL
+#   · RQA_GITHUB_REPO (owner/repo; GitHub reserves the GITHUB_ prefix)
+# Values given here: phase=2, github_env=rqa-deploy (the same keys as a person's CDK_CTX, 13 6.1).
+# After a deploy the web API keeps the reserved concurrency `make pause` left; a person runs
+# `make resume` (13 6.2).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a second run waits instead of cancelling a deploy in progress.
+concurrency:
+  group: rqa-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    # arm64: the Lambda and Runtime images are arm64 (03-architecture.md 3.3).
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    environment: rqa-deploy
+    permissions:
+      contents: read
+      id-token: write # OIDC for rqa-cd-github only
+    env:
+      AWS_REGION: ap-northeast-2
+      PHASE: "2"
+      GITHUB_ENV_NAME: rqa-deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Sync
+        run: make sync
+      - name: Build Lambdas and the SPA
+        run: |
+          make build-lambdas
+          cd web/spa && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run build
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+      # Secrets go through env, never into the script text. The caller's account must be the
+      # context account and in allowed_accounts (13 5.4), as scripts/ops.sh checks for people.
+      - name: Account guard
+        env:
+          AWS_ACCOUNT: ${{ secrets.AWS_ACCOUNT }}
+          ALLOWED_ACCOUNTS: ${{ secrets.ALLOWED_ACCOUNTS }}
+        run: |
+          caller=$(aws sts get-caller-identity --query Account --output text)
+          [ "$caller" = "$AWS_ACCOUNT" ] || { echo "cd: caller account differs from AWS_ACCOUNT"; exit 1; }
+          case ",$ALLOWED_ACCOUNTS," in *",$caller,"*) ;; *) echo "cd: account not allowed"; exit 1 ;; esac
+      - name: Deploy
+        env:
+          AWS_ACCOUNT: ${{ secrets.AWS_ACCOUNT }}
+          ALLOWED_ACCOUNTS: ${{ secrets.ALLOWED_ACCOUNTS }}
+          COLLECTOR_CONTACT: ${{ secrets.COLLECTOR_CONTACT }}
+          ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
+          REPO: ${{ secrets.RQA_GITHUB_REPO }}
+        working-directory: infra/cdk
+        run: |
+          npm ci --no-audit --no-fund --silent
+          npx cdk deploy --all --require-approval never --progress events \
+            -c account="$AWS_ACCOUNT" -c allowed_accounts="$ALLOWED_ACCOUNTS" \
+            -c collector_contact="$COLLECTOR_CONTACT" -c alarm_email="$ALARM_EMAIL" \
+            -c github_repo="$REPO" -c phase="$PHASE" -c github_env="$GITHUB_ENV_NAME"
