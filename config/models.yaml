@@ -44,6 +44,15 @@ nodes:
     effort: low
     max_tokens: 1000
 
+# Q05 (06-collect-dates.md 14.4): model of the Harness rqa_collect_harness (AI assist of the collect
+# state machine). Read by CDK only and set on the Harness at deploy (no SSM parameter, no code
+# reads it). `max_tokens` = output tokens of one invocation, all model calls together. Whether the
+# Harness takes a global inference profile ID is not confirmed (H-171).
+harness:
+  provider: bedrock
+  model_id: bedrock/global.anthropic.claude-haiku-5-5
+  max_tokens: 8000
+
 # Allow list (D-060): an SSM value whose model_id is not here falls back to the node default above
 # and logs CONFIG_ERROR. Sonnet is here for the compose comparison of P08 (D-057, H-38).
 allowed:
