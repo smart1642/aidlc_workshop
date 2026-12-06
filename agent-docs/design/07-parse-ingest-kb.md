@@ -38,7 +38,7 @@
 | [3차] | R03 · R06 · R07 · R10 | 이름·증거만 (§18) | — | — |
 
 - 1차·2차는 "만드는 순서"다. 최종 상태는 2차까지 들어간 것이다(받은 13 §4).
-- P04는 P02에만 의존한다(P03 ∥ P04). 날짜 확정(§3 6단계)은 P02의 자리 함수 `identify_dates`를 부르고, P03이 그 함수를 채운다(D-102).
+- P04는 P02에만 의존한다(P03 ∥ P04). 날짜 확정(§3 6단계)은 P02의 자리 함수 `identify_dates`를 부르고, P03이 그 함수를 채운다(D-102). 병합 뒤에는 P03 엔진을 그대로 부른다(`parse-0.2.0`, D-114).
 - 머지 뒤 확인은 그 작업의 단계를 다음 배포일에 한다(배포일 묶음 추천 P03·P05·P08 뒤, D-037 · D-102).
 - 1차의 예외(건수 게이트 2차 등)는 해당 Q 작업에서 2차 형태로 바꾼다. 바꿀 때 계약은 덧붙이기만 한다(받은 13 §4).
 
@@ -99,7 +99,7 @@
 | 3 | 머리글 | 여러 쪽 위·아래에 반복되는 줄(`parse.header_min_pages: 3`쪽 이상, 같은 위치 ±1줄, 숫자는 `#`로 바꿔 비교) + `parse.header_patterns`·`footer_patterns` → `header_footer` |
 | 4 | 분할 | §4 규칙 → 조항 목록 |
 | 5 | `clause_key` | §5 문법. 전부 `rqa_common.ids` 검사를 통과해야 한다 |
-| 6 | 판 확정 | 수집 때와 같은 입력 묶음으로 `rqa_common.dates.identify_dates`를 다시 호출한다(`06-collect-dates.md` 10절): `api_fields` · `page_html`(`.meta.json` `page.s3_key`) · `text_head`(본문 앞 6,000자) · `text_tail`(본문 끝 3,000자) · `file_name`(`.meta.json`) · `fetched_at`(D-102). 본문 글은 수집과 같은 추출 함수·자르기로 만들고, `api_fields`는 본문 XML 기본정보에서 읽는다(수집 때의 검색 결과 필드는 저장되지 않음, D-114). → `version_id`·`version_basis`·`published_at`·`effective_at`·`repealed_date` 확정. 같은 날짜 번호: 확정 날짜가 같은 문서의 다른 `content_hash` 판과 같으면 다음 N을 붙인다(처음 겹치면 `.r2`). 비교 대상은 레지스트리 `VER#` 항목의 `version_id`와 같은 묶음에서 먼저 처리한 항목의 확정 `version_id`다. 같은 `doc_id` 묶음은 직렬이라 번호가 겹치지 않고, 이미 적재된 판의 `version_id`는 바꾸지 않는다(`04-data-model.md` 7.3절). 부칙 "다만" → 조항별 `effective_override`(§4.1) |
+| 6 | 판 확정 | 수집 때와 같은 입력 묶음으로 `rqa_common.dates.identify_dates`를 다시 호출한다(`06-collect-dates.md` 10절): `api_fields` · `page_html`(`.meta.json` `page.s3_key`) · `text_head`(본문 앞 `dates.text_head_chars` = 6,000자) · `text_tail`(본문 끝 `dates.text_tail_chars` = 3,000자) · `limits`(같은 `dates.*`) · `file_name`(`.meta.json`) · `fetched_at`(D-102). 본문 글은 수집과 같은 추출 함수·자르기로 만들고, `api_fields`는 본문 XML 기본정보에서 읽는다(수집 때의 검색 결과 필드는 저장되지 않음, D-114). → `version_id`·`version_basis`·`published_at`·`effective_at`·`repealed_date` 확정. 같은 날짜 번호: 확정 날짜가 같은 문서의 다른 `content_hash` 판과 같으면 다음 N을 붙인다(처음 겹치면 `.r2`). 비교 대상은 레지스트리 `VER#` 항목의 `version_id`와 같은 묶음에서 먼저 처리한 항목의 확정 `version_id`다. 같은 `doc_id` 묶음은 직렬이라 번호가 겹치지 않고, 이미 적재된 판의 `version_id`는 바꾸지 않는다(`04-data-model.md` 7.3절). 부칙 "다만" → 조항별 `effective_override`(§4.1) |
 | 7 | 검사 | §7 품질 검사 → `report.json`, 스키마 검사 ② |
 | 8 | 요약(반환) | `{doc_id, source, file_sha, registry_sk, version_id, version_basis, version_label, published_at, effective_at, repealed_date, doc_status, parsed_prefix, parser_version, clause_count, status, review_kinds[]}`. `status`는 `ok`·`review`·`failed`·`skipped` 중 하나 |
 
