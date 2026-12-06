@@ -6,7 +6,7 @@
 
 | 정하는 것 | 정하지 않는 것(→ 문서) |
 | --- | --- |
-| 전체 구성·데이터 흐름, 구성 요소와 CDK 스택 대응, 기술 스택(확정)·버전 고정, 리포 폴더 정본 트리, import 루트·방향, 배포 산출물과 번들 방식, 이름·태그·설정 주입, `rqa_common` 모듈 책임과 만드는 작업, 오류 코드 8종·로그 필드, 언어·도구·테스트 폴더 규칙·`make` 대상·CI 잡, 인증 사슬·신뢰 경계 요약, 받은 `CLAUDE.md` 초안의 자리, 용어·접두 사전, P00 산출물 | 요구사항·범위(→ `01-requirements.md`) · 판정 통합(→ `02-resolutions.md`) · S3·레지스트리·Aurora·KB 필드와 ID(→ `04-data-model.md`) · JSON 계약·API·도구 인자(→ `05-contracts.md`) · 기능 로직(→ `06-collect-dates.md`~`12-eval.md`) · CDK 리소스 속성·context 키·IAM·배포·비용(→ `13-infra-security-ops.md`) · 작업 순서·AI-DLC 진행(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) |
+| 전체 구성·데이터 흐름, 구성 요소와 CDK 스택 대응, 기술 스택(확정)·버전 고정, 리포 폴더 정본 트리, import 루트·방향, 배포 산출물과 번들 방식, 이름·태그·설정 주입, `rqa_common` 모듈 책임과 만드는 작업, 오류 코드 8종·로그 필드, 언어·도구·테스트 폴더 규칙·`make` 대상·CI 잡, 인증 사슬·신뢰 경계 요약, 받은 `CLAUDE.md` 초안의 자리, 용어·접두 사전, P00 산출물 | 요구사항·범위(→ `01-requirements.md`) · 판정 통합(→ `02-resolutions.md`) · S3·레지스트리·Aurora·KB 필드와 ID(→ `04-data-model.md`) · JSON 계약·API·도구 인자(→ `05-contracts.md`) · 기능 로직(→ `06-collect-dates.md`~`12-eval.md`) · CDK 리소스 속성·context 키·IAM·배포·비용(→ `13-infra-security-ops.md`) · 작업 순서·작업 시작 방식(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) |
 
 근거: 받은 02 §1~§6 · 받은 05 §0~§5 · 받은 01 §3 · 받은 12 #6·#7·#9·#12~#16 · 받은 13 §1·§2·§4·§5 · 받은 판단 0절·B13·B15 · 받은 P00·P01 · 받은 03 §0·§1·§5 · 받은 09 §0·§6~§8·§11~§13 · 받은 10 §0·§4~§6 · 받은 11 §8·§9-1 · 받은 브리프(`_brief.md`) §1·§4 · `AGENTS.md` 2·2.1·4·5·7절 · `CONTRIBUTING.md` 7절 · `inputs/README.md` 2절 · D-015~D-021
 
@@ -183,7 +183,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 
 | 항목 | 내용 |
 | --- | --- |
-| AI-DLC scope | `classic` 추천(D-097). 설계 단계는 "확정값 확인 + 버전 핀"만 한다. scope 선택·게이트 승인은 사람이 한다(`14-delivery-plan.md` 9절) |
+| 진행 | `AGENTS.md` 6절 흐름(D-106). 계획은 "확정값 확인 + 버전 핀"만 다룬다. 계획 승인·구현 지시는 사람이 한다(`14-delivery-plan.md` 9절) |
 | 함께 만드는 것 | 11.1절 "P00 산출물" 표 전부: 매니페스트·빌드 설정 · CI 잡 `build-test`·`py39`(기존 `ci.yml`에 더한다, `policy`·`pr-rules`는 그대로) · Dependabot `uv` 생태계 · `.gitignore` 보강 · `.env.example` |
 | 같은 PR에서 고치는 문구 | `AGENTS.md` 2절(스택 확정)·5절(검사 명령) · `CONTRIBUTING.md` 7절과 `ci.yml` 주석의 브랜치 `chore/ci-build-test` → P00 PR(`feat/p00-kickoff`) · `docs/guide/github-settings.md` 필수 검사 목록 |
 | 값이 달라지면 | 버전·이름이 이 문서와 다르게 정해지면 같은 PR에서 이 문서를 고친다(D-018) |
@@ -276,8 +276,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 ├─ docs/                         # 있음. 사람용: overview.md · STRUCTURE.md · guide/ · worklog.md[P00]
 ├─ inputs/                       # 있음. 받은 설계 묶음·골든셋 원본(보존, 고치지 않음, D-104)
 ├─ agent-docs/                   # 있음. 에이전트용: PROGRESS · DECISIONS · INDEX · design/(이 기준선)
-├─ aidlc/                        # 있음. AI-DLC 규칙(spaces/default/memory/)·산출물(spaces/default/intents/)
-├─ archive/ · scripts/ · .githooks/ · .github/ · .claude/ · .vscode/    # 있음. 리포 운영·AI-DLC 런타임(공식 그대로)
+├─ archive/ · scripts/ · .githooks/ · .github/ · .vscode/    # 있음. 리포 운영
 ├─ Makefile · pyproject.toml(작업 공간 루트) · uv.lock · .python-version · .env.example  # [P00]
 ├─ .dockerignore                                                      # [P04]
 └─ compose.yaml · compose.gpu.yaml(이후)                               # [3차 R17]
@@ -591,7 +590,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `test-py39` | 2.5절의 3.9 venv 실행 | P00 |
 | `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조(D-027). 하위 호환은 처음 MINOR를 올리는 PR부터(D-103), 도구 입력 스키마는 P06부터(`05-contracts.md` 1.3절) | P00 |
 | `synth` | `cd infra/cdk && npx cdk synth -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)`(먼저 `infra/cdk`에서 `npm ci`). `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(처음 시작하는 Q PR이 기본을 `2`로 올린다, D-102). `infra/cdk/app.py`가 없으면 "건너뜀"을 출력하고 성공 | P00(건너뜀) → P01 |
-| `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. AI-DLC Construction Verification Command 추천값 | P00 |
+| `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. PR 전 검증 명령 | P00 |
 | `outputs` · `env` | SSM `/rqa/infra/*` → 로컬 `cdk-outputs.json` · `.env`(둘 다 커밋 금지, 4.2절). `CfnOutput`·`--outputs-file`은 쓰지 않는다(`13-infra-security-ops.md` 4절). 사람이 실행 | P01 |
 | `deploy` · `leftovers` | 배포 수명(D-093). 전부 사람이 실행. 정본 `13-infra-security-ops.md` 6.2절. 일과 뒤 기본은 `pause`(스택 전부 유지), 오래 안 쓰면 `export` 뒤 `down-all`, `down`(Web·Ingest·Agent·Observability 삭제)은 고장·재설치용(D-100) | P01 |
 | `pause` · `down` | 위와 같음. `pause`의 웹 부분은 P07, Scheduler 부분은 Q04 | P02 |
@@ -641,14 +640,14 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 
 ## 9. 받은 `CLAUDE.md` 초안의 자리
 
-대상: 받은 02 §6 초안 + 받은 kickoff `CLAUDE_draft.md`. 이미 `AGENTS.md`에 있는 규칙은 그대로 둔다. 없는 규칙은 P00 PR에서 아래 자리에 넣는다(`CLAUDE.md`는 import만이라 고치지 않는다). `project.md` 채움 절차는 `14-delivery-plan.md` 9절(D-097).
+대상: 받은 02 §6 초안 + 받은 kickoff `CLAUDE_draft.md`. 이미 `AGENTS.md`에 있는 규칙은 그대로 둔다. 없는 규칙은 P00 PR에서 아래 자리에 넣는다(`CLAUDE.md`는 import만이라 고치지 않는다). 옛 `project.md`(AI-DLC 규칙 파일) 자리는 a에 없어 `AGENTS.md`로 모은다(D-105 · D-107).
 
 | 받은 초안의 규칙 | P00에서 넣는 자리 |
 | --- | --- |
-| 계약 불변 · 기존 시스템 코드·비공개 데이터 금지 · AWS 호출·배포 금지 · 규제 사이트를 테스트에서 부르지 않음 · 세션 1 = 브랜치 1 = PR 1 · 보고 4칸 · 범위 1차 + 2차 · 공개 저장소 규칙 6개 | 이미 있음(`AGENTS.md` 3·7절). 계약 세부(레지스트리 키·Aurora 테이블·컬럼·KB 메타데이터 필드, 선택 필드·`schema_version` MINOR)만 `project.md` Mandated에 더한다 |
-| 하드코딩 금지와 주입 경로(4.2절) · LLM은 날짜·ID·SQL을 만들지 않는다 · 시간·상태 필터는 도구 코드가 강제 · 설계와 코드가 다르면 먼저 묻는다 · (확인 필요) 속성은 `TODO(확인 필요)` + 설정값 · 시작값을 바꾸면 `docs/worklog.md`에 값과 이유(D-024) | `project.md` Mandated |
-| 비밀값을 코드·로그·테스트에 넣지 않는다 · `.env*`는 읽지 않는다 · 쓰지 않는 것 목록(2.4절) | `project.md` Forbidden |
-| 코드 규칙: `rqa_common` 하나·사본 금지 · Python 3.12와 3.9 문법 · 봉투·오류 코드 8종·0건 · 도구 핸들러 순서 · 로그 한 줄 · Data API만 · DB 변경 짝 · 이름 접두사·태그 | `project.md` Tech Stack·Code Style·Mandated |
+| 계약 불변 · 기존 시스템 코드·비공개 데이터 금지 · AWS 호출·배포 금지 · 규제 사이트를 테스트에서 부르지 않음 · 세션 1 = 브랜치 1 = PR 1 · 보고 4칸 · 범위 1차 + 2차 · 공개 저장소 규칙 6개 | 이미 있음(`AGENTS.md` 3·7절). 계약 세부(레지스트리 키·Aurora 테이블·컬럼·KB 메타데이터 필드, 선택 필드·`schema_version` MINOR)만 `AGENTS.md` 7절에 더한다 |
+| 하드코딩 금지와 주입 경로(4.2절) · LLM은 날짜·ID·SQL을 만들지 않는다 · 시간·상태 필터는 도구 코드가 강제 · 설계와 코드가 다르면 먼저 묻는다 · (확인 필요) 속성은 `TODO(확인 필요)` + 설정값 · 시작값을 바꾸면 `docs/worklog.md`에 값과 이유(D-024) | `AGENTS.md` 7절 |
+| 비밀값을 코드·로그·테스트에 넣지 않는다 · `.env*`는 읽지 않는다 · 쓰지 않는 것 목록(2.4절) | `AGENTS.md` 3절 |
+| 코드 규칙: `rqa_common` 하나·사본 금지 · Python 3.12와 3.9 문법 · 봉투·오류 코드 8종·0건 · 도구 핸들러 순서 · 로그 한 줄 · Data API만 · DB 변경 짝 · 이름 접두사·태그 | `AGENTS.md` 8절 |
 | 자주 쓰는 명령(`uv sync`·`make …`) · 테스트 폴더 규칙 | `AGENTS.md` 5절(`make check`)·7절 |
 | Claude Code 권한 초안(allow·ask·deny) | 리포에 넣지 않는다. 개인 `.claude/settings.local.json`에만 두고 `cdk diff`·`deploy`·`destroy`·`aws`는 허용 목록에 넣지 않는다(D-023) |
 
@@ -688,7 +687,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | `tests/unit/` | ids · s3keys(불변식 4·5, 정상·오류 각 2개 이상) · envelope · errors · config(`settings`·`thresholds`·`bundle_path`) · logging(`mask_url`) · aurora(가짜 client) · fake 어댑터 계약 테스트 · 계약 예제·대조 4종 · `config/targets_public.csv`·`s1_sample.csv` 칸 검사(받은 13 §3, 내용은 바꾸지 않는다) | |
 | CI·의존성 | `ci.yml`에 잡 `build-test`·`py39` · `dependabot.yml`에 `uv` · `audit` 단계 | 7.3절 · 2.4절 |
 | 리포 검사 | `scripts/check-policy.sh`에 픽스처 크기·형식 검사 | `15-test-strategy.md` |
-| 문서 | `docs/worklog.md`(머리와 한 줄 형식, D-024. 실험은 같은 파일의 "실험" 표에 실행 한 번 = 한 줄 — `17-experiments.md` 7절) · `AGENTS.md` 2·5·7절 · `aidlc/spaces/default/memory/project.md`(9절) · `CONTRIBUTING.md` 7절 · `docs/guide/github-settings.md` · `agent-docs/INDEX.md` · `docs/STRUCTURE.md` · README "문서" 절 · `CHANGELOG.md` · `agent-docs/PROGRESS.md` | `AGENTS.md` 4절 |
+| 문서 | `docs/worklog.md`(머리와 한 줄 형식, D-024. 실험은 같은 파일의 "실험" 표에 실행 한 번 = 한 줄 — `17-experiments.md` 7절) · `AGENTS.md` 2·3·5·7·8절(9절) · `CONTRIBUTING.md` 7절 · `docs/guide/github-settings.md` · `agent-docs/INDEX.md` · `docs/STRUCTURE.md` · README "문서" 절 · `CHANGELOG.md` · `agent-docs/PROGRESS.md` | `AGENTS.md` 4절 |
 
 ### 11.2 P01부터
 
@@ -717,7 +716,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | D-093 | 배포 수명 대상 | `make deploy`·`down`·`down-all`·`pause`·`resume`·`leftovers`·`user`(사람 실행) | 7.3 |
 | D-095 | ID 정규식 한 모듈 | `rqa_common.ids` | 5 |
 | D-096 | LLM 호출 규칙 | `LLM.structured()` 하나, `temperature` 안 보냄 | 2.1 · 5 |
-| D-097 | P00 scope | `classic` 추천 | 2.2 · 9 |
+| D-106 | P00 진행(옛 D-097 scope 추천 대체) | `AGENTS.md` 6절 흐름. scope 추천은 b 리포 몫 | 2.2 |
 | D-099 | 폐지 문서의 `doc_status`(DN-14) | `doc_status` 판정 함수는 `rqa_common` 하나, P05부터 | 5 |
 | D-100 | 일과 뒤 `make pause` 기본(DN-71) | `pause`가 기본, 오래 안 쓰면 반출 뒤 `down-all`, `down`은 고장·재설치용 · Cognito는 `RqaData` · 모델 ID 정본 `config/models.yaml`, SSM은 배포 때 만든다 | 1.1 · 1.2 · 2.1 · 2.3 · 4.2 · 4.4 · 7.3 |
 | D-101 | 파싱 골든셋 원문(DN-72) | H-28로 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖은 합성 글 | 3.1 · 7.2 |
@@ -732,14 +731,14 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | --- | --- | --- |
 | 리포 루트 `rqa/` | 이 리포(`aidlc_workshop`) 루트에 정본 폴더 | D-015 |
 | 설계 문서는 트리의 `docs/design/` | 받은 묶음 `inputs/design/`(참고), 기준선 `agent-docs/design/` | `inputs/README.md` 2절 · D-018 |
-| AI-DLC 산출물 `aidlc-docs/` | `aidlc/spaces/default/intents/`. P00은 `aidlc-docs/`를 만들지 않는다 | 받은 13 §5 |
-| 루트 `CLAUDE.md`에 초안 전문 · `memory/rqa-project-rules.md` | `AGENTS.md` 한 곳(`CLAUDE.md`는 import만) + `aidlc/spaces/default/memory/project.md`(9절) | `inputs/README.md` 2절 · D-097 |
+| AI-DLC 산출물 `aidlc-docs/` | 산출물 폴더 없음(기준선이 정본, D-105). P00은 `aidlc-docs/`를 만들지 않는다 | 받은 13 §5 · D-105 |
+| 루트 `CLAUDE.md`에 초안 전문 · `memory/rqa-project-rules.md` | `AGENTS.md` 한 곳(`CLAUDE.md`는 import만, 9절) | `inputs/README.md` 2절 · D-105 |
 | 브랜치 `p00-kickoff` · `develop → PR → main` · 커밋 `[영역] 무엇` | 브랜치 `<종류>/<이름>`(예 `feat/p00-kickoff`), PR 대상 `develop`, Conventional Commits 한글 요약 | `CONTRIBUTING.md` 1·2절 |
 | `.github/workflows/pr.yml`(lint·test·contracts) 신규 + gitleaks | 기존 `ci.yml`에 잡 `build-test`·`py39`를 더한다. `policy`(gitleaks 포함)·`pr-rules`는 그대로 | D-017 · D-025 |
 | 스택은 "제안", P00이 정함 | 확정. P00은 버전 핀만 | D-021 |
 | 파싱 컨테이너 Node 20 이상 · SPA Node 20 LTS · WSL Node 22(받은 `setup/aws_setup.md` §6) | Node 24.22.2 고정 · npm 12.2.1 이상(쓰는 곳 전부) | `AGENTS.md` 2.1 · D-041 |
 | 받은 P00 "할 것"의 contracts 줄에 `rqa_common.models` | `rqa_common.schemas` | 받은 12 #9 |
-| 받은 P00: 모듈 이름으로 "빈 인터페이스와 최소 구현" | 모듈 파일은 5절의 "만드는 작업"에서 만들고 완전히 구현한다 | AI-DLC construction 규칙(빈 stub 금지) |
+| 받은 P00: 모듈 이름으로 "빈 인터페이스와 최소 구현" | 모듈 파일은 5절의 "만드는 작업"에서 만들고 완전히 구현한다 | `AGENTS.md` 8절(빈 stub 금지, D-107) |
 | 받은 P00: 폴더마다 README 한 줄 | `.gitkeep`만. 폴더 설명은 `agent-docs/INDEX.md` 한 곳 | `AGENTS.md` 4절(문서 등록 규칙) |
 | 받은 02 §6 초안 "지금 범위는 1차다" | 1차 + 2차 전부, 그다음 3차 | 받은 13 §1·§4 |
 | "12/7 고정" 같은 날짜 | 해당 작업에서 확인(2.3절·확인 필요 표) | 받은 13 §1 · `AGENTS.md` 4절 |

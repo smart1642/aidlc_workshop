@@ -127,7 +127,7 @@
 
 - P09는 코드 작업이 아니라 사람의 배포 확인이고, 받은 P10은 2차 목록 문서의 이름이다(작업 ID가 아니다).
 - 병렬은 다른 폴더만 건드리는 작업끼리만(P03∥P04, P07∥P08). 같은 파일(`infra/cdk/app.py`, `contracts/`)을 두 작업이 동시에 고치지 않는다(받은 prompts/README §1). 기본은 직렬이다.
-- 작업 하나 = intent 하나 = `<종류>/<이름>` 브랜치 하나 = PR 하나(`develop` 대상). `/aidlc`는 사람이 VS Code에서 돌린다(`AGENTS.md` 7절). scope 추천과 시작 문구는 `14-delivery-plan.md` 9절(D-097).
+- 작업 카드 하나 = `<종류>/<이름>` 브랜치 하나 = PR 하나(`develop` 대상). 진행은 계획 승인 → 구현 지시(`AGENTS.md` 6절, D-106). 시작 요청은 `14-delivery-plan.md` 9절.
 - 머지한 작업의 단계 S는 **다음 배포일**에 배포해 확인한다. 배포일 묶음 추천은 P03·P05·P08 뒤이고 P09는 전체 재확인이다. 대응은 7절 표의 "가장 이른 확인 작업" 열이다(D-037 · D-102).
 - 사람의 로컬 확인 배포는 `develop`에서 해도 된다. CI/CD(`cd.yml`) 배포는 `main`에서만 한다(D-102).
 - CDK `phase` context: P01~P08 동안 `1`, 처음 시작하는 Q PR에서 기본을 `2`로 올린다(받은 13 §4, D-102). 3차는 `2`를 유지하고 기능 스위치로만 켠다.
@@ -322,7 +322,7 @@
 
 ### 4.11 3차 R01~R19와 실험
 
-받은 14 §1 + R19. 작업 하나 = intent 하나 = PR 하나. 3차의 F-ID는 따로 없고 R-ID를 요구 ID로 쓴다.
+받은 14 §1 + R19. 작업 카드 하나 = 브랜치 하나 = PR 하나. 3차의 F-ID는 따로 없고 R-ID를 요구 ID로 쓴다.
 
 | ID | 요구(작업) | 끝났다는 증거 | 의존 | 설계 문서 |
 | --- | --- | --- | --- | --- |
@@ -414,12 +414,12 @@
 | IaC | AWS CDK(Python). 스택 6개(`RqaSecurity`·`RqaNetwork`·`RqaData`·`RqaAgent`·`RqaIngest`·`RqaWeb`) + 2차 `RqaObservability`. 계정·리전은 context로만, 계정 값은 `cdk.json`에 두지 않음 |
 | 언어·스택 | 확정(D-021): Python 3.12(공용·Glue 코드 `common/`·`glue/`·`kg/`는 3.9 문법, 받은 판단 B13) · `uv` · AWS CDK(Python) · Strands + AgentCore · FastAPI + React(Vite) · Node 24.22.2(`AGENTS.md` 2.1절, 파싱 컨테이너·SPA·CDK CLI, D-041). P00은 스택을 다시 묻지 않고 파일을 만들며 버전 핀은 설치 시점 값으로 한다. Glue Python Shell 버전은 확인 필요(받은 판단 C3) |
 | 모델 설정 | 모델 ID의 정본은 `config/models.yaml`이고 SSM `/rqa/models/*`는 배포 때 그 값으로 만든다. 모델을 바꾸려면 `models.yaml`을 PR로 고친다(D-100, H-38). 코드는 SSM에서 읽고 모델 ID 문자열을 두지 않는다. SSM 값을 바꾸면 30초 안에 다음 요청이 새 모델을 쓰고(로그 `model_cfg`, 받은 09 1차 수용 기준) 다음 배포에서 `models.yaml` 값으로 돌아간다. 키: `{query,router,evaluate,compose,grader}`(1차에 함께 만들고 `evaluate`는 Q12부터 읽음) · `reason`(Q01, 받은 판단 B15) · `kg_propose`·`kg_verify`(Q10). 허용 목록은 `config/models.yaml` `allowed[]`(D-060) |
-| 개발 방식 | AI-DLC v2(2.11.3) + Claude Code(VS Code). Kiro·AI-DLC v1·협업 장치 없음. 작업 하나 = intent 하나 = 브랜치 하나 = PR 하나. 산출물은 `aidlc/`(받은 `aidlc-docs/` 안 씀). scope는 사람이 `--scope`로 고른다(추천표 `14-delivery-plan.md` 9절, D-097) |
-| 에이전트가 하지 않는 일 | AWS 호출·배포(코드·단위 테스트·`cdk synth`까지), 규제 사이트 자동 호출(`tests/live`는 수동), `/aidlc` 질문·게이트 대리 진행, 승인 우회 변수 설정 |
+| 개발 방식 | Claude Code(클라우드 세션·로컬), AI-DLC 없음(D-105, AI-DLC는 b 리포). Kiro·협업 장치 없음. 작업 카드 하나 = 브랜치 하나 = PR 하나. 흐름은 `AGENTS.md` 6절(D-106), 시작 요청은 `14-delivery-plan.md` 9절. 산출물 폴더 없음(받은 `aidlc-docs/` 안 씀, 기준선이 정본) |
+| 에이전트가 하지 않는 일 | AWS 호출·배포(코드·단위 테스트·`cdk synth`까지), 규제 사이트 자동 호출(`tests/live`는 수동), 계획 승인·구현 지시·머지 지시 없이 진행(`AGENTS.md` 3·6절) |
 | 계약 | ID·S3 경로·레지스트리 키·스키마·도구 이름·API 경로·오류 코드 8종·`cannot_answer_reason` 5종·SSE 이벤트 5종(+ping)·결과 CSV 18칸은 덧붙이기만. 고정 목록 전체는 `05-contracts.md` 10.1절 |
 | 공개 리포 | NFR-SEC-01. `cdk.context.json`·`cdk-outputs.json`·`*.local.json`·`.env*`·`*.pem` 커밋 금지. 기존 시스템 코드·비공개 데이터 반입 없음(규칙·형식·숫자만). Claude Code 권한 초안은 개인 `.claude/settings.local.json`에만(D-023) |
 | 배포·상태 보존 | 사람이 로컬(WSL)에서 쓰는 날만 `make deploy`. 일과 뒤는 `make pause`로 멈추고 스택은 전부 남긴다(Cognito User Pool도 `RqaData`에 있음). 오래 안 쓰면 반출 뒤 `make down-all`, `make down`은 고장·재설치용(D-093 · D-100). 사람의 로컬 확인 배포는 `develop`에서도 하고, Actions 배포(`cd.yml`)는 `main`에서만 OIDC 역할 + 수동 실행 + 승인 환경으로(Q17, D-088 · D-102) |
-| 외부 호스트 | 생성·테스트 코드는 허가 없는 외부 호스트를 부르지 않는다. AI-DLC MCP 서버는 꺼 둠(`--mcp none`) |
+| 외부 호스트 | 생성·테스트 코드는 허가 없는 외부 호스트를 부르지 않는다 |
 | 문서·표기 | 날짜·일정 약속 없음, 팀·역할·행사 전제 없음, 코드 식별자·주석은 영어. ID·이름 규칙은 `00-conventions.md` |
 
 ## 7. 단계 S0~S9 수용 기준
@@ -461,7 +461,7 @@
 | Q&A 골든셋 10~20문항(+ 답 없음 최소 3 · 목표 6~8) · 날짜 골든셋 20건 검수(H-36) · 파싱 골든셋 기대값(H-44. 원문은 H-28에서 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글, D-101) | P08 실행 전(파싱은 Q07 전) | P08은 형식·검사·스크립트만, 수치는 골든셋이 생긴 뒤 |
 | 골든셋 v0.1의 날짜 정답은 19건이라 요구(20건)까지 1건 더, `verified = draft` 2건(`PUB-LAW-015`·`PUB-MFDS-012`)은 브라우저로 확인해 채움(H-13) | P08 실행 전 | 날짜 대조는 확인된 행만 |
 | 조합 모델 Haiku 대 Sonnet 비교(H-38) | P08 | Haiku 유지 |
-| `/aidlc` scope 선택·질문·게이트·승인, PR 리뷰·머지(H-16 · H-17) | 작업마다 | 에이전트는 대신하지 않음 |
+| 계획 승인·구현 지시, PR 확인·머지 지시(H-16 · H-17) | 작업마다 | 에이전트는 대신하지 않음 |
 | 배포·`make pause`·Budgets·상시 비용 확인(H-39~H-41) | 쓰는 날마다 | — |
 | 3차·실험 전 공식 페이지 확인(프리뷰 서울 제공·요금·라이선스)(H-51) | 해당 R·X 작업 전 | 서울에 없으면 도쿄에서 실험만 |
 
@@ -523,7 +523,7 @@
 | D-092 | 채택한 보강안 | GR-ID를 요구 ID로 | 4.12 |
 | D-093 | 배포 수명·상태 보존 | `make down`은 계산 계층만, Data는 유지. 일과 뒤 기본은 D-100 | 4.10 · 5 · 6 |
 | D-094 | 1차 수용 기준 보정 | S1·S2·r@5 분모·KB 스모크 20개 중 19개 | 4.4 · 4.9 · 5 · 7 |
-| D-097 · D-098 | AI-DLC 진행 방식 · 3차·실험 로드맵 | scope 추천은 `14-delivery-plan.md` · R 순서·X41~X44·릴리즈 구분 | 3.1 · 4.11 · 6 |
+| D-106 · D-098 | 작업 진행 방식(옛 D-097 대체) · 3차·실험 로드맵 | 진행은 `AGENTS.md` 6절·`14-delivery-plan.md` 9절 · R 순서·X41~X44·릴리즈 구분 | 3.1 · 4.11 · 6 |
 | D-099 | 폐지 문서의 판(DN-14 → 사람 결정) | 폐지 판·조항도 `doc_status = final`, `valid_to = 폐지일`. `withdrawn`은 레지스트리 DOC·LATEST와 Regulation `props.lifecycle`에만. 폐지 전 시점 질의는 그 판으로 답함 | 2.1 · 4.12 · 5 |
 | D-100 | 일과 뒤 기본(DN-71) | `make pause`(스택 전부 남김). 오래 안 쓰면 반출 뒤 `down-all`, `down`은 고장·재설치용 · Cognito User Pool은 `RqaData` · 모델 ID 정본은 `config/models.yaml`(SSM은 배포 때 만듦) · 쉬는 동안 월 4~8 USD 추정 | 4.10 · 4.11 · 5 · 6 · 8 |
 | D-101 | 파싱 골든셋 원문(DN-72) | H-28에서 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글(확인 전 기본 합성 글). Q07부터 | 8 |
@@ -538,7 +538,7 @@
 | --- | --- | --- | --- |
 | 범위 | 1차(한 사이클) → 2차는 나중, 3차는 이름만 | 1차 + 2차 전부, 그다음 3차 R01~R19. 1차·2차는 만드는 순서 | 받은 13 §1·§4 · 받은 14 · D-015 |
 | 사람·역할·일정 | 동률 + DB·ETL 담당 + 기획자, 날짜별 일정·확인 지점·막힐 때 시간 한도 | 전부 동률. 날짜 없음, 단계 이름("그 단계에서 확인")으로 읽음 | 받은 13 §1 · `AGENTS.md` 4절 |
-| 개발 도구 | Claude Code와 AI-DLC v1 + Kiro를 나눠 씀 | AI-DLC v2(2.11.3) + Claude Code(VS Code), `aidlc/` 산출물 | 받은 13 §5 · D-013 |
+| 개발 도구 | Claude Code와 AI-DLC v1 + Kiro를 나눠 씀 | Claude Code만, AI-DLC 없음(AI-DLC v2는 b 리포) | 받은 13 §5 · D-013 · D-105 |
 | 건수 게이트 | 받은 01 F4-04 [1차], 받은 aidlc-v1 02(FR-L3) 1차 | [2차] Q09. 1차는 KB 적재 후 스모크만 | 받은 12 #6 |
 | 무효화 | 받은 01 F4-06 [1차], S4 1차 증거에 "무효화 1건" | [2차] Q09, 증거도 2차 칸 | 받은 13 §4가 순서 근거로 삼는 받은 P10 Q09에 무효화가 있다(D-042) |
 | Map 종류 | 받은 01 F1-02 "Distributed Map", F4-02 "ResultWriter" | [1차] inline Map, [2차] Distributed Map(Q04·Q06) | 받은 06 §13 · 받은 07 §7. 1차 규모는 64행 |

@@ -319,7 +319,7 @@ web/
 
 ## 8. 접근성·보안 메모 [1차] P07
 
-받은 10 §7 · 받은 P07. intent의 화면 설계에는 이 표를 한 줄씩 넣는다.
+받은 10 §7 · 받은 P07. 작업 계획(`AGENTS.md` 6절 ①)에는 이 표를 한 줄씩 넣는다.
 
 | 구분 | 규칙 |
 | --- | --- |
@@ -523,7 +523,7 @@ web/
 | 추가 | 없음 | `X-Query-Id` · SSE 픽스처 공유 · 접근성 자동 검사. 재검토에서 더했던 답변 피드백은 뺐다(D-103) | D-019(재검토에서 채택) |
 | Cognito 리소스 스택 | 받은 05 §3.4 `RqaAgent` | `RqaData`(유지 스택) | 사용자·`sub`가 배포 수명과 무관하게 남는다(D-100) |
 | 패턴 승인 보기 경로 | 받은 10 §8 관리 화면(`/api/admin/sources`) 안 | `GET /api/admin/sources/date-rules`(reviewer+)로 분리, `/api/admin/sources`는 admin만 | 역할이 다르다(D-102) |
-| AI-DLC·산출물 | "이 표를 화면 명세(steering)에 한 줄씩" | intent의 설계 단계 입력으로 읽는다(`aidlc/`) | `inputs/README.md` 2절 |
+| 화면 명세·산출물 | "이 표를 화면 명세(steering)에 한 줄씩" | 작업 계획의 입력으로 읽는다(기준선이 정본, D-105) | `inputs/README.md` 2절 |
 
 ## 확인 필요
 

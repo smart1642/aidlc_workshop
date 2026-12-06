@@ -6,7 +6,7 @@
 
 | 정하는 것 | 정하지 않는 것(→ 문서) |
 | --- | --- |
-| 요구(기능 F-ID·NFR-ID·R01~R19)별 기준선 문서·절·작업·증거 추적표 · 채택한 보강안(GR) → 결정 → 작업 → 증거 · 작업(P00~P09·Q01~Q19) → 요구 역추적 · 계약 → 정본 위치 → 처음 만드는 작업 → 검사 방법 · 위험 장부 `RISK-nn`(이 문서가 원천) · 확인 필요 통합표 · 결정 색인(`D-nnn` 범위별 요약, 남은 `DN` 없음) · 사람이 확인할 것 색인(`H-nn`) | 요구 본문과 ID 정의(→ `01-requirements.md`) · 판정 통합과 임시 예외 해소(→ `02-resolutions.md`) · 계약 본문(→ `05-contracts.md`) · 작업 카드·AI-DLC 진행(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) · 보강안 상세(→ `10-graphrag-review.md`) · 실험 판단(→ `17-experiments.md`) · ID·이름·순서 규칙(→ `00-conventions.md`) · 결정 본문(→ `agent-docs/DECISIONS.md`) · 사람이 정할 것·확인할 것 본문(→ `DECISIONS-NEEDED.md` · `HANDOFF.md`) · 영역별 설계 본문(→ `03-architecture.md` · `04-data-model.md` · `06-collect-dates.md` ~ `09-retrieval-agent.md` · `11-web.md` ~ `13-infra-security-ops.md`) |
+| 요구(기능 F-ID·NFR-ID·R01~R19)별 기준선 문서·절·작업·증거 추적표 · 채택한 보강안(GR) → 결정 → 작업 → 증거 · 작업(P00~P09·Q01~Q19) → 요구 역추적 · 계약 → 정본 위치 → 처음 만드는 작업 → 검사 방법 · 위험 장부 `RISK-nn`(이 문서가 원천) · 확인 필요 통합표 · 결정 색인(`D-nnn` 범위별 요약, 남은 `DN` 없음) · 사람이 확인할 것 색인(`H-nn`) | 요구 본문과 ID 정의(→ `01-requirements.md`) · 판정 통합과 임시 예외 해소(→ `02-resolutions.md`) · 계약 본문(→ `05-contracts.md`) · 작업 카드·작업 시작 방식(→ `14-delivery-plan.md`) · 테스트 층(→ `15-test-strategy.md`) · 보강안 상세(→ `10-graphrag-review.md`) · 실험 판단(→ `17-experiments.md`) · ID·이름·순서 규칙(→ `00-conventions.md`) · 결정 본문(→ `agent-docs/DECISIONS.md`) · 사람이 정할 것·확인할 것 본문(→ `DECISIONS-NEEDED.md` · `HANDOFF.md`) · 영역별 설계 본문(→ `03-architecture.md` · `04-data-model.md` · `06-collect-dates.md` ~ `09-retrieval-agent.md` · `11-web.md` ~ `13-infra-security-ops.md`) |
 
 근거: `01-requirements.md` 4·5·7절 · `14-delivery-plan.md` 2·3·5·7·8·9·11절 · `10-graphrag-review.md` 1·3·4절 · `05-contracts.md` 2·10.1절 · `04-data-model.md` 0·7절 · `15-test-strategy.md` 2~4·6·8절 · `02-resolutions.md` 5·9절 · `00-conventions.md` 1·4절 · 기준선 문서 01~15의 "받은 설계와 다른 곳"·"확인 필요"·"결정 반영"·"수용 기준" 절 · `agent-docs/DECISIONS.md` 3절 · `DECISIONS-NEEDED.md` · `HANDOFF.md` · `AGENTS.md` 7절 · 받은 01 §1~§3 · 받은 14 §1 · D-015~D-021
 
@@ -19,7 +19,7 @@
 | 보강안 38개의 상태 | 채택 35 · 실험만 1(GR-19 → X43) · 유지 2(GR-13 · GR-22). 채택 가운데 일부를 실험으로 넘긴 것 4(GR-07 → X41 · GR-17 → X42 · GR-27 → X44 · GR-37 → X19). 정본은 `10-graphrag-review.md` 3절(1.4절) |
 | 역추적 | 작업 P00~P09·Q01~Q19 29개 모두 요구가 1개 이상 있고, 요구는 모두 작업이 있다(요구 없는 작업 0 · 작업 없는 요구 0, 2절) |
 | 계약 | 계약 목록 31행(3절). 처음 만드는 작업은 P00(스키마·ID·키)이고 검사는 `make contracts`·단위 테스트·CI `pg` 잡·`cdk synth` |
-| 위험 | RISK-01~RISK-33(4절). 상태: 해소 3 · 완화 20 · 열림 10. 가능성(높음·보통·낮음)은 이 문서의 판단이다 |
+| 위험 | RISK-01~RISK-33(4절). 상태: 해소 3 · 완화 18 · 열림 10 · 해당 없음 2(RISK-29 · RISK-32, D-105). 가능성(높음·보통·낮음)은 이 문서의 판단이다 |
 | 확인 필요 | 통합표 39행(5절). 배포·설치해 봐야 아는 사실만 남겼고, 이 세션에서 확인한 것은 없다 |
 | 결정 | 정해진 것 D-019~D-103(6.1절, 정본 `agent-docs/DECISIONS.md`). 남은 사람 결정: 없음(DN-14 · DN-71 · DN-72 → D-099 · D-100 · D-101, 6.2절) |
 | 사람이 확인할 것 | H-01~H-51(7절, 정본 `HANDOFF.md`) |
@@ -231,7 +231,7 @@
 
 ## 2. 작업 → 요구 역추적
 
-근거: 1절 표의 작업 ID 열을 거꾸로 모은 것이다. 반영할 GR 열은 `14-delivery-plan.md` 8절과 같다(GR별 결정·증거는 1.4절). intent의 requirements는 이 표의 요구 ID(`F…`·`NFR-…`·`GR-…`)를 요구마다 함께 적는다(`14-delivery-plan.md` 4절·9.2절). P09는 코드 작업이 아니라 사람의 전체 재확인(S0~S9)이라 NFR과 단계 증거를 가리킨다. 3차 R은 1.3절에 있다.
+근거: 1절 표의 작업 ID 열을 거꾸로 모은 것이다. 반영할 GR 열은 `14-delivery-plan.md` 8절과 같다(GR별 결정·증거는 1.4절). 작업 계획은 이 표의 요구 ID(`F…`·`NFR-…`·`GR-…`)를 요구마다 함께 적는다(`14-delivery-plan.md` 4절·9.2절). P09는 코드 작업이 아니라 사람의 전체 재확인(S0~S9)이라 NFR과 단계 증거를 가리킨다. 3차 R은 1.3절에 있다.
 
 | 작업 ID | 다루는 요구 ID | 반영할 GR |
 | --- | --- | --- |
@@ -317,7 +317,7 @@
 근거: `10-graphrag-review.md` 1·3절(큰 위험 3개와 심각도 높음 보강안) · `02-resolutions.md` 5절(1차 임시 예외) · `01-requirements.md` 7·8·9절 · 영역 문서의 "확인 필요" · `14-delivery-plan.md` 3.2·5·9·10.2절 · `13-infra-security-ops.md` 6절 · `15-test-strategy.md` 6·8절. 이 표가 위험 장부 `RISK-nn`의 원천이다(`00-conventions.md` 1절).
 
 - RISK-01~RISK-28은 기준선 문서에 적힌 것을 모은 것이고, RISK-29~RISK-33은 재검토(D-019)에서 더한 진행·운영 위험이다. **가능성(높음·보통·낮음)은 받은 문서에 없는 이 문서의 판단**이다. 영향은 문서가 쓴 말을 줄였다.
-- 상태 값: `해소(D-nnn · 작업)` = 결정으로 위험이 없어졌고 그 작업에서 만든다 · `완화(D-nnn)` = 결정으로 줄였지만 남는다 · `열림` = 완화 수단만 있고 배포·실측·사람 확인이 남았다. 번호는 다시 쓰지 않고, 새 위험은 다음 번호를 받는다.
+- 상태 값: `해소(D-nnn · 작업)` = 결정으로 위험이 없어졌고 그 작업에서 만든다 · `완화(D-nnn)` = 결정으로 줄였지만 남는다 · `열림` = 완화 수단만 있고 배포·실측·사람 확인이 남았다 · `해당 없음(D-nnn)` = 전제가 없어져 생기지 않는 위험(행은 지우지 않는다). 번호는 다시 쓰지 않고, 새 위험은 다음 번호를 받는다.
 - 이 세션은 AWS·라이브러리 동작을 확인하지 않았다. 아래 "완화"의 사실은 모두 받은 문서 기준이다.
 
 | 번호 | 위험 | 영향 | 가능성 | 완화 | 작업 ID | 상태 | 출처 문서 |
@@ -340,7 +340,7 @@
 | RISK-16 | 같은 날짜·다른 본문(`.r2`)의 승인 경로가 Q15(검토함) 전까지 없음 | 새 판이 반영되지 않거나 검토 없이 반영됨 | 보통 | Q02는 `same_label_policy`를 둘 다 구현하고 기본은 `auto_r2`, Q15 PR에서 `review`로 바꿈 · 보류본은 S3 `review/` | Q02·Q15 | 해소(D-072 · D-073 · Q02) | `02-resolutions.md` 9절 · `06-collect-dates.md` 14.2절 |
 | RISK-17 | 파싱 품질: HWP·HWPX·스캔 PDF·표 · 조항 수 급감 · `kordoc`가 Node 24.22.2에서 안 돌 수 있음 | 조항 누락·오분할이 인용 정확도에 번짐 | 보통 | coverage·`report.json`·검토 항목 · 조항 수 급감 판은 1차에 싣지 않고 `held[]`에 적음 · parse-ci와 대체 경로(Q07) · `kordoc`이 안 돌면 멈추고 묻는다(H-31) | P04·Q06·Q07 | 완화(D-040 · D-041) | `07-parse-ingest-kb.md` 확인 필요 · `03-architecture.md` 확인 필요 |
 | RISK-18 | 답변·원문·조항 속 지시문·HTML(주입)과 SPA 토큰 보관(XSS가 곧 토큰 탈취) | 답 내용·세션 탈취 | 보통 | 마크다운 HTML 끔·`dangerouslySetInnerHTML` 금지·CSP·구분자 무해화(GR-31)·결정적 주입 테스트 1차 · 토큰은 `sessionStorage`·짧은 수명 · promptfoo 20~30개(Q16) | P06·P07·Q16 | 완화(D-062 · D-064) | `11-web.md` 8절 · `10-graphrag-review.md` GR-31 |
-| RISK-19 | 병렬 작업의 파일 충돌(`infra/cdk/app.py`·`contracts/`·`db/migrations/`·`config/sources.yaml`) | 머지 충돌·계약 어긋남 | 보통 | 기본은 직렬. 병렬은 다른 폴더만(P02 → (P03 ∥ P04), P07 ∥ P08) · 먼저 머지된 쪽 위에 `merge origin/develop` | P02~P08·Q | 완화(D-097 · D-102) | `14-delivery-plan.md` 3.2절 |
+| RISK-19 | 병렬 작업의 파일 충돌(`infra/cdk/app.py`·`contracts/`·`db/migrations/`·`config/sources.yaml`) | 머지 충돌·계약 어긋남 | 보통 | 기본은 직렬. 병렬은 다른 폴더만(P02 → (P03 ∥ P04), P07 ∥ P08) · 먼저 머지된 쪽 위에 `merge origin/develop` | P02~P08·Q | 완화(D-102 · D-106) | `14-delivery-plan.md` 3.2절 |
 | RISK-20 | 가짜 어댑터가 틀려 단위 테스트가 초록인데 실제와 다름 | 실제 연결(S1~S9)에서 늦게 드러남 | 보통 | 가짜 어댑터도 같은 계약 테스트 묶음을 통과 · 머지한 작업의 단계 S를 다음 배포일에 확인 · 사람 확인 결과가 어긋나면 가짜를 고쳐 단위 테스트로 남김 | P00·P01~P09 | 완화(D-027 · D-037 · D-102) | `15-test-strategy.md` 6·8절 · `14-delivery-plan.md` 5.1절 |
 | RISK-21 | 그래프·검색 SQL 테스트를 돌릴 곳이 없었음(CI·클라우드 세션 모두 Aurora 불가) | 그래프 SQL 검증 공백 | 낮음 | PR CI의 PostgreSQL(pgvector) 서비스 컨테이너(마커 `pg`) · Aurora와의 차이는 배포 뒤 `rqa_test` 스모크(5절) | P01·P05·P06·Q10 | 해소(D-050 · P01) | `15-test-strategy.md` 6.3절 |
 | RISK-22 | 모델 설정 값 오류·프롬프트 버전·평가 기준선이 스택 삭제로 끊김 | 잘못된 모델이 그대로 쓰임 · 점수 비교 불가 | 낮음 | 프롬프트 정본은 Git·평가 기준선은 `eval/baselines/`·모델 ID 정본은 `config/models.yaml`(SSM은 배포 때 만듦)·SSM 값은 허용 목록과 대조(GR-38) · 코드에 모델 ID 문자열 금지 | P06·P08·R14 | 완화(D-060 · D-100) | `10-graphrag-review.md` GR-38 |
@@ -350,11 +350,11 @@
 | RISK-26 | 에이전트가 AWS를 호출·배포하지 못해 실제 동작이 늦게 확인됨 | 결함이 뒤 작업까지 쌓인 뒤 드러남 | 보통 | 머지한 작업의 단계 S를 다음 배포일에 확인(P09는 전체 재확인) · 배포일 묶음 P03 뒤·P05 뒤·P08 뒤 | P01~P09 | 완화(D-037 · D-102) | `14-delivery-plan.md` 5절 · `AGENTS.md` 7절 |
 | RISK-27 | 구현 방식 선택(직접 구현 그래프·규칙 구조 그래프·라우터 에이전트)이 규모·질문 유형 가정에 기댐 | 가정이 깨지면 재설계 | 낮음 | 유지(GR-13)하고 다시 볼 조건을 숫자로 둠(골든셋 20% 이상 가변 길이 경로·요약형 질문 등). 조건을 넘으면 실험 X29·X21 | Q10·Q16 | 완화(D-092) | `10-graphrag-review.md` 6절 |
 | RISK-28 | 시작값(0.8·0.5·70%·19/20·20%·문턱값·게이트 기준)을 근거 없이 굳힘 | 점수·알람 기준이 부정확 | 보통 | 전부 `config/thresholds.yaml`의 시작값으로 두고 실측 뒤 바꾸며 값과 이유를 `docs/worklog.md`에 | P06·P08·Q01·Q16 | 열림 | `01-requirements.md` 5절·확인 필요 |
-| RISK-29 | AI-DLC scope 오선택: `infra`는 코드 단계 없이 배포 단계만 돈다 · `express`는 설계 단계가 없다 · 시작 문구의 낱말로 계획 제안이 기울 수 있다(추정) | 코드가 안 생기거나 에이전트가 못 하는 배포 단계에서 멈춤 · 설계 없이 구현 | 보통 | 시작 문구에 `/aidlc --scope {이름}` · 작업별 추천 표와 쓰지 않는 scope 목록 · 선택·승인은 사람(H-16 · H-17) | 전 작업 | 완화(D-097) | `14-delivery-plan.md` 9절 |
+| RISK-29 | AI-DLC scope 오선택: `infra`는 코드 단계 없이 배포 단계만 돈다 · `express`는 설계 단계가 없다 · 시작 문구의 낱말로 계획 제안이 기울 수 있다(추정) | 코드가 안 생기거나 에이전트가 못 하는 배포 단계에서 멈춤 · 설계 없이 구현 | 보통 | 시작 문구에 `/aidlc --scope {이름}` · 작업별 추천 표와 쓰지 않는 scope 목록 · 선택·승인은 사람(H-16 · H-17) | 전 작업 | 해당 없음(D-105, a에서 AI-DLC를 뺌) | 옛 `14-delivery-plan.md` 9절(D-097) |
 | RISK-30 | 전체 삭제(`make down-all`) 때 수집 원문·레지스트리·Aurora·KB가 지워져 다음 배포일에 재수집·재파싱·재임베딩 | 시간·모델 비용·규제 사이트 부담 · 판 이력과 평가 비교가 끊김 | 보통 | 일과 뒤 기본은 `make pause`(스택 전부 남김), `make down-all`은 반출 뒤 오래 안 쓸 때만 · 최소 반출·복원을 P05 뒤로 당김(전체형은 Q18) · 상시 비용 확인(H-41) | P05·P09·Q18 | 완화(D-093 · D-100) | `13-infra-security-ops.md` 6.2~6.7절 · `14-delivery-plan.md` 5.1절 |
-| RISK-31 | 1인 게이트 피로: 한 사람이 작업 48개의 질문·게이트·PR을 모두 승인 | 읽지 않고 승인하거나 진행이 멈춤. 사람 승인 장치가 형식만 남음 | 높음 | 좁은 작업은 `express` + 계획 승인만 · 기준선이 답한 것은 다시 묻지 않음 · 게이트 승인마다 커밋 1개 · 보고 4칸 · 머지 전 diff 전체를 한 번 읽음(H-17). 에이전트는 대신 승인하지 않는다 | 전 작업 | 완화(D-097) | `14-delivery-plan.md` 1·9절 · `AGENTS.md` 3절 |
-| RISK-32 | `aidlc/spaces/default/intents/intents.json` 충돌: intent마다 행이 더해지는 커밋 파일(형식은 확인 필요) | 머지 충돌 · intent 기록 누락 | 낮음 | 기본은 직렬 · 병렬 때 "같이 고치지 않는 파일"에 넣음 · 충돌하면 두 행을 모두 남김 | 병렬로 도는 작업 | 완화(D-097) | `14-delivery-plan.md` 3.2절 |
-| RISK-33 | 사용 한도: Claude Code 사용량 한도에 닿아 `/aidlc` 단계가 게이트 사이에서 멈춤(추정) · Bedrock·Lambda·Textract 서비스 한도에 닿아 평가·적재 실행이 실패 | intent 재개 비용 · 실행 실패·재실행 비용 | 보통 | 게이트 승인마다 커밋하고 `aidlc-state.md` 체크포인트에서 이어 감 · 같은 원인의 수정이 3회 실패하면 멈춤 · 서비스 한도는 첫 배포 전 확인(H-21) · 평가는 호출 수를 본 뒤 실행(H-37) | 전 작업·P08·Q06 | 열림 | `14-delivery-plan.md` 10.2절 · `13-infra-security-ops.md` 13절 |
+| RISK-31 | 1인 승인 피로: 한 사람이 작업 48개의 계획·구현 지시·PR·머지 지시를 모두 맡음 | 읽지 않고 승인하거나 진행이 멈춤. 사람 승인 장치가 형식만 남음 | 높음 | 작업마다 승인은 계획·구현 지시 두 곳(D-106) · 계획 칸 고정(`14-delivery-plan.md` 9.2절) · 기준선이 답한 것은 다시 묻지 않음 · 보고 4칸 · 머지 전 diff 전체를 한 번 읽음(H-17). 에이전트는 대신 승인하지 않는다 | 전 작업 | 완화(D-106) | `14-delivery-plan.md` 1·9절 · `AGENTS.md` 3·6절 |
+| RISK-32 | `aidlc/spaces/default/intents/intents.json` 충돌: intent마다 행이 더해지는 커밋 파일(형식은 확인 필요) | 머지 충돌 · intent 기록 누락 | 낮음 | 기본은 직렬 · 병렬 때 "같이 고치지 않는 파일"에 넣음 · 충돌하면 두 행을 모두 남김 | 병렬로 도는 작업 | 해당 없음(D-105, a에서 AI-DLC를 뺌) | 옛 `14-delivery-plan.md` 3.2절 |
+| RISK-33 | 사용 한도: Claude Code 사용량 한도에 닿아 작업이 중간에 멈춤(추정. 옛 `/aidlc` 게이트 멈춤 부분은 해당 없음, D-105, a에서 AI-DLC를 뺌) · Bedrock·Lambda·Textract 서비스 한도에 닿아 평가·적재 실행이 실패 | 작업 재개 비용 · 실행 실패·재실행 비용 | 보통 | 작업 브랜치에 자주 커밋하고 계획(9.2절)에서 이어 감 · 같은 원인의 수정이 3회 실패하면 멈춤 · 서비스 한도는 첫 배포 전 확인(H-21) · 평가는 호출 수를 본 뒤 실행(H-37) | 전 작업·P08·Q06 | 열림 | `14-delivery-plan.md` 10.2절 · `13-infra-security-ops.md` 13절 |
 
 ## 5. 확인 필요 통합표
 
@@ -362,7 +362,7 @@
 
 | 무엇 | 언제 | 어떻게 | 출처 문서 |
 | --- | --- | --- | --- |
-| 여러 줄 설명을 `--scope` 뒤에 붙인 시작 문구가 그대로 통하는지 · 조건부 설계 단계가 얼마나 도는지 | P00 | 첫 `/aidlc` 실행에서 확인하고 다르면 `14-delivery-plan.md` 9.2절 틀을 고침(H-16) | `14-delivery-plan.md` |
+| 여러 줄 설명을 `--scope` 뒤에 붙인 시작 문구가 그대로 통하는지 · 조건부 설계 단계가 얼마나 도는지 | P00 | 해당 없음(D-105, a에서 AI-DLC를 뺌) | 옛 `14-delivery-plan.md` |
 | uv 작업 공간의 `requires-python` 교집합 동작 · `ruff`의 `per-file-target-version`·`keep-runtime-typing` 키 · `pydantic` v2 최신판의 Python 3.9 지원 | P00 | 설치한 버전에서 `make lint`·`make test-py39`. 안 되면 `common/constraints-glue.txt`에서 지원 판으로 고정 | `03-architecture.md` |
 | `aws-cdk-lib`(jsii)가 Node 24.22.2에서 경고 없이 도는지 · cdk-nag 규칙 묶음·예외 목록 | P01 | `make synth` 결과 | `03-architecture.md` · `13-infra-security-ops.md` |
 | Data API 결과 크기 한도 · 여러 문장을 한 호출로 받는지 · `bedrock_integration` 컬럼 이름·KB 필드 매핑 속성 이름 | P01 · P05 | 문서 확인 → 나눠 읽기(`query_paged`) · 배포 때 마이그레이션 로그 · AWS 문서와 대조(H-32) | `03-architecture.md` · `04-data-model.md` |
@@ -374,7 +374,7 @@
 | 식약처 게시판 검색 화면 구조 · 기타 4곳(AU·PH·MX·SA) 차단 여부 · ICH Q1A~Q1E 통합 여부 | P02 배포 뒤 | 사람이 수동 확인 → `docs/worklog.md`(H-29) | `06-collect-dates.md` |
 | `TransactionCanceledException`의 항목별 취소 사유 순서 · SF가 같은 실행 이름·같은 입력을 다시 받을 때의 동작 · 같은 호스트 요청 간격의 컨테이너 간 공유 | P02 | mock 테스트로 고정하고 배포 뒤 1회 대조 · 표본 실행 로그에서 간격 위반 여부 | `04-data-model.md` · `06-collect-dates.md` |
 | `moto`가 DynamoDB 트랜잭션·GSI·Step Functions 정의 검사를 어디까지 흉내 내는지 · ASL 정의를 AWS 없이 검증할 수 있는 범위 | P02 · P05 | 단위 테스트로 직접 확인, 모자라면 메모리 가짜 · `cdk synth` + 정의 JSON 구조 테스트(실행 검증은 배포 뒤) | `15-test-strategy.md` · `07-parse-ingest-kb.md` |
-| Reverse Engineering 산출물(codekb) 재사용 선택이 뜨는지 · `intents.json`의 파일 형식과 두 브랜치 병합 때 충돌 모양 | P02 · 두 번째 intent | `/aidlc` 진행 중 확인(H-17) · 파일을 열어 보고 `14-delivery-plan.md` 3.2절 규칙을 맞춤 | `14-delivery-plan.md` |
+| Reverse Engineering 산출물(codekb) 재사용 선택이 뜨는지 · `intents.json`의 파일 형식과 두 브랜치 병합 때 충돌 모양 | — | 해당 없음(D-105, a에서 AI-DLC를 뺌) | 옛 `14-delivery-plan.md` |
 | 기관별 규칙표의 실제 화면 날짜 칸 | P03 이후 `date_rules` 초안 | 화면을 보고 초안(`approved: false`) → 결과 CSV 대조 → PR에서 승인(H-30) | `06-collect-dates.md` |
 | `kordoc` 버전·HWPX·PDF 품질·Node 24.22.2 동작·ARM64 빌드 시간(받은 판단 C4) · Lambda 메모리 3,008MB·900초·`/tmp` 4GB(시작값) · `allowScripts`가 필요한 Node 의존성 | P04 머지 뒤(S3) | 사람이 WSL에서 `docker buildx` + RIE 스모크 1건씩 · 표본 실행 실측(H-31). 20분 넘으면 arm64 러너, `kordoc`이 안 돌면 멈추고 묻는다 | `07-parse-ingest-kb.md` · `13-infra-security-ops.md` |
 | 표본에 같은 문서 개정 전후 판 쌍이 있는지 · `numbered` 개정 쌍 수·인용 단위 분포·조항 길이 p95 | P04 · P05 배포 뒤 | 레지스트리·`report.json` 집계. 쌍이 없으면 `SUPERSEDES`가 0이라 픽스처 문서로 증거를 대신하고 `HANDOFF.md`에 올림 | `08-graph.md` · `14-delivery-plan.md` |
@@ -426,7 +426,7 @@
 | D-076~D-084 | Q09~Q14 | 다시 잇기·줄어듦 가드 · `ABOUT` 승계 · "틀림" 간선 닫기 · 존재표 읽기 · 시점 없는 노드 · `draft` 간선 · 중복 접기 · Q12 → Q13 · Memory 저장 범위 | F4-24 · F5-21~F5-23 · F7-21~F7-23 · RISK-02 · RISK-10 |
 | D-085~D-091 | Q15~Q19 · R | 2차 화면 8개 · Trail 버킷 · CI 게이트 시작값 · 워크플로 수동 실행 · 반출본 만료 · 화면 승인 범위 · 새 작업 R19 | F8-21 · F0-22 · F2-22 · R19 · RISK-09 · RISK-13 |
 | D-092 | 각 작업 | 보강안 GR 판정(채택·유지·실험) | 1.4절 · RISK-27 |
-| D-093~D-098 | P01부터 | 배포 수명 · 1차 수용 기준 보정 · 계약·데이터 세부 · 에이전트·웹 세부 · AI-DLC 진행 · 실험·3차 로드맵 | F1-02 · F2-03 · F4-07 · NFR-COST-01 · RISK-07 · RISK-29~RISK-32 |
+| D-093~D-098 | P01부터 | 배포 수명 · 1차 수용 기준 보정 · 계약·데이터 세부 · 에이전트·웹 세부 · AI-DLC 진행(D-106으로 대체) · 실험·3차 로드맵 | F1-02 · F2-03 · F4-07 · NFR-COST-01 · RISK-07 · RISK-29~RISK-32 |
 | D-099 | P05 | 폐지 판도 `final` + `valid_to = 폐지일`(옛 DN-14) | GR-05 · NFR-TIME-01 · RISK-01 · RISK-05 |
 | D-100 | P01부터 | 일과 뒤 기본 `make pause` · Cognito User Pool은 `RqaData` · 모델 ID 정본 `config/models.yaml`(옛 DN-71) | F0-01 · NFR-COST-01 · RISK-07 · RISK-22 · RISK-30 |
 | D-101 | Q07 | 파싱 골든 원문 범위(옛 DN-72) | F3-23 · RISK-04 |
@@ -445,16 +445,16 @@
 
 ## 7. 사람이 확인할 것 통합 (H)
 
-근거: `HANDOFF.md` 1~6절 · `14-delivery-plan.md` 5·7절 · `01-requirements.md` 8절. 정본은 `HANDOFF.md`("할 일 → ✔ 체크 조건" 한 줄)이고 이 절은 요구·위험과 잇는 색인이다. 에이전트는 AWS 호출·배포를 하지 않으므로 아래는 모두 사람이 로컬(WSL)·콘솔·VS Code에서 한다.
+근거: `HANDOFF.md` 1~6절 · `14-delivery-plan.md` 5·7절 · `01-requirements.md` 8절. 정본은 `HANDOFF.md`("할 일 → ✔ 체크 조건" 한 줄)이고 이 절은 요구·위험과 잇는 색인이다. 에이전트는 AWS 호출·배포를 하지 않으므로 아래는 모두 사람이 로컬(WSL)·콘솔에서 한다.
 
 - 번호 대응(`00-conventions.md` 4절): 옛 `HANDOFF.md`의 원문자 1~15번 = `H-01`~`H-15`(번호 같음). 번호 없이 올렸던 구현 단계 항목 = `H-16`~`H-51`.
 
 | H | 시점(작업 → 단계) | 무엇(짧게) | 걸리는 요구·위험 |
 | --- | --- | --- | --- |
 | H-01~H-05 | 리포 시작 | 기본 브랜치·머지 옵션과 ruleset·보안 설정·옛 초안 브랜치 삭제 | NFR-SEC-01 · RISK-04 |
-| H-06~H-09 | 내 PC 준비 | 훅 켜기·AI-DLC 설치·VS Code에서 처음 켜기·설계 문서 넣기 | — |
+| H-06 · H-09 | 내 PC 준비 | 훅 켜기·설계 문서 넣기(H-07·H-08은 AI-DLC 전용이라 없앰, D-105) | — |
 | H-10~H-15 | P00 전(H-13은 P08 전) | 넣은 자료 훑기·CI gitleaks·P00 시작·골든셋 날짜 재확인·기준선 훑기·남은 결정(DN-14·DN-71·DN-72는 D-099~D-101로 닫힘) | RISK-12 |
-| H-16~H-18 | P00 · 작업마다 | P00 게이트·scope 확인 · 작업마다 질문·게이트·PR · 새 CI 잡을 필수 체크에 | NFR-TEST-01 · RISK-29 · RISK-31 |
+| H-16~H-18 | P00 · 작업마다 | P00 계획 승인·구현 지시 · 작업마다 계획 승인 → 구현 지시 → PR 확인 → 머지 지시 · 새 CI 잡을 필수 체크에 | NFR-TEST-01 · RISK-29 · RISK-31 |
 | H-19~H-23 | P01 머지 뒤, 첫 배포(S0) 전 | 계정 준비(MFA·플랜·Budgets 알람 3개) · SSO · Bedrock 모델·한도 · WSL 도구·`cdk bootstrap` · 계정 수준 가드 | F0-01 · F0-02 · NFR-COST-01 · RISK-07 · RISK-33 |
 | H-24~H-29 | P02 → S1 | 법령 Open API 키 · `collector_contact` 값 · 표본 쏠림 · 손으로 받는 파일 · 출처별 이용 조건 · `tests/live` | F1-01~F1-09 · NFR-POL-01 · RISK-11 · RISK-14 |
 | H-30 | P03 PR 리뷰 → S2 | `date_rules` 승인 | F2-01 · NFR-TIME-03 · RISK-23 |
@@ -486,7 +486,7 @@
 | D-086 · D-093 | 운영 | Trail 버킷은 2차 최종도 SSE-S3 · 배포 수명 명령 | 4 · 5 |
 | D-091 · D-098 | 새 작업·실험과 3차 순서 | R19 · X41~X44 · R 추천 순서 | 0 · 1.3 · 1.4 |
 | D-092 | 보강안 판정 | 채택 35 · 실험만 1 · 유지 2. GR별 결정은 1.4절 | 1.4 · 2 |
-| D-097 | AI-DLC 진행 | scope는 사람이 고르고 표는 추천, Construction은 직렬 | 4 |
+| D-097 → D-106 | 작업 진행 | AI-DLC scope는 a에 없음(D-105). `AGENTS.md` 6절 흐름, 직렬 | 4 |
 | D-099 | 폐지 문서의 판(옛 DN-14) | GR-05 A안 채택: 폐지 판도 `final` + `valid_to = 폐지일` | 1.4 · 2 · 4 · 6 |
 | D-100 | 일과 뒤 기본(옛 DN-71) | `make pause` · 모델 ID 정본 `config/models.yaml` | 1.2 · 3 · 4 · 5 · 6 · 7 |
 | D-101 | 파싱 골든 원문(옛 DN-72) | `license`를 확인한 출처만 짧은 발췌, 그 밖은 합성 글 | 4 · 6 · 7 |
@@ -515,8 +515,8 @@
 | --- | --- | --- |
 | 1절 개수(기능 77·NFR 26·R 19·GR 38)와 작업 열이 `01-requirements.md`·`10-graphrag-review.md`·`14-delivery-plan.md` 8절과 계속 같은지 | 그 문서를 고치는 모든 PR | ID를 다시 세어 이 문서를 맞춤 |
 | 1절 "기준선 문서와 절" 포인터가 영역 문서 개정 뒤에도 맞는지 | 영역 문서를 고치는 모든 PR | 같은 PR에서 절 번호를 고침(이 세션은 영역 문서의 절 제목을 보고 정함) |
-| 1.4절 증거의 테스트·지표 이름 | 해당 작업의 설계 단계 | `10-graphrag-review.md` 4절 "효과 측정"에서 옮긴 것. intent에서 이름이 달라지면 같은 PR에서 고침 |
-| 4절 가능성 등급과 RISK-29·RISK-31·RISK-33의 (추정) | P05·P06 시작 전 · 두 번째 intent 뒤 | 사람이 다시 평가(받은 문서에 없는 판단) |
+| 1.4절 증거의 테스트·지표 이름 | 해당 작업의 계획 | `10-graphrag-review.md` 4절 "효과 측정"에서 옮긴 것. 작업에서 이름이 달라지면 같은 PR에서 고침 |
+| 4절 가능성 등급과 RISK-31·RISK-33의 (추정)(RISK-29는 해당 없음) | P05·P06 시작 전 · 두 번째 작업 뒤 | 사람이 다시 평가(받은 문서에 없는 판단) |
 | 5절의 AWS·라이브러리 사실 | 5절의 각 작업 | 이 세션은 확인하지 않았다(받은 문서 기준). 공식 문서·실제 응답으로 확인 |
 
 ## 수용 기준

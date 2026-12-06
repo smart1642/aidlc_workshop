@@ -74,7 +74,7 @@ infra/cdk/
 | `target_account`(수집) | 런타임: Lambda `rqa-collect-targets` | 실행 입력의 값을 `sts:GetCallerIdentity`와 비교, 다르면 `COLLECT_FAILED`(`06-collect-dates.md`) |
 | `target_account`(적재) | 런타임: 적재 SF `CheckAccount`(SDK 통합) | 매니페스트 값과 비교, 다르면 `LOAD_FAILED`(`07-parse-ingest-kb.md`). 매니페스트 선택 필드(`05-contracts.md`) |
 | `make synth` | 로컬·CI | 자격 증명 없이 돎. `SYNTH_ACCOUNT`(테스트 전용 자리표시 `111111111111`, 실제 계정 아님)를 `account`와 `allowed_accounts`에 같이 넘김(받은 P01). `PHASE`(기본 `1`, 처음 시작하는 Q PR이 `2`로 올림 — D-102)를 `-c phase=`로 넘긴다. zip Lambda는 `make build-lambdas`가 만든 `build/lambda/<이름>`을 `Code.from_asset`으로 건다(`03-architecture.md` 3.3절 · 7.3절) |
-| 커밋 금지 파일 | `cdk.context.json` · `cdk-outputs*.json` · `*.local.json` · `*.pem` | 지금 `.gitignore`에는 `cdk.context.json` · `cdk-outputs.json` · `*.pem` · `.claude/settings.local.json` · `aidlc.settings.local.json`이 있다. P01이 `cdk-outputs*.json` · `*.local.json`을 더하고 `scripts/check-policy.sh`에 금지 파일 이름 규칙을 더한다(7.1절) |
+| 커밋 금지 파일 | `cdk.context.json` · `cdk-outputs*.json` · `*.local.json` · `*.pem` | 지금 `.gitignore`에는 `cdk.context.json` · `cdk-outputs.json` · `*.pem` · `.claude/settings.local.json`이 있다. P01이 `cdk-outputs*.json` · `*.local.json`을 더하고 `scripts/check-policy.sh`에 금지 파일 이름 규칙을 더한다(7.1절) |
 
 - `sts:GetCallerIdentity`는 IAM 권한이 필요 없는 호출이라 역할 정책에 넣지 않는다.
 
@@ -575,7 +575,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 | 7 | 워크플로 권한: 쓰기 권한은 `cd.yml`·`eval.yml` 잡의 `id-token: write`만. `pull_request_target`·`workflow_run` 금지 | Q17이 `check-policy.sh` 규칙 5를 이렇게 고친다(지금은 모든 `write`를 막는다) |
 
 - `check-policy.sh`를 고칠 때마다 일부러 어긴 예로 실패하는지 확인한다(`AGENTS.md` 5절).
-- `AGENTS.md` 3절: `.env`·API 키·AWS 키·토큰 커밋 금지(`.env.example`만) · AI-DLC 승인 우회 변수 설정 금지 · `main` 직접 push·공유 브랜치 force push 금지 · 허가 없는 외부 호스트 호출 금지 · 확인하지 않은 것을 "확인함"으로 쓰지 않음. 비밀이 올라갔으면 `SECURITY.md` 2절(키 폐기가 먼저).
+- `AGENTS.md` 3절: `.env`·API 키·AWS 키·토큰 커밋 금지(`.env.example`만) · 사람 승인(계획·구현 지시, 6절)을 건너뛰지 않음 · `main` 직접 push·공유 브랜치 force push 금지 · 허가 없는 외부 호스트 호출 금지 · 확인하지 않은 것을 "확인함"으로 쓰지 않음. 비밀이 올라갔으면 `SECURITY.md` 2절(키 폐기가 먼저).
 
 ### 7.2 비밀 처리
 
@@ -671,7 +671,7 @@ PR 검사는 기존 `ci.yml`에 잡을 더한다. `pr.yml`은 만들지 않는�
 
 | 시점 | 워크플로·잡 | 내용 | AWS 역할 | 단계 |
 | --- | --- | --- | --- | --- |
-| 있음 | `ci.yml` `policy` | `check-policy.sh`(비밀·`.env`·계정 ID·Action SHA 고정·승인 우회 변수) + gitleaks + Markdown 검사 | 없음 | 지금 |
+| 있음 | `ci.yml` `policy` | `check-policy.sh`(비밀·`.env`·계정 ID·Action SHA 고정) + gitleaks + Markdown 검사 | 없음 | 지금 |
 | 있음 | `ci.yml` `pr-rules` | 브랜치 이름·PR 대상, PR 제목 | 없음 | 지금 |
 | 있음 | Dependabot `github-actions` | 주 1회 `develop` 대상, 마이너·패치는 묶음 1개 | — | 지금 |
 | PR | `ci.yml` `build-test` · `py39` | 단계 목록의 정본은 `03-architecture.md`(audit 포함). synth는 `infra/cdk`에서 `npm ci` 뒤 `make synth`(= `npx cdk synth`, 자격 증명 없이 `SYNTH_ACCOUNT`) + cdk-nag 경고. `py39`는 3.9 런타임 테스트. synth는 P01 뒤부터 실제로 돈다(D-102) | 없음 | [1차] P00 |
@@ -874,7 +874,7 @@ arm64 빌드 준비 명령은 받은 `aws_setup.md` §6(`tonistiigi/binfmt`, `do
 | CD·평가 트리거 | "main 머지 시 배포·평가"(받은 11 §12) | 수동 실행만. 배포 잡만 승인 환경 | D-088 |
 | CI 게이트 값 | r@5 0.1 하락 · 인용 정확도 0.85 · 적절성 0.8 | D-087의 5개. 0.85·0.8은 기록만 | D-087 |
 | Budgets | 알람 3개(실제 + 예측) | 같은 금액 + 크레딧·환불 제외 + Cost Anomaly Detection | 크레딧이 있으면 알림이 안 온다(D-019) |
-| 산출물·규칙 위치 | `aidlc-docs/`, `memory/rqa-project-rules.md` | `aidlc/`, `aidlc/spaces/default/memory/project.md`·`AGENTS.md` | `inputs/README.md` 2절 |
+| 산출물·규칙 위치 | `aidlc-docs/`, `memory/rqa-project-rules.md` | `agent-docs/design/`(기준선), `AGENTS.md` | `inputs/README.md` 2절 |
 | 계정·연락처 값 | 예: `alarm_email`·`github_repo` 값 | `-c`·환경 변수로만 넘기고 어떤 파일에도 쓰지 않음 | 공개 리포(받은 13 §2) |
 
 ## 확인 필요

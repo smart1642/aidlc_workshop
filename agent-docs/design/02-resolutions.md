@@ -19,7 +19,7 @@
 | 기준선과 받은 문서 | 기준선이 먼저. DDL·JSON Schema 전문은 받은 03·04 글자 그대로. `contracts/`·`db/migrations/` 코드가 생기면 그 코드가 정본 |
 | 범위 | 1차(P00~P09) + 2차(Q01~Q19) 전부, 그다음 3차(R01~R19). 1차·2차는 만드는 순서이고 최종 상태는 2차. 실험 X01~X44는 선택 |
 | 사람·일정 | 전부 동률(1인). 날짜 없음(받은 문서의 날짜 붙은 확인 = 그 작업 단계에서 확인) |
-| 판정 21개 | 모두 반영. 받은 12 #17(AI-DLC 버전)은 v2로 대체. 받은 12 #20·#21은 받은 판단 B11·B12(추천대로)로 확정 |
+| 판정 21개 | 모두 반영. 받은 12 #17(AI-DLC 버전)은 대체(a는 AI-DLC를 쓰지 않음, D-105). 받은 12 #20·#21은 받은 판단 B11·B12(추천대로)로 확정 |
 | 받은 판단 A~E | 확정: 받은 판단 A1~A5·A9~A11, 받은 판단 B1~B13·B15~B18, D절 일부 · 해당 없음: 받은 판단 A6~A8·A12, 받은 판단 B14, 받은 판단 C7·C10, D절의 미팅 질문 · 배포해서 확인: 받은 판단 C1~C6·C8·C9(4절) |
 | 1차 임시 예외 | 받은 12 #6·#12~#15와 받은 판단 B4~B7·B10·B12·B18의 해소 작업이 모두 정해졌다(5절). Trail 버킷 SSE-S3만 2차 최종에도 그대로 둔다(D-086) |
 | 어긋난 곳 | 받은 문서끼리 어긋나 사슬만으로 안 풀리던 것 42건을 풀었다(9절). 반영한 결정은 10절 |
@@ -45,11 +45,11 @@
 
 | 규칙 | 내용 |
 | --- | --- |
-| 먼저 읽는 것 | 작업 단위(P0N·Qnn·Rnn)의 intent를 시작할 때 기준선이 첫 입력이다. 받은 문서보다 먼저 읽는다(D-018) |
+| 먼저 읽는 것 | 작업 단위(P0N·Qnn·Rnn)를 시작할 때(계획, `AGENTS.md` 6절 ①) 기준선이 첫 입력이다. 받은 문서보다 먼저 읽는다(D-018) |
 | 계약 본문 | DDL·JSON Schema 전문은 기준선에 옮기지 않는다. 기준선은 이름 + 핵심 필드 표 + 받은 문서 절 포인터만 쓴다. 전문은 받은 03·04 글자 그대로 |
 | 코드가 생기면 | `contracts/*.schema.json`·`db/migrations/*.sql`이 생긴 뒤에는 그 코드가 정본(받은 문서는 참고) |
 | 기준선끼리 어긋나면 | ID·S3 경로·레지스트리 속성·테이블·`clause_key` 문법은 `04-data-model.md`(받은 03·04를 옮긴 것), 오류 코드 표(HTTP·SSE)는 `05-contracts.md`가 정본이고 영역 문서는 그 이름을 쓴다(D-102) |
-| intent 산출물 | `aidlc/`의 intent 설계 산출물이 그 intent의 정본. 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다 |
+| 기준선 고침 | 기준선이 유일한 정본(D-105). 다르게 정해지면 새 D-번호와 함께 같은 PR에서 기준선을 고친다 |
 | 받은 문서 | `inputs/`는 고치지 않는다. 바뀐 판을 받으면 `_MMDD`를 붙여 새로 넣고 옛 판은 `archive/inputs/…`로 `git mv` |
 | 계약 변경 | ID·S3 경로·스키마·도구 이름·API 경로·결과 CSV 18칸은 덧붙이기만. 바꿔야 하면 코드를 쓰지 않고 멈춘다 → `DECISIONS-NEEDED.md`에 `DN-nn` |
 | 문서끼리 어긋남 | 사슬로 정해지면 사슬대로 쓰고 보고의 "설계와 다르게 한 곳"에 적는다. 사슬로 안 정해지면 근거와 추천으로 정해 `D-nnn`을 받고 9절에 한 줄 남긴다. 돈·법적 판단·개인 값·계약을 바꾸는 선택만 `DN-nn`으로 올린다(`00-conventions.md` 9절, D-019) |
@@ -78,7 +78,7 @@
 | 범위 | 1차(한 사이클) → 2차는 나중 | 1차 + 2차 전부(최종 상태 = 2차). 3차는 받은 14가 R01~R18로 정했고 R19를 더했다(D-091) | `01-requirements.md` · `14-delivery-plan.md` |
 | 사람 | 동률 + DB·ETL 담당 + 기획자 | 전부 동률(1인). 역할·담당 배정은 쓰지 않음 | `01-requirements.md` · `14-delivery-plan.md` |
 | 일정 | 날짜가 붙은 일정 | 날짜 없음. 날짜 붙은 확인은 "그 작업 단계에서 확인" | 모든 문서 |
-| 개발 도구 | 리허설 Claude Code, 현장 AI-DLC v1 + Kiro | Claude Code + AI-DLC v2(2.11.3). `/aidlc`는 사람이 VS Code에서(클라우드 세션은 대신하지 않음). Kiro 안 씀 | `03-architecture.md` · `14-delivery-plan.md` |
+| 개발 도구 | 리허설 Claude Code, 현장 AI-DLC v1 + Kiro | Claude Code만(클라우드 세션·로컬). AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). 흐름은 `AGENTS.md` 6절(D-106). Kiro 안 씀 | `03-architecture.md` · `14-delivery-plan.md` |
 | 계정 | 리허설 계정 → 해커톤 계정 | 개인 AWS 계정 1개(크레딧). 설정은 `inputs/setup/aws_setup.md`. 에이전트는 AWS 호출·배포 안 함 | `13-infra-security-ops.md` |
 | 저장소 | 비공개 추천 | 공개(public) — 2.2절 | `03-architecture.md` · `13-infra-security-ops.md` |
 | 입력 목록 | 원본 247행 CSV, `site_code = REF…` | `config/targets_public.csv` 247행, `site_code = PUB-{출처}-{nnn}` — 2.3절 | `06-collect-dates.md` |
@@ -124,14 +124,14 @@
 
 | 항목 | 받은 13 값 | 기준선 최종 값(이유) |
 | --- | --- | --- |
-| 버전 | v2(`awslabs/aidlc-workflows` main, 최신 릴리스) | v2 **2.11.3**, copy-runtime(D-013). v1·Kiro 문서는 참고만 |
-| 설치 3줄(설치 스크립트 → `aidlc config --harness claude --mcp none --yes` → `aidlc doctor`) | 첫 세션이 한다 | 하지 않는다. 이미 설치됨(D-013·D-014, `inputs/README.md` 2절). 버전 올리기는 `docs/guide/aidlc-setup.md`, `chore/aidlc-<버전>` PR로만 |
-| 만드는 것 | `.claude/` · `aidlc/` · `aidlc.settings.json` · `.gitignore` 블록. `*.local.json` 제외하고 커밋 | `aidlc.settings.json`은 이 설치본에 없다. 나머지는 이미 커밋됨. `.claude/` 런타임은 공식 릴리스 그대로 두고 고치지 않는다 |
-| `/aidlc` 시작 시점 | 설치 다음 세션부터 | 이미 쓸 수 있다. 해당 없음 |
-| 세션 = intent = 브랜치 = PR | 시작 문구 틀 + 브랜치 `{p0n-이름}` | 같다. 브랜치는 `<종류>/<이름>`(예 `feat/p02-collect`), PR 대상 `develop`. 시작 문구 틀은 `14-delivery-plan.md` 9절 |
-| 계획 크기 | AI-DLC가 고르게 두되 짧은 계획(예 `express`) 권장 | scope는 사람이 `--scope`로 적는다. 작업별 추천은 `14-delivery-plan.md` 9절(새 설계가 드는 작업은 `classic`, 좁은 변경은 `express`). 설치본 `.claude/scopes/`에 두 이름이 있다(D-097) |
-| 산출물 | `aidlc/`. 받은 문서의 `aidlc-docs/`는 안 씀 | 같다. `aidlc/spaces/default/intents/<YYMMDD>-<label>/` |
-| 프로젝트 규칙 파일 | `aidlc/spaces/default/memory/rqa-project-rules.md`를 첫 세션이 만듦 | `aidlc/spaces/default/memory/project.md`(AI-DLC가 매 단계 읽음, 이미 있음). 리포 운영 규칙은 `AGENTS.md` |
+| 버전 | v2(`awslabs/aidlc-workflows` main, 최신 릴리스) | AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). v1·Kiro 문서는 참고만 |
+| 설치 3줄(설치 스크립트 → `aidlc config --harness claude --mcp none --yes` → `aidlc doctor`) | 첫 세션이 한다 | 하지 않는다. AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). 옛 설치 안내는 `archive/docs/guide/aidlc-setup.md` |
+| 만드는 것 | `.claude/` · `aidlc/` · `aidlc.settings.json` · `.gitignore` 블록. `*.local.json` 제외하고 커밋 | 만들지 않는다. AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). `.claude/`·`aidlc/` 런타임은 a에서 뺐다 |
+| `/aidlc` 시작 시점 | 설치 다음 세션부터 | 해당 없음. AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포) |
+| 세션 = intent = 브랜치 = PR | 시작 문구 틀 + 브랜치 `{p0n-이름}` | AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). 작업 카드 1개 = 브랜치 1개 = PR 1개, 브랜치는 `<종류>/<이름>`(예 `feat/p02-collect`), PR 대상 `develop`. 시작 요청은 `14-delivery-plan.md` 9절(D-106) |
+| 계획 크기 | AI-DLC가 고르게 두되 짧은 계획(예 `express`) 권장 | AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). scope 없이 `AGENTS.md` 6절 ① 칸으로 계획을 짧게 보인다(`14-delivery-plan.md` 9.2절, D-106) |
+| 산출물 | `aidlc/`. 받은 문서의 `aidlc-docs/`는 안 씀 | AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). 산출물 폴더 없음, 받은 `aidlc-docs/`도 안 씀. 기준선이 정본 |
+| 프로젝트 규칙 파일 | `aidlc/spaces/default/memory/rqa-project-rules.md`를 첫 세션이 만듦 | AI-DLC 쓰지 않음(D-105, AI-DLC는 b 리포). 규칙은 `AGENTS.md` 한 곳(rqa 규칙 7절, 코드·테스트 8절, D-107) |
 
 ### 2.6 §6 정책 답
 
@@ -180,7 +180,7 @@
 | 받은 12 #14 | KMS·CloudTrail 순서 | 1차는 Trail 버킷 SSE-S3. production에서 키를 Security 스택으로 | 받은 판단 B7. 2차 최종에도 SSE-S3로 두고 키 이동은 `profile = prodlike`일 때만(D-086) | `13-infra-security-ops.md` |
 | 받은 12 #15 | 부트스트랩 | 1차 기본 부트스트랩, 권한 경계는 2차 | 받은 판단 B7: Q17에서 2차 형태로 → 권한 경계 묶음은 만들지 않는다(D-103) | `13-infra-security-ops.md` |
 | 받은 12 #16 | MCP 서버 클래스 | MCP Python SDK 2.0에서 `FastMCP`가 `MCPServer`로 바뀜(받은 문서 기준: 공식 이전 안내 확인). 문서의 "FastMCP"는 그 클래스. `mcp` 버전을 고정하고 2.x면 `from mcp.server.mcpserver import MCPServer` | 받은 판단 E절: 그대로. 버전 고정은 P06에서 확인(받은 판단 C6) | `03-architecture.md` · `09-retrieval-agent.md` |
-| 받은 12 #17 | AI-DLC 버전 | 현장은 v1(`v1` 브랜치 또는 v1.0.1 태그에서 받음) | **대체됨**: 13 §5·받은 판단 B14 취소 → AI-DLC v2(2.11.3) + Claude Code(D-013). 이 판정은 읽지 않는다 | `03-architecture.md` · `14-delivery-plan.md` |
+| 받은 12 #17 | AI-DLC 버전 | 현장은 v1(`v1` 브랜치 또는 v1.0.1 태그에서 받음) | **대체됨**: 13 §5·받은 판단 B14 취소 → a는 AI-DLC 없이 Claude Code(D-105, AI-DLC v2는 b 리포). 이 판정은 읽지 않는다 | `03-architecture.md` · `14-delivery-plan.md` |
 | 받은 12 #18 | 리랭크 | 2차(브리프). 원문 v9 "현장 필수"의 리랭크 표기는 v10에서 고침 | 없음. 도쿄 Cohere 리랭크는 Q11 | `09-retrieval-agent.md` |
 | 받은 12 #19 | 수집일 기준 판의 `version_id` | 수집일(KST) `YYYY-MM-DD` + `version_basis = collection`. 시점 질의에서 제외 | 없음 | `06-collect-dates.md` · `04-data-model.md` |
 | 받은 12 #20 | HTML 웹 문서 | 1차에 `html` 어댑터 포함(`blocks.src.adapter`에 값 추가) | **확정**: 받은 판단 B11 추천대로 | `07-parse-ingest-kb.md` · `05-contracts.md` |
@@ -205,7 +205,7 @@
 | 받은 판단 A1 | 1차 범위 구분이 맞나 | 1차 + 2차 전부. 1차·2차는 만드는 순서로만(13 §4) | 확정 |
 | 받은 판단 A2 | 1차부터 Cognito + Runtime JWT | 1차부터 | 확정 |
 | 받은 판단 A3·A4 | 세션(P00~P08)을 언제 · 2차를 언제·어디서 | 날짜 없음. P00부터 차례로, P08 다음 바로 Q01~Q19 | 확정 |
-| 받은 판단 A5 | 현장 AI-DLC 운전자 | 전부 동률(1인). v2는 `/aidlc`를 사람이 VS Code에서 | 확정 |
+| 받은 판단 A5 | 현장 AI-DLC 운전자 | 전부 동률(1인). a는 AI-DLC를 쓰지 않는다(D-105) | 확정 |
 | 받은 판단 A6 | 팀원의 리허설 참여 범위 | 전부 동률이라 팀원이 없음 | 해당 없음 |
 | 받은 판단 A7·A8 | 기획자 역할(골든셋 확인·결과 CSV 검토) · 파싱 Lambda·`revision_chain` SQL 담당 | 골든셋 확인도, 파싱·SQL도 모두 동률 | 해당 없음(역할·담당 배정). 확인과 작업은 동률이 함 |
 | 받은 판단 A9 | 저장소 공개 여부, 247행·표본 CSV·날짜 골든셋 커밋 | 공개. 원본 247행·옛 코드(`REF…`)·참조 값은 넣지 않고 `config/targets_public.csv`(PUB 코드)만 | 확정. 골든셋 값의 커밋 범위는 D-067 |
@@ -230,7 +230,7 @@
 | 받은 판단 B11 | HTML 웹 문서 어댑터를 1차에 포함 | 추천대로 | 확정 |
 | 받은 판단 B12 | 1차 평가는 `--target local`, LLM 채점 정확성·근거성 각 0~2 | 먼저 이렇게 → Q17(5절) | 확정 |
 | 받은 판단 B13 | `common/`·`glue/`·`kg/`는 Python 3.9 문법(Glue 버전 확인 필요) | 추천대로 | 확정. 3.9 런타임 테스트를 CI에 둔다(D-026). Glue 버전은 P05 배포에서 확인(받은 판단 C3) |
-| 받은 판단 B14 | AI-DLC v1.0.1 규칙, Kiro IDE Vibe 모드 | **취소** → AI-DLC v2 + Claude Code(13 §5) | 해당 없음 |
+| 받은 판단 B14 | AI-DLC v1.0.1 규칙, Kiro IDE Vibe 모드 | **취소** → Claude Code만(a는 AI-DLC 없음, D-105) | 해당 없음 |
 | 받은 판단 B15 | 2차 사유 요약 모델은 새 SSM 키 `/rqa/models/reason` | 추천대로. Q01에서 쓰기 시작 | 확정 |
 | 받은 판단 B16 | Aurora 최대 ACU 4, production 환경은 계정 분리 | 추천대로(시작값) | 확정 |
 | 받은 판단 B17 | 2차 작업 순서 제안: 평가 → 검색 → 적재 → 그래프 → 에이전트 → 안전 → 수집 → 웹 → 운영 | 추천대로. 그러나 13 §4는 "Q01 → Q19 (의존 순서)" | 확정: Q01 → Q19, 의존 우선(D-071). "평가 맨 앞"은 Q16이 Q12보다 앞서 의존을 어긴다 |
@@ -264,7 +264,7 @@
 
 | 받은 판단 E절 항목 | 받은 내용 | 0절 답 | 상태 |
 | --- | --- | --- | --- |
-| 첫째 | AI-DLC 저장소 `main`은 v2, v1은 `v1` 브랜치·v1.0.1 태그 | AI-DLC는 v2(main·최신 릴리스). v1 내용은 참고만 | 확정 |
+| 첫째 | AI-DLC 저장소 `main`은 v2, v1은 `v1` 브랜치·v1.0.1 태그 | a는 AI-DLC를 쓰지 않음(D-105, b가 v2). v1 내용은 참고만 | 확정 |
 | 둘째·셋째 | MCP Python SDK 2.0에서 `FastMCP` → `MCPServer` · 표본을 줄이면 26건이 아니라 29건 | 그대로 | 확정(MCP 버전 고정은 P06에서 확인, 받은 판단 C6) |
 | 넷째 | 트렌드 조사(09·10 "실험 메뉴")의 버전·날짜는 조사일 기준, 출처 URL 일부 누락, re:Invent 2026 발표분 미반영 | 설치 전에 다시 확인 — 그대로 | 배포해서 확인(실험 X 시작 전, H-51) |
 | 다섯째 | 받은 문서의 `(제안)` 표시는 원문에 없어 새로 채운 것. Aurora DDL 추가 컬럼·레지스트리 결과 행·GSI2·CDK context 키·Step Functions 상태 정의는 고쳐질 수 있음 | 0절에 별도 답 없음 | 확정: 기준선 값으로 만들고(D-095), 배포에서 고쳐지면 해당 PR에서 기준선을 고친다 |
@@ -311,12 +311,12 @@
 | --- | --- | --- | --- |
 | 리포 이름 `rqa` | 이 리포(`aidlc_workshop`)에서 개발 | D-015 | `03-architecture.md` |
 | 설계 문서 `docs/design/`·`docs/setup/` 등 | `inputs/` 아래 | `AGENTS.md` 1 | 모든 문서 |
-| AI-DLC 설치 스크립트 → `aidlc config` | 2.11.3이 이미 설치됨(copy-runtime). 버전 올리기는 `docs/guide/aidlc-setup.md` | D-013·D-014 | `14-delivery-plan.md` |
-| 규칙 파일 `memory/rqa-project-rules.md`·`aidlc.settings.json` | `memory/project.md`. `aidlc.settings.json`은 이 설치본에 없음 | `.claude/CLAUDE.md` | `14-delivery-plan.md` |
+| AI-DLC 설치 스크립트 → `aidlc config` | 설치하지 않음(a는 AI-DLC 없음). 옛 안내는 `archive/docs/guide/aidlc-setup.md` | D-105 | `14-delivery-plan.md` |
+| 규칙 파일 `memory/rqa-project-rules.md`·`aidlc.settings.json` | `AGENTS.md`(7·8절). AI-DLC 규칙 파일은 없음 | D-105 · D-107 | `14-delivery-plan.md` |
 | 브랜치 `p00-kickoff` 등 `p0n-이름` | `<종류>/<이름>`(예 `feat/p00-kickoff`), PR은 `develop` 대상 | `CONTRIBUTING.md` 2 | `14-delivery-plan.md` |
-| 클라우드 세션에서 `/aidlc` 진행 | `/aidlc`는 내 PC VS Code에서만. 클라우드 세션은 질문·게이트를 대신하지 않음 | `AGENTS.md` 6 | `14-delivery-plan.md` |
+| 클라우드 세션에서 `/aidlc` 진행 | AI-DLC 없음. 클라우드 세션·로컬 모두 계획 승인 → 구현 지시 흐름 | `AGENTS.md` 6 · D-106 | `14-delivery-plan.md` |
 | 루트 `CLAUDE.md`에 규칙 | 규칙은 `AGENTS.md` 한 곳(`CLAUDE.md`는 import만). rqa 규칙은 `AGENTS.md` 7절 | `AGENTS.md` | `03-architecture.md` |
-| 산출물 `aidlc-docs/` | `aidlc/spaces/default/intents/` | 받은 13 §5 | `03-architecture.md` |
+| 산출물 `aidlc-docs/` | 산출물 폴더 없음(기준선이 정본) | 받은 13 §5 · D-105 | `03-architecture.md` |
 | P00이 만드는 PR 검사 워크플로·gitleaks | CI `policy`에 gitleaks 이미 있음. P00은 기존 `ci.yml`에 빌드·테스트 잡만 더함(D-025) | D-017 | `13-infra-security-ops.md` · `15-test-strategy.md` |
 | 문서 속 날짜·일정 | 날짜 없음. "그 단계에서 확인"으로 읽음 | 받은 13 §1, `AGENTS.md` 4 | 모든 문서 |
 
@@ -336,15 +336,15 @@
 | 일정·날짜(리허설·현장 날짜, 날짜가 붙은 "확인"·"마무리") | 그 작업(P·Q·R) 단계에서 확인. 문서 기준일 2026-12-04와 지난 조사 날짜는 써도 된다 |
 | 팀·역할(동률 리드, DB·ETL 담당, 기획자, 받은 판단 A5~A8, "동률이 정할 것") | 전부 동률(1인). 역할·담당 배정 없음 |
 | 해커톤·리허설·현장 구분, 발표·녹화·준비물·주최 시간표·SA 미팅·반입 허용 범위 | 구분 없음. 1차·2차는 만드는 순서. 받은 P09 S9의 "녹화본 1개"는 증거에서 뺀다 |
-| Kiro·AI-DLC v1(`inputs/aidlc-v1/`, `.kiro/steering`, "Using AI-DLC", 받은 12 #17, 받은 판단 B14, 받은 판단 C7) | AI-DLC v2 + Claude Code. v1 문서는 참고만 |
+| Kiro·AI-DLC v1(`inputs/aidlc-v1/`, `.kiro/steering`, "Using AI-DLC", 받은 12 #17, 받은 판단 B14, 받은 판단 C7) | Claude Code만(AI-DLC는 쓰지 않음, D-105). v1 문서는 참고만 |
 | 계정 3단계(리허설 계정 → 해커톤 계정 → 이후, 받은 결정 운영-R18) | 개인 AWS 계정 1개. context 키 이름(`allowed_accounts` 등)은 계약이라 바꾸지 않는다 |
 | 비공개 저장소 가정(받은 prompts/README §2 1·4번, 받은 판단 A9 추천) | 공개. 원본 247행·참조 목록·기존 시스템 코드를 넣지 않는다 |
 | 옛 코드 `REF…`, 참조 값 | `PUB-{출처}-{nnn}`. 결과 CSV 17·18칸은 항상 빈 값 |
-| 정본 폴더 목록의 `aidlc-docs/`, 받은 aidlc-v1의 `aidlc-docs/` | `aidlc/`로 읽는다. 폴더 정본에서 `aidlc-docs/`는 뺀다 |
-| "머지는 사람만"(받은 prompts/README §3 5번), "동률이 PR을 리뷰하고 머지" | 머지는 사람이 한다(작업 브랜치 → `develop`은 Squash). 머지 조건은 CI 초록이고 리뷰 승인은 요구하지 않는다(`CONTRIBUTING.md` 3·4절). 리뷰어가 없으므로 PR 올리기 전에 스스로 diff를 읽는다 |
-| "세션 1개 = Claude Code 클라우드 세션 1개", 코드 블록을 새 세션에 붙여 넣기 | intent 1개 = 브랜치 1개 = PR 1개. `/aidlc`는 사람이 VS Code에서 시작한다 |
+| 정본 폴더 목록의 `aidlc-docs/`, 받은 aidlc-v1의 `aidlc-docs/` | 만들지 않는다(산출물 폴더 없음, D-105). 폴더 정본에서 `aidlc-docs/`는 뺀다 |
+| "머지는 사람만"(받은 prompts/README §3 5번), "동률이 PR을 리뷰하고 머지" | 머지는 사람이 지시하고 에이전트가 한다(작업 브랜치 → `develop`은 Squash, `AGENTS.md` 6절 ⑤, D-106). 머지 조건은 CI 초록이고 리뷰 승인은 요구하지 않는다(`CONTRIBUTING.md` 3·4절). 리뷰어가 없으므로 PR 올리기 전에 스스로 diff를 읽는다 |
+| "세션 1개 = Claude Code 클라우드 세션 1개", 코드 블록을 새 세션에 붙여 넣기 | 작업 카드 1개 = 브랜치 1개 = PR 1개. 흐름은 `AGENTS.md` 6절(D-106) |
 | P09 체크리스트의 날짜·계정(날짜 칸, 마무리 날짜, 리허설 계정) | 단계 S0~S9와 증거는 유지, 날짜 칸은 "그 단계에서"로. 머지한 작업의 단계 S는 다음 배포일에 확인하고(배포일 묶음 추천 P03·P05·P08 뒤) P09에서 전체를 다시 확인한다(D-037 · D-102) |
-| 시간 한도("리허설 2시간·현장 30분 넘게 막히면", 클라우드 세션 30분) | 쓰지 않는다. 막히면 "못 한 일"로 보고하고(`AGENTS.md` 7 보고 4칸), 같은 원인의 수정이 3회 실패하면 멈춘다(D-097) |
+| 시간 한도("리허설 2시간·현장 30분 넘게 막히면", 클라우드 세션 30분) | 쓰지 않는다. 막히면 "못 한 일"로 보고하고(`AGENTS.md` 7 보고 4칸), 같은 원인의 수정이 3회 실패하면 멈춘다(`14-delivery-plan.md` 10.2절) |
 | 받은 `CLAUDE.md` 초안·`kickoff/` | 이 리포 정책으로 대체됨. 규칙은 `AGENTS.md` 7절 |
 
 ## 8. 받은 문서 표기를 읽는 법
@@ -434,7 +434,7 @@
 | D-091 · D-092 · D-098 | 3차·실험 추가 | R19 · X41~X44 · 순서 조정 | 0 · 1.1 · 2.1 · 8 |
 | D-093 | 배포 수명 | `make deploy`·`pause`·`resume`·`down`·`down-all` | 2.8 |
 | D-095 | 받은 문서의 제안값 | 기준선 값으로 확정해 만든다 | 4.5 |
-| D-097 | AI-DLC 진행 방식 | scope는 사람이 고르고 추천은 `14-delivery-plan.md` · 3회 실패하면 멈춤 | 2.5 · 7 |
+| D-097 → D-105 · D-106 | 작업 진행 방식 | AI-DLC 없음 · `AGENTS.md` 6절 흐름 · 3회 실패하면 멈춤(`14-delivery-plan.md` 10.2절) | 1.2 · 2.1 · 2.5 · 4 · 6.1 · 7 |
 | D-099 | 폐지 문서의 판(DN-14, 사람 결정) | 판·조항은 `final` + `valid_to = 폐지일`, `withdrawn`은 문서 상태에만. 받은 03 값 규칙의 뜻 변경이라 `05-contracts.md` 장부에 "값 규칙 변경(사람 승인)" 행 | 3 · 4.2 · 9 |
 | D-100 | 일과 뒤 기본(DN-71) | `make pause`(스택 전부 남김) · 오래 안 쓰면 반출 뒤 `down-all` · `down`은 고장·재설치용 · Cognito User Pool은 `RqaData` · 쉬는 동안 월 4~8 USD 추정 | 2.8 · 9 |
 | D-101 | 파싱 골든셋 원문(DN-72) | `license`를 확인한 출처만 짧은 발췌, 그 밖은 합성 글 | 3 |
@@ -450,9 +450,9 @@
 | 항목 | 받은 문서 | 기준선 | 이유 |
 | --- | --- | --- | --- |
 | 예시 계정 ID | 받은 13 §2: `111111111111`만 | `111111111111`·`123456789012` | 리포 정책(`AGENTS.md` 3, D-017) |
-| AI-DLC 설치·규칙 파일·브랜치 이름 | 받은 13 §5: 설치 3줄, `rqa-project-rules.md`, `{p0n-이름}` | 설치 생략, `project.md`, `<종류>/<이름>` | `inputs/README.md` 2절 |
-| 계획 크기 | 받은 13 §5: AI-DLC가 고르게 두되 `express` 권장 | 사람이 `--scope`로 고르고 작업별 추천표를 둔다 | AI-DLC 2.11.3은 scope를 사람이 적는다(D-097) |
-| 머지 주체 | 받은 prompts/README §3: 머지는 사람만 | 같다(사람이 머지). 리뷰 승인은 요구하지 않고 CI 초록이 머지 조건 | `CONTRIBUTING.md` 3·4절 |
+| AI-DLC 설치·규칙 파일·브랜치 이름 | 받은 13 §5: 설치 3줄, `rqa-project-rules.md`, `{p0n-이름}` | AI-DLC 쓰지 않음, 규칙은 `AGENTS.md`, `<종류>/<이름>` | `inputs/README.md` 2절 · D-105 |
+| 계획 크기 | 받은 13 §5: AI-DLC가 고르게 두되 `express` 권장 | AI-DLC scope 없음. 계획은 `AGENTS.md` 6절 ① 칸으로 짧게 | D-105 · D-106 |
+| 머지 주체 | 받은 prompts/README §3: 머지는 사람만 | 사람이 지시하면 에이전트가 머지(D-106). 리뷰 승인은 요구하지 않고 CI 초록이 머지 조건 | `CONTRIBUTING.md` 3·4절 |
 | P09 S9 증거 | "녹화본 1개" | 증거에서 뺌 | 녹화·발표 전제 무효(7절) |
 | P09의 확인 시점 | P00~P08 머지 뒤 S0~S9를 한 번에 | 머지한 작업의 단계 S를 다음 배포일에 확인(묶음 추천 P03·P05·P08 뒤), P09는 전체 재확인 | 어긋남이 늦게 드러나는 것을 줄인다(D-037 · D-102) |
 | 일과 뒤 삭제 | 받은 13 §8: 끝나면 `cdk destroy` | 기본은 `make pause`(스택 전부 남김). 오래 안 쓰면 반출 뒤 `make down-all` | 서버리스라 쉬는 동안 과금이 거의 없고, 지우면 Cognito 사용자·`sub`·CloudFront 도메인·판 이력이 바뀌거나 사라진다(D-093 · D-100) |

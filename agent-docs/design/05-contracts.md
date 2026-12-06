@@ -70,7 +70,7 @@
 | 웹 API | FastAPI 라우터(`web/api/app/routers/`)와 `/api/openapi.json` | 경로·헤더 목록(9절) |
 
 - 받은 문서는 넣은 뒤로 고치지 않는다(D-016). 계약을 바꿔야 하면 받은 04를 고치는 것이 아니라 11절 절차를 밟는다.
-- intent의 설계 산출물(`aidlc/`)이 그 intent의 정본이다. 여기와 다르게 정해지면 같은 PR에서 이 문서를 고친다(D-018).
+- 기준선(이 문서 포함)이 유일한 정본이다(D-105). 다르게 정해지면 새 D-번호와 함께 같은 PR에서 이 문서를 고친다(D-018).
 
 ### 1.3 하위 호환 검사와 공용 예
 
@@ -564,7 +564,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 종류 | 해당하는 것 | 절차 |
 | --- | --- | --- |
 | 덧붙이기(MINOR) | 선택 필드 · enum 값 추가 · 새 도구 · 새 API 경로 · 새 테이블 행·컬럼 · 새 스키마 파일 | 그 작업(P·Q·R) PR 하나에서 함께: 스키마(`x-schema-version` `1.x`) · 직전 버전 사본을 `contracts/examples/history/`에(하위 호환 검사기와 함께 처음 MINOR를 올리는 PR에서 만든다, D-103) · `contracts/examples/` 예 · `rqa_common.schemas`·`enums` · 테스트(`make contracts`) · 도구면 `tools/gateway_tools.json` · 이 문서 10.2절 한 줄 |
-| 바꾸기(MAJOR) | 이름·타입·뜻 변경 · 필수 추가 · enum 값 삭제 · CSV 칸 순서·이름 · 경로·ID 꼴 | 코드를 쓰지 않고 멈춘다 → 사람에게 묻는다(`/aidlc` 안이면 그 질문으로) → `DECISIONS-NEEDED.md`에 `DN-nn`(선택지·추천·이유) → 정해지면 `agent-docs/DECISIONS.md`에 D-번호 → 그 뒤 한 PR로 스키마(`2.0`)·예·모델·읽는 쪽·이 문서 |
+| 바꾸기(MAJOR) | 이름·타입·뜻 변경 · 필수 추가 · enum 값 삭제 · CSV 칸 순서·이름 · 경로·ID 꼴 | 코드를 쓰지 않고 멈춘다 → 사람에게 묻는다 → `DECISIONS-NEEDED.md`에 `DN-nn`(선택지·추천·이유) → 정해지면 `agent-docs/DECISIONS.md`에 D-번호 → 그 뒤 한 PR로 스키마(`2.0`)·예·모델·읽는 쪽·이 문서 |
 | 문서와 코드가 다름 | 기준선·받은 문서와 코드가 어긋남 | 코드를 맞추지 말고 먼저 묻는다 |
 | (확인 필요) 속성 | AWS 속성 이름처럼 확인하지 않은 값 | 추측하지 않는다. `TODO(확인 필요)` 주석 + 설정값으로 뺀다 |
 | 동시 수정 | `contracts/` | 두 작업이 같은 스키마 파일을 동시에 고치지 않는다(받은 prompts/README §1, 추정) |
@@ -639,7 +639,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 무효화·`reprocess` 순서 | 01 F4-06 · 03 §2.3 · 04 §1: 1차 | [2차] Q09. 1차에 `invalidate`가 오면 `LOAD_FAILED` | 받은 07 §18 · 06 §3-1 · P05 · P10이 2차(D-042) |
 | 계약 변경 절차 | prompts/README §6: 사람이 `04_contracts.md`를 먼저 고친 뒤 이어 감 | 받은 문서는 고치지 않는다. `DECISIONS-NEEDED.md` → D-번호 → `contracts/`와 이 문서 | D-016 · `AGENTS.md` 7절 |
 | 범위·순서 표기 | 02 §6 초안: "지금 범위는 1차", 날짜가 붙은 확인 | 1차 + 2차 전부(만드는 순서), 확인은 해당 작업 단계에서 | 받은 13 §1·§4 |
-| 폴더·검사 | P00: `aidlc-docs/` 폴더, PR 검사 워크플로 새로 만듦, 브랜치 `p00-kickoff` | `aidlc/` · CI `policy`·`pr-rules`가 이미 있고 P00은 `ci.yml`에 잡만 더함 · 브랜치 `feat/p00-kickoff` | `inputs/README.md` 2절 · D-017 · D-025 |
+| 폴더·검사 | P00: `aidlc-docs/` 폴더, PR 검사 워크플로 새로 만듦, 브랜치 `p00-kickoff` | 산출물 폴더 없음(기준선이 정본, D-105) · CI `policy`·`pr-rules`가 이미 있고 P00은 `ci.yml`에 잡만 더함 · 브랜치 `feat/p00-kickoff` | `inputs/README.md` 2절 · D-017 · D-025 |
 | 2차 모델 바꾸기 | 10 §9: 2차 `GET·PUT /api/admin/models` | 2차는 GET만, PUT은 [3차] R14 | 받은 판단 B18 · 받은 14 §1 R14가 10보다 우선(D-066) |
 | `schema_version` 정의 | 04 전 스키마: `{"const": "1.0"}` | 패턴 `^1\.[0-9]+$`, 파일별 현재 버전은 `x-schema-version` | `const`로는 `1.1` 파일이 옛 스키마에서, 옛 파일이 새 스키마에서 떨어진다. 불변 경로 `parsed/`에는 옛 버전 파일이 계속 남는다(D-027) |
 | `schema_version` 필수 범위 | 04 §10 문장: "모든 스키마 필수" | 스키마 본문대로 manifest · blocks · clauses · report 4종만 필수 | 본문(필수 목록)이 정본이다 |
