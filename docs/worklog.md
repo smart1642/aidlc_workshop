@@ -25,6 +25,13 @@
 
 ## 기록
 
+## 2026-12-06 14:00 · S8
+
+- 배경: Q13 도구 Lambda·Gateway·Policy 구현(D-154). 배포 전
+- 작업: 시작값 추가, MCP 왕복(프로세스 안 서버)으로 도구 10종 호출 경로 실행(`tests/unit/agent/test_tools_gateway.py`)
+- 결과: 로컬 도구와 같은 봉투·이름(경로 확인용, 실측 아님). Gateway 실제 지연은 배포 뒤(H-161)
+- 후속: thresholds.yaml 새 키 agent.tool_timeout_s = 15(MCP 한 호출 읽기 제한, 도구 Lambda 제한 20초 안: KB 5 + SQL 5 + 리랭크 2 + 여유)
+
 ## 2026-12-06 13:00 · S5
 
 - 배경: Q10 그래프 TBox·간선 4종 구현(D-151~D-153). 실제 적재·모델 호출 전
