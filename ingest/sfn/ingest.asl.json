@@ -1,5 +1,5 @@
 {
-  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name. Q06: a needs_ocr answer of Parse runs Textract (StartOcr .. OcrDone, 30 s x 40) and calls Parse again (07 14, D-125).",
+  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name. Q06: a needs_ocr answer of Parse runs Textract (StartOcr .. OcrDone, 30 s x 40) and calls Parse again (07 14, D-125). Q09 (07 17): MarkInvalid marks the invalidated VER items, GuardMap runs Guardrails G3 per document, both Glue jobs get --allow_shrink, a held load gate ends LOAD_HELD (ops notice, no KB ingestion), a revision notice marks notified_at then publishes to rqa-revision once.",
   "StartAt": "ValidateManifest",
   "TimeoutSeconds": 12600,
   "States": {
@@ -9,7 +9,8 @@
       "TimeoutSeconds": 60,
       "Parameters": {
         "manifest_key.$": "$.manifest_key",
-        "ingest_run_id.$": "$$.Execution.Name"
+        "ingest_run_id.$": "$$.Execution.Name",
+        "execution_input.$": "$$.Execution.Input"
       },
       "ResultPath": "$.manifest",
       "Retry": [
@@ -132,12 +133,101 @@
           "Next": "ReleaseLockOnError"
         }
       ],
-      "Next": "MapA"
+      "Next": "MarkInvalid"
     },
     "Locked": {
       "Type": "Fail",
       "Error": "LOCKED",
       "Cause": "another ingest run holds LOCK#INGEST"
+    },
+    "MarkInvalid": {
+      "Comment": "Q09 (07 17.2): the invalidated VER items get doc_status = invalid + reason before any step plans the document; LATEST is recomputed by abox-load (registry finalize).",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.invalidations",
+      "MaxConcurrency": 10,
+      "ItemSelector": {
+        "pk.$": "$$.Map.Item.Value.pk",
+        "sk.$": "$$.Map.Item.Value.sk",
+        "reason.$": "$$.Map.Item.Value.reason",
+        "at.$": "$$.State.EnteredTime"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MarkVersionInvalid",
+        "States": {
+          "MarkVersionInvalid": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
+            "TimeoutSeconds": 30,
+            "Parameters": {
+              "TableName": "${RegistryTableName}",
+              "Key": {
+                "PK": {
+                  "S.$": "$.pk"
+                },
+                "SK": {
+                  "S.$": "$.sk"
+                }
+              },
+              "UpdateExpression": "SET doc_status = :s, #r = :r, invalidated_at = :t",
+              "ConditionExpression": "attribute_exists(PK)",
+              "ExpressionAttributeNames": {
+                "#r": "reason"
+              },
+              "ExpressionAttributeValues": {
+                ":s": {
+                  "S": "invalid"
+                },
+                ":r": {
+                  "S.$": "$.reason"
+                },
+                ":t": {
+                  "S.$": "$.at"
+                }
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.TaskFailed"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "MarkInvalidFailed"
+              }
+            ],
+            "End": true
+          },
+          "MarkInvalidFailed": {
+            "Type": "Fail",
+            "Error": "INVALIDATE_MARK_FAILED",
+            "Cause": "the registry VER item of an invalidation could not be marked"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "MapA"
     },
     "MapA": {
       "Type": "Map",
@@ -558,7 +648,9 @@
       "MaxConcurrency": 5,
       "ItemSelector": {
         "doc_id.$": "$$.Map.Item.Value.doc_id",
-        "ingest_run_id.$": "$$.Execution.Name"
+        "ingest_run_id.$": "$$.Execution.Name",
+        "source.$": "$$.Map.Item.Value.source",
+        "invalidated.$": "$$.Map.Item.Value.invalidated"
       },
       "ItemProcessor": {
         "ProcessorConfig": {
@@ -611,6 +703,70 @@
           "Next": "ReleaseLockOnError"
         }
       ],
+      "Next": "GuardMap"
+    },
+    "GuardMap": {
+      "Comment": "Q09 (07 17.3): Guardrails G3 per document (rqa-guard-lambda). Held clauses become guardrails review lines in staging/review/ that abox-load keeps out of curated/kb/. A failed Lambda fails the run (fail closed); a failed guardrail call holds its batch.",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.groups",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "doc_id.$": "$$.Map.Item.Value.doc_id",
+        "ingest_run_id.$": "$$.Execution.Name"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "Guard",
+        "States": {
+          "Guard": {
+            "Type": "Task",
+            "Resource": "${GuardFunctionArn}",
+            "TimeoutSeconds": 240,
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException",
+                  "States.Timeout"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "GuardFailed"
+              }
+            ],
+            "End": true
+          },
+          "GuardFailed": {
+            "Type": "Fail",
+            "Error": "GUARD_FAILED",
+            "Cause": "rqa-guard-lambda failed for a document (fail closed)"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
       "Next": "AboxLoad"
     },
     "AboxLoad": {
@@ -621,7 +777,8 @@
         "JobName": "${AboxJobName}",
         "Arguments": {
           "--run_id.$": "$$.Execution.Name",
-          "--manifest_key.$": "$.manifest.manifest_key"
+          "--manifest_key.$": "$.manifest.manifest_key",
+          "--allow_shrink.$": "$.manifest.allow_shrink"
         }
       },
       "ResultSelector": {
@@ -659,7 +816,8 @@
         "JobName": "${CuratedJobName}",
         "Arguments": {
           "--run_id.$": "$$.Execution.Name",
-          "--manifest_key.$": "$.manifest.manifest_key"
+          "--manifest_key.$": "$.manifest.manifest_key",
+          "--allow_shrink.$": "$.manifest.allow_shrink"
         }
       },
       "ResultSelector": {
@@ -720,6 +878,71 @@
           "Next": "ReleaseLockOnError"
         }
       ],
+      "Next": "IsHeld"
+    },
+    "IsHeld": {
+      "Comment": "Q09 (07 17.1): the KB count gate or the graph shrink guard held the run.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.load_summary.summary.gate.held",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.load_summary.summary.gate.held",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "NotifyHeld"
+        }
+      ],
+      "Default": "LoadOk"
+    },
+    "NotifyHeld": {
+      "Comment": "Ops notice to rqa-ops (RqaObservability, a name-rule ARN). The topic may not exist yet (13 5 rule 5): a failed publish goes on.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "TimeoutSeconds": 30,
+      "Parameters": {
+        "TopicArn": "${OpsTopicArn}",
+        "Subject.$": "States.Format('[rqa] LOAD_HELD - {}', $$.Execution.Name)",
+        "Message.$": "States.Format('RQA {} | LOAD_HELD | {}', $$.Execution.Name, States.JsonToString($.load_summary.summary.gate))"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.ops_notice_error",
+          "Next": "LoadHeld"
+        }
+      ],
+      "Next": "LoadHeld"
+    },
+    "LoadHeld": {
+      "Type": "Pass",
+      "Result": {
+        "result_code": "LOAD_HELD"
+      },
+      "ResultPath": "$.outcome",
+      "Next": "HeldNoIngestion"
+    },
+    "HeldNoIngestion": {
+      "Comment": "No StartIngestionJob and no ingested_at; curated/kb/ is synced by the next run.",
+      "Type": "Pass",
+      "Result": null,
+      "ResultPath": "$.kb",
+      "Next": "ReleaseLock"
+    },
+    "LoadOk": {
+      "Type": "Pass",
+      "Result": {
+        "result_code": "OK"
+      },
+      "ResultPath": "$.outcome",
       "Next": "HasKbChanges"
     },
     "HasKbChanges": {
@@ -760,6 +983,14 @@
           "IntervalSeconds": 60,
           "BackoffRate": 1,
           "MaxAttempts": 3
+        },
+        {
+          "ErrorEquals": [
+            "BedrockAgent.ThrottlingException"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 4
         }
       ],
       "Catch": [
@@ -771,7 +1002,8 @@
           "Next": "ReleaseLockOnError"
         }
       ],
-      "Next": "InitWait"
+      "Next": "InitWait",
+      "Comment": "Throttling: retry (BackoffRate 2, MaxAttempts 4, 07 17.1). ServiceQuotaExceededException (the daily limit) is not retried: the run fails (LOAD_FAILED)."
     },
     "InitWait": {
       "Type": "Pass",
@@ -808,6 +1040,14 @@
           "IntervalSeconds": 2,
           "BackoffRate": 2,
           "MaxAttempts": 2
+        },
+        {
+          "ErrorEquals": [
+            "BedrockAgent.ThrottlingException"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 4
         }
       ],
       "Catch": [
@@ -961,6 +1201,126 @@
             "States.ALL"
           ],
           "ResultPath": "$.mark_error",
+          "Next": "HasNotice"
+        }
+      ],
+      "Next": "HasNotice"
+    },
+    "HasNotice": {
+      "Comment": "Q09 (07 17.3): abox/curated built a revision notice (new version + substantive change, not backfill / reprocess, versions without notified_at).",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.load_summary.summary.notice",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.load_summary.summary.notice",
+              "IsNull": false
+            }
+          ],
+          "Next": "MarkNotified"
+        }
+      ],
+      "Default": "ReleaseLock"
+    },
+    "MarkNotified": {
+      "Comment": "notified_at first, then one publish: a retry never mails twice (a lost mail is possible, a duplicate is not).",
+      "Type": "Map",
+      "ItemsPath": "$.load_summary.summary.notice.targets",
+      "MaxConcurrency": 10,
+      "ItemSelector": {
+        "pk.$": "$$.Map.Item.Value.pk",
+        "sk.$": "$$.Map.Item.Value.sk",
+        "at.$": "$$.State.EnteredTime"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MarkVersionNotified",
+        "States": {
+          "MarkVersionNotified": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
+            "TimeoutSeconds": 30,
+            "Parameters": {
+              "TableName": "${RegistryTableName}",
+              "Key": {
+                "PK": {
+                  "S.$": "$.pk"
+                },
+                "SK": {
+                  "S.$": "$.sk"
+                }
+              },
+              "UpdateExpression": "SET notified_at = :t",
+              "ConditionExpression": "attribute_exists(PK) AND attribute_not_exists(notified_at)",
+              "ExpressionAttributeValues": {
+                ":t": {
+                  "S.$": "$.at"
+                }
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.TaskFailed"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "NotifiedSkipped"
+              }
+            ],
+            "End": true
+          },
+          "NotifiedSkipped": {
+            "Type": "Pass",
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.notice_error",
+          "Next": "ReleaseLock"
+        }
+      ],
+      "Next": "PublishRevision"
+    },
+    "PublishRevision": {
+      "Comment": "rqa-revision (published by rqa-sfn-ingest only). No retry: a timed-out publish may have gone out.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "TimeoutSeconds": 30,
+      "Parameters": {
+        "TopicArn": "${RevisionTopicArn}",
+        "Subject.$": "$.load_summary.summary.notice.subject",
+        "Message.$": "$.load_summary.summary.notice.message"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.notice_error",
           "Next": "ReleaseLock"
         }
       ],
@@ -1023,7 +1383,7 @@
             "S": "META"
           },
           "result_code": {
-            "S": "OK"
+            "S.$": "$.outcome.result_code"
           },
           "manifest_run_id": {
             "S.$": "$.manifest.manifest_run_id"
@@ -1120,7 +1480,7 @@
     "Done": {
       "Type": "Pass",
       "Parameters": {
-        "result_code": "OK",
+        "result_code.$": "$.outcome.result_code",
         "summary_key.$": "States.Format('staging/load/run_id={}/summary.json', $$.Execution.Name)",
         "counts.$": "$.load_summary.summary",
         "kb.$": "$.kb"
