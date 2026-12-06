@@ -1,4 +1,4 @@
-"""AgentCore Runtime entry point `rqa-qa-runtime` (09-retrieval-agent.md 6, D-054 · D-065).
+"""AgentCore Runtime entry point `rqa_qa_runtime` (09-retrieval-agent.md 6, D-054 · D-065 · D-118).
 
 `POST /invocations` with `{question, session_id, as_of?, kb?, query_id}` -> `text/event-stream`
 with `event: <type>\\ndata: <json>\\n\\n` frames (written here, so FastAPI relays them as they are).

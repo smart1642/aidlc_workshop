@@ -72,7 +72,7 @@ dates:
     collection: 0.3
 
 agent:
-  # 09-retrieval-agent.md 1.2 · 5.1 · 5.3 (P06, Runtime rqa-qa-runtime). Changing one: a line in docs/worklog.md.
+  # 09-retrieval-agent.md 1.2 · 5.1 · 5.3 (P06, Runtime rqa_qa_runtime). Changing one: a line in docs/worklog.md.
   timeout_s: 60                 # whole request; over -> abort{time_limit}
   router_deadline_s: 35         # from request start; the router stops and compose uses what it has
   compose_min_remaining_s: 15   # compose (or recompose) does not start with less time left -> abort
