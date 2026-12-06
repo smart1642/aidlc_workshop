@@ -5,3 +5,4 @@ ports:
   registry: dynamodb
   llm: bedrock             # P06 (Runtime only)
   vector_search: bedrock_kb  # P06 (Runtime only; RQA_KB_ID)
+  rerank: bedrock_rerank   # Q11 (Runtime only; RQA_RERANK_REGION · RQA_RERANK_MODEL_ARN)

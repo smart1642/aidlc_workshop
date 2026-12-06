@@ -161,6 +161,10 @@ register_adapter("llm", "bedrock", _lazy("rqa_common.adapters.bedrock", "Bedrock
 register_adapter(
     "vector_search", "bedrock_kb", _lazy("rqa_common.adapters.bedrock_kb", "BedrockKb")
 )
+# Q11: rerank in the rerank region (RQA_RERANK_REGION · RQA_RERANK_MODEL_ARN).
+register_adapter(
+    "rerank", "bedrock_rerank", _lazy("rqa_common.adapters.rerank_bedrock", "BedrockRerank")
+)
 
 
 def registered_adapters() -> dict[str, list[str]]:

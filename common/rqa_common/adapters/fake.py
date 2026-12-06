@@ -116,17 +116,40 @@ class FakeVectorSearch:
 
 
 class FakeRerank:
-    """Orders candidates by their `score` (highest first) and keeps k."""
+    """Orders candidates by their `score` (highest first) and keeps k.
+
+    `script(scores)` gives relevance scores by candidate `id` (others keep their score);
+    `fail(n, error)` makes the next n calls raise (default UnavailableError) — the Q11 fallback.
+    """
 
     def __init__(self) -> None:
         self.calls: list[Call] = []
+        self._scores: dict[str, float] = {}
+        self._failures: list[Exception] = []
+
+    def script(self, scores: Mapping[str, float]) -> FakeRerank:
+        self._scores = {str(k): float(v) for k, v in scores.items()}
+        return self
+
+    def fail(self, times: int = 1, error: Optional[Exception] = None) -> FakeRerank:
+        self._failures = [error or UnavailableError("fake rerank failure") for _ in range(times)]
+        return self
 
     def top(self, query: str, candidates: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
         if k < 1:
             raise InvalidError("k must be at least 1")
         self.calls.append(Call("top", {"query": query, "n": len(candidates), "k": k}))
-        ranked = sorted(candidates, key=lambda c: float(c.get("score", 0.0)), reverse=True)
-        return copy.deepcopy(ranked[:k])
+        if self._failures:
+            raise self._failures.pop(0)
+        scored = []
+        for c in candidates:
+            item = copy.deepcopy(c)
+            cid = str(item.get("id", ""))
+            if cid in self._scores:
+                item["score"] = self._scores[cid]
+            scored.append(item)
+        ranked = sorted(scored, key=lambda c: float(c.get("score", 0.0)), reverse=True)
+        return ranked[:k]
 
 
 class FakeObjectStore:

@@ -100,16 +100,20 @@ agent:
     enforce: false              # 5.3 code checks: record only until the false-positive rate is known
 
 search:
-  # 09-retrieval-agent.md 2.1 (P06 search_clauses). Q11 adds rerank values.
+  # 09-retrieval-agent.md 2.1 (P06 search_clauses; Q11 rerank, translated query, folding, relaxing).
   kb_results: 30                # numberOfResults of one HYBRID Retrieve
   rrf_k: 60                     # ko + en merge (agent/tools_local.py)
   per_doc_max: 3                # off with doc_id, revision_history or filter.agency
   code_max: 5                   # code lookup channel rows
   excerpt_chars: 600
   tau:
-    rerank: 0.3                 # not checked while score_source = kb
+    rerank: 0.3                 # not checked while score_source = kb or rerank_fallback (D-062)
+  rerank_timeout_s: 2           # Q11 one Rerank call (read timeout of the client)
   rerank:
-    enabled: false              # Q11
+    enabled: true               # Q11: runs when the runtime also has a rerank adapter
+    query: original             # original | en | max: rerank query language (09 2.1 Q11 comparison)
+    retries: 1                  # retries of a retryable rerank error, then KB order + rerank_fallback
+    doc_chars: 6000             # text of one candidate: best piece + adjacent pieces (~4,096 tokens with the query)
 
 tools:
   # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.
