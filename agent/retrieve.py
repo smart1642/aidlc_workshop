@@ -1,10 +1,12 @@
 """Shared search function (09-retrieval-agent.md 2.1, GR-18 · GR-35, D-062 · D-102).
 
-`retrieve_for_plan(plan, trace, ...)` calls `search_clauses` with the ko and en queries of the
-QueryPlan and merges the two lists by clause_ver_id with RRF (k = `search.rrf_k`). On a tie the
-query in the original language ranks first; the shown `score` is the larger of the two. The router
-wrapper (`bilingual_search`), the re-search of Q12 and the eval script of P08 (`top_k = 5`) use
-it. `trace` gets the per-query lists and the merged unique clauses.
+`retrieve_for_plan(plan, trace, ...)` calls `search_clauses` once per sub-question with the
+router's query and, since Q11, the plan's other-language query as `query_translated`: the tool
+retrieves both and merges them with RRF itself (k = `search.rrf_k`; a tie keeps the original
+language first). Sub-question lists are merged with RRF here. The router wrapper
+(`bilingual_search`), the re-search of Q12 and the eval script of P08 (`top_k = 5`) use it.
+`trace` gets the queries, the merged unique clauses and the rerank outcome (`rerank_fallback`,
+`score_source`).
 """
 
 from __future__ import annotations
@@ -52,60 +54,51 @@ def bilingual_search(
     call: CallTool,
     args: Mapping[str, Any],
     plan: Mapping[str, Any] | None,
-    rrf_k: int,
     trace: dict[str, Any] | None = None,
     *,
     cut: bool = True,
 ) -> dict[str, Any]:
-    """One `search_clauses` as the router sees it: up to two calls merged into one envelope.
+    """One `search_clauses` as the router sees it: the plan's other-language query goes in as
+    `query_translated` (the router only passes it on, D-102) and the tool searches both.
 
-    `call` must return uncut results (code path); with `cut` the merged list is cut to the
-    LLM limits (`max_items` / `max_chars`) afterwards.
-
-    The first call's envelope is returned unchanged when it failed; a failing translated call
-    is noted in `trace` and the original result is used alone.
+    `call` must return uncut results (code path); with `cut` the list is cut to the LLM limits
+    (`max_items` / `max_chars`) afterwards. An error envelope is returned unchanged.
     """
     pairs = _queries(args, plan)
-    envelopes: list[dict[str, Any]] = []
-    for lang, query in pairs:
-        env = call("search_clauses", {**args, "query": query, "lang": lang, "offset": 0})
-        envelopes.append(env)
-        if trace is not None:
+    lang, query = pairs[0]
+    call_args: dict[str, Any] = {**args, "query": query, "lang": lang, "offset": 0}
+    call_args.pop("query_translated", None)
+    if len(pairs) > 1:
+        call_args["query_translated"] = pairs[1][1]
+    env = call("search_clauses", call_args)
+    result = env.get("result") or {}
+    if trace is not None:
+        for q_lang, q in pairs:
             trace.setdefault("queries", []).append(
-                {
-                    "lang": lang,
-                    "query": query,
-                    "status": env["status"],
-                    "ids": [i["clause_ver_id"] for i in (env.get("result") or {}).get("items", [])],
-                }
+                {"lang": q_lang, "query": q, "status": env["status"]}
             )
-    first = envelopes[0]
-    if first["status"] != "ok":
-        return first
-    ok = [e["result"] for e in envelopes if e["status"] == "ok"]
-    merged = merge_rrf([r["items"] for r in ok], rrf_k)
+    if env["status"] != "ok":
+        return env
+    items = list(result.get("items") or [])
     top_k = int(args.get("top_k") or 5)
     offset = int(args.get("offset") or 0)
-    ranked = merged[:top_k]
-    notices: list[dict[str, Any]] = []
-    for r in ok:
-        for n in r.get("notices") or []:
-            if n not in notices:
-                notices.append(n)
-    result = {
-        **ok[0],
-        "queries": [q for _, q in pairs],
+    ranked = items[:top_k]
+    out = {
+        **result,
         "items": ranked[offset:],
         "not_confirmed": not ranked[offset:],
-        "notices": notices,
         "truncated": False,
         "next_offset": None,
     }
     if cut:
-        result = tool_spec.truncate("search_clauses", result, "items", offset)
+        out = tool_spec.truncate("search_clauses", out, "items", offset)
     if trace is not None:
         trace["merged"] = [i["clause_ver_id"] for i in ranked]
-    return {**first, "result": result}
+        trace["rerank_fallback"] = bool(result.get("rerank_fallback"))
+        trace["score_source"] = sorted({str(i.get("score_source") or "kb") for i in ranked})
+        if (result.get("applied_filter") or {}).get("agency_relaxed"):
+            trace["agency_relaxed"] = True
+    return {**env, "result": out}
 
 
 def retrieve_for_plan(
@@ -133,7 +126,7 @@ def retrieve_for_plan(
         if sub.get("agency"):
             args["filter"] = {"agency": [sub["agency"]]}
         sub_trace = trace.setdefault("subs", {}).setdefault(str(sub.get("text") or ""), {})
-        env = bilingual_search(call, args, plan, rrf_k, sub_trace, cut=False)
+        env = bilingual_search(call, args, plan, sub_trace, cut=False)
         if env["status"] == "ok":
             lists.append(env["result"]["items"])
     return merge_rrf(lists, rrf_k)

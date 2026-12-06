@@ -10,7 +10,8 @@ here enforces what the LLM may not decide:
   (`as_of_source = default`) and filled with the request `as_of` otherwise;
 - every result goes back to the model inside an `<evidence-{suffix}>` block;
 - `returned` (clause_ver_id -> paths) is collected from the result envelopes themselves, not from
-  the router's last message.
+  the router's last message; folded clauses (`dup_members[]`, Q11) are returned too, so they
+  can be cited and graded.
 """
 
 from __future__ import annotations
@@ -81,9 +82,7 @@ class RouterTools:
         state.budget.tool_calls += 1
         if name == "search_clauses":
             trace: dict[str, Any] = {}
-            env = bilingual_search(
-                self.tools.call_full, args, state.plan, state.budget.limits.rrf_k, trace
-            )
+            env = bilingual_search(self.tools.call_full, args, state.plan, trace)
         else:
             env = self.tools.call(name, args)
         self.cache[key] = env
@@ -105,6 +104,10 @@ class RouterTools:
                 for no in item.get("piece_nos") or []:
                     if no not in entry.piece_nos:
                         entry.piece_nos.append(no)
+                for member in item.get("dup_members") or []:  # folded clauses (D-082)
+                    state.returned.setdefault(member["clause_ver_id"], _entry()).add(
+                        name, as_of or result.get("as_of"), float(item.get("score") or 0.0)
+                    )
         elif env["status"] == "ok" and name == "get_clause":
             clause = result.get("clause")
             if clause:
