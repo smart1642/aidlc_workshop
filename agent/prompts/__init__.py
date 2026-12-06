@@ -17,7 +17,7 @@ from rqa_common.errors import ConfigError
 
 PROMPT_DIR = Path(__file__).resolve().parent
 LOCK_FILE = PROMPT_DIR / "versions.lock"
-NODES = ("query", "router", "compose")
+NODES = ("query", "router", "evaluate", "compose")
 
 
 @dataclass(frozen=True)
