@@ -163,3 +163,35 @@ def test_get_clause_and_search_recheck_on_postgres(chain_db: Any) -> None:
     assert out["items"][0]["score"] == 1.0
     past = search_clauses(_deps(chain_db, kb), {"query": "보고", "as_of": "2020-06-01"})
     assert [i["clause_ver_id"] for i in past["items"]] == [KEY + "@2019-01-01"]
+
+
+def test_code_channel_finds_a_clause_through_codes_on_postgres(db: Any) -> None:
+    """Q11 (0050): `211.100` finds `211.100(a)` only through meta.clause.codes (GIN)."""
+    from rqa_common.codes import clause_codes
+
+    key = "FDA/FDA-21CFR211/211.100(a)"
+    row = clause_row(
+        "2024-08-01", key=key, doc_id="FDA-21CFR211", source="FDA", number="211.100(a)"
+    )
+    _clause(db, row)
+    filled = clause_row(
+        "2024-08-01", key=key[:-3] + "(b)", doc_id="FDA-21CFR211", source="FDA", number="211.100(b)"
+    )
+    _clause(db, filled)
+    db.execute(
+        "UPDATE meta.clause SET codes = :codes::text[] WHERE clause_ver_id = :id",
+        {"codes": clause_codes("211.100(a)"), "id": row["clause_ver_id"]},
+    )
+    db.execute("RESET ROLE")
+    db.execute("SET ROLE rqa_readonly")
+    try:
+        kb = FakeVectorSearch().script(None, [])
+        out = search_clauses(
+            _deps(db, kb), {"query": "§ 211.100 batch review", "doc_id": "FDA-21CFR211"}
+        )
+    finally:
+        db.execute("RESET ROLE")
+        db.execute("SET ROLE rqa_etl")
+    # the row without codes (211.100(b)) is not found: `number LIKE '211.100.%'` misses `(b)`
+    assert [i["clause_ver_id"] for i in out["items"]] == [row["clause_ver_id"]]
+    assert out["items"][0]["match"] == "code"
