@@ -11,6 +11,10 @@ from cdk_fakes import USERS, FakeRdsData, FakeSecrets, event, good_secrets, user
 from rqa_cdk.ddl import handler, migrate
 from rqa_common.errors import UnavailableError
 
+# Versions of the repository migrations (later cards add theirs; 0001-0009 come first).
+VERSIONS = [m.version for m in migrate.load_migrations(handler.migrations_dir())]
+VERSION_TEXT = ",".join(str(v) for v in VERSIONS)
+
 
 def _run(
     evt: dict[str, Any], rds: FakeRdsData, sm: FakeSecrets
@@ -24,11 +28,12 @@ def test_create_wakes_creates_users_and_applies() -> None:
     rds, sm = FakeRdsData(resuming=2), good_secrets()
     out, waits = _run(event(), rds, sm)
     assert out["PhysicalResourceId"] == "rqa-aurora-ddl"
-    assert out["Data"] == {"Applied": "1,2,3,4,5,6,9", "Skipped": ""}
+    assert VERSIONS[:7] == [1, 2, 3, 4, 5, 6, 9]
+    assert out["Data"] == {"Applied": VERSION_TEXT, "Skipped": ""}
     assert waits == [2.0, 4.0]
     assert rds.roles == set(USERS)
     assert sorted(sm.reads) == sorted(user_secret_arn(u) for u in USERS)
-    assert sorted(rds.ledger) == [1, 2, 3, 4, 5, 6, 9]
+    assert sorted(rds.ledger) == VERSIONS
 
 
 def test_update_skips_applied_and_accepts_json_string() -> None:
@@ -36,7 +41,7 @@ def test_update_skips_applied_and_accepts_json_string() -> None:
     _run(event(), rds, sm)
     users = json.dumps({u: user_secret_arn(u) for u in USERS})
     out, waits = _run(event("Update", UserSecrets=users), rds, sm)
-    assert out["Data"] == {"Applied": "", "Skipped": "1,2,3,4,5,6,9"}
+    assert out["Data"] == {"Applied": "", "Skipped": VERSION_TEXT}
     assert waits == []
     assert any(s.startswith('ALTER ROLE "rqa_app"') for s in rds.executed)
 
