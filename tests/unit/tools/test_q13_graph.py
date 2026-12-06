@@ -6,7 +6,6 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-import jsonschema
 import pytest
 
 from rqa_common.adapters.fake import FakeSql
@@ -16,6 +15,8 @@ from tests.unit.tools.rows import KEY
 from tools.common import ToolDeps
 from tools.graph import explore as X
 from tools.run import call_tool, check_limits
+
+jsonschema = pytest.importorskip("jsonschema")
 
 TODAY = date(2026, 12, 6)
 A1, A2 = "Clause:" + KEY + "@2021-03-01", "Clause:" + KEY + "@2024-08-01"

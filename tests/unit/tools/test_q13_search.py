@@ -6,7 +6,6 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-import jsonschema
 import pytest
 
 from rqa_common.adapters.fake import FakeRegistry, FakeSql
@@ -16,6 +15,8 @@ from tests.unit.tools.rows import DOC, KEY, TEXT_V1, TEXT_V2
 from tools.common import ToolDeps
 from tools.run import call_tool, check_limits
 from tools.search import versions as V
+
+jsonschema = pytest.importorskip("jsonschema")
 
 TODAY = date(2026, 12, 6)
 
