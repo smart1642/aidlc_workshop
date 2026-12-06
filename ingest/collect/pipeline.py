@@ -16,10 +16,10 @@ from typing import Any
 
 from rqa_common import dates as date_module
 from rqa_common.config import Thresholds
-from rqa_common.enums import CheckNeeded, CollectorStage, CollectStatus, Kind
+from rqa_common.enums import CheckNeeded, CollectorStage, CollectStatus, Kind, SameLabelPolicy
 from rqa_common.logging import RqaLogger, get_logger, mask_url
 
-from . import VERSION, core, robots
+from . import VERSION, core, guards, robots
 from .config import SourcesConfig
 from .core import VERSIONED_KINDS, Prior, R
 from .http import DomainError, Fetcher, TransportError
@@ -64,6 +64,8 @@ class Body:
     page_url: str | None = None  # the page the body link was found on (6.3 5b)
     page_data: bytes | None = None
     direct: bool = False  # body URL chosen by a person (doc row url) or by the link step
+    link_url: str | None = None  # the body link found on the page (before redirects)
+    file_id: str | None = None  # agency file ID of a hub attachment (ATT#{id}, 14.2)
     stage: str = CollectorStage.DOWNLOAD.value
     api_fields: dict[str, Any] = field(default_factory=dict)
 
@@ -79,10 +81,14 @@ class Early(Exception):
         codes: tuple[str, ...] = (),
         source_url: str = "",
         quarantine: dict[str, Any] | None = None,
+        review: list[dict[str, Any]] | None = None,
+        linked: Mapping[str, Any] | None = None,
     ) -> None:
         super().__init__(status + ":" + reason)
         self.status, self.reason, self.codes = status, reason, codes
         self.source_url, self.quarantine = source_url, quarantine
+        self.review = review or []  # review.item lines (14.2), written by finalize
+        self.linked = linked  # UNCHANGED without a download: the VER item it points to
 
 
 # --- helpers ------------------------------------------------------------------------------------
@@ -182,6 +188,10 @@ def result_of(
         "fetch_route": item.get("fetch_route"),
         "source_url": rec.source_url,
     }
+    if item.get("robots_override"):
+        out["robots_override"] = True  # counted in the run summary (14.2, H-28)
+    if item.get("hub"):
+        out["hub_auto"] = True  # a hub_match / hub_search row collected automatically (14.2)
     out.update(extra or {})
     return out
 
@@ -192,6 +202,8 @@ def early_result(
     rec = _record(ctx, item, e.status, e.reason)
     rec.check_codes = [*e.codes, *_base_codes(item["kind"])]
     rec.source_url = e.source_url
+    if e.linked is not None:
+        rec.same_version = e.linked
     if e.quarantine is not None:
         ctx.store.put_quarantine(
             ctx.run_id,
@@ -203,7 +215,7 @@ def early_result(
             {k: v for k, v in e.quarantine.items() if k != "data"},
         )
     rec = ctx.store.record(rec, prior or ctx.store.prior(rec.source, rec.doc_id))
-    return result_of(item, rec)
+    return result_of(item, rec, {"review": e.review} if e.review else None)
 
 
 # --- fetching (6.3 steps 3~5c) ------------------------------------------------------------------
@@ -250,12 +262,24 @@ def _blocked(ctx: Context, cfg: Mapping[str, Any], url: str, body: bytes) -> Non
         )
 
 
-def fetch_http(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) -> Body:
+def robots_ok(ctx: Context, item: Mapping[str, Any], url: str) -> bool:
+    """robots.txt allows the URL, or the document row has a reviewed exception (14.2, H-28)."""
+    return bool(item.get("robots_override")) or robots_for(ctx, core.host_of(url)).allowed(url)
+
+
+def fetch_http(
+    ctx: Context,
+    item: Mapping[str, Any],
+    cfg: Mapping[str, Any],
+    *,
+    on_link: Callable[[str], None] | None = None,
+) -> Body:
+    """6.3 steps 3~5b. `on_link` sees the body link before it is requested (may raise Early)."""
     allowed = list(cfg["allowed_domains"])
     wait_s = float(item.get("wait_s") or 0)
     resp = _get(ctx, item["url"], allowed, wait_s)
     _blocked(ctx, cfg, resp.url, resp.body)
-    page_url = page_data = None
+    page_url = page_data = link_url = None
     direct = bool(item.get("direct_url"))
     pattern = item.get("link_pattern")
     if item["kind"] in VERSIONED_KINDS and pattern:
@@ -270,10 +294,12 @@ def fetch_http(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) ->
                 source_url=link,
                 quarantine={"reason": R.DOMAIN, "url": link, "checks": {}},
             )
-        if not robots_for(ctx, core.host_of(link)).allowed(link):
+        if not robots_ok(ctx, item, link):
             raise Early(CollectStatus.BLOCKED.value, R.ROBOTS_DISALLOW, source_url=link)
+        if on_link is not None:
+            on_link(link)
         ctx.sleep(wait_s)
-        page_url, page_data = resp.url, resp.body
+        page_url, page_data, link_url = resp.url, resp.body, link
         resp = _get(ctx, link, allowed, wait_s)
         _blocked(ctx, cfg, resp.url, resp.body)
         direct = True
@@ -292,7 +318,104 @@ def fetch_http(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) ->
         page_url=page_url,
         page_data=page_data,
         direct=direct,
+        link_url=link_url,
     )
+
+
+# --- hub matching (14.2) -------------------------------------------------------------------------
+
+
+def hub_key(run_id: str, url: str) -> str:
+    """staging/crawl/run_id=…/hub/{sha16}.html: a hub page read once per run (never raw/)."""
+    from rqa_common import s3keys
+
+    return (
+        s3keys.staging_prefix("crawl", run_id)
+        + "hub/"
+        + core.sha256_hex(url.encode())[:16]
+        + ".html"
+    )
+
+
+def _hub_page(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) -> tuple[str, bool]:
+    """(html, fetched now). Hub pages shared by many rows are requested once per run."""
+    key = hub_key(ctx.run_id, item["url"])
+    if ctx.store.objects.exists(key):
+        return ctx.store.objects.get(key).decode("utf-8"), False
+    resp = _get(ctx, item["url"], list(cfg["allowed_domains"]), float(item.get("wait_s") or 0))
+    _blocked(ctx, cfg, resp.url, resp.body)
+    html = core.decode_html(resp.body, resp.header("content-type"))
+    ctx.store.objects.put(key, html.encode("utf-8"), content_type="text/html; charset=utf-8")
+    return html, True
+
+
+def fetch_hub(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) -> Body:
+    """hub_match: hub page -> the one link naming the document -> 6.3 5b·5c as an http item.
+    hub_search: search result page -> the one post -> its attachment (`match.attach_pattern`).
+
+    0 or 2+ candidate links: BLOCKED(hub_mapping_missing) + a review line, no URL is built.
+    An attachment already received (ATT#{file_id}) is not downloaded again."""
+    hub = dict(item.get("hub") or {})
+    html, fetched = _hub_page(ctx, item, cfg)
+    title = str(item.get("title") or "")
+    code = guards.doc_code(title, hub.get("code_pattern"))
+    found = guards.hub_candidates(html, item["url"], code=code, title=title)
+    if len(found) != 1:
+        raise Early(
+            CollectStatus.BLOCKED.value,
+            R.HUB_MAPPING_MISSING,
+            source_url=item["url"],
+            review=[
+                guards.review_line(
+                    kind=guards.HUB_MAPPING_MISSING,
+                    run_id=ctx.run_id,
+                    doc_id=item["doc_id"],
+                    reason=R.HUB_MAPPING_MISSING,
+                    source_url=item["url"],
+                    evidence=("code " + code) if code else ("title " + title),
+                    payload={"site_code": item["site_code"], "candidates": found[:5]},
+                )
+            ],
+        )
+    link = found[0]
+    if not core.domain_allowed(link, list(cfg["allowed_domains"])):
+        raise Early(
+            CollectStatus.QUARANTINED.value,
+            R.DOMAIN,
+            source_url=link,
+            quarantine={"reason": R.DOMAIN, "url": link, "checks": {}},
+        )
+    if not robots_ok(ctx, item, link):
+        raise Early(CollectStatus.BLOCKED.value, R.ROBOTS_DISALLOW, source_url=link)
+    if fetched:
+        ctx.sleep(float(item.get("wait_s") or 0))
+    search = item.get("fetch_route") == "hub_search"
+    pattern = item.get("attach_pattern") if search else item.get("link_pattern")
+    sub = {**item, "url": link, "direct_url": False, "link_pattern": pattern}
+    if search and not pattern:
+        raise Early(CollectStatus.BLOCKED.value, R.LINK_RULE_MISSING, source_url=link)
+
+    def known(att_url: str) -> None:
+        fid = guards.file_id(att_url, hub.get("file_id_pattern"))
+        if not fid:
+            return
+        pk = core_pk(item)
+        att = ctx.store.registry.get(pk, guards.att_sk(fid))
+        ver = ctx.store.registry.get(pk, str(att["ver_sk"])) if att and att.get("ver_sk") else None
+        if ver is not None:
+            raise Early(
+                CollectStatus.UNCHANGED.value, R.KNOWN_ATTACHMENT, source_url=att_url, linked=ver
+            )
+
+    body = fetch_http(ctx, sub, cfg, on_link=known)
+    body.file_id = guards.file_id(body.link_url or body.final_url, hub.get("file_id_pattern"))
+    return body
+
+
+def core_pk(item: Mapping[str, Any]) -> str:
+    from .store import doc_pk
+
+    return doc_pk(str(item["source"]), str(item["doc_id"]))
 
 
 def fetch_api(ctx: Context, item: Mapping[str, Any]) -> Body:
@@ -376,6 +499,21 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
             },
         )
     prior = ctx.store.prior(item["source"], item["doc_id"])
+    measured = check.text is not None and not check.needs_ocr  # a scan has no body length
+    text_chars = len(check.text or "") if measured else None
+    if (
+        kind == Kind.REGULATION.value
+        and text_chars is not None
+        and guards.shrunk(
+            prior.latest, text_chars, check.fmt, guards.ShrinkLimits.from_thresholds(t)
+        )
+    ):  # 14.2: a block or maintenance page that slipped past block_patterns
+        raise Early(
+            CollectStatus.BLOCKED.value,
+            R.SHRINK,
+            codes=(CheckNeeded.CRAWL_SUSPECT.value,),
+            source_url=body.final_url,
+        )
     hash_cfg = cfg.get("hash") or {}
     same_file = _prior_hash_for_file(kind, file_sha, prior)
     if same_file is not None:  # 6.3 step 8: same bytes as before, no text extraction needed
@@ -399,6 +537,18 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
     rec.last_modified = (body.http or {}).get("last_modified")
     rec.same_version = judgement.same_version
     rec.check_codes = _base_codes(kind)
+    rec.text_chars, rec.fmt, rec.size_bytes = text_chars, check.fmt, len(body.data)
+    rec.file_id = body.file_id
+    latest = prior.latest or {}
+    if (
+        kind == Kind.REGULATION.value
+        and judgement.status == CollectStatus.UNCHANGED.value
+        and latest.get("ver_sk")
+        and (judgement.same_version or {}).get("version_id")
+        and (judgement.same_version or {}).get("SK") != latest.get("ver_sk")
+    ):  # 14.2: back to a past version (gone from a list for a day): LATEST goes back to it
+        rec.reason = R.REVERTED
+    review: list[dict[str, Any]] = []
     if versioned:
         limits = date_module.DateLimits.from_thresholds(t)  # dates.* (10.1 · 10.2)
         head, tail = date_module.split_text(check.text or "", limits)
@@ -431,6 +581,17 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
         "needs_ocr": check.needs_ocr,
         "mime": check.mime,
     }
+    drop = float((cfg.get("size") or {}).get("drop_ratio", 0.5))
+    if rec.versioned and guards.size_dropped(latest.get("bytes"), len(body.data), drop):
+        extra["warnings"] = ["size_drop"]  # warning only (14.2); the shrink rule decides
+    if (
+        rec.versioned
+        and kind == Kind.REGULATION.value
+        and rec.version is not None
+        and rec.version.same_date
+        and guards.same_label_policy(cfg) == SameLabelPolicy.REVIEW.value
+    ):
+        review = hold_same_label(ctx, item, src, body, check, rec, prior)
     if rec.versioned:
         page = None
         if body.page_data is not None and body.page_url:
@@ -445,7 +606,69 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
         meta = sidecar(ctx, item, src, body, check, rec, page)
         rec.meta_key = ctx.store.put_meta(rec.source, rec.doc_id, file_sha, meta)
     rec = ctx.store.record(rec, prior)
+    if review:
+        extra["review"] = review
     return result_of(item, rec, extra)
+
+
+def hold_same_label(
+    ctx: Context,
+    item: Mapping[str, Any],
+    src: Mapping[str, Any],
+    body: Body,
+    check: core.FileCheck,
+    rec: Record,
+    prior: Prior,
+) -> list[dict[str, Any]]:
+    """`same_label_policy: review` (14.2, D-072 · D-073): no new version. The body and its
+    sidecar go to review/same_label/run_id=…/ and DOC gets `pending_review`; the row becomes
+    UNCHANGED(same_label_held) linked to the LATEST version. The same body again later is not
+    stored again (no new review line either). Returns the review lines to write."""
+    from rqa_common import s3keys
+
+    latest = prior.latest or {}
+    by_sk = {str(v.get("SK")): v for v in prior.versions}
+    rec.status, rec.reason = CollectStatus.UNCHANGED.value, R.SAME_LABEL_HELD
+    rec.same_version = by_sk.get(str(latest.get("ver_sk"))) or {"SK": latest.get("ver_sk")}
+    rec.text_chars = None  # LATEST keeps the length of the version it points to
+    pending = dict((prior.doc or {}).get("pending_review") or {})
+    if pending.get("file_sha") == rec.file_sha:
+        return []
+    key = s3keys.review_same_label_key(
+        ctx.run_id, rec.source, rec.doc_id, str(rec.file_sha), check.ext
+    )
+    ctx.store.objects.put(key, body.data, content_type=check.mime)
+    meta = sidecar(ctx, item, src, body, check, rec, None)
+    meta_key = s3keys.review_same_label_meta_key(
+        ctx.run_id, rec.source, rec.doc_id, str(rec.file_sha)
+    )
+    ctx.store.put_checked_json("raw_meta.schema.json", meta_key, meta)
+    rec.doc_extra["pending_review"] = {
+        "file_sha": rec.file_sha,
+        "content_hash": rec.content_hash,
+        "s3_key": key,
+        "run_id": ctx.run_id,
+    }
+    v = rec.version
+    return [
+        guards.review_line(
+            kind=guards.SAME_LABEL_CHANGED,
+            run_id=ctx.run_id,
+            doc_id=rec.doc_id,
+            reason=R.SAME_LABEL_HELD,
+            file_sha=rec.file_sha,
+            version_id=str(latest.get("version_id") or "") or None,
+            source_url=body.final_url,
+            evidence=rec.dates.get("date_snippet") or None,
+            payload={
+                "site_code": rec.site_code,
+                "s3_key": key,
+                "meta_key": meta_key,
+                "content_hash": rec.content_hash,
+                "version_id_if_approved": v.version_id if v else None,
+            },
+        )
+    ]
 
 
 def _prior_hash_for_file(kind: str, file_sha: str, prior: Prior) -> tuple[str, str] | None:
@@ -521,15 +744,29 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
     started = time.monotonic()
     try:
         skip = item.get("skip")
+        host = None if skip or item.get("api_kind") else core.host_of(str(item["url"]))
+        state = ctx.store.registry.get(guards.host_pk(host), "STATE") if host else None
+        limit = ctx.thresholds.get_int("collect.host_fail_streak")
         if skip:
             result = early_result(ctx, item, Early(SKIP_STATUS.get(skip, "BLOCKED"), skip))
+        elif host and guards.host_blocked(state, ctx.run_id, limit):
+            result = early_result(ctx, item, Early(CollectStatus.BLOCKED.value, R.HOST_SKIPPED))
         else:
             try:
                 cfg = ctx.cfg.doc_cfg(item["source"], ctx.cfg.docs_by_site.get(item["site_code"]))
-                body = fetch_api(ctx, item) if item.get("api_kind") else fetch_http(ctx, item, cfg)
+                if item.get("api_kind"):
+                    body = fetch_api(ctx, item)
+                elif item.get("hub"):
+                    body = fetch_hub(ctx, item, cfg)
+                else:
+                    body = fetch_http(ctx, item, cfg)
                 result = ingest_body(ctx, item, body)
             except Early as e:
                 result = early_result(ctx, item, e)
+        if host:  # 14.2: failures in a row of one host in one run (HOST#{host}/STATE)
+            new = guards.next_state(state, ctx.run_id, host, result["reason"], _iso(ctx.now()))
+            if new is not None:
+                ctx.store.registry.transact([{"Put": {"Item": new}}])
     finally:
         ms = int((time.monotonic() - started) * 1000)
     ctx.log.event(

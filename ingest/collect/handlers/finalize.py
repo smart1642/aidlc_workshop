@@ -7,13 +7,17 @@
 - manifests/{run_id}.json with NEW/CHANGED versioned items only (schema-checked before writing,
   schema_version = the manifest schema's current version);
 - RUN#{run_id}/META, and RUN/LATEST unless the run is COLLECT_FAILED;
-- staging/crawl/run_id=…/summary.json and summary.md (the first screen a person reads).
+- staging/crawl/run_id=…/summary.json and summary.md (the first screen a person reads);
+- [2차] Q02: staging/crawl/run_id=…/review.jsonl (collect review lines, `review.item` shape;
+  loading them is Q15) and the summary sections review items · robots exceptions · size
+  warnings · hub matching (06 14.2).
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -26,7 +30,7 @@ from .. import reason
 from ..core import VERSIONED_KINDS, R
 from ..pipeline import Early, early_result
 from ..store import manifest_items, res_sk
-from ..targets import AUTO_ROUTES
+from ..targets import AUTO_ROUTES, HUB_ROUTES
 from .deps import Deps, as_list, from_env, iso
 
 STATUSES = ("NEW", "CHANGED", "UNCHANGED", "QUARANTINED", "BLOCKED", "NOT_FOUND", "ERROR")
@@ -36,6 +40,22 @@ FIRST_STRATA = ("MFDS", "ICH")  # hand-put order (4.4, H-27): these strata, then
 
 def summary_key(run_id: str, ext: str) -> str:
     return s3keys.staging_prefix("crawl", run_id) + "summary." + ext
+
+
+def review_key(run_id: str) -> str:
+    return s3keys.staging_prefix("crawl", run_id) + "review.jsonl"
+
+
+def review_lines(results: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Review lines of the download results, each id once (a dup row copies its first row)."""
+    seen: set[str] = set()
+    out = []
+    for r in results:
+        for line in as_list(r.get("review")):
+            if line.get("id") not in seen:
+                seen.add(line.get("id"))
+                out.append(line)
+    return out
 
 
 def golden_codes() -> set[str]:
@@ -106,6 +126,15 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         golden_codes(),
         quote_pass_min=deps.thresholds.get_float("reason.quote_pass_min"),
     )
+    lines = review_lines(results)
+    if lines:
+        deps.store.objects.put(
+            review_key(run_id),
+            "".join(
+                json.dumps(x, ensure_ascii=False, sort_keys=True) + "\n" for x in lines
+            ).encode(),
+            content_type="application/x-ndjson",
+        )
     deps.store.put_json(summary_key(run_id, "json"), summary)
     deps.store.objects.put(
         summary_key(run_id, "md"),
@@ -188,7 +217,11 @@ def build_summary(
         row[r["status"]] += 1
         if r.get("reason"):
             reasons[r["reason"]] = reasons.get(r["reason"], 0) + 1
-    auto = [r for r in results if r.get("fetch_route") in AUTO_ROUTES and not r.get("dup_of")]
+    auto = [
+        r
+        for r in results
+        if (r.get("fetch_route") in AUTO_ROUTES or r.get("hub_auto")) and not r.get("dup_of")
+    ]
     auto_ok = sum(1 for r in auto if r["status"] in OK_STATUSES)
     in_raw = sorted(
         {
@@ -227,6 +260,11 @@ def build_summary(
             + " is below reason.quote_pass_min "
             + str(quote_pass_min)
         )
+    firsts = [r for r in results if not r.get("dup_of")]
+    dropped = sorted(r["site_code"] for r in firsts if "size_drop" in as_list(r.get("warnings")))
+    if dropped:
+        warnings.append("file size dropped under size.drop_ratio: " + ", ".join(dropped))
+    hub_rows = [r for r in firsts if r.get("fetch_route") in HUB_ROUTES]
     return {
         "run_id": data["run_id"],
         "result_code": result_code,
@@ -255,6 +293,19 @@ def build_summary(
         ),
         "input_mismatch": mismatch,
         "reason": reason_rate,
+        "review_items": [
+            {"kind": x["kind"], "doc_id": x["doc_id"], "reason": x["reason"], "id": x["id"]}
+            for x in review_lines(firsts)
+        ],
+        "robots_override": sorted(r["site_code"] for r in firsts if r.get("robots_override")),
+        "size_drop": dropped,
+        "host_skipped": sum(1 for r in firsts if r.get("reason") == R.HOST_SKIPPED),
+        "hub": {
+            "rows": len(hub_rows),
+            "auto": sum(1 for r in hub_rows if r.get("hub_auto")),
+            "ok": sum(1 for r in hub_rows if r.get("hub_auto") and r["status"] in OK_STATUSES),
+            "mapping_missing": sum(1 for r in hub_rows if r.get("reason") == R.HUB_MAPPING_MISSING),
+        },
         "warnings": warnings,
     }
 
@@ -323,6 +374,32 @@ def summary_md(s: Mapping[str, Any]) -> str:
             + str(rr["calls"])
             + "회",
         ]
+    hub = s.get("hub") or {}
+    if hub.get("rows"):
+        lines += [
+            "",
+            "## 허브 매칭 (Q02)",
+            "",
+            "- 허브 행 "
+            + str(hub["rows"])
+            + "건 중 자동 "
+            + str(hub["auto"])
+            + "건 · 성공 "
+            + str(hub["ok"])
+            + "건 · 매칭 실패(hub_mapping_missing) "
+            + str(hub["mapping_missing"])
+            + "건",
+        ]
+    if s.get("review_items"):
+        lines += ["", "## 검토 항목 (review.jsonl, Q15에서 검토함에 싣는다)", ""]
+        lines += [
+            "- " + x["kind"] + ": " + x["doc_id"] + " (" + x["reason"] + ")"
+            for x in s["review_items"]
+        ]
+    if s.get("robots_override"):
+        lines += ["", "## robots 예외 (H-28)", "", "- " + ", ".join(s["robots_override"])]
+    if s.get("host_skipped"):
+        lines += ["", "- 호스트 연속 실패로 생략한 요청: " + str(s["host_skipped"]) + "건"]
     if s["input_mismatch"]:
         lines += ["", "## 입력 값과 어긋난 응답 (링크 규칙 확인, H-27)", ""]
         lines += ["- " + m["site_code"] + ": " + m["reason"] for m in s["input_mismatch"]]
