@@ -25,7 +25,11 @@ from tests.unit.helpers import schema_for_example as schema_name
 jsonschema = pytest.importorskip("jsonschema")
 Draft202012Validator = jsonschema.Draft202012Validator
 
-SCHEMA_FILES = sorted(p.relative_to(CONTRACTS).as_posix() for p in CONTRACTS.rglob("*.schema.json"))
+SCHEMA_FILES = sorted(
+    p.relative_to(CONTRACTS).as_posix()
+    for p in CONTRACTS.rglob("*.schema.json")
+    if not p.is_relative_to(EXAMPLES)  # examples/history/ holds copies of old versions
+)
 
 
 def _schema(name: str) -> dict[str, Any]:
@@ -53,6 +57,18 @@ def test_schema_is_valid_and_has_example(name: str) -> None:
     Draft202012Validator.check_schema(schema)
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert any(schema_name(p) == name for p in example_files()), "no example for " + name
+
+
+@pytest.mark.parametrize("name", SCHEMA_FILES)
+def test_x_schema_version_matches_the_model_constant(name: str) -> None:
+    assert _schema(name).get("x-schema-version", "1.0") == schemas.schema_version_of(name)
+
+
+def test_examples_carry_the_current_version() -> None:
+    for path in example_files():
+        data = load_json(path)
+        if isinstance(data, dict) and "schema_version" in data:
+            assert data["schema_version"] == schemas.schema_version_of(schema_name(path)), path
 
 
 @pytest.mark.parametrize("name", SCHEMA_FILES)

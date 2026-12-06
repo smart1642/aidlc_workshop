@@ -58,6 +58,15 @@ from rqa_common.errors import InvalidError
 
 SCHEMA_VERSION = "1.0"
 SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
+# Current version per schema file (`x-schema-version`, 05-contracts.md 1.1). A file without the
+# key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
+SCHEMA_VERSIONS: dict[str, str] = {"manifest.schema.json": "1.1"}
+MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
+
+
+def schema_version_of(schema_file: str) -> str:
+    """Current `schema_version` of a contract file (relative to contracts/)."""
+    return SCHEMA_VERSIONS.get(schema_file, SCHEMA_VERSION)
 
 
 class EnumRef:
@@ -113,6 +122,11 @@ class ManifestItem(Contract):
     kind: Optional[Annotated[str, EnumRef(Kind)]] = None
     trust: Optional[Annotated[str, EnumRef(Trust)]] = None
     status: Optional[str] = None
+    # 1.1 (P02, D-102): document facts for the load, also for rows without a document row
+    title: Optional[str] = None
+    doc_type: Optional[Annotated[str, EnumRef(DocType)]] = None
+    lang: Optional[Annotated[str, EnumRef(Lang)]] = None
+    issuer: Optional[str] = None
 
 
 class Manifest(Contract):

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/manifest.schema.json",
+  "x-schema-version": "1.1",
   "type": "object",
   "required": [
     "schema_version",
@@ -157,6 +158,31 @@
           "status": {
             "type": "string",
             "description": "제안(06 문서 예): 수집 판정 값 그대로. 적재는 읽기만"
+          },
+          "title": {
+            "type": "string",
+            "description": "덧붙임 1.1(P02, D-102): 문서 제목. 문서 행 → 입력 행"
+          },
+          "doc_type": {
+            "enum": [
+              "regulation",
+              "guidance",
+              "guideline",
+              "annex",
+              "webpage"
+            ],
+            "description": "덧붙임 1.1(P02, D-102): KB doc_type. 문서 행 → 입력 행"
+          },
+          "lang": {
+            "enum": [
+              "ko",
+              "en"
+            ],
+            "description": "덧붙임 1.1(P02, D-102): 본문 언어. 문서 행 → LAW·MFDS면 ko, 그 밖 en"
+          },
+          "issuer": {
+            "type": "string",
+            "description": "덧붙임 1.1(P02, D-102, D-030): 발행 기관 코드. 문서 행 → source"
           }
         }
       }
