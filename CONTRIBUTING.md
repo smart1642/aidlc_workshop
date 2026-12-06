@@ -139,7 +139,9 @@ chore(deps): Actions 버전 올림
 | --- | --- |
 | `policy` | `scripts/check-policy.sh`(비밀·`.env`·AWS 계정 ID·Action SHA 고정) + gitleaks(전체 git 기록, v8.30.1 — 버전은 손으로 올림) + Markdown 검사 |
 | `pr-rules` | 브랜치 이름·PR 대상, PR 제목 (PR만) |
-| 빌드·테스트 | **P00 PR에서 추가**: `build-test`(`make check`) · `py39`, 그 뒤 `pg`(P01) · `web`(P07). 필수 체크에 넣는 것은 사람(H-18) (D-025) |
+| `build-test` | `make sync` → `make check`(lint·typecheck·test·contracts·synth·check-policy·lint-md) → `make audit`(`pip-audit`·라이선스). uv 0.11.32 고정 (P00, D-025 · D-109) |
+| `py39` | `make test-py39`: `rqa_common` 휠을 Python 3.9 venv에 넣고 `py39` 마커 테스트 (P00) |
+| 뒤에 더할 잡 | `pg`(P01) · `web`(P07). 새 잡을 필수 체크에 넣는 것은 사람(H-18) |
 | 다른 워크플로 | `parse-ci.yml`(Q07, 경로 조건이라 필수 체크 아님) · `eval.yml`·`cd.yml`(Q17, **수동 실행만**, OIDC 역할, 머지 자동 배포 없음) (D-088) |
 
 - Action은 전체 커밋 SHA로 고정(`uses: owner/action@<40자> # vN`), 권한은 `contents: read`만. Dependabot이 SHA를 올린다.

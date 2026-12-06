@@ -6,6 +6,7 @@
 
 ### Added
 
+- P00 바닥 — 빌드·검사(`make check`·`make test-py39`·`make audit`, uv 작업 공간), CI 잡 `build-test`·`py39`, 공통 패키지 `rqa_common` 골격(ID·S3 키·봉투·오류·설정·로그·포트·가짜 어댑터·Data API), 계약 스키마 11개와 예제, 폴더 골격, 작업 로그 `docs/worklog.md`, make 안내 `docs/guide/make.md`, 픽스처 크기·형식 검사 (D-021, D-025~D-027, D-109)
 - 설계 기준선 재검토 — 영역 10개를 처음부터 다시 읽어 오류·빈칸을 고치고 개발을 시작할 수 있게 채움. 새 문서: 번호·이름·순서 규칙(`00-conventions.md`), 실험 로드맵(`17-experiments.md`, X01~X44 판단). 새 작업 R19, 배포 수명 명령(`make deploy`·`down`·`down-all`·`pause`), AI-DLC scope 추천·시작 문구 (D-019, D-020, D-093, D-097, D-098)
 - 설계 기준선 6단계 — 구현 계획(작업 단위 P00~P08·Q01~Q19·R01~R18 표와 카드, `/aidlc` 시작 문구), 테스트 전략, 추적표·위험. 사람이 정할 것은 `DECISIONS-NEEDED.md`, 확인할 것은 `HANDOFF.md`에 정리 (D-018)
 - 설계 기준선 5단계 — 웹(화면·API·SSE·인증), 평가(골든셋·스크립트·지표·CI 게이트), 인프라·보안·운영(CDK 스택·IAM·배포/삭제·관찰·CI/CD·비용) (D-018)

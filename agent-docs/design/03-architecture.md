@@ -157,7 +157,7 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 3.9 문법 폴더 | `common/`·`glue/`·`kg/` — Glue Python Shell 지원 버전이 3.9로 알려져 있어서(받은 판단 B13). 규칙과 검증은 2.5절 | Glue 버전(확인 필요) |
 | 패키지 관리 | `uv` 작업 공간. 멤버·의존 그룹은 3.2절, `uv.lock` 커밋. 설치는 `uv sync --locked` | |
 | lint·format | `ruff check` + `ruff format`(줄 길이 100). 규칙 집합은 7.3절. SPA는 `eslint` + `prettier` | |
-| 타입 | `mypy --strict`는 `common/rqa_common`만(`python_version = "3.9"`). 나머지는 권장 | |
+| 타입 | `mypy --strict`는 `common/rqa_common`만(`python_version = "3.10"` — mypy 2.x가 3.9를 대상으로 받지 않아서. 3.9 문법은 ruff `py39` 대상과 `make test-py39`가 지킨다, D-109). 나머지는 권장 | |
 | 테스트 | `pytest` + `pytest-cov`. 마커 `live`·`aws`·`golden`·`pg`·`py39`(7.2절). AWS 흉내는 `moto` 또는 `rqa_common.adapters.fake`. SPA는 vitest | |
 | 계약 | JSON Schema(draft 2020-12) `contracts/*.schema.json`이 원천 + `jsonschema` 검사 + Pydantic v2 모델 `rqa_common.schemas`(받은 12 #9). 생성기는 두지 않는다(D-026) | |
 | IaC | AWS CDK(Python) 앱 1개 `infra/cdk/`: `aws-cdk-lib`·`constructs`, cdk-nag(P01부터 경고만, 게이트는 Q17), AgentCore L2 alpha 패키지 | 패키지 이름(배포 때 문서 확인) |
@@ -206,13 +206,23 @@ eval/ 평가 스크립트(사람이 로컬 실행) → 1차 agent/ 코드 로컬
 | 모델 ID(글로벌 추론 프로파일) | `config/models.yaml`(정본, 배포 때 SSM을 그 값으로 만든다 — D-100). 콘솔에서 확인한 값만 | P06 배포 전 | 받은 09 §7 |
 | GitHub Action | 전체 커밋 SHA | P00 | `CONTRIBUTING.md` 7절 |
 
+P00에서 정한 핀(설치 시점 값, D-109):
+
+| 묶음 | 값 |
+| --- | --- |
+| 도구 | `uv` 0.11.32(`required-version = ">=0.11.32,<0.12"`, CI `setup-uv` `version`) · CPython 3.12.13 · 3.9.25(uv 관리 Python) |
+| `dev` 그룹(`pyproject.toml`) | `ruff==0.17.6` · `mypy==2.4.1` · `pytest==9.2.0` · `pytest-cov==7.1.0` · `import-linter==2.17` · `jsonschema==4.26.0` · `pip-audit==2.10.1` · `pyyaml==6.0.4` · `types-pyyaml==6.0.12.20261122` |
+| `rqa-common`(3.12, `uv.lock`) | `pydantic` 2.14.4(선언 `>=2.10,<3`) · 추가 묶음 `yaml`·`aws`·`pg` |
+| 3.9(`common/constraints-glue.txt`) | `pydantic==2.13.5` · `pydantic-core==2.46.5` · `pyyaml==6.0.3` · `typing-extensions==4.16.0` · `typing-inspection==0.4.2` · `annotated-types==0.7.0`. 3.9 venv의 pytest는 `8.4.2`(pytest 9는 3.9를 받지 않음, `Makefile` `PY39_PYTEST`) |
+| GitHub Action | `astral-sh/setup-uv` v9.0.0 · `actions/checkout` v7.0.1 · `actions/setup-node` v7.1.0(전체 SHA는 `ci.yml`) |
+
 Dependabot(`.github/dependabot.yml`, 대상 `develop`): P00 `uv`(`/`) · P04 `docker`·`npm`(`/ingest/parse`) · P06 `docker`(`/agent`) · P07 `npm`(`/web/spa`)·`docker`(`/web/api`). `node`·`python` 이미지는 major·minor 올림을 무시한다(Node 고정 정책).
 
 ### 2.4 쓰지 않는 것
 
 NAT Gateway·IGW·인터페이스 엔드포인트 · OpenSearch · Neptune · Aurora DSQL · ECS/Fargate · ALB · WAF(dev에서는 안 씀, `prodlike`에서 켬 — 받은 05 §7) · BDA · LibreOffice · PyMuPDF(AGPL) · HWPX XML 직접 파싱 · 장기 액세스 키(IAM 사용자) · Bedrock Prompt Management(D-060) — 받은 02 §6.
 
-의존성 게이트(P00, CI 잡 `build-test`의 `audit` 단계): `uv export --no-emit-workspace` 결과를 `pip-audit`로 검사하고, 금지 패키지(`pymupdf` 등 위 목록)나 AGPL·GPL 라이선스 패키지가 있으면 실패한다. 네트워크가 필요해 `make check`에는 넣지 않는다.
+의존성 게이트(P00, CI 잡 `build-test`의 `audit` 단계 = `make audit`): `uv export --no-emit-workspace` 결과를 `pip-audit`로 검사하고, 금지 패키지(`pymupdf` 등 위 목록)나 AGPL·GPL 라이선스 패키지가 있으면 실패한다(`scripts/check_deps.py`가 설치된 패키지의 메타데이터를 본다. LGPL은 허용, 예외는 그 파일의 `ALLOW`에 사유와 함께, D-109). 네트워크가 필요해 `make check`에는 넣지 않는다.
 
 ### 2.5 3.9 문법 규칙과 검증 (`common/`·`glue/`·`kg/`)
 
@@ -591,6 +601,8 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조(D-027). 하위 호환은 처음 MINOR를 올리는 PR부터(D-103), 도구 입력 스키마는 P06부터(`05-contracts.md` 1.3절) | P00 |
 | `synth` | `cd infra/cdk && npx cdk synth -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)`(먼저 `infra/cdk`에서 `npm ci`). `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(처음 시작하는 Q PR이 기본을 `2`로 올린다, D-102). `infra/cdk/app.py`가 없으면 "건너뜀"을 출력하고 성공 | P00(건너뜀) → P01 |
 | `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. PR 전 검증 명령 | P00 |
+| `audit` | `pip-audit`(네트워크) + `scripts/check_deps.py`(라이선스·금지 패키지). CI `build-test`의 `audit` 단계(2.4절, D-109) | P00 |
+| `help` | 대상 목록(기본 대상) | P00 |
 | `outputs` · `env` | SSM `/rqa/infra/*` → 로컬 `cdk-outputs.json` · `.env`(둘 다 커밋 금지, 4.2절). `CfnOutput`·`--outputs-file`은 쓰지 않는다(`13-infra-security-ops.md` 4절). 사람이 실행 | P01 |
 | `deploy` · `leftovers` | 배포 수명(D-093). 전부 사람이 실행. 정본 `13-infra-security-ops.md` 6.2절. 일과 뒤 기본은 `pause`(스택 전부 유지), 오래 안 쓰면 `export` 뒤 `down-all`, `down`(Web·Ingest·Agent·Observability 삭제)은 고장·재설치용(D-100) | P01 |
 | `pause` · `down` | 위와 같음. `pause`의 웹 부분은 P07, Scheduler 부분은 Q04 | P02 |
@@ -701,6 +713,7 @@ P00 PR(`feat/p00-kickoff`) 하나에 든다. 기능 코드·CDK 스택·DDL·`so
 | D-022 | 받은 04 목록 밖 스키마 | `contracts/`에 MINOR 덧붙임. 모델 `SourcesFile`·`RawMeta`·`ClauseRulesFile`·`KbMetadata`·`QueryPlan` | 5 · 11.2 |
 | D-023 | Claude Code 권한 초안 | 개인 `.claude/settings.local.json`에만 | 9 |
 | D-024 | 운영 기록 | `docs/worklog.md` 하나 | 3.1 · 4.2 · 11.1 |
+| D-109 | P00 구현 값 | mypy 대상 3.10 · 3.9 venv pytest 8.4.2 · P00 핀 표 · `make audit`·`scripts/check_deps.py` | 2.1 · 2.3 · 2.4 · 7.3 |
 | D-025 | `make` 대상·마커·CI 잡 | 7.2·7.3절 표. CI 잡은 P00 PR에서 `ci.yml`에 더한다 | 2.2 · 3.1 · 7.2 · 7.3 |
 | D-026 | 3.9 검증 · 계약 원천 · import 방향 · ID 전파 | 작업 공간 밖 3.9 venv · 스키마 파일이 원천(생성기 없음) · `import-linter` · `query_id` 전파 규칙 | 2.5 · 3.2 · 5 · 6.2 |
 | D-027 | 계약 검사 범위 | `make contracts`가 하위 호환까지(처음 MINOR를 올리는 PR부터, D-103). 가짜 어댑터도 계약 테스트 통과. `schema_version` 패턴 | 5 · 7.3 |
