@@ -11,8 +11,9 @@
 # api.base_url (H-61), licence terms, date_rules approval (drafts stay approved: false, H-30).
 # The contact of the User-Agent is never committed: CDK context collector_contact (H-25).
 # 1.2 (Q10): doc rows may list `replaces` (old doc_ids, D-045; people add them by PR, REPLACES edges).
-# 1.1 (Q02): same_label_policy (default auto_r2 until Q15, D-072), `hub` per source (filled by a
-# person after looking at the hub screens, H-29: until then hub rows stay manual_required).
+# 1.1 (Q02): same_label_policy (auto_r2 until Q15, `review` from Q15 with the review box, D-072),
+# `hub` per source (filled by a person after looking at the hub screens, H-29: until then hub
+# rows stay manual_required).
 # 1.2 (Q10 · Q04): document row `replaces`; `cycle` (scheduled runs fetch a document again after
 # this period) and rate_limit.per_run_max (FDA 15; the rest goes to the next run as `deferred`).
 schema_version: "1.2"
@@ -33,7 +34,7 @@ defaults:
   scan: {min_chars_per_page: 50}
   unzip: {max_bytes: 209715200}
   block_patterns: []
-  same_label_policy: auto_r2
+  same_label_policy: review     # Q15 (D-072): the review box (WB-12) shows same_label_changed
   cycle: weekly                 # Q04 (06 14.1): start value for scheduled runs (D-158, H-43)
 
 sources:
