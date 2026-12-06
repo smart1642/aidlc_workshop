@@ -289,6 +289,12 @@ class DataStack(Stack):
                 s3.LifecycleRule(
                     id="staging", prefix="staging/", expiration=Duration.days(STAGING_DAYS)
                 ),
+                # Q18 full export (13 6.7, D-089): export/{export_id}/... expires after N days.
+                s3.LifecycleRule(
+                    id="export",
+                    prefix="export/",
+                    expiration=Duration.days(ctx.s3_export_expire_days),
+                ),
             ],
             removal_policy=removal,
             auto_delete_objects=removal == RemovalPolicy.DESTROY,

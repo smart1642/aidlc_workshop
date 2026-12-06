@@ -121,6 +121,8 @@ class Record:
     size_bytes: int | None = None  # body size (size.drop_ratio warning)
     file_id: str | None = None  # agency file ID of a hub attachment -> ATT#{file_id}
     doc_extra: dict[str, Any] = field(default_factory=dict)  # DOC attributes (pending_review)
+    # [2차] Q04 (06 14.1): not_due / deferred rows leave last_checked_at and last_status alone
+    keep_checked: bool = False
 
     @property
     def pk(self) -> str:
@@ -190,6 +192,10 @@ def doc_item(rec: Record, prior_doc: Mapping[str, Any] | None) -> dict[str, Any]
         last_checked_at=rec.fetched_at,
         last_run_id=rec.run_id,
     )
+    if rec.keep_checked:  # Q04: not fetched this run (not_due / deferred); "" = never checked
+        prev = prior_doc or {}
+        item["last_checked_at"] = prev.get("last_checked_at") or ""
+        item["last_status"] = prev.get("last_status") or rec.status
     keys = list(item.get("source_keys") or [])
     if rec.site_code not in keys:
         keys.append(rec.site_code)

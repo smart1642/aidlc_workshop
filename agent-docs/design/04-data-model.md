@@ -70,7 +70,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `staging/parse/run_id={run_id}/` | Map A 결과. 1차 파일은 `results.json`(받은 07 §8-2) | 적재 SF(`rqa-sfn-ingest`) | Glue | 7일 뒤 삭제 | [1차] P05 |
 | `staging/review/run_id={run_id}/{doc_id}.{file_sha}.jsonl` | 검토함 항목. 같은 문서의 판 여러 개가 한 실행에 와도 파일이 겹치지 않게 `file_sha`를 붙인다(받은 07 §2, D-102) | 파싱 Lambda(Map A·B) | Glue → `review.item` INSERT | 7일 | [1차] P04·P05 |
 | `staging/change/run_id={run_id}/` | Map B 조항 비교 결과 | Map B Lambda(파싱 역할) | Glue abox-load | 7일 | [2차] Q08 |
-| `staging/crawl/run_id={run_id}/` | 수집 Map 결과, 대상 목록 `targets.json`, 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`), 실행당 1번 읽은 `robots/{host}.txt`(덧붙임, D-102). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
+| `staging/crawl/run_id={run_id}/` | 수집 Map 결과(Q04부터 `ResultWriter`의 `{map run id}/manifest.json`·결과 파일), 대상 목록 `targets.json`, [2차] Q04 출처 목록 `sources.json`(Distributed Map `ItemReader`), 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`), 실행당 1번 읽은 `robots/{host}.txt`(덧붙임, D-102). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
 | `staging/load/run_id={run_id}/summary.json` | Glue 적재 요약. 싣지 않은 판은 `n_held`·`held[]`에 적는다(D-040) | Glue | 적재 SF(건수 게이트) | 7일 | [1차] P05 |
 | `staging/load/run_id={run_id}/plan.json` | Glue `--dry_run` 때만: 문서별 `{upsert, unchanged, closed, kb_write, kb_delete, held}`(덧붙임, D-102 · `07-parse-ingest-kb.md`) | Glue | 사람 | 7일 | [1차] P05 |
 | `staging/athena/` | Athena 결과 | 수집·적재 SF | — | 7일 | [3차] R03 |
@@ -159,6 +159,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `check_codes` | L | 걸린 코드 전체 목록(덧붙임 속성, D-038) | [1차] P03 |
 | `hash_basis`·`hash_norm_version` | S | `content_hash`를 만든 근거와 정규화 규칙 판(`06-collect-dates.md`) | [1차] P02 |
 | `dates_sig` | S | 날짜 서명: 적용한 `date_rules`(`approved` + `fields`)와 날짜 모듈 버전 상수의 sha256 앞 8자. 바뀌면 저장 원문으로 날짜만 다시 계산한다(`06-collect-dates.md`, 덧붙임 — D-102) | [1차] P02(P03이 다시 계산) |
+| `renorm_hash` · `renorm_version` | S | `hash_norm_version`이 바뀐 뒤 옛 판의 `raw/` 원문을 새 규칙으로 다시 정규화한 해시와 그 규칙 버전(캐시, 판의 SK는 그대로). 다음 실행이 원문을 다시 읽지 않게 한다(`06-collect-dates.md` 14.1절, 덧붙임 — D-158) | [2차] Q04 |
 | `reason_summary`·`reason_quote` | S | 1차는 빈 값 | [1차 생성/2차 채움] Q01 |
 | `reason_verdict` | S | `CORRECT`·`UNSURE`(WRONG은 버림) | [2차] Q01 |
 | `revision_counts` | M | `{substantive: 3, editorial: 1}`. 분류 못 한 행이 있으면 `unclassified` 키를 더하고 그 수는 `substantive`에도 셈(D-127) | [2차] Q08 |
@@ -262,7 +263,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `kg.judgement` | PK (`subject`, `object`, `kind`)(제안: 같은 쌍을 다시 묻지 않음) · `verdict`·`model`·`prompt_version`·`run_id`·`ts` | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차 생성/2차 채움] Q10. Q01 사유 요약은 레지스트리·결과 CSV에만 쓴다(D-102) | §3.5 |
 | `review.item` (제안 DDL — 원문은 필드 이름만) | PK `id`(제안, 아래 규칙) · `kind`·`doc_id`·`version_id`·`clause_ver_id`·`reason`·`evidence`·`run_id`·`source_url` + (제안) `confidence`·`impact`·`payload`(jsonb)·`created_at`. 인덱스 `review_item_kind_idx`(kind, created_at DESC) | `rqa_etl`·`rqa_logwriter`(Q12~, D-053) / `rqa_app` | [1차] P05(화면은 [2차] Q15) | §3.6 |
 | `review.decision` (제안 테이블) | PK (`item_id`, `ts`) · `item_id` → `review.item(id)` · `decision`·`memo`·`pr_url`·`user_sub`. 웹은 item을 고치지 않고 결정만 쌓는다 | `rqa_app` / `rqa_app`·`rqa_etl` | [1차 생성/2차 채움] Q15 | §3.6 |
-| `app.query_log` | PK `id`(제안: `query_id` UUID 그대로) · `ts`·`session_id`·`user_sub`·`q_type`·`tools`·`n_tool_calls`·`n_llm_calls`·`latency_ms`·`tokens`·`cannot_answer`·`cannot_answer_reason`·`citations`·`model_cfg`·`trace_id` + (제안) `question`·`intent`·`answer_basis`·`abort_reason`. 인덱스 `query_log_ts_idx`(ts DESC) | `rqa_logwriter` / `rqa_app` | [1차] P06 | §3.7 |
+| `app.query_log` | PK `id`(제안: `query_id` UUID 그대로) · `ts`·`session_id`·`user_sub`·`q_type`·`tools`·`n_tool_calls`·`n_llm_calls`·`latency_ms`·`tokens`·`cannot_answer`·`cannot_answer_reason`·`citations`·`model_cfg`·`trace_id` + (제안) `question`·`intent`·`answer_basis`·`abort_reason`. 인덱스 `query_log_ts_idx`(ts DESC) + [2차] Q18 `query_log_user_ts_idx`(user_sub, ts DESC, 마이그레이션 `0120` — 웹 일일 상한 집계, D-154) | `rqa_logwriter` / `rqa_app` | [1차] P06 | §3.7 |
 | `app.eval_run` | PK `run_id` · `ts`·`git_sha`·`profile`·`models`·`prompt_ver` + (제안) `kind`(기본 `qa`)·`parser_version`·`summary` | `rqa_logwriter` / `rqa_app` | [1차] P08 | §3.7 |
 | `app.eval_item` | PK (`run_id`, `q_id`)(제안) · `run_id` → `app.eval_run(run_id)` · `q_type`·`expected`·`actual`·`scores`·`router_ok`·`all_agencies_cited`·`passed` | `rqa_logwriter` / `rqa_app` | [1차] P08 | §3.7 |
 | `bedrock_integration.bedrock_kb` (테이블 이름 제안) | PK `id`(uuid) · `embedding` vector(1024) · `chunks` · `metadata`(json) · `custom_metadata`(jsonb). 인덱스: HNSW(`embedding vector_cosine_ops`) · GIN(`to_tsvector('simple', chunks)`) · GIN(`custom_metadata`) | `rqa_kb`(KB 서비스) / `rqa_kb` | [1차] P01(생성)·P05(채움) | §3.8 |

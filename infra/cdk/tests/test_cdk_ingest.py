@@ -15,6 +15,7 @@ from rqa_cdk.constructs.sfn_collect import ASL_FILE, definition
 from rqa_cdk.stacks import ingest
 
 FUNCTIONS = [
+    "rqa-collect-browser",
     "rqa-collect-discover",
     "rqa-collect-download",
     "rqa-collect-finalize",
@@ -58,6 +59,8 @@ def test_collect_lambdas(dev: Synth) -> None:
     fns = _functions(dev)
     assert sorted(fns) == FUNCTIONS
     for name, props in fns.items():
+        if name == "rqa-collect-browser":
+            continue  # container image (test_browser_lambda)
         short = name.removeprefix("rqa-collect-")
         assert props["Handler"] == "ingest.collect.handlers." + short + ".handler"
         assert props["Runtime"] == "python3.12"
@@ -66,6 +69,7 @@ def test_collect_lambdas(dev: Synth) -> None:
         assert env["RQA_RUNTIME_PROFILE"] == "aws"
         assert env["RQA_BUNDLE_ROOT"] == "/var/task"
         assert "RQA_COLLECTOR_CONTACT" not in env  # no context value -> not set (D-028)
+        assert env["RQA_COLLECT_BROWSER"] == "on"  # phase 2: feature playwright (Q03)
     assert fns["rqa-collect-download"]["MemorySize"] == 1024
     assert fns["rqa-collect-download"]["Timeout"] == 300
     # Q01: the reason Lambda runs inside the state machine task timeout (150 s)
@@ -96,9 +100,19 @@ def test_state_machine_definition(synth) -> None:  # type: ignore[no-untyped-def
         "DownloadFunctionArn",
         "FinalizeFunctionArn",
         "ReasonFunctionArn",
+        "BrowserFunctionArn",
         "IngestStateMachineArn",
+        "CollectStateMachineArn",
+        "DataBucket",
+        "OpsTopicArn",
     }
     assert "stateMachine:rqa-ingest" in json.dumps(subs["IngestStateMachineArn"])
+    # Q04: itself by name (no Ref: a self reference would be a cycle) and rqa-ops by name
+    assert "stateMachine:rqa-collect" in json.dumps(subs["CollectStateMachineArn"])
+    refs = json.dumps(subs["CollectStateMachineArn"]).count('"Ref"')
+    assert refs == json.dumps(subs["CollectStateMachineArn"]).count("AWS::Partition")
+    assert ":rqa-ops" in json.dumps(subs["OpsTopicArn"])
+    assert "Ref" in json.dumps(subs["DataBucket"])
     body = props["DefinitionString"]
     text = body if isinstance(body, str) else json.dumps(body)
     assert '\\"MaxConcurrency\\":3' in text or '"MaxConcurrency":3' in text
@@ -174,8 +188,64 @@ def test_collect_sfn_role(dev: Synth) -> None:
         "events:PutTargets",
         "events:PutRule",
         "events:DescribeRule",
+        # Q04 (06 14.1): ItemReader / ResultWriter on staging/crawl/, the ops topic
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:ListMultipartUploadParts",
+        "s3:AbortMultipartUpload",
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "sns:Publish",
+        *roles.SFN_OBSERVE_ACTIONS,  # Q18: execution logs and X-Ray
     }
-    assert "StepFunctionsGetEventsForStepFunctionsExecutionRule" in json.dumps(statements)
+    text = json.dumps(statements)
+    assert "StepFunctionsGetEventsForStepFunctionsExecutionRule" in text
+    assert "execution:rqa-collect:*" in text  # Distributed Map children
+    s3 = [st for st in statements if "s3:PutObject" in st["Action"]]
+    assert len(s3) == 1
+    assert "staging/crawl/*" in json.dumps(s3[0]["Resource"])
+    assert "raw/" not in json.dumps(s3[0]["Resource"])
+    assert ":rqa-ops" in text
+
+
+def _schedules(s: Synth) -> list[dict[str, Any]]:
+    return [r["Properties"] for r in s.resources("RqaIngest", "AWS::Scheduler::Schedule").values()]
+
+
+def test_schedule_is_synthesized_disabled(dev: Synth) -> None:
+    (props,) = _schedules(dev)
+    assert props["Name"] == "rqa-collect-daily"
+    assert props["State"] == "DISABLED"  # H-43: people turn it on after the cost is measured
+    assert props["ScheduleExpressionTimezone"] == "Asia/Seoul"
+    assert props["ScheduleExpression"].startswith("cron(")
+    assert props["FlexibleTimeWindow"] == {"Mode": "OFF"}
+    target = props["Target"]
+    assert target["RetryPolicy"]["MaximumRetryAttempts"] == 2
+    assert json.loads(target["Input"]) == {
+        "trigger": "schedule",
+        "scheduled_time": "<aws.scheduler.scheduled-time>",
+    }
+    assert "CollectSfn" in json.dumps(target["Arn"])
+
+
+def test_schedule_is_disabled_in_every_profile(prodlike: Synth) -> None:
+    assert [p["State"] for p in _schedules(prodlike)] == ["DISABLED"]
+
+
+def test_scheduler_role_starts_only_the_collect_machine(dev: Synth) -> None:
+    props, statements = _role(dev, "rqa-scheduler")
+    trust = props["AssumeRolePolicyDocument"]["Statement"][0]
+    assert trust["Principal"] == {"Service": "scheduler.amazonaws.com"}
+    assert "schedule/default/rqa-collect-daily" in json.dumps(trust["Condition"])
+    assert "aws:SourceAccount" in json.dumps(trust["Condition"])
+    assert _actions(statements) == {"states:StartExecution"}
+    (st,) = statements
+    assert "CollectSfn" in json.dumps(st["Resource"])
+
+
+def test_schedule_follows_the_feature(synth) -> None:  # type: ignore[no-untyped-def]
+    assert _schedules(synth(features="-scheduler")) == []
+    assert _schedules(synth(phase="1")) == []
 
 
 def test_feature_off_or_layer_off(synth) -> None:  # type: ignore[no-untyped-def]
@@ -187,3 +257,52 @@ def test_feature_off_or_layer_off(synth) -> None:  # type: ignore[no-untyped-def
 def test_missing_bundle_stops_synth(tmp_path: Path) -> None:
     with pytest.raises(ContextError, match="make build-lambdas"):
         ingest.check_bundle(tmp_path)
+
+
+def test_browser_lambda(synth) -> None:  # type: ignore[no-untyped-def]
+    """Q03 (06-collect-dates.md 14.3): container arm64, same role, memory from context."""
+    s = synth(collector_contact="ops@example.test")
+    props = _functions(s)["rqa-collect-browser"]
+    assert props["PackageType"] == "Image"
+    assert "Handler" not in props
+    assert props["Architectures"] == ["arm64"]
+    assert (props["MemorySize"], props["Timeout"]) == (2048, ingest.BROWSER_TIMEOUT_S)
+    assert props["EphemeralStorage"] == {"Size": ingest.BROWSER_EPHEMERAL_MB}
+    env = props["Environment"]["Variables"]
+    assert env["RQA_COLLECTOR_CONTACT"] == "ops@example.test"  # the User-Agent (D-028)
+    assert "RQA_DATA_BUCKET" not in env  # renders only: no S3, no registry
+    assert "RQA_REGISTRY_TABLE" not in env
+    roles_of = {name: json.dumps(p["Role"]) for name, p in _functions(s).items() if "Role" in p}
+    assert roles_of["rqa-collect-browser"] == roles_of["rqa-collect-download"]
+    big = synth(browser_memory_mb="4096")
+    assert _functions(big)["rqa-collect-browser"]["MemorySize"] == 4096
+    with pytest.raises(ContextError, match="browser_memory_mb"):
+        synth(browser_memory_mb="1024")
+
+
+def _queue(asl: dict[str, Any]) -> dict[str, Any]:
+    """The per-source line inside the Download Distributed Map child (Q04)."""
+    child = asl["States"]["Download"]["ItemProcessor"]["States"]
+    return dict(child["SourceQueue"]["Iterator"]["States"])
+
+
+def test_browser_states_follow_the_feature(synth) -> None:  # type: ignore[no-untyped-def]
+    on = json.loads(definition(5))
+    queue = _queue(on)
+    assert {"NeedsBrowser", "RenderPage", "NeedsRender"} <= set(queue)
+    off = json.loads(definition(5, browser=False))
+    queue = _queue(off)
+    assert not {"NeedsBrowser", "RenderPage", "NeedsRender"} & set(queue)
+    assert queue["Spacing"]["Next"] == "DownloadDocument"
+    assert queue["DownloadDocument"]["Next"] == "NeedsReason"
+    assert "BrowserFunctionArn" not in json.dumps(off)
+    s = synth(features="-playwright")
+    assert "rqa-collect-browser" not in _functions(s)
+    for name, props in _functions(s).items():
+        assert "RQA_COLLECT_BROWSER" not in props["Environment"]["Variables"], name
+    machines = s.resources("RqaIngest", "AWS::StepFunctions::StateMachine").values()
+    (props,) = [
+        m["Properties"] for m in machines if m["Properties"]["StateMachineName"] == "rqa-collect"
+    ]
+    assert "BrowserFunctionArn" not in props["DefinitionSubstitutions"]
+    assert "RenderPage" not in json.dumps(props["DefinitionString"])

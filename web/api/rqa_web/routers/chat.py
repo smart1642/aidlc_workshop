@@ -1,8 +1,9 @@
 """`POST /api/chat` and `POST /api/chat/{session_id}/stop` (11-web.md 3 · 4.1, 05-contracts.md 5 ·
 9.1 · 9.3, D-026 · D-054 · D-065): user+.
 
-Order: token (401) -> `query_id` (UUID) -> body (400 INVALID, `X-Query-Id` on it) -> Runtime
-client (500 CONFIG_ERROR when the ARN is unset) -> stream: `: ping` at once, the Runtime frames,
+Order: token (401) -> `query_id` (UUID) -> body (400 INVALID, `X-Query-Id` on it) -> daily cap
+(Q18: 429 QUOTA_EXCEEDED_DAILY, 503 when the count fails, services/quota.py) -> Runtime client
+(500 CONFIG_ERROR when the ARN is unset) -> stream: `: ping` at once, the Runtime frames,
 pings, errors of the 7.3 table. Every 400 and SSE response carries `X-Query-Id`. No retries.
 `/stop`: the same `session_header()`, so only the caller's own session is reached; a session
 that is already gone is still `{"stopped": true}` (idempotent).
@@ -32,6 +33,7 @@ from rqa_web.errors import (
     invalid,
 )
 from rqa_web.schemas import Stopped, check_session_id, parse_chat
+from rqa_web.services import quota
 from rqa_web.services.runtime import RuntimeHttpError, session_header
 from rqa_web.services.sse import SSE_HEADERS, relay
 
@@ -58,6 +60,7 @@ async def chat(
         raise from_rqa(e, headers) from e
     deps = request.app.state.deps
     try:
+        quota.check(deps.sql(), principal.sub, deps.daily_limit())
         runtime = deps.runtime()
     except RqaError as e:
         raise from_rqa(e, headers) from e

@@ -90,7 +90,13 @@
       "source": "EMA",
       "site_code": "PUB-EMA-001",
       "robots_override": true,
-      "reason": "예시: API·다른 주소 없음(사람이 PR로 판단)"
+      "reason": "예시: API·다른 주소 없음(사람이 PR로 판단)",
+      "fetch": {
+        "browser": true,
+        "wait_for": "table.docs",
+        "main_link": "Download the document",
+        "version": "#revision"
+      }
     }
   ]
 }

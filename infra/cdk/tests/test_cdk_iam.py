@@ -16,6 +16,7 @@ CDK_INTERNAL_ROLE_PREFIXES = (
     "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05) and the SPA (P07)
     "CognitoCallbackProviderframeworkonEventServiceRole",  # Provider framework (P07)
     "GatewayServiceRole",  # Gateway L2 (Q13): lambda:InvokeFunction on the two tool functions
+    "QaMemoryServiceRole",  # agentcore.Memory L2 execution role for its built-in strategy (Q14)
 )
 RQA_ROLES = {
     roles.DDL_LAMBDA_ROLE,
@@ -32,12 +33,14 @@ RQA_ROLES = {
     roles.PRETOKEN_LAMBDA_ROLE,
     roles.WEB_API_ROLE,
     roles.WEBCFG_LAMBDA_ROLE,
+    roles.SCHEDULER_ROLE,
 }
 # Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
 # PutMetricData (namespace condition) of `rqa-qa-runtime`.
 # Actions without a resource-level ARN: the runtime's list and Textract async (Q06, H-102).
+# Q18: state machine log delivery and X-Ray of the 2 state machine roles.
 STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset(
-    (*roles.QA_RUNTIME_STAR_ACTIONS, *roles.TEXTRACT_ACTIONS)
+    (*roles.QA_RUNTIME_STAR_ACTIONS, *roles.TEXTRACT_ACTIONS, *roles.SFN_OBSERVE_ACTIONS)
 )
 
 

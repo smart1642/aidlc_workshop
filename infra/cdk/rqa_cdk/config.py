@@ -9,7 +9,9 @@
 - Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
-  `cognito_domain_prefix`).
+  `cognito_domain_prefix`; Q03 adds `browser_memory_mb` — 2048, raised to 4096 if Chromium runs
+  out of memory, 06-collect-dates.md 14.3); Q18 adds `alarm_email` — the operations SNS
+  subscription, -c only and never committed — and `s3_export_expire_days`).
 """
 
 from __future__ import annotations
@@ -26,6 +28,11 @@ REGION_DEFAULT = "ap-northeast-2"
 RERANK_REGION_DEFAULT = "ap-northeast-1"  # Q11: Rerank only (13 2.1 `rerank_region`)
 # Phase 1 during P00~P09; the first Q card (Q01) raised the default to 2 (14-delivery-plan.md 3.3).
 PHASE_DEFAULT = 2
+# rqa-collect-browser memory (Q03, 06 14.3): 2 GB, 4 GB when Chromium runs out (H-42)
+BROWSER_MEMORY_MB = (2048, 3008, 4096)
+GUARDRAIL_PROFILE_DEFAULT = "apac.guardrail.v1:0"  # Q14: Standard tier profile (09 11.1)
+GUARDRAIL_PROFILE_RE = re.compile(r"^[a-z]+\.guardrail\.v\d+:\d+$")
+MEMORY_EXPIRY_DEFAULT = 30  # Q14: AgentCore Memory event expiry in days (7..365)
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -33,6 +40,8 @@ DOMAIN_PREFIX_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 # Cognito callback fallback (13 3.6): the CloudFront site root, https and a trailing slash.
 WEB_ORIGIN_RE = re.compile(r"^https://[a-z0-9.-]+\.[a-z]{2,}/$")
 DOMAIN_RESERVED = ("aws", "amazon", "cognito")
+# Operations SNS e-mail (13 2.1 `alarm_email`, Q18): passed with -c only and never committed.
+EMAIL_RE = re.compile(r"^[^@\s,;()<>]+@[^@\s,;()<>]+\.[a-zA-Z]{2,}$")
 # AgentCore Runtime session limits (13 2.1, received decision infra-R9: values written out).
 RUNTIME_IDLE_MAX = 28800
 
@@ -112,6 +121,8 @@ FEATURE_DEPENDS = {
     "tool_lambdas": "kb_main",  # Q13: the search tool reads the KB
     "web_api": "runtime",
     "rerank": "runtime",
+    "memory": "runtime",
+    "guardrails": "runtime",
 }
 _PHASE1_FEATURES = frozenset(
     {
@@ -277,6 +288,11 @@ class Ctx:
     web_reserved_concurrency: int = 10
     web_origin: str = ""
     rerank_region: str = RERANK_REGION_DEFAULT
+    browser_memory_mb: int = 2048
+    guardrail_profile: str = GUARDRAIL_PROFILE_DEFAULT
+    memory_expiry_days: int = MEMORY_EXPIRY_DEFAULT
+    alarm_email: str = ""
+    s3_export_expire_days: int = 30
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -341,6 +357,24 @@ class Ctx:
             raise ContextError(
                 "context `rerank_region` is not a region name: " + repr(rerank_region)
             )
+        browser_memory = _int(raw, "browser_memory_mb", 2048)
+        if browser_memory not in BROWSER_MEMORY_MB:
+            raise ContextError("browser_memory_mb must be 2048, 3008 or 4096")
+        guardrail_profile = _text(raw, "guardrail_profile", GUARDRAIL_PROFILE_DEFAULT)
+        if not GUARDRAIL_PROFILE_RE.match(guardrail_profile):
+            raise ContextError(
+                "context `guardrail_profile` must look like apac.guardrail.v1:0: "
+                + repr(guardrail_profile)
+            )
+        memory_expiry = _int(raw, "memory_expiry_days", MEMORY_EXPIRY_DEFAULT)
+        if not 7 <= memory_expiry <= 365:
+            raise ContextError("memory_expiry_days must be 7..365")
+        alarm_email = str(raw.get("alarm_email") or "").strip()
+        if alarm_email and (len(alarm_email) > 254 or not EMAIL_RE.match(alarm_email)):
+            raise ContextError("alarm_email must be one e-mail address")
+        export_days = _int(raw, "s3_export_expire_days", 30)
+        if not 1 <= export_days <= 365:
+            raise ContextError("s3_export_expire_days must be 1..365")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -370,6 +404,11 @@ class Ctx:
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
             rerank_region=rerank_region,
+            browser_memory_mb=browser_memory,
+            guardrail_profile=guardrail_profile,
+            memory_expiry_days=memory_expiry,
+            alarm_email=alarm_email,
+            s3_export_expire_days=export_days,
         )
 
     @classmethod

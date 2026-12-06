@@ -512,7 +512,7 @@ num           = method별 번호(아래 표)
 ## 16. 적재 SF 2차 — Map B · Glue 분리 [2차 Q08] (받은 07 §16, 받은 결정 적재-R10)
 
 ```text
-검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [kg-propose, Q10 U3부터] → abox-load → curated-build
+검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [GuardMap(G3), Q09부터] → [kg-propose, Q10 U3부터] → abox-load → curated-build
 → [건수 게이트, Q09] → KB 수집 → 마무리(개정 알림 SNS · 잠금 해제 · 완료 이벤트)
 ```
 
@@ -572,6 +572,19 @@ num           = method별 번호(아래 표)
 - 개정 알림: 새 버전 + 실질 변경만, `clause_change` 요약을 담는다. backfill·재처리 때는 끈다. `notified_at` 조건부로 재시도 때 두 번 안 간다. 토픽 `rqa-revision`, 게시 주체는 `rqa-sfn-ingest`뿐. 알림 형식은 `12-eval.md`(받은 11).
 - 적재 Guardrails G3: `rqa-ingest-guard`(Standard tier, 프롬프트 공격 필터만). `trust`별로 `api_official`은 건너뜀, `web_official`은 문서 묶음, `untrusted`는 조항마다. 탐지된 묶음의 조항만 검토 `guardrails` + KB 보류. 작업은 Q09다(Guardrails G1·G2와 Memory는 Q14).
 - 증거: 게이트별 테스트 · 의도적으로 줄인 실행이 `LOAD_HELD` · 무효화한 판이 KB 검색·`meta.clause` 조회에서 안 나오고 사슬이 남은 판으로 다시 이어짐 · 실질 변경이 있을 때만 메일 1통 · Guardrails G3 탐지 조항만 검토로 가고 나머지는 적재.
+
+### 17.4 구현 (Q09, D-148~D-150)
+
+| 항목 | 값 |
+| --- | --- |
+| SF 상태 | 잠금 → `MarkInvalid`(무효화 VER에 `doc_status = invalid`·`reason`·`invalidated_at`) → `MapA` → `MapB`(짝에 `source`·`invalidated`) → `GuardMap`(G3) → `KgPropose`(Q10, `--allow_shrink` 없음) → abox-load·curated-build(`--allow_shrink`) → `ReadSummary` → `IsHeld`(보류면 `NotifyHeld` `rqa-ops` → `LOAD_HELD`, KB 수집·`ingested_at` 없음) → … → `MarkIngested` → `HasNotice` → `MarkNotified`(`notified_at` 조건부) → `PublishRevision`(`rqa-revision`, 재시도 없음) → 잠금 해제. `RUN#…`/`META`·`Done`의 `result_code`는 `$.outcome` |
+| 무효화 | 매니페스트 Lambda가 항목을 VER 항목으로 찾는다(없으면 `invalidate_target_not_found`). Glue는 그 판을 계획에서 직접 뺀다. 문서별 닫기 가드 50%는 무효화가 있는 문서에서 건너뛴다(실행 단위 게이트는 그대로). 판이 하나도 안 남으면 `DOC`·`LATEST`도 `invalid`, curated 파일 전부 삭제 (D-148) |
+| `--allow_shrink` | 실행 입력 `allow_shrink`(500자 이하) → 매니페스트 Lambda(`$$.Execution.Input`) → Glue 2종. 없으면 `none`(Glue에 빈 인자를 넘기지 않음). 사유는 `summary.json` `gate.allow_shrink` (D-148) |
+| 건수 게이트 | curated-build 끝, 출처별 `meta.clause` `final`·`draft` 행 수. 기준 = 직전 `LATEST_INGEST` 실행의 `gate.kb.baseline_next`(보류면 옛 기준을 이어 감, 첫 실행은 건너뜀). curated 파일은 쓰고 KB 수집만 보류한다(다음 수집이 맞춘다) (D-149) |
+| 그래프 줄어듦 가드 | abox-load 끝, `kg/presence.json` 라벨·간선별 수. 보류면 저장된 파일을 그대로 둔다 (D-149) |
+| 알림 | curated-build가 `summary.json` `notice`를 만든다: 이번 실행 `REVISED` 판 중 실질 변경 있고 `notified_at` 없는 판만, `backfill`·`reprocess`면 안 만든다. 형식 검사 `eval/notice_format.py`(EV-14) (D-150) |
+| G3 | `rqa-guard-lambda`(역할 `rqa-parse-lambda`): 이번 실행에 들어온 판만. 묶음 `ingest.guard_batch_chars`, 호출 상한 `ingest.guard_max_calls`. 막힘·호출 실패(재시도 1회 뒤)·상한 초과 → `staging/review/run_id=…/{doc_id}.guard.jsonl` `guardrails` 줄(`clause_ver_id`) → abox-load가 그 조항을 curated/kb/에서만 뺀다. Lambda 자체가 실패하면 실행 실패(닫힘 쪽) (D-150) |
+| 못 한 것 | 스모크를 SF 마지막 Lambda 상태로 옮기기(17.1 "스모크")는 하지 않았다. `HANDOFF.md` H-151 |
 
 ## 18. 3차 [R03 · R06 · R07 · R10] (받은 07 3차, 받은 14 §1)
 

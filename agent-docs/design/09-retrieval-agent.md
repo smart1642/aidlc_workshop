@@ -434,7 +434,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 - `abort`·`error`로 끝난 행은 `cannot_answer` 지표에서 뺀다(`abort_reason` 또는 `tools`의 오류 코드로 가른다).
 - [1차] 요청당 JSON 로그 한 줄(CloudWatch). 에이전트 필드: `query_id` · `user_sub`(Cognito sub만) · `node` · `model_id` · `prompt_version` · `tool` · `n_tool_calls` · `n_llm_calls` · `tokens{in,out,explore,write}` · `latency_ms` · `as_of_source` · `evidence_chars` · `evidence_truncated` · `cannot_answer_reason` · `abort_reason` · `error_code`. 토큰·`Authorization` 헤더·비밀값은 남기지 않는다.
 - [1차]부터 `answer_basis`에 `uncited_ratio`·`numeric_mismatch`를 남긴다(5.3절).
-- [2차] Q18(AG-17): `tools` jsonb 안에 `tool_why`·`tool_result{rows, top}`, `intent{ids, need, source, askback, reason}`, `answer_basis{clause, graph_edge, revision, inferred}`, 탐색·작성 토큰 분리, 상한 도달, `rerank_fallback`을 채운다. trace(OTEL) 속성은 앱 이름 · 실행 ID · Cognito `sub`.
+- [2차] Q18(AG-17): `tools` jsonb 안에 `tool_why`·`tool_result{rows, top}`, `intent{ids, need, source, askback, reason}`, `answer_basis{clause, graph_edge, revision, inferred}`, 탐색·작성 토큰 분리, 상한 도달, `rerank_fallback`을 채운다. trace(OTEL) 속성은 앱 이름 · 실행 ID · Cognito `sub`. 값은 코드가 상태에서 만든다(`agent/log_fields.py`, 값의 뜻은 D-155): `tools` = `{calls[], limit_hit, rerank_fallback}`, 탐색 토큰 = query·router·evaluate, 작성 토큰 = compose.
 - 지표(정의는 `12-eval.md`): 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 · 0건 도구 호출 비율 · 라우터 재현율(`router_ok`) · 평균 호출 수 · `cannot_answer` 적절성 · `rerank_fallback` 비율.
 - EMF(네임스페이스 `RQA`): `requests` · `latency_ms` · `tool_calls` · `llm_calls` · `tokens_in` · `tokens_out` · `cannot_answer`(차원 `reason`) · `rerank_fallback` · `zero_result_calls` · `kb_meta_stale_dropped`.
 
@@ -509,6 +509,9 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 
 - 모두 Standard tier, 프로파일 `apac.guardrail.v1:0`(받은 문서 기준). 계정에서 Standard tier를 쓸 수 없으면 Guardrails G2 근거 일치만 Classic으로 두고 "한국어 효과 제한"을 표시한다.
 - 모델 호출마다 붙이지 않는다(공급자를 바꿔도 동작한다). Policy와 연동하지 않는다.
+- 구현(Q14, D-142): 포트 `Guardrail`(`rqa_common.ports`, 어댑터 `bedrock_guardrail`)과 `agent/guard.py` 한 곳. G1은 `query` 노드 첫머리, 모델 호출 전에 돈다(차단이면 `meta`(`as_of_source = default`)를 1번 보내고 나머지 노드는 `skip`). 마스킹된 질문(`{EMAIL}`·`{PHONE}`)이 그 요청의 질문을 대신한다(모델·`app.query_log`·Memory). G2는 `verify` 안에서 인용 검증 뒤·`final` 전에 돈다(`stage verify done`은 G2 뒤). 근거 = 인용 조항 원문(`clause_ver_id`마다 1번), 질문 = query, 답 = `guard_content`. 각 입력은 `guardrails.max_source_chars`·`max_query_chars`·`max_answer_chars`로 자르고 `answer_basis.guard_output.cut`에 남긴다(한도는 확인 필요, H-135).
+- 차단 판정은 코드가 한다: 프롬프트 공격·거부 주제·금칙어 같은 `BLOCKED` 정책만 차단이고, 마스킹(`ANONYMIZED`)은 차단이 아니다. 근거 일치는 리소스에서 action `NONE`(탐지만)으로 두고 코드가 점수를 `guardrails.grounding_min`(0.7)과 견줘 `answer_basis.guard_output.grounding_low`에 남긴다. 차단은 `guardrails.grounding_enforce: true`일 때만(시작값 `false`).
+- 가드 호출이 실패하면 확인 안 된 답을 내지 않고 `error{code, retryable}`(THROTTLED·UNAVAILABLE 등)로 끝낸다. 가드 어댑터가 없으면(기능 `guardrails` 꺼짐) 검사하지 않는다. 가짜 모드는 규칙 기반 `FakeGuardrail`.
 
 ### 11.2 Memory
 
@@ -522,6 +525,10 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | 건너뛰기 | 기계 클라이언트와 평가 실행은 Memory 읽기·쓰기를 건너뛴다(토큰 `client_id`로 판정) |
 | 금지 | 장기 기억에 규제 사실을 두지 않는다(근거는 늘 KB) |
 | 확인 절차 | 장기 추출은 비동기 1~2분(받은 문서 기준) → 선호를 말하고 잠시 뒤 새 세션에서 확인한다. 점검 "장기 기억 레코드에 조항 인용문이 없다" 1회 |
+
+- 구현(Q14, D-143): 포트 `Memory`(어댑터 `agentcore_memory`)와 `agent/memory.py` 한 곳. 판정 `use_memory`: 검증된 토큰의 `client_id`가 메모리 클라이언트(`RQA_MEMORY_CLIENT_IDS` = SPA 클라이언트)일 때만 읽고 쓴다. M2M·평가(`eval/run_qa.py`는 `client_id` 없음)·CLI는 건너뛴다.
+- 읽기: `query` 노드의 `_query_step`에서만, 질문에 지시어(`그 조항`·`그럼`·`해당 규정`·`that clause`·`what about` 등, `agent.memory.DEICTIC_RE`)가 있을 때만 세션의 최근 턴 `memory.max_turns`(3)개를 읽고 가장 새 턴 하나를 쓴다. 질의 모델 메시지에 `previous_turn{question, as_of, filters, question_type, cited_clause_ver_ids}`를 더하고(프롬프트 `query@2`), 코드는 새 계획이 비운 `agency`·`doc_type`을 이어받는다. `as_of`는 직전 턴 출처가 `default`가 아닐 때만 `resolve_as_of`의 memory 값으로 넘기고, 새 질문에 날짜 표현이 있으면 넘기지 않는다(GR-28). 읽기 실패는 WARN 한 줄 뒤 Memory 없이 계속.
+- 쓰기: 끝 이벤트 뒤(`agent/service.py`) `final`일 때만, G1이 막은 요청은 쓰지 않는다. 이벤트 = `conversational` USER(마스킹된 질문) + `json{kind: "rqa_turn", meta{query_id, as_of, as_of_source, filters, question_type, cited}}`. 답 본문·인용문은 넣지 않는다. 쓰기 실패는 WARN 한 줄(답은 이미 나감).
 
 ## 12. 근거 안 지시문을 막는 층 5개
 
@@ -617,6 +624,8 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | D-130 | Q11 리랭크·코드 조회 | 어댑터 `rerank_bedrock` · 재시도 가능한 오류만 1회 · Runtime 역할에 Rerank(Q13까지) · `meta.clause.codes` + `number` 대체 · 문서 단서 유지 | 2.1 |
 | D-131 | Q11 접기·완화 | `dup_group` + 언어 + 조항 경로 · `dup_members[]`만(`dup_of` 비움) · 완화는 다시 돈 결과 | 2.1 |
 | D-132 | Q11 번역 질의·계약·증거 | 래퍼 한 번 + `query_translated` · RRF 폴백 순서 · `search_clauses` 1.2 · `kb_metadata` 1.1 · `eval/rerank_compare.py` | 2.1 |
+| D-142 | Q14 Guardrails G1·G2 구현 | 포트·`agent/guard.py` · G1은 `query` 첫머리 · G2는 `verify` 안 · 차단은 코드 판정 · 근거 일치 기록 먼저 · 가드 실패는 `error` | 11.1 |
+| D-143 | Q14 Memory 구현 | 메모리 클라이언트만 · 지시어 있을 때만 읽기 · `previous_turn` · 필터·`as_of` 이어받기 · 끝 뒤 쓰기, 답 본문 없음 | 11.2 · 1.3 |
 
 ## 받은 설계와 다른 곳
 

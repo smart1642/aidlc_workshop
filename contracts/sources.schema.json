@@ -3,7 +3,7 @@
   "$id": "contracts/sources.schema.json",
   "x-schema-version": "1.2",
   "title": "config/sources.yaml",
-  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub, 파싱 method outline · parts_only(Q06). 1.2(Q10): 문서 행 replaces. 다른 2차 칸(cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
+  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02 · Q03): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub · fetch.wait_for · fetch.main_link · fetch.version, 파싱 method outline · parts_only(Q06). 1.2(Q10 · Q04): 문서 행 replaces, cycle · rate_limit.per_run_max(1.2가 배포 전이라 Q04가 MINOR를 따로 올리지 않음, D-158). 다른 2차 칸은 그 작업이 MINOR로 덧붙인다",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -49,6 +49,9 @@
         },
         "same_label_policy": {
           "$ref": "#/$defs/same_label_policy"
+        },
+        "cycle": {
+          "$ref": "#/$defs/cycle"
         }
       },
       "description": "출처 행·문서 행이 같은 이름 칸을 덮는다(객체는 잎 단위, 목록은 통째로)"
@@ -162,6 +165,9 @@
           },
           "hub": {
             "$ref": "#/$defs/hub"
+          },
+          "cycle": {
+            "$ref": "#/$defs/cycle"
           }
         },
         "required": [
@@ -380,6 +386,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 60
+        },
+        "per_run_max": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "실행당 최대 다운로드 건수(Q04, 06 14.1). 넘는 문서는 다음 실행으로(reason deferred)"
         }
       }
     },
@@ -661,7 +672,22 @@
       "properties": {
         "browser": {
           "type": "boolean",
-          "description": "1차는 true면 skip: manual_required"
+          "description": "브라우저 필요. Q03 전(또는 feature playwright 꺼짐)은 true면 skip: manual_required, 켜지면 rqa-collect-browser로"
+        },
+        "wait_for": {
+          "type": "string",
+          "minLength": 1,
+          "description": "이 CSS 선택자가 붙은 뒤 화면을 읽는다(Q03, 06 14.3). 값은 화면을 본 사람이 PR로"
+        },
+        "main_link": {
+          "type": "string",
+          "minLength": 1,
+          "description": "본체 링크의 글자(대소문자·공백 무시 부분 일치, Q03). match.link_pattern보다 앞선다"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "판 표기를 읽는 CSS 선택자(rqa_common.dates.select가 받는 부분집합, Q03) → version_label"
         }
       }
     },
@@ -723,6 +749,14 @@
         }
       },
       "description": "허브·검색 화면 매칭(06 14.2, Q02). 있으면 이 출처의 hub_match·hub_search 행을 자동으로 받는다. 칸 값은 화면을 본 사람이 PR로(H-29)"
+    },
+    "cycle": {
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "description": "수집 주기(Q04, 06 14.1). trigger=schedule 실행에서 DOC.last_checked_at과 비교해 안 된 문서는 받지 않는다(reason not_due). 없으면 매번"
     }
   }
 }

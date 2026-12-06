@@ -98,7 +98,8 @@ def test_kb_role_trust_and_permissions(dev: Synth) -> None:
 
 def test_kb_off_without_feature(synth) -> None:  # type: ignore[no-untyped-def]
     s = synth(
-        features="-kb_main,-ingest_sfn,-runtime,-web_api,-rerank,-tool_lambdas,-gateway,-policy"
+        features="-kb_main,-ingest_sfn,-runtime,-web_api,-rerank,-guardrails,-memory,"
+        "-tool_lambdas,-gateway,-policy"
     )
     s.template("RqaData").resource_count_is("AWS::Bedrock::KnowledgeBase", 0)
     assert "/rqa/infra/kb_id" not in json.dumps(s.raw("RqaData"))
@@ -267,6 +268,8 @@ def test_ingest_roles(dev: Synth) -> None:
     _, manifest = _role(dev, "RqaIngest", roles.MANIFEST_LAMBDA_ROLE)
     assert _actions(manifest) == {
         "s3:GetObject",
+        "dynamodb:GetItem",  # Q09: invalidation targets
+        "dynamodb:Query",
         "kms:Decrypt",
         "logs:CreateLogStream",
         "logs:PutLogEvents",

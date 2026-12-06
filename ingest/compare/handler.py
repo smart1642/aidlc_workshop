@@ -4,6 +4,10 @@ Event (built by Map B of the ingest state machine):
 
     {"doc_id": "KGT-SHIFT", "ingest_run_id": "ingest-2026-12-10"}
 
+Q09 (07 17.2): the group's `source` and `invalidated` version_ids come along; the document is
+planned without them and the new neighbour pair (glue/invalidate.py `bridge_pairs`) is compared
+too, also when no version of the document came in this run.
+
 Steps:
 1. This run's loadable versions of the document from `staging/parse/run_id={run}/results.json`
    (Map A's output) -> the document's plan from the same code as the load (glue/load.py
@@ -29,6 +33,7 @@ from typing import Any
 
 from glue import change_load as CH
 from glue import doc_load as D
+from glue import invalidate as INV
 from glue import load as L
 from glue.model import Plan, VersionDoc, plan_document
 from rqa_common import ports, s3keys
@@ -205,10 +210,18 @@ def doc_summaries(store: ports.ObjectStore, run_id: str, doc_id: str) -> list[di
 
 
 def compare_document(
-    deps: Deps, run_id: str, doc_id: str, summaries: Sequence[Mapping[str, Any]]
-) -> tuple[Plan, dict[str, Any], DocRun]:
-    di = L.doc_input(deps.store, deps.registry, summaries, None)
-    plan = plan_document(di.doc, di.versions)
+    deps: Deps,
+    run_id: str,
+    doc_id: str,
+    summaries: Sequence[Mapping[str, Any]],
+    *,
+    source: str | None = None,
+    invalid: Sequence[str] = (),
+) -> tuple[Plan | None, dict[str, Any], DocRun]:
+    di = L.doc_input(
+        deps.store, deps.registry, summaries, None, source=source, doc_id=doc_id, exclude=invalid
+    )
+    plan = plan_document(di.doc, di.versions) if di.versions else None
     limits = deps.limits
     run = DocRun(
         run_id=run_id,
@@ -219,9 +232,11 @@ def compare_document(
         model_id=deps.model_id(),
         low_confidence=limits.low_confidence,
     )
-    by_ver = {v.version_id: v for v in plan.finals()}
+    by_ver = {v.version_id: v for v in plan.finals()} if plan else {}
+    wanted = CH.wanted_pairs(plan, di.this_run) if plan else []
+    wanted += [p for p in (INV.bridge_pairs(plan, invalid) if plan else []) if p not in wanted]
     pairs = []
-    for f, t in CH.wanted_pairs(plan, di.this_run):
+    for f, t in wanted:
         rows = compare_pair(run, by_ver[f], by_ver[t], deps.stability, limits)
         pairs.append({"from_ver": f, "to_ver": t, "rows": rows})
     data = {
@@ -250,9 +265,13 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     if not doc_id or "/" in doc_id or ".." in doc_id:
         raise InvalidError("doc_id is required and has no path parts: " + repr(doc_id))
     summaries = doc_summaries(deps.store, run_id, doc_id)
-    if not summaries:
+    invalid = [str(v) for v in event.get("invalidated") or []]
+    if not summaries and not invalid:
         return {"doc_id": doc_id, "status": "skipped", "pairs": 0, "rows": 0, "reviews": 0}
-    _, data, doc_run = compare_document(deps, run_id, doc_id, summaries)
+    source = str(event.get("source") or "") or None
+    _, data, doc_run = compare_document(
+        deps, run_id, doc_id, summaries, source=source, invalid=invalid
+    )
     body = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=1) + "\n"
     deps.store.put(
         change_key(run_id, doc_id), body.encode("utf-8"), content_type="application/json"

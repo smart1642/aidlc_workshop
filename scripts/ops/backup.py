@@ -1,7 +1,9 @@
-"""Minimal export / restore before `make down-all` (13-infra-security-ops.md 6.7, P05).
+"""Export / restore before `make down-all` (13-infra-security-ops.md 6.7, P05) and the full
+export into the data bucket (Q18, D-156).
 
-    make export     # (people) -> RQA_EXPORT_DIR (default ~/rqa-export/{export_id}/)
-    make restore    # (people) RQA_EXPORT_DIR=~/rqa-export/<id> after a fresh deploy
+    make export       # (people) -> RQA_EXPORT_DIR (default ~/rqa-export/{export_id}/)
+    make restore      # (people) RQA_EXPORT_DIR=~/rqa-export/<id> after a fresh deploy
+    make export-full  # (people) Aurora + registry -> s3://rqa-data-*/export/{export_id}/ (30 days)
 
 AGENTS DO NOT RUN THIS (AGENTS.md 7 "AWS"): it reads and writes the real bucket, table and
 cluster. `scripts/ops.sh` checks the account first; the unit tests use fakes.
@@ -16,12 +18,23 @@ KB vectors, Cognito users and SSM `/rqa/models/*` are not exported (KB: StartIng
 curated/kb/, users: `make user`, models: the deploy). manifest.json holds the counts; restore
 counts the target again and fails on any difference. The export holds collected source text: it
 lives outside the repository (13 7.4) and is never committed.
+
+Full export (Q18, D-156): `export/{export_id}/` in the data bucket, removed by the bucket's
+lifecycle after `s3_export_expire_days` (30, D-089). Per Aurora table `aurora/{table}.csv` (header =
+sorted column names, JSON values as JSON text, NULL empty) and `aurora/{table}.jsonl` (the
+`to_jsonb` rows of the local export, so the R18 local reproduction reads one format), the registry
+as `registry.jsonl` (the local export's DynamoDB JSON) and `manifest.json` (`kind: full`, counts,
+columns). S3 data prefixes stay where they are (same bucket). Parquet is not written: no Parquet
+library is a dependency; R18 decides it. The bucket is deleted by `make down-all`, so the local
+`make export` stays the backup of a long break.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import csv
+import io
 import json
 import os
 import re
@@ -56,6 +69,9 @@ PAGE_ROWS = 200
 BATCH_ROWS = 100
 DYNAMO_BATCH = 25
 EXPORT_ID_RE = re.compile(r"^export-\d{8}-\d{6}$")
+FULL_PREFIX = "export/"  # 04-data-model.md 2: `export/{export_id}/...` (D-089)
+CSV_TYPE = "text/csv; charset=utf-8"
+JSONL_TYPE = "application/x-ndjson"
 _TABLE_RE = re.compile(r"^[a-z_]+\.[a-z_]+$")
 
 
@@ -229,6 +245,81 @@ def export_all(
     return manifest
 
 
+def full_key(export_id: str, name: str) -> str:
+    """`export/{export_id}/{name}`; the id is checked, the name is one of ours."""
+    if not EXPORT_ID_RE.match(export_id):
+        raise InvalidError("bad export id: " + export_id)
+    return FULL_PREFIX + export_id + "/" + name
+
+
+def _cell(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def rows_csv(rows: Sequence[str]) -> tuple[bytes, list[str]]:
+    """`to_jsonb` row texts -> CSV bytes (header = sorted union of columns) and the columns."""
+    records = [json.loads(r) for r in rows]
+    columns = sorted({k for rec in records for k in rec})
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(columns)
+    for rec in records:
+        writer.writerow([_cell(rec.get(c)) for c in columns])
+    return out.getvalue().encode("utf-8"), columns
+
+
+def _jsonl_bytes(rows: Iterable[Any]) -> tuple[bytes, int]:
+    lines = [json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows]
+    return "".join(lines).encode("utf-8"), len(lines)
+
+
+def export_full(src: Sources, export_id: str, origin: Mapping[str, str]) -> dict[str, Any]:
+    """Aurora tables and the registry into `export/{export_id}/` of the data bucket."""
+    manifest_key = full_key(export_id, MANIFEST)
+    if src.store.exists(manifest_key):
+        raise InvalidError("an export already exists at " + manifest_key)
+    aurora: dict[str, int] = {}
+    columns: dict[str, list[str]] = {}
+    for table, pk in AURORA_TABLES:
+        rows = select_rows(src.sql, table, pk)
+        data, cols = rows_csv(rows)
+        src.store.put(full_key(export_id, "aurora/" + table + ".csv"), data, content_type=CSV_TYPE)
+        body, n = _jsonl_bytes(rows)  # the local export's lines (restore_all reads them)
+        src.store.put(
+            full_key(export_id, "aurora/" + table + ".jsonl"), body, content_type=JSONL_TYPE
+        )
+        aurora[table], columns[table] = n, cols
+    body, registry = _jsonl_bytes(encode_item(i) for i in src.table.scan())
+    src.store.put(full_key(export_id, REGISTRY_FILE), body, content_type=JSONL_TYPE)
+    manifest = {
+        "export_id": export_id,
+        "kind": "full",
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "origin": dict(origin),
+        "formats": ["csv", "jsonl"],
+        "counts": {"registry": registry, "aurora": aurora},
+        "columns": columns,
+        "not_exported": [
+            "S3 data prefixes (already in the bucket)",
+            "KB vectors",
+            "Cognito users",
+            "SSM /rqa/models/*",
+        ],
+    }
+    src.store.put(
+        manifest_key,
+        (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+        content_type="application/json",
+    )
+    return manifest
+
+
 def read_manifest(root: Path) -> dict[str, Any]:
     path = root / MANIFEST
     if not path.is_file():
@@ -324,9 +415,15 @@ def aws_sources() -> tuple[Sources, dict[str, str]]:  # pragma: no cover - peopl
 
 def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover - wires AWS clients
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("action", choices=("export", "restore"))
+    ap.add_argument("action", choices=("export", "restore", "export-full"))
     args = ap.parse_args(argv)
     src, origin = aws_sources()
+    if args.action == "export-full":
+        export_id = new_export_id()
+        manifest = export_full(src, export_id, origin)
+        where = "s3://" + origin["bucket"] + "/" + full_key(export_id, "")
+        print("export-full: " + where + " " + json.dumps(manifest["counts"], sort_keys=True))
+        return 0
     if args.action == "export":
         export_id = new_export_id()
         root = export_dir(os.environ.get("RQA_EXPORT_DIR"), export_id)

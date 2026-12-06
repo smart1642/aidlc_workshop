@@ -26,6 +26,7 @@ from strands.tools.executors import SequentialToolExecutor
 from strands.tools.tools import PythonAgentTool
 
 from agent import prompts
+from agent.log_fields import first_id
 from agent.port_model import PortModel
 from agent.retrieve import bilingual_search
 from agent.sanitize import evidence_block
@@ -127,7 +128,16 @@ class RouterTools:
                 {"tool": name, "code": error.get("code"), "retryable": bool(error.get("retryable"))}
             )
         state.tool_log.append(
-            ToolCallLog(name, _summary(args), "llm", env["status"], error.get("code"), n_items)
+            ToolCallLog(
+                name,
+                _summary(args),
+                "llm",
+                env["status"],
+                error.get("code"),
+                n_items,
+                why="router",
+                top=first_id(result) if env["status"] == "ok" else None,
+            )
         )
 
     def as_strands_tools(self) -> list[PythonAgentTool]:

@@ -531,7 +531,7 @@ enums:
 | S3 | 제안 `kg/proposals/run_id={run_id}/about.jsonl` · 판정 사본 `kg/judgement/run_id={run_id}.jsonl` · 이름표 대기열 `kg/staging/vocab_queue.jsonl` |
 | 프롬프트 | `kg/prompts/about_propose.md` · `kg/prompts/about_verify.md`(역할 · 입력 · 규칙 · 출력 JSON · 금지). 조항 본문은 구분 태그 안 데이터로만 넣고, 정해진 JSON만 받고, 도구 권한이 없다 |
 | 실행 | 에이전트(Claude)는 kg-propose를 실행하지 않는다. 코드·단위 테스트(모델 호출은 mock)까지이고 실행은 사람이 배포 뒤에 한다(H-157) |
-| 구현 값(D-153 ⑤ ⑥) | 적재 SF Map B → `KgPropose`(30분, 재시도 1회, 실패해도 적재는 이어감) → abox-load. 대상은 Glue 인자 `--doc_ids`(쉼표, 기본 빈 값 = 호출 없음)의 문서 중 이번 실행에 판이 있는 것. 판정 키 `subject = {clause_key}#{text_sha}` · `prompt_version = about_propose@1+about_verify@1` · 실행 예산 `kg.about_max_calls` 400 · 본문 `kg.about_text_max_chars` 4,000자. 판정을 간선으로 바꾸는 것은 abox-load(승계 `carry:`도 거기서). 실행 요약 `staging/load/run_id={run_id}/propose.json` |
+| 구현 값(D-153 ⑤ ⑥) | 적재 SF Map B → `GuardMap`(Q09 G3, 결합 뒤) → `KgPropose`(30분, 재시도 1회, 실패해도 적재는 이어감) → abox-load. 대상은 Glue 인자 `--doc_ids`(쉼표, 기본 빈 값 = 호출 없음)의 문서 중 이번 실행에 판이 있는 것. 판정 키 `subject = {clause_key}#{text_sha}` · `prompt_version = about_propose@1+about_verify@1` · 실행 예산 `kg.about_max_calls` 400 · 본문 `kg.about_text_max_chars` 4,000자. 판정을 간선으로 바꾸는 것은 abox-load(승계 `carry:`도 거기서). 실행 요약 `staging/load/run_id={run_id}/propose.json` |
 
 - `REFERENCES` 도착점(D-080): 1순위 인용하는 조항의 `valid_from`에 유효한 대상 판 → 2순위 없으면 그 `clause_key`의 가장 이른 판 → 3순위 그 키의 조항이 없으면 `ExternalRef`(`props.dst_clause_key`에 후보 키를 남겨 나중에 다시 잇는다). 1·2순위는 간선 `props`에 `dst_clause_key`·`dst_doc_id`·`cited_text`를 남기고, 조회 때 다시 고른다(8.2절). 끊긴 간선 0을 유지한다.
 - 판정 파일 다시 싣기(재검증 모드, LLM 없이 `kg/judgement/`를 다시 싣기)는 X41로 옮겼다(D-103). Q10은 판정 파일을 남기기만 한다.
@@ -604,7 +604,7 @@ enums:
 | 존재표 | `kg/presence.json`에 `props`·`edges_draft`·`edges_by_source`·`degree_max`까지 | 행 수만 |
 
 - 실행 결과 코드의 이름(`LOAD_FAILED`·`LOAD_HELD` 등)은 `07-parse-ingest-kb.md`의 값을 쓴다. 문서 보류는 실행 결과를 바꾸지 않고 `summary.json`의 `n_docs_held`·`held[]`에 남는다.
-- 2차 적재 SF 순서: Map A → Map B → kg-propose(Q10 U3부터) → abox-load → curated-build → 건수 게이트 → KB 수집 → 마무리. 2차 abox-load = 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) → 레지스트리 + TBox 게이트.
+- 2차 적재 SF 순서: Map A → Map B → GuardMap(Q09 G3) → kg-propose(Q10 U3부터) → abox-load → curated-build → 건수 게이트 → KB 수집 → 마무리. 2차 abox-load = 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정(`REVISED`·`EDITORIAL`·`UNCHANGED`) → 레지스트리 + TBox 게이트.
 - 그래프 줄어듦 가드는 KB 건수 게이트(받은 07 §17, Q09)와 다른 장치다. 둘 다 운영 멈춤 장치다.
 - 무효화(D-042, [2차] Q09): 무효 판을 판 목록에서 빼고 5절의 문서 단위 재계산을 다시 돌리면 `SUPERSEDES`가 남은 판끼리 다시 이어지고 구간이 닫힌다(D-076). Map B는 그 문서의 인접 짝만 다시 계산한다. 실행별 되돌리기와 정정 알림은 [3차] R10.
 

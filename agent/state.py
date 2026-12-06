@@ -28,6 +28,7 @@ class Request:
     as_of: str | None = None
     kb: str = "main"
     trace_id: str | None = None
+    client_id: str | None = None  # Q14: token `client_id` (memory only for the SPA client, D-084)
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,8 @@ class Budget:
     tokens_in: int = 0
     tokens_out: int = 0
     hit: str | None = None  # first limit reached: tool_calls / llm_calls / router_deadline
+    # Q18 AG-17: in + out tokens per node (explore = query / router / evaluate, write = compose)
+    tokens_by_node: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.started:
@@ -145,11 +148,15 @@ class Budget:
         limit = self.limits.max_tokens_total
         return bool(limit) and self.tokens_total() > limit
 
-    def count_llm(self, usage: dict[str, Any] | None) -> None:
+    def count_llm(self, usage: dict[str, Any] | None, node: str | None = None) -> None:
         self.llm_calls += 1
         if usage:
-            self.tokens_in += int(usage.get("inputTokens") or 0)
-            self.tokens_out += int(usage.get("outputTokens") or 0)
+            tokens_in = int(usage.get("inputTokens") or 0)
+            tokens_out = int(usage.get("outputTokens") or 0)
+            self.tokens_in += tokens_in
+            self.tokens_out += tokens_out
+            key = node or "other"
+            self.tokens_by_node[key] = self.tokens_by_node.get(key, 0) + tokens_in + tokens_out
 
 
 @dataclass
@@ -177,6 +184,8 @@ class ToolCallLog:
     status: str
     error_code: str | None = None
     n_items: int | None = None
+    why: str | None = None  # Q18 AG-17 `tool_why`: the code path that made the call
+    top: str | None = None  # Q18 AG-17 `tool_result.top`: first clause_ver_id returned
 
 
 @dataclass
@@ -217,6 +226,9 @@ class RequestState:
     end_emitted: bool = False
     review_ids: list[str] = field(default_factory=list)
     compare_results: list[dict[str, Any]] = field(default_factory=list)  # Q13 compare_versions
+    # Q14 (09 11): which guard blocked (`input` / `output`) and the memory turn the query read
+    guard_blocked: str | None = None
+    memory_turn: dict[str, Any] | None = None
 
     @property
     def include_draft(self) -> bool:

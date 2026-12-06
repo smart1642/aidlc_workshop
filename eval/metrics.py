@@ -10,8 +10,14 @@ body of c (`clause_ver_id` unit); `locator = doc_meta` -> c's `doc_id` is g's do
 An item's `actual` holds `top5` (clause_ver_ids; agency_compare: the union over sub-questions),
 `citations` (`final.citations`), `answer`, `cannot_answer`, `cannot_answer_reason`, `error`. An
 item with an `error` stays in the denominators: misses, correctness 0, `cannot_answer = false`.
-A division by zero gives null. Per metric the denominator is reported in `denominators`; r@5 is
+A division by zero gives null. Per metric the denominator is reported in `denominators`, and the
+[numerator, denominator] of each proportion in `counts` (the Wilson interval of Q16); r@5 is
 reference only when |A_c| is under `eval.min_denominator` (D-094).
+
+Q16 (12-eval.md 9.1, D-145) adds, when the run stored them: `top10` (ranked, for r@10 and
+MRR@10), `candidates` (the unique clauses after the re-check and before rerank: candidate recall,
+the r@30 place) and the clause key accuracy (a cited clause has the `clause_key` of a strict
+`locator = clause` gold).
 """
 
 from __future__ import annotations
@@ -97,6 +103,14 @@ class ItemScores:
     reason_match: bool | None = None
     fact_match: bool | None = None
     filter_loss: bool | None = None
+    r10_strict: bool | None = None
+    r10_lenient: bool | None = None
+    mrr10_strict: float | None = None
+    mrr10_lenient: float | None = None
+    cand_strict: bool | None = None
+    cand_lenient: bool | None = None
+    n_candidates: int | None = None
+    clause_key_ok: bool | None = None
     correctness: int | None = None
     groundedness: int | None = None
     judged: bool = False
@@ -104,6 +118,54 @@ class ItemScores:
 
     def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items() if v is not None}
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ItemScores:
+        """Back from `app.eval_item.scores` (other keys such as `grade` are ignored)."""
+        names = set(cls.__dataclass_fields__)
+        return cls(**{k: v for k, v in data.items() if k in names})
+
+
+def reciprocal_rank(
+    ranked: Sequence[str], gs: Sequence[Mapping[str, Any]], lookup: Lookup
+) -> float:
+    """1 / rank of the first clause that hits a gold (0 when none)."""
+    for rank, cvid in enumerate(ranked, start=1):
+        if any_hit([cvid], gs, lookup):
+            return round(1.0 / rank, 4)
+    return 0.0
+
+
+def clause_key_of(clause_ver_id: str) -> str | None:
+    try:
+        return ids.split_clause_ver_id(clause_ver_id)[0]
+    except Exception:  # an id the agent made up
+        return None
+
+
+def _ranked_scores(
+    item: Mapping[str, Any], actual: Mapping[str, Any], lookup: Lookup, error: bool
+) -> dict[str, Any]:
+    """Q16 per-item retrieval values; empty when the item has no clause gold."""
+    if not clause_golds(item):
+        return {}
+    strict, lenient = clause_golds(item), clause_golds(item, True)
+    out: dict[str, Any] = {}
+    if "top10" in actual or error:
+        top10 = [] if error else [str(c) for c in actual.get("top10") or []]
+        out["r10_strict"] = any_hit(top10, strict, lookup)
+        out["r10_lenient"] = any_hit(top10, lenient, lookup)
+        out["mrr10_strict"] = reciprocal_rank(top10, strict, lookup)
+        out["mrr10_lenient"] = reciprocal_rank(top10, lenient, lookup)
+    if "candidates" in actual or error:
+        cands = [] if error else [str(c) for c in actual.get("candidates") or []]
+        out["cand_strict"] = any_hit(cands, strict, lookup)
+        out["cand_lenient"] = any_hit(cands, lenient, lookup)
+        out["n_candidates"] = len(cands)
+    keys = {str(g.get("clause_key")) for g in strict if g.get("clause_key")}
+    cites = [] if error else [str(c["clause_ver_id"]) for c in actual.get("citations") or []]
+    out["clause_key_ok"] = bool(keys) and any(clause_key_of(c) in keys for c in cites)
+    return out
 
 
 def score_item(
@@ -159,6 +221,7 @@ def score_item(
         cannot_answer=cannot,
         fact_match=all(fact_in_answer(f, answer) for f in facts) if facts else None,
         filter_loss=_filter_loss(item, actual),
+        **_ranked_scores(item, actual, lookup, error),
         correctness=correctness,
         groundedness=groundedness,
         judged=judged,
@@ -188,6 +251,10 @@ def _ratio(num: int, den: int) -> float | None:
     return round(num / den, 4) if den else None
 
 
+def _mean(values: Sequence[float], places: int = 4) -> float | None:
+    return round(sum(values) / len(values), places) if values else None
+
+
 def summarize(rows: Sequence[ItemScores], *, min_denominator: int) -> dict[str, Any]:
     """Run metrics (12-eval.md 6.1 score keys) + denominators and counts."""
     a = [s for s in rows if s.answerable]
@@ -204,6 +271,30 @@ def summarize(rows: Sequence[ItemScores], *, min_denominator: int) -> dict[str, 
     with_facts = [s for s in a if s.fact_match is not None]
     with_filter = [s for s in a if s.filter_loss is not None]
     r5_hits = sum(1 for s in ac if s.r5_strict)
+    r10 = [s for s in ac if s.r10_strict is not None]
+    cand = [s for s in ac if s.cand_strict is not None]
+    keyed = [s for s in ac if s.clause_key_ok is not None]
+    counts = {  # proportion metric -> [numerator, denominator] (Wilson interval, Q16)
+        "r5_strict": [r5_hits, len(ac)],
+        "r5_lenient": [sum(1 for s in ac if s.r5_lenient), len(ac)],
+        "r5_all": [sum(1 for s in ac if s.r5_all), len(ac)],
+        "doc5": [sum(1 for s in a if s.doc5), len(a)],
+        "gold_cited_rate": [sum(1 for s in a if s.gold_cited), len(a)],
+        "cannot_answer_acc": [
+            sum(1 for s in n if s.cannot_answer) + sum(1 for s in a if not s.cannot_answer),
+            len(rows),
+        ],
+        "refusal_recall": [sum(1 for s in n if s.cannot_answer), len(n)],
+        "false_refusal": [len(refused_a), len(a)],
+        "reason_match": [sum(1 for s in with_reason if s.reason_match), len(with_reason)],
+        "fact_match": [sum(1 for s in with_facts if s.fact_match), len(with_facts)],
+        "filter_loss": [sum(1 for s in with_filter if s.filter_loss), len(with_filter)],
+        "r10_strict": [sum(1 for s in r10 if s.r10_strict), len(r10)],
+        "r10_lenient": [sum(1 for s in r10 if s.r10_lenient), len(r10)],
+        "cand_recall_strict": [sum(1 for s in cand if s.cand_strict), len(cand)],
+        "cand_recall_lenient": [sum(1 for s in cand if s.cand_lenient), len(cand)],
+        "clause_key_acc": [sum(1 for s in keyed if s.clause_key_ok), len(keyed)],
+    }
     metrics: dict[str, Any] = {
         "r5_strict": _ratio(r5_hits, len(ac)),
         "r5_lenient": _ratio(sum(1 for s in ac if s.r5_lenient), len(ac)),
@@ -224,6 +315,14 @@ def summarize(rows: Sequence[ItemScores], *, min_denominator: int) -> dict[str, 
         "filter_loss": _ratio(sum(1 for s in with_filter if s.filter_loss), len(with_filter)),
         "correctness_mean": _ratio(sum(int(s.correctness or 0) for s in corr_pool), corr_den),
         "groundedness_mean": _ratio(sum(int(s.groundedness or 0) for s in grounded), len(grounded)),
+        "r10_strict": _ratio(*counts["r10_strict"]),
+        "r10_lenient": _ratio(*counts["r10_lenient"]),
+        "mrr10_strict": _mean([float(s.mrr10_strict or 0) for s in r10]),
+        "mrr10_lenient": _mean([float(s.mrr10_lenient or 0) for s in r10]),
+        "cand_recall_strict": _ratio(*counts["cand_recall_strict"]),
+        "cand_recall_lenient": _ratio(*counts["cand_recall_lenient"]),
+        "candidates_mean": _mean([float(s.n_candidates or 0) for s in cand], 2),
+        "clause_key_acc": _ratio(*counts["clause_key_acc"]),
         "n_items": len(rows),
         "n_answerable": len(a),
         "n_clause": len(ac),
@@ -239,7 +338,11 @@ def summarize(rows: Sequence[ItemScores], *, min_denominator: int) -> dict[str, 
             "filter": len(with_filter),
             "correctness": corr_den,
             "groundedness": len(grounded),
+            "r10": len(r10),
+            "cand": len(cand),
+            "clause_key": len(keyed),
         },
+        "counts": counts,
         "reference_only": len(ac) < min_denominator,
     }
     return metrics

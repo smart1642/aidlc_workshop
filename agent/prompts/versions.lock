@@ -1,7 +1,7 @@
 {
   "query.md": {
-    "version": "query@1",
-    "sha256": "sha256:b64ffb6386d3e3565d5f4684bcedbd15173eb65a1d3cb80d0c41e3ef1cfa480b"
+    "version": "query@2",
+    "sha256": "sha256:6a641188b20f9d15684b96b0de8e546b26fad3a6bd05187042fbbcc43954a617"
   },
   "router.md": {
     "version": "router@2",

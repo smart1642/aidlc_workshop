@@ -169,6 +169,28 @@ def test_skipped_when_ingested_with_the_same_prefix(deps: h.Deps) -> None:
     assert (rebuilt["status"], rebuilt["version_id"]) == ("ok", "2024-07-01")
 
 
+def test_force_reprocess_ignores_only_the_skip(deps: h.Deps) -> None:
+    """Q09 (07 17.2, D-049): the summary is made again from the immutable parsed/ files."""
+    item = _put_raw(deps, fx.LAW_XML, "xml", chash="c1")
+    first = h.run(_event(item), deps)
+    _ver(
+        deps,
+        "2026-12-10",
+        "c9",
+        file_sha=item["file_sha"],
+        ingested_at="t",
+        parsed_prefix=first["parsed_prefix"],
+        version_basis="collection",
+    )
+    assert h.run(_event(item), deps)["status"] == "skipped"
+    report = deps.store.get(first["parsed_prefix"] + "report.json")
+    forced = h.run(_event(dict(item, force_reprocess=True)), deps)
+    assert (forced["status"], forced["version_id"]) == ("ok", "2024-07-01")
+    assert forced["registry_sk"] == "VER#2026-12-10#c9"
+    assert deps.store.get(first["parsed_prefix"] + "report.json") == report  # not rewritten
+    assert h.run(_event(dict(item, force_reprocess=False)), deps)["status"] == "skipped"
+
+
 def test_same_date_numbers_with_registry_and_earlier_batch_items(
     deps: h.Deps, monkeypatch: pytest.MonkeyPatch
 ) -> None:

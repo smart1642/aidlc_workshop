@@ -340,6 +340,28 @@ def test_middle_version_gives_two_pairs() -> None:
     CH.parse_doc(data, RUN)
 
 
+def test_invalidated_version_gives_the_neighbour_pair() -> None:
+    """Q09 (07 17.2, 08 11.1): no version of the document came in; v2 is invalidated."""
+    w = World()
+    for ver in ("v1", "v2", "v3"):
+        w.version("insert_middle", ver, previous=True)
+    w.seal()
+    event = {
+        "doc_id": "KGT-INSERT",
+        "ingest_run_id": RUN,
+        "source": "MFDS",
+        "invalidated": ["2025-01-01"],
+    }
+    out = H.run(event, deps(w))
+    assert out["status"] == "ok"
+    data = json.loads(w.store.get(H.change_key(RUN, "KGT-INSERT")))
+    assert [(p["from_ver"], p["to_ver"]) for p in data["pairs"]] == [("2024-01-01", "2026-01-01")]
+    CH.parse_doc(data, RUN)
+    # every version invalidated: nothing left to compare
+    gone = dict(event, invalidated=["2024-01-01", "2025-01-01", "2026-01-01"])
+    assert H.run(gone, deps(w))["pairs"] == 0
+
+
 def test_low_confidence_bad_quotes_errors_and_budget_make_reviews() -> None:
     def classify(body: Any, n: int) -> Any:
         if body["change_type"] == "added":

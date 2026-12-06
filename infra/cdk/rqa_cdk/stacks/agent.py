@@ -12,7 +12,10 @@ registry reads, `kg/presence.json`, Rerank); `gateway` -> `rqa-gw` (MCP, Cognito
 with the SPA client = the same token, semantic tool search off D-103, two Lambda targets named
 after the Lambdas, tool schemas from tools/gateway_tools.json) and the Runtime then calls tools
 through it (`RQA_GATEWAY_URL`; no KB, readonly secret or Rerank on its role, D-079); `policy` ->
-the policy engine with Cedar P1~P5 (rqa_cdk/cedar.py), mode ENFORCE. Memory · guardrails: Q14.
+the policy engine with Cedar P1~P5 (rqa_cdk/cedar.py), mode ENFORCE.
+Q11 rerank (on the tool Lambdas behind the Gateway), Q14 Guardrails G1 · G2 (feature
+`guardrails`) and Memory (feature `memory`) in `constructs/guard_memory.py`, Q09 Guardrails G3
+`rqa-ingest-guard` (feature `ingest_guard`, used by RqaIngest).
 """
 
 from __future__ import annotations
@@ -32,7 +35,8 @@ from constructs import Construct
 
 from rqa_cdk import cedar, naming
 from rqa_cdk.config import ContextError, Ctx
-from rqa_cdk.constructs import roles
+from rqa_cdk.constructs import guard_memory, roles
+from rqa_cdk.constructs.ingest_guard import IngestGuardrail
 from rqa_cdk.models import REPO_ROOT, invoke_arns, rerank_model_arn, runtime_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
@@ -130,6 +134,10 @@ class AgentStack(Stack):
         self.tool_role: iam.Role | None = None
         self.gateway: agentcore.Gateway | None = None
         self.policy_engine: agentcore.PolicyEngine | None = None
+        # Q09: Guardrails G3 used by the ingest load (RqaIngest `rqa-guard-lambda`)
+        self.ingest_guard: IngestGuardrail | None = None
+        if ctx.feature("ingest_guard"):
+            self.ingest_guard = IngestGuardrail(self, "IngestGuard")
         if ctx.feature("ssm_models"):
             self._models()
         if ctx.feature("tool_lambdas"):
@@ -335,6 +343,7 @@ class AgentStack(Stack):
                 "RQA_RERANK_REGION": ctx.rerank_region,
                 "RQA_RERANK_MODEL_ARN": rerank_arn,
             }
+        q14_env = self._guard_memory(ctx, data, role)
         acknowledge(
             role,
             "X-Ray, the ECR login token, Rerank (region condition) and PutMetricData (namespace "
@@ -371,6 +380,7 @@ class AgentStack(Stack):
                 "RQA_AURORA_DATABASE": naming.AURORA_DATABASE,
                 "RQA_LOG_LEVEL": "INFO",
                 **tool_env,
+                **q14_env,
             },
         )
         self.runtime = runtime
@@ -382,3 +392,32 @@ class AgentStack(Stack):
             string_value=runtime.agent_runtime_arn,
             description="rqa infra value (03-architecture.md 4.4)",
         )
+
+    def _guard_memory(self, ctx: Ctx, data: DataStack, role: Any) -> dict[str, str]:
+        """Q14: Guardrails G1 · G2 and Memory with the Runtime permissions and variables."""
+        env: dict[str, str] = {}
+        if ctx.feature("guardrails"):
+            g1 = guard_memory.input_guard(self, ctx.guardrail_profile)
+            g2 = guard_memory.output_guard(self, ctx.guardrail_profile)
+            guard_memory.add_apply_guardrail(self, role, [g1, g2], ctx.guardrail_profile)
+            env.update(
+                {
+                    "RQA_GUARDRAIL_INPUT_ID": g1.guard_id,
+                    "RQA_GUARDRAIL_INPUT_VERSION": g1.guard_version,
+                    "RQA_GUARDRAIL_OUTPUT_ID": g2.guard_id,
+                    "RQA_GUARDRAIL_OUTPUT_VERSION": g2.guard_version,
+                }
+            )
+        if ctx.feature("memory"):
+            if data.spa_client is None:  # pragma: no cover - checked by _runtime first
+                raise ContextError("feature memory needs feature cognito (SPA client)")
+            mem = guard_memory.memory(self, ctx.memory_expiry_days)
+            guard_memory.grant_memory(mem, role)
+            env.update(
+                {
+                    "RQA_MEMORY_ID": mem.memory_id,
+                    # Memory only for the SPA client; M2M and evaluation clients skip it (D-084)
+                    "RQA_MEMORY_CLIENT_IDS": data.spa_client.user_pool_client_id,
+                }
+            )
+        return env
