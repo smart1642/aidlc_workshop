@@ -650,6 +650,7 @@ def identify_dates(
     text_head: Optional[str],          # 본문 앞 약 6,000자
     text_tail: Optional[str] = None,   # 본문 끝 약 3,000자
     file_name: Optional[str], fetched_at: datetime, suspect_block: bool,
+    limits: Optional[DateLimits] = None,  # 덧붙임(D-113): 기본은 thresholds.yaml dates.*
 ) -> DateResult
 ```
 
@@ -661,10 +662,10 @@ def identify_dates(
 | `date_snippet` | 읽은 글(원문 그대로, 최대 300자 — 코드포인트 기준, D-035) |
 | `confidence` | float. `config/thresholds.yaml` 값(10.2절) |
 | `check_needed` | 코드 목록(10.5절). 한 값으로 줄이는 것은 `pick_check_needed()` |
-| `candidates` | 찾은 후보 전부 `{field, value, basis, snippet, rejected}`. `rejected`는 버린 이유(`before_min_year`·`future`·`old_history`·`ambiguous_order`·`month_only`·`relative`·`lower_rank`) 또는 `null`(채택) |
+| `candidates` | 찾은 후보 전부 `{field, value, basis, snippet, rejected}`. `rejected`는 버린 이유(`before_min_year`·`future`·`old_history`·`ambiguous_order`·`month_only`·`relative`·`lower_rank`) 또는 `null`(채택). 같은 순위에서 `pick` 규칙으로 밀린 후보는 `not_picked`(D-113 ①). 후보마다 `rule`(어느 추출기·규칙) 칸을 덧붙인다 |
 
 - `text_head`·`text_tail` 길이는 시작값 `dates.text_head_chars: 6000` · `dates.text_tail_chars: 3000`. 한국 고시의 부칙 시행일과 영문 문서의 Document history는 문서 끝에 있어 앞부분만 보면 놓친다. 본문이 두 길이의 합보다 짧으면 `text_tail`은 비운다(같은 글을 두 번 읽지 않게).
-- 설명 CLI: `python -m rqa_common.dates explain --source <SRC> --page <html> --text <txt> [--api <json>]` — 후보 전부와 버린 이유, 고른 값을 표로 출력한다. `date_rules` 초안과 승인 PR에서 사람이 "왜 이 날짜인가"를 보는 도구다. 로컬 파일만 읽는다.
+- 설명 CLI: `python -m rqa_common.dates explain --source <SRC> --page <html> --text <txt> [--api <json>]` — 후보 전부와 버린 이유, 고른 값을 표로 출력한다. `date_rules` 초안과 승인 PR에서 사람이 "왜 이 날짜인가"를 보는 도구다. 로컬 파일만 읽는다(작업 폴더 안만). 덧붙인 선택 인자(D-113 ⑦): `--file-name` · `--fetched-at` · `--sources` · `--preview-draft`(그 출처의 초안 규칙을 승인한 듯 미리 돌려 봄. 아무것도 승인하지 않는다).
 
 ### 10.2 근거 계층 (받은 06 §9-2)
 
@@ -679,6 +680,7 @@ def identify_dates(
 
 - 칸마다 가장 높은 순위 근거 하나를 쓴다.
 - 누가 도나(D-102): API 필드(1)와 코드에 내장된 일반 추출기(2·4·5 — 본문 시행 문구·본문 날짜·파일 이름의 10.7절 날짜 꼴)는 승인 없이 늘 돈다. 사이트별 `date_rules.fields`(화면 칸 3과 출처 전용 본문 규칙)는 `approved: true`일 때만 쓴다(10.4절).
+- 일반 추출기의 문구 목록(본문 시행 문구 · 본문 날짜 · 한국 머리글 · 이름표 없는 본문 앞 첫 날짜 · `다만` 조항 건너뜀 · `공포한 날부터`)과 API 필드 이름은 D-113 ③④, 코드 상수 `GENERIC_RULES`·`API_FIELD_MAP`이 정본이다.
 - 행의 대표 근거(`date_basis`·`date_snippet`·`confidence`)는 채워진 칸 중 `effective_date` → `revised_date` → `enacted_date` → `published_at` 순으로 처음 나오는 칸의 근거다. 아무 칸도 없으면 `collection`.
 - `confidence < 0.8`(시작값 `dates.low_confidence`)은 화면 노란 표시, 답에서는 "가능성"으로만.
 - 비교 기준선(받은 06 기준): 이전 검증에서 본문 시행 문구 144/144, 파일 이름 6/13 일치 → 본문이 파일 이름보다 앞.
@@ -715,7 +717,7 @@ date_rules:
 | --- | --- |
 | `name` | `enacted_date`·`effective_date`·`revised_date`·`published_at`·`version_label` |
 | `where` | `api`·`page`([1차] 정적 HTML의 CSS 선택자, [2차] Playwright)·`text`(본문 앞·끝)·`file_name` |
-| `selector` · `label` | `selector`가 고른 요소의 글에서 읽는다. `label`이 있으면 그 글자 뒤 120자(시작값 `dates.label_window_chars`) 안의 첫 날짜, 없으면 요소 글의 첫 날짜 |
+| `selector` · `label` | `selector`는 [1차] 정적 HTML의 작은 부분집합(태그 · `.class` · `#id` · `[attr]` · `[attr=v]` · 자손 결합)만, 그 밖은 로더 오류(D-113 ⑥). `selector`가 고른 요소의 글에서 읽는다. `label`이 있으면 그 글자 뒤 120자(시작값 `dates.label_window_chars`) 안의 첫 날짜, 없으면 요소 글의 첫 날짜 |
 | `regex` | 날짜가 든 자리는 이름 그룹 `(?P<date>…)`로 적는다(필수). 그룹 안에서 10.7절 "형식"의 날짜 꼴을 찾는다 |
 | `pick` | `first`(기본)·`latest`·`earliest` — 한 규칙에 여러 개가 맞을 때 |
 | `basis` | 10.2절 값 중 하나 |
@@ -739,7 +741,7 @@ date_rules:
 | --- | --- | --- |
 | `crawl_suspect` | 차단 패턴 일치(`suspect_block=True`). 날짜를 쓰지 않음 | 수집(P02) |
 | `list_page` | `kind=list_page`. 날짜 하나로 답하지 않음(D-034) | 수집(P02) |
-| `date_conflict` | 같은 칸에 순위가 같은 근거가 서로 다른 날짜를 냄. 차이가 7일 이하(시작값 `dates.conflict_days`)면 `pick` 규칙대로 고르고 코드를 내지 않는다. 넘으면 `pick` 규칙대로 고르되 코드를 낸다 | 날짜(P03) |
+| `date_conflict` | 같은 칸에 순위가 같은 근거가 서로 다른 날짜를 냄. 차이가 7일 이하(시작값 `dates.conflict_days`)면 `pick` 규칙대로 고르고 코드를 내지 않는다. 넘으면 `pick` 규칙대로 고르되 코드를 낸다. 단, 같은 순위 후보가 `pick: latest`·`earliest` 규칙 하나에서만 나왔으면 여러 값이 정상이라 코드를 내지 않는다(D-113 ②) | 날짜(P03) |
 | `same_date_review` | 같은 날짜 다른 해시(8.3절) | 수집(P02) |
 | `pattern_missing` | 날짜 칸이 하나도 채워지지 않았고(API 필드·일반 추출기도 못 찾음) 승인된 사이트별 규칙이 없음(승인 전이거나 규칙 없는 출처) | 날짜(P03). P02 자리 함수도 이 값 |
 | `collection_only` | 날짜 칸이 하나도 채워지지 않았는데 승인된 사이트별 규칙은 있음 → 날짜 근거가 수집일뿐 | 날짜(P03) |
@@ -795,7 +797,7 @@ date_rules:
 | 저장 | 값은 레지스트리 `RES#{run_id}#{site_code}`에 저장. CSV는 요청 때 만든다(새 Lambda 없음, `rqa-web-api`가 만듦 → `11-web.md`) |
 | 읽기 | 한 실행의 행은 GSI2(`res_run_id`, `site_code`) Query 1번(받은 03 §2.1). 행 순서는 `site_code` 오름차순 |
 | `is_current` | 저장하지 않고 CSV를 만들 때 계산(받은 03 §2.2) |
-| 공통 함수 | `common/rqa_common/collect_result.py`: `rows_for_run(run_id) -> list[dict]` · `to_csv(rows) -> bytes`. 웹 API와 평가 스크립트가 같이 쓴다. 로컬 확인용 CLI는 `python -m rqa_common.collect_result --rows <json> --out <csv>`(픽스처 행 → CSV) |
+| 공통 함수 | `common/rqa_common/collect_result.py`: `rows_for_run(run_id=None, *, registry, today=None) -> list[dict]`(run_id 없으면 `RUN/LATEST`, 실행 없음 = 빈 목록) · `to_csv(rows) -> bytes` · `check_rows(rows) -> list[str]`(D-094 검사, D-113 ⑦⑧). 웹 API와 평가 스크립트가 같이 쓴다. 로컬 확인용 CLI는 `python -m rqa_common.collect_result --rows <json> --out <csv>`(픽스처 행 → CSV), 사람이 단계 S2에서 한 실행을 뽑을 때는 `--run <run_id\|latest>`(`make env` 뒤 WSL). D-094를 어긴 행이 있으면 종료 코드 1 |
 | `ref_enfc` · `diff_vs_ref` 인자 | 참조 파일이 주어질 때만 채우는 선택 인자(받은 P03). 이 리포는 참조 파일이 없으므로 쓰지 않는다 |
 | 행 단위 | 입력 행 1개 = CSV 행 1개. 기본은 가장 최근 실행(`RUN/LATEST`). 판이 없는 행(`list_page`·`not_a_regulation`·`BLOCKED`·`NOT_FOUND` 등)은 `version_name`과 날짜 칸이 빈 값이다(`05-contracts.md`) |
 | 파일 | UTF-8 **BOM 포함**(엑셀 한글), 줄바꿈 CRLF, RFC 4180 따옴표. 결과 행이 없으면 머리 행만. 글 칸의 수식 주입 방어 등 표기 세부는 `05-contracts.md` |
@@ -1060,6 +1062,7 @@ date_rules:
 | D-100 | 모델 ID 정본 | `config/models.yaml`. SSM `/rqa/models/*`는 배포 때 그 값으로 만든다 | 14.5 |
 | D-102 | 정합성 보정 | P04 의존 = P02 · 배포 확인은 다음 배포일에 · 레지스트리 이름과 트랜잭션 두 꼴은 `04-data-model.md`(취소는 판 중복만 넘어가고 그 밖은 `ERROR`, 임시 구간·직전 판 닫기) · 덧붙임 `DOC.last_file_sha`·`DOC.hash_norm_version`·`VER.dates_sig`·`VER.repealed_date`·`RES.reason`·`.meta.json` `file_name`·`docs[].doc_status`·매니페스트 `title`·`doc_type`·`lang`·`issuer` · 판 없는 행의 날짜 칸은 빈 값 · `revised_date` 대체 규칙 삭제 · `is_current`는 `05-contracts.md` 정의 · `pattern_missing`·`collection_only` 한 규칙(API 필드·일반 추출기는 승인 없이) · `dates_sig`에 `DATES_VERSION` · `ShouldIngest`가 `COLLECT_FAILED`를 거름 · 적재 `run_id`는 수집 `run_id`에서 · `manual_put` `run_id`는 `collect-…` + `trigger = manual`, 권한은 사람의 Identity Center · 사유 요약은 수집 SF에서 레지스트리·CSV에만 · 웹은 S3를 읽지 않음 | 1 · 3.3 · 3.4 · 4.3 · 5 · 6 · 7 · 8.2 · 10 · 11 · 12 · 14.5 |
 | D-103 | 과도 정리 | 조건부 요청·`hash_norm_version` 재정규화는 Q04 · eCFR은 값만(어댑터는 입력에 행이 생길 때) · 수집 쪽 `dry_run` 삭제(CLI `plan`만) · 2차 수집 알람은 SF 실패·Lambda 오류만, 나머지는 Scheduler를 켤 때 | 2.2 · 5.1 · 6.2 · 6.3 · 7.1 · 14.1 · 14.6 |
+| D-113 | P03 구현 값 | `not_picked` · 규칙 하나의 `latest`·`earliest`는 충돌 아님 · 일반 추출기 목록 · API 이름 · 연·월만 → 판 표기 · 선택자 부분집합 · 함수 모양 · D-094 읽기(발행일만 찾은 행) · `DATES_VERSION` | 10.1 · 10.2 · 10.4 · 10.5 · 11 |
 
 - 재검토(D-019)에서 더한 것: 요청 간격을 SF `Wait`로(5.2절) · 실행 요약 파일(6.4절) · `sources.yaml` 정책 검사(3.1절) · 화면 → 본체 링크 한 단계를 1차로(6.3절) · `version_of` 행을 부모 문서의 판으로(6.1·7.2절) · 과거판·비규정 행의 `UNCHANGED` 판정(7.2절) · `hash_basis`·`hash_norm_version`(7.1절) · `text_tail`과 후보의 `rejected`·설명 CLI(10.1절) · `dates_sig` 재계산(7.2절).
 - 남은 사람 결정: 없음(DN-14 → D-099). 사람이 넣는 값과 확인은 `HANDOFF.md`의 H-24~H-30 · H-42 · H-43 · H-46 · H-50이다("확인 필요" 표).
@@ -1151,7 +1154,7 @@ date_rules:
 - [ ] 연·월만 있는 날짜 · 순서가 모호한 날짜 · 상대 표현이 날짜 칸에 들어가지 않고 후보의 `rejected`에 이유가 남는다.
 - [ ] `date_rules`를 승인한 뒤 다시 돌리면 `UNCHANGED` 행의 날짜가 다시 계산된다(`dates_sig`).
 - [ ] 결과 CSV 머리줄이 `05-contracts.md`의 18칸 순서와 같고, 첫 바이트가 UTF-8 BOM이며 줄바꿈이 CRLF다.
-- [ ] (단계 S2) `status`가 `NEW`·`CHANGED`·`UNCHANGED`인 행은 날짜 또는 `check_needed`가 있다. 나머지 `status`의 행은 `status`와 `reason`이 사유다(D-094). `reason_summary`·`reason_quote`·`ref_enfc`·`diff_vs_ref`는 빈 값이다.
+- [ ] (단계 S2) `status`가 `NEW`·`CHANGED`·`UNCHANGED`인 행은 날짜(날짜 칸 또는 `collection`이 아닌 `date_basis`, D-113 ⑧) 또는 `check_needed`가 있다. 나머지 `status`의 행은 `status`와 `reason`이 사유다(D-094). `reason_summary`·`reason_quote`·`ref_enfc`·`diff_vs_ref`는 빈 값이다.
 - [ ] 수집일까지 내려간 행은 `effective_date`가 빈다. 판이 없는 행은 날짜 칸·`version_name`이 비고 `is_current = false`다. `revised_date`가 없는 행의 7칸은 빈 값이다(`published_at`으로 채우지 않음).
 - [ ] 폐지일자가 있는 법령 픽스처에서 판 `doc_status`는 `final`, `repealed_date`가 판 `valid_to`로, `DOC`·`LATEST`는 `withdrawn`이 된다(D-099).
 - [ ] `make contracts`에서 `collect_result` 예제가 통과한다.
