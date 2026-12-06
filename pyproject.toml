@@ -35,6 +35,8 @@ collect = [
   "pyyaml==6.0.4",
   "urllib3==2.8.0",
 ]
+# Manifest Lambda (P05, ingest/manifest): reads the manifest and thresholds only.
+manifest = ["pyyaml==6.0.4"]
 # Parse Lambda (P04, ingest/parse): container image (ingest/parse/Dockerfile) installs this group.
 # kordoc is the Python SDK (MIT, no dependencies) of the Node engine pinned in
 # ingest/parse/package.json; pdfplumber is the PDF helper (D-039: Python deps belong to the semver).
