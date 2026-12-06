@@ -53,10 +53,33 @@ def _schema_ok(out: pipeline.ParseOutput) -> None:
         assert not pipeline.schema_errors("clauses.schema.json", out.clauses_doc)
 
 
+# Collection basis: no date in the file, so the version is the KST collection date (FETCHED) and
+# the version gets review `collection_basis` (06-collect-dates.md 10.6, 07-parse-ingest-kb.md 3).
+COLLECTED = ("review", ["collection_basis"], "2026-12-01", "collection")
+
+
 @pytest.mark.parametrize(
-    ("data", "source", "doc_id", "row", "engine", "keys"),
+    ("data", "source", "doc_id", "row", "engine", "keys", "expect"),
     [
-        (fx.LAW_XML, "LAW", "LAW-VIRTUAL-ACT", {"expected_clauses": 10}, None, fx.LAW_KEYS),
+        # API 시행일자 20240701 (basis api_field) -> version_id = effective date, no review
+        (
+            fx.LAW_XML,
+            "LAW",
+            "LAW-VIRTUAL-ACT",
+            {"expected_clauses": 10},
+            None,
+            fx.LAW_KEYS,
+            ("ok", [], "2024-07-01", "effective"),
+        ),
+        (
+            fx.LAW_XML_UNDATED,
+            "LAW",
+            "LAW-VIRTUAL-ACT",
+            {"expected_clauses": 2},
+            None,
+            fx.LAW_UNDATED_KEYS,
+            COLLECTED,
+        ),
         (
             b"PK\x03\x04",
             "MFDS",
@@ -64,6 +87,7 @@ def _schema_ok(out: pipeline.ParseOutput) -> None:
             {"parse": {"method": "numbered"}},
             "guide",
             fx.GUIDE_KEYS,
+            COLLECTED,
         ),
         (
             fx.english_pdf(),
@@ -72,8 +96,17 @@ def _schema_ok(out: pipeline.ParseOutput) -> None:
             {"parse": {"method": "numbered"}},
             None,
             fx.ENGLISH_KEYS,
+            COLLECTED,
         ),
-        (fx.CFR_HTML, "FDA", "21CFR211", {"parse": {"method": "law_cfr"}}, None, fx.CFR_KEYS),
+        (
+            fx.CFR_HTML,
+            "FDA",
+            "21CFR211",
+            {"parse": {"method": "law_cfr"}},
+            None,
+            fx.CFR_KEYS,
+            COLLECTED,
+        ),
     ],
 )
 def test_outputs_pass_the_schemas_and_repeat(
@@ -84,14 +117,17 @@ def test_outputs_pass_the_schemas_and_repeat(
     row: dict[str, Any],
     engine: Any,
     keys: list[str],
+    expect: tuple[str, list[str], str, str],
 ) -> None:
     eng = (lambda _: fx.kordoc_guide()) if engine == "guide" else _boom
     first = _parse(_inp(data, source, doc_id, row=row), rules, engine=eng)
     _schema_ok(first)
     assert first.clauses_doc is not None
     assert [c["clause_key"] for c in first.clauses_doc["clauses"]] == keys
-    assert first.status == "review"  # placeholder dates: collection basis
-    assert first.review_kinds == ["collection_basis"]
+    status, kinds, version_id, version_basis = expect
+    assert (first.status, first.review_kinds) == (status, kinds), first.problems
+    assert (first.version_id, first.version_basis) == (version_id, version_basis)
+    assert {c["version_id"] for c in first.clauses_doc["clauses"]} == {version_id}
     again = _parse(_inp(data, source, doc_id, row=row), rules, engine=eng)
     assert again.parser_version == first.parser_version
     assert [c["text_sha"] for c in again.clauses_doc["clauses"]] == [  # type: ignore[index]
@@ -105,8 +141,13 @@ def test_clause_fields(rules: Any) -> None:
     assert out.clauses_doc is not None
     by_key = {c["clause_key"]: c for c in out.clauses_doc["clauses"]}
     c4 = by_key["LAW/LAW-VIRTUAL-ACT/제4조"]
-    assert c4["clause_ver_id"] == "LAW/LAW-VIRTUAL-ACT/제4조@2026-12-01"
-    assert c4["version_basis"] == "collection"
+    # API fields win (06 10.2 basis 1): 시행일자 -> version_id, 공포일자 -> published_at
+    assert c4["clause_ver_id"] == "LAW/LAW-VIRTUAL-ACT/제4조@2024-07-01"
+    assert c4["version_basis"] == "effective"
+    assert (c4["published_at"], c4["effective_at"]) == ("2024-01-05", "2024-07-01")
+    # this version's own 부칙 proviso "제4조 및 제5조 ... 2025년 1월 1일부터" (07 4.3)
+    assert c4["effective_override"] == "2025-01-01"
+    assert by_key["LAW/LAW-VIRTUAL-ACT/제1조"]["effective_override"] is None
     assert c4["lang"] == "ko"
     assert c4["section_path"] == ["가상 의약품 관리법", "제2장 제조", "제4조(제조 기준)"]
     assert c4["number"] == "제4조"
@@ -211,7 +252,18 @@ def test_adapter_failure_and_invalid_doc_fail_the_version(rules: Any) -> None:
 
 
 def test_review_lines(rules: Any) -> None:
-    out = _parse(_inp(fx.LAW_XML, "LAW", "LAW-VIRTUAL-ACT"), rules)
+    dated = _parse(_inp(fx.LAW_XML, "LAW", "LAW-VIRTUAL-ACT"), rules)
+    assert (
+        review_lines(
+            dated,
+            run_id="ingest-2026-12-01",
+            doc_id="LAW-VIRTUAL-ACT",
+            file_sha="a" * 64,
+            source_url=None,
+        )
+        == []
+    )
+    out = _parse(_inp(fx.LAW_XML_UNDATED, "LAW", "LAW-VIRTUAL-ACT"), rules)
     lines = review_lines(
         out,
         run_id="ingest-2026-12-01",

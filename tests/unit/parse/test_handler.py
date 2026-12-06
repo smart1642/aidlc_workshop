@@ -90,7 +90,8 @@ def _event(item: dict[str, Any], group: list[dict[str, Any]] | None = None) -> d
 
 
 def test_parse_writes_outputs_review_and_summary(deps: h.Deps) -> None:
-    item = _put_raw(deps, fx.LAW_XML, "xml", chash="c1")
+    # no date in the file: the version stays on the collection date -> review collection_basis
+    item = _put_raw(deps, fx.LAW_XML_UNDATED, "xml", chash="c1")
     _ver(deps, "2026-12-10", "c1", file_sha=item["file_sha"])
     out = h.run(_event(item), deps)
     assert set(out) == set(h.SUMMARY_KEYS)
@@ -98,8 +99,9 @@ def test_parse_writes_outputs_review_and_summary(deps: h.Deps) -> None:
     assert out["review_kinds"] == ["collection_basis"]
     assert out["registry_sk"] == "VER#2026-12-10#c1"
     assert out["version_id"] == "2026-12-10"
+    assert out["version_basis"] == "collection"
     assert out["version_label"] == "제20001호"
-    assert out["clause_count"] == 10
+    assert out["clause_count"] == 2
     prefix = out["parsed_prefix"]
     assert (
         prefix
@@ -116,6 +118,26 @@ def test_parse_writes_outputs_review_and_summary(deps: h.Deps) -> None:
     # step 1: the report exists -> same summary without parsing again
     again = h.run(_event(item), deps)
     assert again == out
+
+
+def test_final_dates_replace_the_provisional_version(deps: h.Deps) -> None:
+    # collect stored the version under its provisional SK; parse reads the API dates (06 10.2
+    # basis 1) and confirms version_id = 시행일자. The SK is not rewritten (06 7.2).
+    item = _put_raw(deps, fx.LAW_XML, "xml", chash="c1")
+    _ver(deps, "2026-12-10", "c1", file_sha=item["file_sha"])
+    out = h.run(_event(item), deps)
+    assert out["status"] == "ok"
+    assert out["review_kinds"] == []
+    assert out["registry_sk"] == "VER#2026-12-10#c1"
+    assert (out["version_id"], out["version_basis"]) == ("2024-07-01", "effective")
+    assert (out["published_at"], out["effective_at"]) == ("2024-01-05", "2024-07-01")
+    assert out["clause_count"] == 10
+    clauses = json.loads(deps.store.get(out["parsed_prefix"] + "clauses.json"))
+    assert clauses["clauses"][0]["clause_ver_id"].endswith("@2024-07-01")
+    assert not deps.store.exists(
+        "staging/review/run_id=" + RUN + "/" + DOC + "." + item["file_sha"] + ".jsonl"
+    )
+    assert h.run(_event(item), deps) == out  # step 1 rebuilds the same dates
 
 
 def test_skipped_when_ingested_with_the_same_prefix(deps: h.Deps) -> None:
@@ -142,7 +164,8 @@ def test_skipped_when_ingested_with_the_same_prefix(deps: h.Deps) -> None:
         ingested_at="t",
         parsed_prefix="parsed/other/",
     )
-    assert h.run(_event(item), deps)["status"] == "review"
+    rebuilt = h.run(_event(item), deps)  # step 1 from the report of the first run
+    assert (rebuilt["status"], rebuilt["version_id"]) == ("ok", "2024-07-01")
 
 
 def test_same_date_numbers_with_registry_and_earlier_batch_items(

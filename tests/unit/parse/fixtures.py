@@ -106,6 +106,29 @@ LAW_KEYS = [
     "LAW/LAW-VIRTUAL-ACT/서식3",
 ]
 
+# The same act with no date anywhere (no 공포일자 / 시행일자, no 부칙, no dated notes): the
+# version falls back to the collection date (06-collect-dates.md 10.6, review collection_basis).
+LAW_XML_UNDATED = """<?xml version="1.0" encoding="UTF-8"?>
+<법령>
+  <기본정보>
+    <법령명_한글>가상 의약품 관리법</법령명_한글>
+    <공포번호>20001</공포번호>
+  </기본정보>
+  <조문>
+    <조문단위 조문키="0001001">
+      <조문번호>1</조문번호><조문여부>조문</조문여부><조문제목>목적</조문제목>
+      <조문내용>제1조(목적) 이 법은 가상 의약품의 관리에 필요한 사항을 정한다.</조문내용>
+    </조문단위>
+    <조문단위 조문키="0002001">
+      <조문번호>2</조문번호><조문여부>조문</조문여부><조문제목>기록</조문제목>
+      <조문내용>제2조(기록) 제조자는 기록을 3년간 보관한다.</조문내용>
+    </조문단위>
+  </조문>
+</법령>
+""".encode()
+
+LAW_UNDATED_KEYS = ["LAW/LAW-VIRTUAL-ACT/제1조", "LAW/LAW-VIRTUAL-ACT/제2조"]
+
 # --- administrative rule body (target=admrul) --------------------------------------------------
 
 ADMRUL_XML = """<?xml version="1.0" encoding="UTF-8"?>
