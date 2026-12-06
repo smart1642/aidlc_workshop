@@ -62,3 +62,4 @@ eval/out/
 logs/
 test-results/
 playwright-report/
+tests/live/kr_check_result.csv

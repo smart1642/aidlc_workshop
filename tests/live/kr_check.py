@@ -1,0 +1,218 @@
+"""Reachability check for Korean regulatory sites (one file, standard library only).
+
+Runs on Windows / macOS / Linux with Python 3.9+, no install, no git checkout:
+
+    python kr_check.py              # prints a table and writes kr_check_result.csv next to it
+
+For each URL: robots.txt (same rule as the collector: `User-agent: rqa-collector` group, else
+`*`; 4xx = no rules, 5xx/timeout = treat as blocked) -> one GET -> status, size, title,
+document-link count. At least 3 s between requests to the same host. Nothing else is sent.
+"""
+
+from __future__ import annotations
+
+import csv
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
+
+UA = "rqa-collector/0.0-research (+personal research probe)"
+PRODUCT = "rqa-collector"
+TIMEOUT = 20
+GAP_S = 3.0
+MAX_BYTES = 5 * 1024 * 1024
+
+MFDS_SEARCH = (
+    "https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq="
+    "&data_stts_gubun=C9999&srchTp=0&srchWord="
+)
+
+# (id, what, url)
+TARGETS = [
+    ("LAW-HOME", "국가법령정보센터 첫 화면", "https://www.law.go.kr/"),
+    ("LAW-PHARM", "약사법(기존 수집 대상)", "https://www.law.go.kr/법령/약사법"),
+    (
+        "LAW-GMP",
+        "의약품 제조 및 품질관리에 관한 규정(기존)",
+        "https://www.law.go.kr/행정규칙/의약품 제조 및 품질관리에 관한 규정",
+    ),
+    (
+        "LAW-ATMP",
+        "첨단재생바이오법(후보)",
+        "https://www.law.go.kr/법령/첨단재생의료및첨단바이오의약품안전및지원에관한법률",
+    ),
+    (
+        "LAW-CDMO",
+        "CDMO 특별법(후보)",
+        "https://www.law.go.kr/법령/바이오의약품위탁개발생산기업등의규제지원에관한특별법",
+    ),
+    ("LAW-KP", "대한민국약전(후보)", "https://www.law.go.kr/행정규칙/대한민국약전"),
+    ("LAW-OPENAPI", "법령 Open API 안내", "https://open.law.go.kr/"),
+    ("MFDS-HOME", "식약처 첫 화면", "https://www.mfds.go.kr/"),
+    (
+        "MFDS-GMPHUB",
+        "식약처 검색: 완제의약품 GMP 가이던스(기존)",
+        MFDS_SEARCH + "완제의약품 제조 및 품질관리기준(GMP) 가이던스",
+    ),
+    ("MFDS-PUPSIT", "식약처 검색: PUPSIT(후보)", MFDS_SEARCH + "PUPSIT"),
+    ("MFDS-LYO", "식약처 검색: 동결건조공정(후보)", MFDS_SEARCH + "동결건조공정"),
+    ("MFDS-DI", "식약처 검색: 데이터 완전성(후보)", MFDS_SEARCH + "데이터 완전성"),
+    ("NIFDS", "식품의약품안전평가원", "https://www.nifds.go.kr/"),
+    ("NEDRUG", "의약품안전나라", "https://nedrug.mfds.go.kr/"),
+    ("KDCA", "질병관리청", "https://www.kdca.go.kr/"),
+    ("DATAGO", "공공데이터포털", "https://www.data.go.kr/"),
+]
+
+DOC_LINK = re.compile(r"\.(pdf|hwpx?|docx?|xlsx?|zip)\b|/view\.do|fileDown|download", re.I)
+
+
+def encode(url: str) -> str:
+    """Percent-encode non-ASCII path/query (Korean) so urllib can send it."""
+    p = urlsplit(url)
+    path = quote(p.path, safe="/%()")
+    query = quote(p.query, safe="=&%+()")
+    return urlunsplit((p.scheme, p.netloc, path, query, ""))
+
+
+def fetch(url: str, max_bytes: int) -> tuple[int | None, bytes, str, str]:
+    """-> (status or None on network failure, body, content-type, error text)."""
+    if not url.startswith("https://"):
+        raise ValueError("https only: " + url)
+    req = urllib.request.Request(encode(url), headers={"User-Agent": UA})  # noqa: S310 (https checked)
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310
+            return r.status, r.read(max_bytes), r.headers.get("Content-Type", ""), ""
+    except urllib.error.HTTPError as e:
+        return e.code, b"", e.headers.get("Content-Type", "") if e.headers else "", ""
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        reason = getattr(e, "reason", e)
+        return None, b"", "", f"{type(e).__name__}: {reason}"[:120]
+
+
+def parse_robots(text: str) -> list[tuple[bool, str]]:
+    groups: list[tuple[list[str], list[tuple[bool, str]]]] = []
+    agents: list[str] = []
+    rules: list[tuple[bool, str]] = []
+    in_rules = False
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if ":" not in line:
+            continue
+        key, value = (x.strip() for x in line.split(":", 1))
+        key = key.lower()
+        if key == "user-agent":
+            if in_rules:
+                groups.append((agents, rules))
+                agents, rules, in_rules = [], [], False
+            agents.append(value.lower())
+        elif key in ("allow", "disallow"):
+            in_rules = True
+            rules.append((key == "allow", value))
+    if agents:
+        groups.append((agents, rules))
+    for wanted in (PRODUCT, "*"):
+        chosen = [r for a, r in groups if wanted in a]
+        if chosen:
+            return [x for r in chosen for x in r]
+    return []
+
+
+def allowed(rules: list[tuple[bool, str]], url: str) -> bool:
+    p = urlsplit(url)
+    path = unquote(p.path or "/") + ("?" + p.query if p.query else "")
+    best: tuple[int, bool] | None = None
+    for allow, pattern in rules:
+        if not pattern:
+            continue
+        rx = re.escape(pattern).replace(r"\*", ".*")
+        if rx.endswith(r"\$"):
+            rx = rx[:-2] + "$"
+        if re.match(rx, path):
+            key = (len(pattern), allow)
+            if best is None or key > best:
+                best = key
+    return True if best is None else best[1]
+
+
+def summarize(body: bytes) -> tuple[str, int, int]:
+    text = body.decode("utf-8", errors="replace")
+    m = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)
+    title = re.sub(r"\s+", " ", m.group(1)).strip()[:50] if m else ""
+    hrefs = re.findall(r"href=[\"']([^\"']+)", text, re.I)
+    docs = sum(1 for h in hrefs if DOC_LINK.search(h))
+    return title, len(hrefs), docs
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Korean on the Windows console
+    last: dict[str, float] = {}
+    robots: dict[str, str | list[tuple[bool, str]]] = {}
+    results = []
+
+    def wait(host: str) -> None:
+        if host in last:
+            time.sleep(max(0.0, last[host] + GAP_S - time.monotonic()))
+        last[host] = time.monotonic()
+
+    for tid, what, url in TARGETS:
+        host = urlsplit(url).netloc
+        row = {
+            "id": tid,
+            "what": what,
+            "url": url,
+            "robots": "",
+            "status": "",
+            "bytes": "",
+            "title": "",
+            "links": "",
+            "doc_links": "",
+            "error": "",
+        }
+        if host not in robots:
+            wait(host)
+            st, body, _, err = fetch(f"https://{host}/robots.txt", 512 * 1024)
+            if st is None or st >= 500:
+                robots[host] = f"unreachable({st or err})"
+            elif 400 <= st < 500:
+                robots[host] = []
+            else:
+                robots[host] = parse_robots(body.decode("utf-8", errors="replace"))
+        rules = robots[host]
+        if isinstance(rules, str):
+            row["robots"] = "robots_" + rules
+            row["error"] = rules
+        elif not allowed(rules, url):
+            row["robots"] = "disallow"
+        else:
+            row["robots"] = "allow"
+            wait(host)
+            st, body, _, err = fetch(url, MAX_BYTES)
+            row["status"] = str(st) if st is not None else "fail"
+            row["error"] = err
+            row["bytes"] = str(len(body))
+            if body:
+                row["title"], links, docs = summarize(body)
+                row["links"], row["doc_links"] = str(links), str(docs)
+        results.append(row)
+        print(
+            f"{tid:12} {row['robots']:22} {row['status']:5} {row['bytes']:>8}B "
+            f"docs={row['doc_links'] or '-':>3}  {row['title'] or row['error']}"
+        )
+
+    out = Path(__file__).with_name("kr_check_result.csv")
+    with out.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(results[0]))
+        w.writeheader()
+        w.writerows(results)
+    ok = sum(1 for r in results if r["status"] == "200")
+    print(f"\n200 OK {ok}/{len(results)}  ->  {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
