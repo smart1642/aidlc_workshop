@@ -300,6 +300,24 @@ def pdf_info(data: bytes) -> PdfInfo:
     )
 
 
+def text_of(
+    data: bytes, content_type: str | None = None, *, unzip_max_bytes: int = 209715200
+) -> str | None:
+    """Body text by the real format (7.1): pdf · hwpx · xml · html; None for hwp and unknown.
+
+    Errors of the format libraries (EncryptedError, ZipBombError, parse errors) are raised."""
+    detected = sniff_format(data)
+    if detected == "pdf":
+        return pdf_info(data).text
+    if detected == "hwpx":
+        return hwpx_text(data, max_bytes=unzip_max_bytes)
+    if detected == "xml":
+        return xml_text(data)
+    if detected == "html":
+        return html_text(decode_html(data, content_type))
+    return None  # hwp (HWP5): content hash = file_sha in phase 1 (7.1)
+
+
 # --- file checks (8.1) -------------------------------------------------------------------------
 
 
@@ -365,13 +383,8 @@ def check_file(
             result.text = info.text
             if info.pages == 0:
                 return FileCheck(ok=False, reason=R.UNREADABLE, fmt=fmt, signature=signature)
-        elif detected == "hwpx":
-            result.text = hwpx_text(data, max_bytes=unzip_max_bytes)
-        elif detected == "xml":
-            result.text = xml_text(data)
-        elif detected == "html":
-            result.text = html_text(decode_html(data, content_type))
-        # hwp (HWP5): content hash = file_sha in phase 1 (7.1)
+        else:
+            result.text = text_of(data, content_type, unzip_max_bytes=unzip_max_bytes)
     except EncryptedError:
         return FileCheck(ok=False, reason=R.ENCRYPTED, fmt=fmt, signature=signature, encrypted=True)
     except ZipBombError:

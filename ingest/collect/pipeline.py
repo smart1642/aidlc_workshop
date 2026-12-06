@@ -154,6 +154,7 @@ def result_of(
     """Download output = manifest item material + site_code (06 6.3)."""
     v = rec.version
     out: dict[str, Any] = {
+        "run_id": rec.run_id,
         "source": rec.source,
         "doc_id": rec.doc_id,
         "site_code": rec.site_code,
