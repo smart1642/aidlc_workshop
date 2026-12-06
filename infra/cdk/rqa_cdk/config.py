@@ -9,7 +9,8 @@
 - Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
-  `cognito_domain_prefix`).
+  `cognito_domain_prefix`; Q17 adds `github_repo` — required while feature `oidc_ci` is on, -c only
+  and never committed — `github_env` and `github_oidc_provider_arn`).
 """
 
 from __future__ import annotations
@@ -31,6 +32,14 @@ DOMAIN_PREFIX_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 # Cognito callback fallback (13 3.6): the CloudFront site root, https and a trailing slash.
 WEB_ORIGIN_RE = re.compile(r"^https://[a-z0-9.-]+\.[a-z]{2,}/$")
 DOMAIN_RESERVED = ("aws", "amazon", "cognito")
+# GitHub OIDC (Q17, 13 5.2 · 9.1): `owner/repo`, the deploy environment name and an existing
+# account provider to reuse instead of creating one (an account holds one provider per URL).
+GITHUB_REPO_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
+GITHUB_ENV_RE = re.compile(r"^[A-Za-z0-9._-]{1,255}$")
+GITHUB_ENV_DEFAULT = "rqa-deploy"
+OIDC_PROVIDER_ARN_RE = re.compile(
+    r"^arn:aws[a-z-]*:iam::\d{12}:oidc-provider/token\.actions\.githubusercontent\.com$"
+)
 # AgentCore Runtime session limits (13 2.1, received decision infra-R9: values written out).
 RUNTIME_IDLE_MAX = 28800
 
@@ -247,6 +256,30 @@ def check_snapshot_key(final_snapshot: bool, key_retained: bool) -> None:
         raise ContextError("aurora_final_snapshot=true needs the KMS key removal policy RETAIN")
 
 
+def _github(
+    raw: Mapping[str, Any], features: frozenset[str], layers: frozenset[str]
+) -> tuple[str, str, str]:
+    """(`github_repo`, `github_env`, `github_oidc_provider_arn`); the repository is required
+    while feature `oidc_ci` is on (its roles trust exactly that repository, 13 5.2)."""
+    repo = str(raw.get("github_repo") or "").strip()
+    if repo and not GITHUB_REPO_RE.match(repo):
+        raise ContextError("github_repo must look like owner/repo")
+    if not repo and "oidc_ci" in features and FEATURE_LAYER["oidc_ci"] in layers:
+        raise ContextError(
+            "context `github_repo` is required while feature oidc_ci is on "
+            "(-c github_repo=owner/repo, or -c features=-oidc_ci)"
+        )
+    env = _text(raw, "github_env", GITHUB_ENV_DEFAULT)
+    if not GITHUB_ENV_RE.match(env):
+        raise ContextError("github_env: letters, digits, '.', '_' and '-' only")
+    arn = str(raw.get("github_oidc_provider_arn") or "").strip()
+    if arn and not OIDC_PROVIDER_ARN_RE.match(arn):
+        raise ContextError(
+            "github_oidc_provider_arn must be the token.actions.githubusercontent.com provider"
+        )
+    return repo, env, arn
+
+
 @dataclass(frozen=True)
 class Ctx:
     account: str
@@ -274,6 +307,9 @@ class Ctx:
     web_reserved_concurrency: int = 10
     web_origin: str = ""
     rerank_region: str = RERANK_REGION_DEFAULT
+    github_repo: str = ""
+    github_env: str = GITHUB_ENV_DEFAULT
+    github_oidc_provider_arn: str = ""
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -338,6 +374,7 @@ class Ctx:
             raise ContextError(
                 "context `rerank_region` is not a region name: " + repr(rerank_region)
             )
+        github_repo, github_env, oidc_arn = _github(raw, features, layers)
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -367,6 +404,9 @@ class Ctx:
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
             rerank_region=rerank_region,
+            github_repo=github_repo,
+            github_env=github_env,
+            github_oidc_provider_arn=oidc_arn,
         )
 
     @classmethod

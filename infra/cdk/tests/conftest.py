@@ -18,6 +18,8 @@ from aws_cdk.assertions import Template
 CDK_DIR = Path(__file__).resolve().parents[1]
 ACCOUNT = "111111111111"
 OTHER_ACCOUNT = "123456789012"
+# Fake repository for the GitHub OIDC roles (feature oidc_ci, Q17); a real one is passed with -c.
+GITHUB_REPO = "example-owner/rqa"
 
 
 def load_app_module() -> Any:
@@ -31,7 +33,7 @@ def load_app_module() -> Any:
 
 def base_context(**overrides: Any) -> dict[str, Any]:
     context = dict(json.loads((CDK_DIR / "cdk.json").read_text(encoding="utf-8"))["context"])
-    context.update({"account": ACCOUNT, "allowed_accounts": ACCOUNT})
+    context.update({"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO})
     context.update(overrides)
     return {k: v for k, v in context.items() if v is not None}
 

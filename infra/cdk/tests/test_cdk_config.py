@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from conftest import ACCOUNT, OTHER_ACCOUNT
+from conftest import ACCOUNT, GITHUB_REPO, OTHER_ACCOUNT
 
 from rqa_cdk.config import (
     PHASE_FEATURES,
@@ -41,6 +41,7 @@ def test_comma_lists_and_typed_strings() -> None:
     c = ctx(
         allowed_accounts=ACCOUNT + "," + OTHER_ACCOUNT,
         phase="2",
+        github_repo=GITHUB_REPO,
         aurora_min_acu="0.5",
         aurora_final_snapshot="true",
     )
