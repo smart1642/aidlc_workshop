@@ -6,7 +6,9 @@ test in infra/cdk/tests/test_iam.py checks every role made here. P01: `rqa-ddl-l
 custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa-sfn-collect`
 (state machine `rqa-collect`). P05: `rqa-manifest-lambda`, `rqa-parse-lambda`, `rqa-glue`,
 `rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). P07:
-`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Later cards add theirs.
+`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Q08: Map B
+`rqa-compare-lambda` runs on `rqa-parse-lambda` (13 3.5) with `add_compare_permissions`.
+Later cards add theirs.
 """
 
 from __future__ import annotations
@@ -58,12 +60,17 @@ COLLECT_PREFIXES = ("raw/*", "staging/crawl/*", "manifests/*")
 # Prefixes the parse Lambda reads / writes (07 3: parsed/ is immutable, no DeleteObject).
 PARSE_READ_PREFIXES = ("raw/*", "parsed/*")
 PARSE_WRITE_PREFIXES = ("parsed/*", "staging/review/*")
+# Map B (Q08, 07 16) on the parse role: Map A results in, change files out (review lines go to
+# staging/review/*, already in PARSE_WRITE_PREFIXES).
+COMPARE_READ_PREFIXES = ("staging/parse/*",)
+COMPARE_WRITE_PREFIXES = ("staging/change/*",)
 # rqa-load (07 9): reads parsed/, staging/ (results, review lines), glue-assets/, curated/kb/.
 GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*")
 GLUE_WRITE_PREFIXES = ("curated/kb/*", "kg/*", "staging/load/*")
 # ListBucket prefixes: a GetObject / HeadObject of a missing key answers 404 (not 403) only with
-# ListBucket; the load lists curated/kb/ and staging/review/ (D-115).
-GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*")
+# ListBucket; the load lists curated/kb/ and staging/review/ (D-115) and, from Q08, the Map B
+# files in staging/change/.
+GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*", "staging/change/*")
 RDS_DATA_ACTIONS = (
     "rds-data:ExecuteStatement",
     "rds-data:BatchExecuteStatement",
@@ -321,6 +328,47 @@ def parse_lambda_role(
     return role
 
 
+def add_compare_permissions(
+    role: iam.Role,
+    *,
+    bucket: s3.IBucket,
+    model_arns: Sequence[str],
+    model_nodes: Sequence[str],
+    log_group: logs.ILogGroup,
+) -> None:
+    """Q08: what `rqa-compare-lambda` needs beyond the parse role (07 16, 13 3.5): Map A results
+    (staging/parse/), its change files (staging/change/), the `compare` model through Bedrock and
+    its `/rqa/models/{node}` parameter, and its own log group. No Aurora, no registry writes."""
+    stack = Stack.of(role)
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"],
+            resources=[bucket.arn_for_objects(p) for p in COMPARE_READ_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in COMPARE_WRITE_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(
+                    service="ssm", resource="parameter", resource_name="rqa/models/" + node
+                )
+                for node in model_nodes
+            ],
+        )
+    )
+    role.add_to_policy(_log_statement(log_group))
+
+
 def glue_role(
     scope: Construct,
     *,
@@ -330,14 +378,15 @@ def glue_role(
     cluster_arn: str,
     etl_secret_arn: str,
 ) -> iam.Role:
-    """`rqa-glue` (Glue `rqa-load`, 07 9 · 13 5.1). No AWSGlueServiceRole."""
+    """`rqa-glue` (Glue `rqa-glue-abox-load` and `rqa-glue-curated-build`, 07 9 · 16, 13 5.1).
+    No AWSGlueServiceRole."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
         "GlueRole",
         role_name=GLUE_ROLE,
         assumed_by=_service(stack, "glue.amazonaws.com"),
-        description="Glue job rqa-load (07 9)",
+        description="Glue jobs rqa-glue-abox-load and rqa-glue-curated-build (07 16)",
     )
     role.add_to_policy(
         iam.PolicyStatement(
@@ -392,13 +441,14 @@ def ingest_sfn_role(
     scope: Construct,
     *,
     function_arns: Sequence[str],
-    glue_job_name: str,
+    glue_job_names: Sequence[str],
     kb_arn: str,
     bucket: s3.IBucket,
     table_arn: str,
     key: kms.IKey,
 ) -> iam.Role:
-    """`rqa-sfn-ingest`: the 2 Lambdas, Glue `rqa-load` .sync, KB ingestion, manifests/ +
+    """`rqa-sfn-ingest`: the Lambdas (manifest, parse, compare), the Glue jobs .sync (Q08:
+    abox-load, curated-build), KB ingestion, manifests/ +
     staging/, the lock and registry finishing items (13 5.1)."""
     stack = Stack.of(scope)
     role = iam.Role(
@@ -423,7 +473,8 @@ def ingest_sfn_role(
                 "glue:BatchStopJobRun",
             ],
             resources=[
-                stack.format_arn(service="glue", resource="job", resource_name=glue_job_name)
+                stack.format_arn(service="glue", resource="job", resource_name=job)
+                for job in glue_job_names
             ],
         )
     )

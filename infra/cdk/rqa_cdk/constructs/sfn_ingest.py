@@ -1,11 +1,11 @@
 """State machine `rqa-ingest` from ingest/sfn/ingest.asl.json (07-parse-ingest-kb.md 8,
 13-infra-security-ops.md 3.5).
 
-The ASL file is the source of truth; this construct fills its `${...}` substitutions (the 2
-Lambda ARNs, the registry table, the data bucket, the Glue job and the KB IDs) and sets MapA's
-MaxConcurrency from context `map_concurrency`. The whole-run TimeoutSeconds (12,600 s) is in
-the ASL. Inside MapA, `DocQueue` stays at 1 (versions of
-one document in order, 07 8.2).
+The ASL file is the source of truth; this construct fills its `${...}` substitutions (the 3
+Lambda ARNs, the registry table, the data bucket, the 2 Glue jobs of Q08 and the KB IDs) and sets
+the MaxConcurrency of MapA and MapB (Q08) from context `map_concurrency`. The whole-run
+TimeoutSeconds (12,600 s) is in the ASL. Inside MapA, `DocQueue` stays at 1 (versions of one
+document in order, 07 8.2).
 """
 
 from __future__ import annotations
@@ -28,18 +28,21 @@ SUBSTITUTIONS = (
     "ParseFunctionArn",
     "RegistryTableName",
     "DataBucketName",
-    "GlueJobName",
+    "CompareFunctionArn",
+    "AboxJobName",
+    "CuratedJobName",
     "KbId",
     "KbDataSourceId",
 )
 
 
 def definition(map_concurrency: int, path: Path = ASL_FILE) -> str:
-    """The ASL text with MapA.MaxConcurrency = map_concurrency."""
+    """The ASL text with MapA.MaxConcurrency = MapB.MaxConcurrency = map_concurrency."""
     if map_concurrency < 1:
         raise ValueError("map_concurrency must be >= 1")
     asl: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    asl["States"]["MapA"]["MaxConcurrency"] = map_concurrency
+    for state in ("MapA", "MapB"):
+        asl["States"][state]["MaxConcurrency"] = map_concurrency
     return json.dumps(asl, ensure_ascii=False, separators=(",", ":"))
 
 

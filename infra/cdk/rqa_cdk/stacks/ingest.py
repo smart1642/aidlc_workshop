@@ -7,12 +7,15 @@ User-Agent contact comes only from context `collector_contact` (D-028).
 
 Ingest part (P05):
 - feature `glue_load`: build/glue (`make build-lambdas`) -> data bucket `glue-assets/` (13 5.1:
-  not the CDK asset bucket) -> Glue Python Shell job `rqa-load` (role `rqa-glue`, Python 3.9,
-  1 DPU or less, 1 concurrent run, 60 min, 07 9).
+  not the CDK asset bucket) -> Glue Python Shell jobs (role `rqa-glue`, Python 3.9, 1 DPU or
+  less, 1 concurrent run). Q08 splits the 1st-phase `rqa-load` into `rqa-glue-abox-load`
+  (`--stage abox`, 45 min) and `rqa-glue-curated-build` (`--stage curated`, 15 min) on the same
+  script and bundle (07 16, 13 3.5, D-129).
 - feature `ingest_sfn`: `rqa-manifest-lambda` (zip, build/lambda/manifest), `rqa-parse-lambda`
-  (container image from ingest/parse/Dockerfile, built by cdk-assets at deploy) -> state machine
-  `rqa-ingest` (role `rqa-sfn-ingest`) -> SSM `/rqa/infra/ingest_sfn_arn`. Needs `glue_load` and
-  the KB (`kb_main`) of RqaData.
+  (container image from ingest/parse/Dockerfile, built by cdk-assets at deploy), Q08
+  `rqa-compare-lambda` (Map B, zip, build/lambda/compare, role `rqa-parse-lambda` + compare
+  permissions) -> state machine `rqa-ingest` (role `rqa-sfn-ingest`) -> SSM
+  `/rqa/infra/ingest_sfn_arn`. Needs `glue_load` and the KB (`kb_main`) of RqaData.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from typing import Any
 from aws_cdk import Duration, RemovalPolicy, Size, Stack
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_glue as glue
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3_deployment as s3deploy
@@ -35,16 +39,34 @@ from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import roles
 from rqa_cdk.constructs.sfn_collect import INGEST_STATE_MACHINE, CollectStateMachine
 from rqa_cdk.constructs.sfn_ingest import IngestStateMachine
+from rqa_cdk.models import invoke_arns, node_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 COLLECT_BUNDLE = REPO_ROOT / "build" / "lambda" / "collect"
 MANIFEST_BUNDLE = REPO_ROOT / "build" / "lambda" / "manifest"
+COMPARE_BUNDLE = REPO_ROOT / "build" / "lambda" / "compare"
 GLUE_BUNDLE = REPO_ROOT / "build" / "glue"
 PARSE_DOCKERFILE = "ingest/parse/Dockerfile"
-GLUE_JOB = naming.name("load")
+# stage of glue/load.py -> (job name, timeout min, description); 07 16, 13 3.5, D-129
+GLUE_JOBS: dict[str, tuple[str, int, str]] = {
+    "abox": (
+        naming.name("glue", "abox-load"),
+        45,
+        "abox-load: meta.clause, meta.clause_change, kg, review.item, registry (07 16)",
+    ),
+    "curated": (
+        naming.name("glue", "curated-build"),
+        15,
+        "curated-build: curated/kb/, staging/load/summary.json (07 16)",
+    ),
+}
 GLUE_ASSETS_PREFIX = "glue-assets/load/"
+COMPARE_FUNCTION = naming.name("compare", "lambda")
+# (memory MB, timeout s) of Map B (07 16: one document per call, model calls inside)
+COMPARE_SIZE = (1024, 900)
+COMPARE_MODEL_NODES = ("compare",)
 MANIFEST_FUNCTION = naming.name("manifest", "lambda")
 PARSE_FUNCTION = naming.name("parse", "lambda")
 # (memory MB, timeout s, ephemeral MB) of the parse container (03 3.3, 07 8.2 Lambda Task limits)
@@ -76,6 +98,14 @@ def check_manifest_bundle(path: Path) -> Path:
     return path
 
 
+def check_compare_bundle(path: Path) -> Path:
+    if not (path / "ingest" / "compare" / "handler.py").is_file():
+        raise ContextError(
+            "compare Lambda bundle missing in " + str(path) + ": run `make build-lambdas`"
+        )
+    return path
+
+
 def read_glue_bundle(path: Path) -> dict[str, Any]:
     """build/glue/glue.json, checked: every file it names exists next to it."""
     manifest_file = path / "glue.json"
@@ -102,11 +132,11 @@ class IngestStack(Stack):
         super().__init__(scope, construct_id, **kwargs)
         self.ctx = ctx
         self.functions: dict[str, lambda_.Function] = {}
-        self.glue_job: glue.CfnJob | None = None
+        self.glue_jobs: dict[str, glue.CfnJob] = {}
         if ctx.feature("collect_sfn"):
             self._collect(ctx, data, check_bundle(bundle or COLLECT_BUNDLE))
         if ctx.feature("glue_load"):
-            self.glue_job = self._glue(ctx, data, GLUE_BUNDLE)
+            self.glue_jobs = self._glue(ctx, data, GLUE_BUNDLE)
         if ctx.feature("ingest_sfn"):
             self._ingest(ctx, data)
 
@@ -218,8 +248,43 @@ class IngestStack(Stack):
             removal_policy=RemovalPolicy.RETAIN if ctx.prodlike else RemovalPolicy.DESTROY,
         )
 
-    def _glue(self, ctx: Ctx, data: DataStack, path: Path) -> glue.CfnJob:
-        """`glue-assets/load/` + Glue job `rqa-load` (07 9, 13 3.5 · 5.1)."""
+    def _compare(
+        self, ctx: Ctx, data: DataStack, env: dict[str, str], parse_role: iam.Role
+    ) -> lambda_.Function:
+        """Map B `rqa-compare-lambda` on the parse role (07 16, 13 3.5)."""
+        compare_logs = self._log_group(ctx, "Logs-compare", "/aws/lambda/" + COMPARE_FUNCTION)
+        roles.add_compare_permissions(
+            parse_role,
+            bucket=data.bucket,
+            model_arns=invoke_arns(self, node_model_ids(COMPARE_MODEL_NODES)),
+            model_nodes=COMPARE_MODEL_NODES,
+            log_group=compare_logs,
+        )
+        memory, timeout = COMPARE_SIZE
+        fn = lambda_.Function(
+            self,
+            "Compare",
+            function_name=COMPARE_FUNCTION,
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            architecture=lambda_.Architecture.ARM_64,
+            handler="ingest.compare.handler.handler",
+            code=lambda_.Code.from_asset(str(check_compare_bundle(COMPARE_BUNDLE))),
+            role=parse_role,
+            memory_size=memory,
+            timeout=Duration.seconds(timeout),
+            log_group=compare_logs,
+            environment=env,
+            description="rqa Map B: clause comparison -> staging/change/ (07 16)",
+        )
+        acknowledge(
+            fn,
+            "Python 3.12 is the pinned Lambda runtime of the stack (03-architecture.md 2.1).",
+            "AwsSolutions-L1",
+        )
+        return fn
+
+    def _glue(self, ctx: Ctx, data: DataStack, path: Path) -> dict[str, glue.CfnJob]:
+        """`glue-assets/load/` + Glue jobs abox-load and curated-build (07 9 · 16, 13 3.5 · 5.1)."""
         if data.cluster is None:
             raise ContextError("feature glue_load needs Aurora (layer aurora) in RqaData")
         bundle = read_glue_bundle(path)
@@ -263,46 +328,52 @@ class IngestStack(Stack):
             "AwsSolutions-IAM5",
         )
         s3_base = "s3://" + data.bucket.bucket_name + "/" + GLUE_ASSETS_PREFIX
-        job = glue.CfnJob(
-            self,
-            "LoadJob",
-            name=GLUE_JOB,
-            description="rqa-load: meta.clause, kg, review.item, curated/kb/, registry (07 9)",
-            role=role.role_arn,
-            command=glue.CfnJob.JobCommandProperty(
-                name="pythonshell",
-                python_version="3.9",
-                script_location=s3_base + bundle["script"],
-            ),
-            glue_version="3.0",
-            max_capacity=1.0,
-            max_retries=0,
-            timeout=60,
-            execution_property=glue.CfnJob.ExecutionPropertyProperty(max_concurrent_runs=1),
-            default_arguments={
-                "--extra-py-files": ",".join(s3_base + f for f in bundle["extra_py_files"]),
-                "--additional-python-modules": ",".join(bundle["additional_python_modules"]),
-                "--data_bucket": data.bucket.bucket_name,
-                "--registry_table": data.registry.table_name,
-                "--cluster_arn": data.cluster.cluster_arn,
-                "--secret_arn": data.user_secrets["rqa_etl"].secret_arn,
-                "--kb_prefix": "curated/kb/",
-                "--dry_run": "false",
-            },
-        )
-        job.node.add_dependency(deployment)
-        acknowledge(
-            job,
-            "Python Shell job without bookmarks; its logs hold run ids and counts only (no "
-            "secrets). A Glue security configuration comes with the observability stack (Q18).",
-            "AwsSolutions-GL1",
-            "AwsSolutions-GL3",
-        )
-        return job
+        common_args = {
+            "--extra-py-files": ",".join(s3_base + f for f in bundle["extra_py_files"]),
+            "--additional-python-modules": ",".join(bundle["additional_python_modules"]),
+            "--data_bucket": data.bucket.bucket_name,
+            "--registry_table": data.registry.table_name,
+            "--cluster_arn": data.cluster.cluster_arn,
+            "--secret_arn": data.user_secrets["rqa_etl"].secret_arn,
+            "--kb_prefix": "curated/kb/",
+            "--dry_run": "false",
+        }
+        jobs: dict[str, glue.CfnJob] = {}
+        for stage, (job_name, timeout, description) in GLUE_JOBS.items():
+            job = glue.CfnJob(
+                self,
+                "Job-" + stage,
+                name=job_name,
+                description=description,
+                role=role.role_arn,
+                command=glue.CfnJob.JobCommandProperty(
+                    name="pythonshell",
+                    python_version="3.9",
+                    script_location=s3_base + bundle["script"],
+                ),
+                glue_version="3.0",
+                max_capacity=1.0,
+                max_retries=0,
+                timeout=timeout,
+                execution_property=glue.CfnJob.ExecutionPropertyProperty(max_concurrent_runs=1),
+                default_arguments=dict(common_args, **{"--stage": stage}),
+            )
+            job.node.add_dependency(deployment)
+            acknowledge(
+                job,
+                "Python Shell job without bookmarks; its logs hold run ids and counts only (no "
+                "secrets). A Glue security configuration comes with the observability stack "
+                "(Q18).",
+                "AwsSolutions-GL1",
+                "AwsSolutions-GL3",
+            )
+            jobs[stage] = job
+        return jobs
 
     def _ingest(self, ctx: Ctx, data: DataStack) -> None:
-        """`rqa-manifest-lambda` + `rqa-parse-lambda` -> `rqa-ingest` -> SSM (07 8)."""
-        if self.glue_job is None:
+        """`rqa-manifest-lambda` + `rqa-parse-lambda` + `rqa-compare-lambda` -> `rqa-ingest` -> SSM
+        (07 8 · 16)."""
+        if not self.glue_jobs:
             raise ContextError("feature ingest_sfn needs feature glue_load")
         if data.kb is None:
             raise ContextError("feature ingest_sfn needs the KB (feature kb_main) in RqaData")
@@ -366,8 +437,10 @@ class IngestStack(Stack):
             environment={k: v for k, v in env.items() if k != "RQA_BUNDLE_ROOT"},
             description="rqa parse: adapter -> blocks -> clauses (07 3 · 4)",
         )
+        compare_fn = self._compare(ctx, data, env, parse_role)
         self.functions["manifest"] = manifest_fn
         self.functions["parse"] = parse_fn
+        self.functions["compare"] = compare_fn
         for role in (manifest_role, parse_role):
             acknowledge(
                 role,
@@ -376,8 +449,12 @@ class IngestStack(Stack):
             )
         sfn_role = roles.ingest_sfn_role(
             self,
-            function_arns=[manifest_fn.function_arn, parse_fn.function_arn],
-            glue_job_name=GLUE_JOB,
+            function_arns=[
+                manifest_fn.function_arn,
+                parse_fn.function_arn,
+                compare_fn.function_arn,
+            ],
+            glue_job_names=[job_name for job_name, _, _ in GLUE_JOBS.values()],
             kb_arn=data.kb.kb_arn,
             bucket=data.bucket,
             table_arn=data.registry.table_arn,
@@ -385,7 +462,7 @@ class IngestStack(Stack):
         )
         acknowledge(
             sfn_role,
-            "Lambda version tails `:*` of the 2 functions and object ARNs ending in manifests/* "
+            "Lambda version tails `:*` of the 3 functions and object ARNs ending in manifests/* "
             "and staging/*; no action wildcard.",
             "AwsSolutions-IAM5",
         )
@@ -397,14 +474,17 @@ class IngestStack(Stack):
                 "ParseFunctionArn": parse_fn.function_arn,
                 "RegistryTableName": data.registry.table_name,
                 "DataBucketName": data.bucket.bucket_name,
-                "GlueJobName": GLUE_JOB,
+                "CompareFunctionArn": compare_fn.function_arn,
+                "AboxJobName": GLUE_JOBS["abox"][0],
+                "CuratedJobName": GLUE_JOBS["curated"][0],
                 "KbId": data.kb.kb_id,
                 "KbDataSourceId": data.kb.data_source_id,
             },
             role=sfn_role,
             map_concurrency=ctx.map_concurrency,
         )
-        machine.state_machine.node.add_dependency(self.glue_job)
+        for job in self.glue_jobs.values():
+            machine.state_machine.node.add_dependency(job)
         self.ingest_sfn = machine.state_machine
         acknowledge(
             self.ingest_sfn,
