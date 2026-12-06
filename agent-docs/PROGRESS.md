@@ -19,7 +19,7 @@
 
 | 기준 | 명령 | 결과 |
 | --- | --- | --- |
-| 2026-12-06 P03, 클라우드(같은 도구, Docker 없음, 네트워크 호출 0) | `make check` · `make test-py39` · `python -m rqa_common.collect_result --rows tests/fixtures/collect_result/rows.json --out build/p03_rows.csv` | check: OK(테스트 759개 통과, 줄 커버리지 98.36%, 계약 124개, synth 스택 4개, check-policy OK, Markdown 0 issue) · 3.9: 261 통과·4 건너뜀 · CLI: 5행, 종료 0, 첫 바이트 BOM·머리 18칸 계약 순서 |
+| 2026-12-06 P03, 클라우드(같은 도구, Docker 없음, 네트워크 호출 0) | `make check` · `make test-py39` · `python -m rqa_common.collect_result --rows tests/fixtures/collect_result/rows.json --out build/p03_rows.csv` | check: OK(테스트 760개 통과, 줄 커버리지 98.31%, 계약 124개, synth 스택 4개, check-policy OK(329 파일), Markdown 0 issue) · 3.9: 262 통과·4 건너뜀 · CLI: 5행, 종료 0, 첫 바이트 BOM·머리 18칸 계약 순서 |
 | 2026-12-06 P02, 클라우드(같은 도구 + 로컬 PostgreSQL 16, Docker 없음, 네트워크 호출 0 — 수집 테스트는 소켓 차단) | `make check` · `make test-py39` · `make test-pg` · `sample_s1.py` 재현 | check: OK(테스트 683개 통과, 줄 커버리지 98.43%, 계약 124개, synth 스택 4개·경고 0, check-policy OK, Markdown 0 issue) · 3.9: 190 통과·4 건너뜀 · pg: 4 통과(88.81%) · `s1_sample.csv`·`golden_docs.csv` 바이트 일치, `cli plan` 64행 = 자동 34 / 수동 30 |
 | 2026-12-06 P01, 클라우드(같은 도구 + 로컬 PostgreSQL 16 · pgvector 0.6.0, Docker 없음) | `make check` · `make test-py39` · `make test-pg`(DSN 로컬) | check: OK(테스트 413개 통과, 줄 커버리지 99.30%, 계약 86개, synth 스택 3개·nag 경고 0, check-policy OK, Markdown 0 issue) · 3.9: 173 통과·2 건너뜀 · pg: 4 통과, `pg_local`·`migrate` 커버리지 88.81% |
 | 2026-12-06 P00, 클라우드(uv 0.11.32 · CPython 3.12.13 · 3.9.25 · Node 22.23.5) | `make check` · `make test-py39` · `make audit` | check: OK(테스트 261개 통과, 줄 커버리지 99.86%, 계약 86개, synth 건너뜀, check-policy OK, Markdown 0 issue) · 3.9: 163 통과·1 건너뜀(jsonschema 없는 계약 모듈) · 취약점 0·check_deps OK |
