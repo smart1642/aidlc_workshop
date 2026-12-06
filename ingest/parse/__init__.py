@@ -17,5 +17,5 @@ VERSION = "0.1.0"
 # parse semver -> fingerprint of the locked `parse` group + rqa_common.dates.DATES_VERSION
 # (ingest.parse.version.lock_fingerprint). One entry per released semver, newest last.
 LOCK_FINGERPRINTS = {
-    "0.1.0": "",
+    "0.1.0": "340cafaf51aea4d1",
 }
