@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from agent.service import answer, new_ids, parse_request
-from agent.wiring import Wiring, fake_wiring, replay_wiring, with_record
+from agent.wiring import Wiring, fake_wiring, local_deps, replay_wiring, with_record
 from rqa_common.errors import RqaError
 from tools.run import call_tool
 
@@ -91,7 +91,7 @@ def _tool(args: argparse.Namespace, out: TextIO) -> int:
         if value is not None:
             tool_args[key] = value
     wiring = _wiring(args)
-    env = call_tool(args.name, tool_args, wiring.deps.tools.deps, for_llm=False)
+    env = call_tool(args.name, tool_args, local_deps(wiring.deps.tools), for_llm=False)
     out.write(json.dumps(env, ensure_ascii=False, indent=2) + "\n")
     return 0 if env["status"] == "ok" else 1
 

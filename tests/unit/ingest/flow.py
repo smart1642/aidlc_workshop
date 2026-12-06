@@ -96,11 +96,12 @@ def run_all(
     rows: list[dict[str, str]] | None = None,
     *,
     reason_llm: Any = None,
+    trigger: str = "manual",
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     """targets -> discover per source -> download per item (-> reason step for NEW / CHANGED
     versions when `reason_llm` is given) -> finalize, like the state machine."""
     out = targets_handler.run(
-        {"run_id": run_id, "trigger": "manual", "input_csv": put_input(deps, run_id, rows)}, deps
+        {"run_id": run_id, "trigger": trigger, "input_csv": put_input(deps, run_id, rows)}, deps
     )
     discovered = []
     results: dict[str, dict[str, Any]] = {}

@@ -8,14 +8,15 @@ custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa
 `rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). P07:
 `rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Q08: Map B
 `rqa-compare-lambda` runs on `rqa-parse-lambda` (13 3.5) with `add_compare_permissions`.
-Later cards add theirs.
+Q05: `rqa-collect-runtime` (Harness rqa_collect_harness: model + AgentCore Browser, no data
+access) and InvokeHarness on `rqa-sfn-collect`. Later cards add theirs.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-from aws_cdk import ArnFormat, Stack
+from aws_cdk import ArnFormat, Duration, Stack
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_logs as logs
@@ -28,14 +29,19 @@ DDL_LAMBDA_ROLE = naming.name("ddl", "lambda")
 COLLECT_LAMBDA_ROLE = naming.name("collect", "lambda")
 COLLECT_SFN_ROLE = naming.name("sfn", "collect")
 COLLECT_REASON_ROLE = naming.name("collect", "reason")  # Q01 (06 14.5): own role, no network
+SCHEDULER_ROLE = naming.name("scheduler")  # Q04 (06 14.1): rqa-collect-daily
 MANIFEST_LAMBDA_ROLE = naming.name("manifest", "lambda")
 PARSE_LAMBDA_ROLE = naming.name("parse", "lambda")
 GLUE_ROLE = naming.name("glue")
 INGEST_SFN_ROLE = naming.name("sfn", "ingest")
 KB_MAIN_ROLE = naming.name("kb", "main")
 QA_RUNTIME_ROLE = naming.name("qa", "runtime")
+# Q05 (06 14.4, 13 3.4): the Harness's execution role. Candidates only: no S3, DynamoDB, secret.
+COLLECT_RUNTIME_ROLE = naming.name("collect", "runtime")
+TOOL_LAMBDA_ROLE = naming.name("tool", "lambda")  # Q13: rqa-tools-search · rqa-tools-graph
 WEB_API_ROLE = naming.name("web", "api")
 WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
+PRETOKEN_LAMBDA_ROLE = naming.name("pretoken", "lambda")  # Q13: logs only
 # Actions AWS only grants on Resource "*" (13 5): the ECR login token and CloudWatch metrics
 # (namespace condition) added here, and X-Ray, which the Runtime L2 adds to the role itself
 # together with its log group, metrics (namespace bedrock-agentcore) and workload token grants.
@@ -49,6 +55,31 @@ QA_RUNTIME_STAR_ACTIONS = (
     "xray:GetSamplingTargets",
 )
 METRIC_NAMESPACE = "RQA"  # rqa_common.logging EMF namespace
+# Resource "*" actions of `rqa-collect-runtime` (AgentCore harness security guide, public network):
+# X-Ray, the ECR Public token + service bearer token of the managed image pull and PutMetricData
+# (namespace condition bedrock-agentcore).
+COLLECT_RUNTIME_STAR_ACTIONS = (
+    "xray:PutTraceSegments",
+    "xray:PutTelemetryRecords",
+    "xray:GetSamplingRules",
+    "xray:GetSamplingTargets",
+    "ecr-public:GetAuthorizationToken",
+    "sts:GetServiceBearerToken",
+    "cloudwatch:PutMetricData",
+)
+AGENTCORE_METRIC_NAMESPACE = "bedrock-agentcore"
+# AgentCore Browser session actions on the AWS managed browser (live view is not granted).
+BROWSER_ACTIONS = (
+    "bedrock-agentcore:StartBrowserSession",
+    "bedrock-agentcore:StopBrowserSession",
+    "bedrock-agentcore:GetBrowserSession",
+    "bedrock-agentcore:ListBrowserSessions",
+    "bedrock-agentcore:UpdateBrowserStream",
+    "bedrock-agentcore:ConnectBrowserAutomationStream",
+)
+# The two actions InvokeHarness needs on the harness ARN (the harness runs on AgentCore Runtime).
+# InvokeAgentRuntimeCommand is never granted (it runs commands without the model).
+INVOKE_HARNESS_ACTIONS = ("bedrock-agentcore:InvokeHarness", "bedrock-agentcore:InvokeAgentRuntime")
 # Item-level actions a TransactWriteItems call needs (there is no TransactWriteItems IAM action).
 REGISTRY_ACTIONS = (
     "dynamodb:GetItem",
@@ -89,6 +120,11 @@ RDS_DATA_ACTIONS = (
     "rds-data:CommitTransaction",
     "rds-data:RollbackTransaction",
 )
+
+
+def ops_topic_arn(stack: Stack) -> str:
+    """`rqa-ops` by its name-rule ARN (RqaObservability, Q18, is deployed later; 13 5 rule 5)."""
+    return stack.format_arn(service="sns", resource=naming.OPS_TOPIC)
 
 
 def _service(stack: Stack, service: str) -> iam.IPrincipal:
@@ -258,9 +294,19 @@ def collect_reason_role(
 
 
 def collect_sfn_role(
-    scope: Construct, *, function_arns: Sequence[str], ingest_state_machine: str
+    scope: Construct,
+    *,
+    function_arns: Sequence[str],
+    ingest_state_machine: str,
+    collect_state_machine: str,
+    bucket: s3.IBucket,
+    key: kms.IKey,
+    harness_arn: str | None = None,
 ) -> iam.Role:
-    """`rqa-sfn-collect`: invoke the 4 collect Lambdas, run `rqa-ingest` with .sync:2 (13 5.2)."""
+    """`rqa-sfn-collect`: invoke the collect Lambdas, run `rqa-ingest` with .sync:2 (13 5.2).
+    Q04 (06 14.1): start its own executions (Distributed Map children, the scheduled hand-off),
+    read and write staging/crawl/ (ItemReader, ResultWriter) and publish to `rqa-ops`. Q05 (06
+    14.4): with a Harness, InvokeHarness + InvokeAgentRuntime on that one harness."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -293,6 +339,43 @@ def collect_sfn_role(
             actions=["states:DescribeExecution", "states:StopExecution"], resources=[executions]
         )
     )
+    own_arn = stack.format_arn(
+        service="states",
+        resource="stateMachine",
+        resource_name=collect_state_machine,
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+    own_executions = stack.format_arn(
+        service="states",
+        resource="execution",
+        resource_name=collect_state_machine + ":*",
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[own_arn]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["states:DescribeExecution", "states:StopExecution"],
+            resources=[own_executions],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[
+                "s3:GetObject",
+                "s3:PutObject",
+                "s3:ListMultipartUploadParts",
+                "s3:AbortMultipartUpload",
+            ],
+            resources=[bucket.arn_for_objects("staging/crawl/*")],
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["s3"], "kms:Decrypt", "kms:GenerateDataKey"))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["sns:Publish"],
+            resources=[ops_topic_arn(stack)],
+        )
+    )
     role.add_to_policy(  # the managed rule behind startExecution.sync
         iam.PolicyStatement(
             actions=["events:PutTargets", "events:PutRule", "events:DescribeRule"],
@@ -304,6 +387,142 @@ def collect_sfn_role(
                 )
             ],
         )
+    )
+    if harness_arn:
+        role.add_to_policy(
+            iam.PolicyStatement(actions=list(INVOKE_HARNESS_ACTIONS), resources=[harness_arn])
+        )
+    return role
+
+
+def collect_runtime_role(
+    scope: Construct, *, model_arns: Sequence[str], harness_name: str
+) -> iam.Role:
+    """`rqa-collect-runtime` (Q05, 06 14.4, 13 3.4): the Harness rqa_collect_harness. The model,
+    the AWS managed AgentCore Browser, its own logs / traces / metrics, the managed image pull and
+    its workload identity. No S3, DynamoDB, secret or KMS: the Harness only proposes candidates
+    (writes 0, received decision 수집-R11). Statements follow the AgentCore harness security guide
+    (sample execution role policy, public network); memory and code interpreter are not used."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CollectRuntimeRole",
+        role_name=COLLECT_RUNTIME_ROLE,
+        assumed_by=iam.PrincipalWithConditions(
+            iam.ServicePrincipal("bedrock-agentcore.amazonaws.com"),
+            {
+                "StringEquals": {"aws:SourceAccount": stack.account},
+                "ArnLike": {
+                    "aws:SourceArn": stack.format_arn(
+                        service="bedrock-agentcore", resource="*", resource_name=None
+                    )
+                },
+            },
+        ),
+        description="Harness rqa_collect_harness (06-collect-dates.md 14.4)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+            resources=list(model_arns),
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=list(BROWSER_ACTIONS),
+            resources=[
+                stack.format_arn(
+                    service="bedrock-agentcore",
+                    account="aws",
+                    resource="browser",
+                    resource_name="*",
+                    arn_format=ArnFormat.SLASH_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    runtime_logs = stack.format_arn(
+        service="logs",
+        resource="log-group",
+        resource_name="/aws/bedrock-agentcore/runtimes/*",
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:CreateLogGroup", "logs:DescribeLogStreams"], resources=[runtime_logs]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:CreateLogStream", "logs:PutLogEvents"],
+            resources=[runtime_logs + ":log-stream:*"],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:DescribeLogGroups"],
+            resources=[
+                stack.format_arn(
+                    service="logs",
+                    resource="log-group",
+                    resource_name="*",
+                    arn_format=ArnFormat.COLON_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    directory = stack.format_arn(
+        service="bedrock-agentcore",
+        resource="workload-identity-directory",
+        resource_name="default",
+        arn_format=ArnFormat.SLASH_RESOURCE_NAME,
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[
+                "bedrock-agentcore:GetWorkloadAccessToken",
+                "bedrock-agentcore:GetWorkloadAccessTokenForJWT",
+            ],
+            resources=[
+                directory,
+                directory + "/workload-identity/harness_" + harness_name + "-*",
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[a for a in COLLECT_RUNTIME_STAR_ACTIONS if a != "cloudwatch:PutMetricData"],
+            resources=["*"],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["cloudwatch:PutMetricData"],
+            resources=["*"],
+            conditions={"StringEquals": {"cloudwatch:namespace": AGENTCORE_METRIC_NAMESPACE}},
+        )
+    )
+    return role
+
+
+def scheduler_role(scope: Construct, *, schedule_arn: str, state_machine_arn: str) -> iam.Role:
+    """`rqa-scheduler` (Q04, 13 5.2): the schedule `rqa-collect-daily` starts `rqa-collect` only."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "SchedulerRole",
+        role_name=SCHEDULER_ROLE,
+        assumed_by=iam.PrincipalWithConditions(
+            iam.ServicePrincipal("scheduler.amazonaws.com"),
+            {
+                "StringEquals": {"aws:SourceAccount": stack.account},
+                "ArnEquals": {"aws:SourceArn": schedule_arn},
+            },
+        ),
+        description="EventBridge Scheduler rqa-collect-daily (06-collect-dates.md 14.1)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["states:StartExecution"], resources=[state_machine_arn])
     )
     return role
 
@@ -689,16 +908,17 @@ def qa_runtime_role(
     scope: Construct,
     *,
     model_arns: Sequence[str],
-    kb_arn: str,
+    kb_arn: str | None,
     cluster_arn: str,
     logwriter_secret_arn: str,
-    readonly_secret_arn: str,
+    readonly_secret_arn: str | None,
     key: kms.IKey,
     repository_arn: str,
 ) -> iam.Role:
     """`rqa-qa-runtime` (13 5.1): models of the Runtime, `/rqa/models/*`, Data API with the
-    logwriter + readonly secrets and KB Retrieve (phase 1 only: Q13 moves the tools out),
-    metrics in namespace RQA, one ECR repository. Logs and X-Ray are added by the Runtime L2."""
+    logwriter secret, metrics in namespace RQA, one ECR repository. Phase 1 (in-process tools)
+    also KB Retrieve + the readonly secret; behind the Gateway (Q13, `kb_arn` and
+    `readonly_secret_arn` None) neither (D-079). Logs and X-Ray are added by the Runtime L2."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -723,7 +943,8 @@ def qa_runtime_role(
             resources=list(model_arns),
         )
     )
-    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
+    if kb_arn is not None:
+        role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
     role.add_to_policy(
         iam.PolicyStatement(
             actions=["ssm:GetParameter"],
@@ -741,7 +962,7 @@ def qa_runtime_role(
     role.add_to_policy(
         iam.PolicyStatement(
             actions=["secretsmanager:GetSecretValue"],
-            resources=[logwriter_secret_arn, readonly_secret_arn],
+            resources=[a for a in (logwriter_secret_arn, readonly_secret_arn) if a is not None],
         )
     )
     role.add_to_policy(_kms_via(stack, key, ["secretsmanager"], "kms:Decrypt"))
@@ -762,10 +983,58 @@ def qa_runtime_role(
     return role
 
 
+def tool_lambda_role(
+    scope: Construct,
+    *,
+    kb_arn: str,
+    cluster_arn: str,
+    readonly_secret_arn: str,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+    log_groups: Sequence[logs.ILogGroup],
+) -> iam.Role:
+    """`rqa-tool-lambda` (13 5.1, Q13): KB Retrieve, Data API with `rqa/aurora-readonly` only,
+    registry GetItem / Query (list_sources · get_revision_history), `kg/presence.json` (D-079),
+    KMS through S3 / Secrets Manager / DynamoDB, its log groups. Rerank: `add_rerank`."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "ToolLambdaRole",
+        role_name=TOOL_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-tools-search / rqa-tools-graph behind the Gateway rqa-gw (09 3.5)",
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement"],
+            resources=[cluster_arn],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["secretsmanager:GetSecretValue"], resources=[readonly_secret_arn]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["dynamodb:GetItem", "dynamodb:Query"], resources=[table_arn])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"], resources=[bucket.arn_for_objects("kg/presence.json")]
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["s3", "secretsmanager", "dynamodb"], "kms:Decrypt"))
+    for group in log_groups:
+        role.add_to_policy(_log_statement(group))
+    return role
+
+
 def add_rerank(role: iam.Role, *, region: str, model_arn: str) -> None:
-    """Q11 (D-130): the in-process search tool reranks in the rerank region. `bedrock:Rerank`
-    takes Resource * only (region condition); InvokeModel is limited to the rerank model. Q13
-    moves both to `rqa-tool-lambda` with the tools."""
+    """Q11 (D-130): the search tool reranks in the rerank region. `bedrock:Rerank` takes
+    Resource * only (region condition); InvokeModel is limited to the rerank model. On the
+    Runtime role in phase 1, on `rqa-tool-lambda` behind the Gateway (Q13)."""
     role.add_to_policy(
         iam.PolicyStatement(
             actions=["bedrock:Rerank"],
@@ -821,6 +1090,21 @@ def web_api_role(
     return role
 
 
+def pretoken_lambda_role(scope: Construct, *, log_group: logs.ILogGroup) -> iam.Role:
+    """`rqa-pretoken-lambda` (Q13): the Pre token generation trigger writes its log only; the
+    groups come in the event (13 2.2 feature `pretoken_lambda`)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "PretokenLambdaRole",
+        role_name=PRETOKEN_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-users Pre token generation: rqa_role claim (09 10)",
+    )
+    role.add_to_policy(_log_statement(log_group))
+    return role
+
+
 def webcfg_lambda_role(
     scope: Construct, *, user_pool_arn: str, log_group: logs.ILogGroup
 ) -> iam.Role:
@@ -840,6 +1124,184 @@ def webcfg_lambda_role(
         )
     )
     role.add_to_policy(_log_statement(log_group))
+    return role
+
+
+# --- Q17: GitHub OIDC roles (13 5.2 · 9.1, D-102 · D-103 · D-168) ---------------------------------
+# RqaSecurity holds them, before RqaData exists, so the resources are naming-rule ARNs (no props).
+CI_GITHUB_ROLE = naming.name("ci", "github")
+CD_GITHUB_ROLE = naming.name("cd", "github")
+GITHUB_OIDC_HOST = "token.actions.githubusercontent.com"
+GITHUB_AUDIENCE = "sts.amazonaws.com"
+OIDC_SESSION_SECONDS = 3600
+# Secrets the eval job reads (12-eval.md 4.1: check_gold and retrieval with readonly, results with
+# logwriter, the M2M client of `--target runtime`). `-??????` is the random suffix Secrets Manager
+# adds to every secret ARN.
+CI_SECRETS = (
+    naming.DB_USERS["rqa_readonly"],
+    naming.DB_USERS["rqa_logwriter"],
+    naming.CI_COGNITO_SECRET,
+)
+# CDK bootstrap roles `cdk deploy` assumes (default qualifier, 13 6.1: default bootstrap).
+CDK_QUALIFIER = "hnb659fds"
+CDK_BOOTSTRAP_ROLES = ("deploy-role", "file-publishing-role", "image-publishing-role")
+
+
+def github_principal(provider_arn: str, sub: str) -> iam.IPrincipal:
+    """Web identity of the GitHub OIDC provider: audience and the whole `sub` string must match
+    (StringEquals, no wildcard, 13 5.2)."""
+    return iam.WebIdentityPrincipal(
+        provider_arn,
+        {
+            "StringEquals": {
+                GITHUB_OIDC_HOST + ":aud": GITHUB_AUDIENCE,
+                GITHUB_OIDC_HOST + ":sub": sub,
+            }
+        },
+    )
+
+
+def github_sub_main(repo: str) -> str:
+    return "repo:" + repo + ":ref:refs/heads/main"
+
+
+def github_sub_environment(repo: str, environment: str) -> str:
+    return "repo:" + repo + ":environment:" + environment
+
+
+def _secret_arn(stack: Stack, secret_name: str) -> str:
+    return stack.format_arn(
+        service="secretsmanager",
+        resource="secret",
+        resource_name=secret_name + "-??????",
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+
+
+def _data_key_via(stack: Stack, services: Sequence[str], *actions: str) -> iam.PolicyStatement:
+    """KMS through the data key `alias/rqa-data` of RqaData, by alias (its ARN is unknown here)."""
+    return iam.PolicyStatement(
+        actions=list(actions),
+        resources=[stack.format_arn(service="kms", resource="key", resource_name="*")],
+        conditions={
+            "StringEquals": {
+                "kms:ViaService": [svc + "." + stack.region + ".amazonaws.com" for svc in services]
+            },
+            "ForAnyValue:StringEquals": {"kms:ResourceAliases": naming.DATA_KEY_ALIAS},
+        },
+    )
+
+
+def ci_github_role(
+    scope: Construct,
+    *,
+    provider_arn: str,
+    repo: str,
+    data_bucket: str,
+    model_arns: Sequence[str],
+    rerank_region: str | None = None,
+    rerank_model_arn: str | None = None,
+) -> iam.Role:
+    """`rqa-ci-github` (13 5.2): the manual eval job of `main` (no environment, so the `sub` is the
+    branch). It runs 12-eval.md 4.1 in the job: check_gold on Aurora + raw files, retrieval (KB,
+    Data API with readonly, rerank), the query node and the grader, results to Aurora (logwriter)
+    and S3 `eval/*`, and reads the job environment (SSM `/rqa/infra/*`, secret ARNs, D-166)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CiGithubRole",
+        role_name=CI_GITHUB_ROLE,
+        assumed_by=github_principal(provider_arn, github_sub_main(repo)),
+        max_session_duration=Duration.seconds(OIDC_SESSION_SECONDS),
+        description="GitHub Actions eval.yml (main only, 12-eval.md 9.3)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
+            resources=[_secret_arn(stack, name) for name in CI_SECRETS],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement"],
+            resources=[
+                stack.format_arn(
+                    service="rds",
+                    resource="cluster",
+                    resource_name=naming.AURORA_CLUSTER,
+                    arn_format=ArnFormat.COLON_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:Retrieve"],
+            resources=[stack.format_arn(service="bedrock", resource="knowledge-base/*")],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    if rerank_region and rerank_model_arn:
+        # the same Rerank grant as `rqa-tool-lambda` (the retrieval pass runs the search tool here)
+        add_rerank(role, region=rerank_region, model_arn=rerank_model_arn)
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
+            resources=[
+                stack.format_arn(service="ssm", resource="parameter", resource_name=path)
+                for path in ("rqa/models/*", "rqa/infra", "rqa/infra/*")
+            ],
+        )
+    )
+    bucket_arn = "arn:" + stack.partition + ":s3:::" + data_bucket
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["s3:PutObject"], resources=[bucket_arn + "/eval/*"])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["s3:GetObject"], resources=[bucket_arn + "/raw/*"])
+    )
+    role.add_to_policy(
+        _data_key_via(stack, ["s3", "secretsmanager"], "kms:Decrypt", "kms:GenerateDataKey")
+    )
+    return role
+
+
+def bootstrap_role_arn(stack: Stack, kind: str) -> str:
+    """`cdk-{qualifier}-{kind}-{account}-{region}` of the default bootstrap."""
+    suffix = "-".join(("cdk", CDK_QUALIFIER, kind, stack.account, stack.region))
+    return stack.format_arn(service="iam", region="", resource="role", resource_name=suffix)
+
+
+def cd_github_role(scope: Construct, *, provider_arn: str, repo: str, environment: str) -> iam.Role:
+    """`rqa-cd-github` (13 5.2): the manual deploy job in the approval environment. It only
+    assumes the CDK bootstrap roles (deploy, file and image publishing; the SPA upload and the
+    CloudFront invalidation run inside `cdk deploy`) and reads `/rqa/infra/*` (D-102)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CdGithubRole",
+        role_name=CD_GITHUB_ROLE,
+        assumed_by=github_principal(provider_arn, github_sub_environment(repo, environment)),
+        max_session_duration=Duration.seconds(OIDC_SESSION_SECONDS),
+        description="GitHub Actions cd.yml (approval environment, 13 9.1)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["sts:AssumeRole", "sts:TagSession"],
+            resources=[bootstrap_role_arn(stack, kind) for kind in CDK_BOOTSTRAP_ROLES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParametersByPath", "ssm:GetParameter"],
+            resources=[
+                stack.format_arn(service="ssm", resource="parameter", resource_name=path)
+                for path in ("rqa/infra", "rqa/infra/*")
+            ],
+        )
+    )
     return role
 
 

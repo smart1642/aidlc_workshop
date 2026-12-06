@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "card": {
+    "label": "Clause",
+    "props": [
+      "clause_key",
+      "number",
+      "title"
+    ],
+    "edges": [
+      {
+        "edge": "HAS_CLAUSE",
+        "direction": "in",
+        "labels": [
+          "RegulationVersion"
+        ],
+        "asOf": "dst"
+      },
+      {
+        "edge": "SUPERSEDES",
+        "direction": "out",
+        "labels": [
+          "Clause",
+          "RegulationVersion"
+        ],
+        "asOf": "none"
+      }
+    ],
+    "meaning": "조항 하나의 한 판",
+    "time_rule": "valid_from <= as_of < valid_to",
+    "enabled": true,
+    "count": 1873
+  },
+  "run_id": "ingest-2026-12-04",
+  "generated_at": "2026-12-04T09:00:00Z",
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

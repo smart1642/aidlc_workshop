@@ -22,6 +22,7 @@ from tests.unit.agent.conftest import (
     QUERY_ID,
     ScriptLLM,
     end_turn,
+    first_phase_tools,
     fixed_wiring,
     make_request,
     new_state,
@@ -223,7 +224,7 @@ def test_impact_question_is_downgraded_with_a_note() -> None:
         ],
     )
     out: list[dict[str, Any]] = []
-    run(make_request(q), script_deps(llm), out.append)
+    run(make_request(q), script_deps(llm, first_phase_tools()), out.append)
     final = out[-1]
     assert final["question_type"] == "clause_search"
     assert final["answer"].endswith("영향도 분석은 아직 지원하지 않습니다.")

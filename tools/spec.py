@@ -1,7 +1,7 @@
 """Tool specs from tools/gateway_tools.json (05-contracts.md 8.1, 09-retrieval-agent.md 3.5).
 
 The JSON file is the source of tool names, descriptions, input schemas and size limits. Every
-entry point (the in-process wrapper now, the Lambda handler and FastMCP in Q13) uses this module:
+entry point (the in-process wrapper, the Lambda handlers and the MCP server of Q13) uses it:
 
 - `drop_unknown(name, args)`: argument keys not in the input schema are dropped (handler order 1);
 - `check_args(name, args)`: the input schema -> InvalidError naming the field (order 2);
@@ -24,6 +24,18 @@ from rqa_common.errors import ConfigError, InvalidError
 
 SPEC_FILE = "tools/gateway_tools.json"
 FIRST_PHASE_TOOLS = ("search_clauses", "get_clause", "revision_chain")
+# Q13 (05-contracts.md 8.3): appended after the 1st-phase 3 in this order (prompt cache).
+SECOND_PHASE_TOOLS = (
+    "get_revision_history",
+    "compare_versions",
+    "list_sources",
+    "describe_graph",
+    "find_anchor",
+    "graph_neighbors",
+    "traverse",
+)
+ALL_TOOLS = FIRST_PHASE_TOOLS + SECOND_PHASE_TOOLS
+TARGETS = ("rqa-tools-search", "rqa-tools-graph")
 
 
 @dataclass(frozen=True)
@@ -40,6 +52,26 @@ class ToolSpec:
     def gateway_name(self) -> str:
         """`{target}___{tool}`: the name behind the Gateway (Q13). Models only see `name`."""
         return self.target + "___" + self.name
+
+
+GATEWAY_SEP = "___"
+
+
+def split_gateway_name(full: str) -> tuple[str, str]:
+    """`rqa-tools-search___search_clauses` -> (target, tool); a bare name -> ("", name).
+    INVALID for an unknown tool or a target that does not own it."""
+    target, sep, tool = full.rpartition(GATEWAY_SEP)
+    found = spec(tool)
+    if sep and target != found.target:
+        raise InvalidError("tool " + tool + " is not behind target " + target, hint="tool name")
+    return (target if sep else ""), tool
+
+
+def for_target(target: str) -> list[ToolSpec]:
+    """The specs of one Lambda target, in file order."""
+    if target not in TARGETS:
+        raise InvalidError("unknown tool target: " + repr(target))
+    return [s for s in specs().values() if s.target == target]
 
 
 def parse_specs(data: Any) -> dict[str, ToolSpec]:
@@ -61,6 +93,8 @@ def parse_specs(data: Any) -> dict[str, ToolSpec]:
             raise ConfigError(SPEC_FILE + ": bad tool entry: " + repr(e)) from e
         if spec.name in out:
             raise ConfigError(SPEC_FILE + ": duplicate tool " + spec.name)
+        if spec.target not in TARGETS:
+            raise ConfigError(SPEC_FILE + ": unknown target " + spec.target)
         out[spec.name] = spec
     return out
 

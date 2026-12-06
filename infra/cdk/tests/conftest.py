@@ -19,6 +19,8 @@ from aws_cdk.assertions import Template
 CDK_DIR = Path(__file__).resolve().parents[1]
 ACCOUNT = "111111111111"
 OTHER_ACCOUNT = "123456789012"
+# Fake repository for the GitHub OIDC roles (feature oidc_ci, Q17); a real one is passed with -c.
+GITHUB_REPO = "example-owner/rqa"
 
 # Every Synth writes a cloud assembly under the temp dir; removed at session end.
 _OUTDIRS: list[str] = []
@@ -35,7 +37,7 @@ def load_app_module() -> Any:
 
 def base_context(**overrides: Any) -> dict[str, Any]:
     context = dict(json.loads((CDK_DIR / "cdk.json").read_text(encoding="utf-8"))["context"])
-    context.update({"account": ACCOUNT, "allowed_accounts": ACCOUNT})
+    context.update({"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO})
     context.update(overrides)
     return {k: v for k, v in context.items() if v is not None}
 
@@ -83,8 +85,8 @@ def _load_build_script() -> Any:
 @pytest.fixture(scope="session", autouse=True)
 def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     """Sources-only bundles (no dependency install) as the Lambda and Glue assets of the tests:
-    collect + manifest + compare + guard Lambdas and build/glue (no rqa_common wheel)."""
-    from rqa_cdk.stacks import ingest
+    collect + manifest + compare + guard + tools Lambdas and build/glue (no rqa_common wheel)."""
+    from rqa_cdk.stacks import agent, ingest
 
     script = _load_build_script()
     out = tmp_path_factory.mktemp("lambda")
@@ -96,8 +98,10 @@ def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         ingest.COMPARE_BUNDLE,
         ingest.GUARD_BUNDLE,
         ingest.GLUE_BUNDLE,
+        agent.TOOLS_BUNDLE,
     )
     ingest.COLLECT_BUNDLE = paths["collect"]
+    agent.TOOLS_BUNDLE = paths["tools"]
     ingest.MANIFEST_BUNDLE = paths["manifest"]
     ingest.COMPARE_BUNDLE = paths["compare"]
     ingest.GUARD_BUNDLE = paths["guard"]
@@ -109,6 +113,7 @@ def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         ingest.COMPARE_BUNDLE,
         ingest.GUARD_BUNDLE,
         ingest.GLUE_BUNDLE,
+        agent.TOOLS_BUNDLE,
     ) = saved
 
 

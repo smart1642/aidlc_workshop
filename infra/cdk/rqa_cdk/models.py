@@ -93,6 +93,26 @@ def runtime_model_ids(path: Path = MODELS_FILE) -> list[str]:
     return [m[len(BEDROCK_PREFIX) :] if m.startswith(BEDROCK_PREFIX) else m for m in ids]
 
 
+def harness_model(path: Path = MODELS_FILE) -> tuple[str, int]:
+    """(Bedrock model ID, max output tokens per invocation) of the Harness (Q05, 06 14.4): the
+    top-level `harness` entry of config/models.yaml, which must be in `allowed[]`."""
+    from rqa_common.errors import ConfigError
+    from rqa_common.models import parse_entry
+
+    data = load_models(path)
+    try:
+        cfg = parse_entry("harness", data.get("harness"))
+    except ConfigError as e:
+        raise ContextError("config/models.yaml harness: " + str(e)) from None
+    if cfg.model_id not in [str(m) for m in data.get("allowed") or []]:
+        raise ContextError("config/models.yaml harness model is not in allowed[]")
+    if cfg.max_tokens is None:
+        raise ContextError("config/models.yaml harness needs max_tokens")
+    model_id = cfg.model_id
+    base = model_id[len(BEDROCK_PREFIX) :] if model_id.startswith(BEDROCK_PREFIX) else model_id
+    return base, cfg.max_tokens
+
+
 def node_model_ids(nodes: Iterable[str], path: Path = MODELS_FILE) -> list[str]:
     """Bedrock IDs (without `bedrock/`) of the given `nodes` entries (Q08: `compare` for
     rqa-compare-lambda). Each must be in `allowed[]` (D-060)."""
@@ -133,3 +153,21 @@ def invoke_arns(stack: Stack, model_ids: Iterable[str]) -> list[str]:
         else:
             out.append(foundation_model_arn(stack, model_id))
     return out
+
+
+# Q17 (13 5.2 `rqa-ci-github`): the eval job runs the query node (retrieval pass) and the grader.
+EVAL_NODES = ("query", "grader")
+
+
+def eval_model_ids(path: Path = MODELS_FILE) -> list[str]:
+    """Bedrock IDs the evaluation job calls itself: the query node and the grader."""
+    nodes = load_models(path).get("nodes") or {}
+    ids = []
+    for node in EVAL_NODES:
+        model_id = (nodes.get(node) or {}).get("model_id") if isinstance(nodes, dict) else None
+        if not isinstance(model_id, str) or not model_id:
+            raise ContextError("config/models.yaml nodes." + node + ".model_id is missing")
+        bare = model_id[len(BEDROCK_PREFIX) :] if model_id.startswith(BEDROCK_PREFIX) else model_id
+        if bare not in ids:
+            ids.append(bare)
+    return ids

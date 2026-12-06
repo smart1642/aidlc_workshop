@@ -38,7 +38,7 @@ from rqa_cdk.models import REPO_ROOT
 from rqa_cdk.nag import acknowledge
 from rqa_common.config import Thresholds, thresholds
 
-OPS_TOPIC = naming.name("ops")
+OPS_TOPIC = naming.OPS_TOPIC
 DASHBOARD = naming.name("ops")
 NAMESPACE = "RQA"  # rqa_common.logging EMF namespace (03-architecture.md 6.2)
 # EMF metric names the dashboard reads (03 6.2). R12 · R16 build on these names.

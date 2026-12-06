@@ -575,7 +575,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | PR·push | `ci.yml` `policy` · `pr-rules` | 정책·비밀 검사(gitleaks)·Markdown · 브랜치·PR 제목 | 없음 | 있음 |
 | PR | `ci.yml` `build-test` · `py39` · `pg` · `web` | 빌드·테스트(`15-test-strategy.md` 7절). 평가 도구의 단위 테스트가 여기서 돈다 | 없음 | P00 · P01 · P07 |
 | PR(조건) | `parse-ci.yml` | 9.2절. 필수 체크 아님 | 없음 | Q07 |
-| 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all --save all`(M2M 토큰 `rqa/ci-cognito`) + promptfoo. 4.1절 순서(`check_gold --source aurora`·검색 평가·채점)가 CI에서 돈다. 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만, ARN은 저장소 secret. 권한은 `13-infra-security-ops.md` 5.2절 — D-102) | Q17 |
+| 수동 | `eval.yml` | `workflow_dispatch`(`main` ref만). `run_qa.py --target runtime --split all --save all`(M2M 토큰 `rqa/ci-cognito`) + 인젝션 세트(`eval.injection --fake`: 결정적 방어층, 모델 행동의 promptfoo 실행은 사람 H-47·H-141, D-167) → `eval.gate`. 4.1절 순서(`check_gold --source aurora`·검색 평가·채점)가 CI에서 돈다. 승인 환경 없음. concurrency group 1 | `rqa-ci-github`(sub = `main`만, ARN은 저장소 secret. 권한은 `13-infra-security-ops.md` 5.2절 — D-102) | Q17 |
 | 수동 | `cd.yml` | `workflow_dispatch`(`main` ref만). arm64 runner에서 `cdk deploy`만(수동 승인 환경). 이미지 자산·SPA `BucketDeployment`·무효화가 그 안에서 돈다(D-102) | `rqa-cd-github` | Q17 |
 
 - `pr.yml`은 만들지 않는다. PR 검사는 기존 `ci.yml`에 잡을 더한다(D-025, D-017). gitleaks는 `policy`에 이미 있다.

@@ -337,6 +337,13 @@ class ChangeClass(_StrEnum):
     EDITORIAL = "editorial"
 
 
+class EdgeDirection(_StrEnum):
+    """Direction of a graph step seen from the node asked about (Q13 graph tools)."""
+
+    OUT = "out"
+    IN = "in"
+
+
 class AsOfSource(_StrEnum):
     """SSE `meta.as_of_source` (D-056): where the applied as_of came from, in priority order."""
 
@@ -408,6 +415,14 @@ class SameLabelPolicy(_StrEnum):
 
     AUTO_R2 = "auto_r2"
     REVIEW = "review"
+
+
+class Cycle(_StrEnum):
+    """`cycle` of sources.yaml (Q04, 06-collect-dates.md 14.1): how often a scheduled run looks."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
 
 
 class HashBasis(_StrEnum):

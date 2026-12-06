@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "clause_key": "FAKE/FAKE-DOC/제1조",
+  "from_ver": "2020-01-01",
+  "to_ver": "2021-01-01",
+  "changes": [],
+  "not_confirmed": true,
+  "truncated": false,
+  "next_offset": null
+}

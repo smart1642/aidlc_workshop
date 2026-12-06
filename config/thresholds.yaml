@@ -101,6 +101,9 @@ collect:
   shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
   shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
   host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
+  # [2차] Q04 (06 14.1, D-157 · D-158)
+  tolerated_failure_pct: 20     # Download Distributed Map: failed child executions (sources) tolerated
+  renorm_max_versions: 5        # hash_norm_version changed: at most this many past raw/ bodies re-hashed per document
   # [2차] Q03 (06 14.3, Lambda rqa-collect-browser, D-139)
   browser_nav_timeout_s: 30     # page.goto until DOMContentLoaded; over -> ERROR(browser_error)
   browser_wait_for_timeout_s: 15  # fetch.wait_for attached; over -> ERROR(browser_wait_timeout)
@@ -108,6 +111,9 @@ collect:
   browser_max_html_bytes: 10485760  # rendered HTML over this -> ERROR(browser_page_too_large)
   browser_max_payload_bytes: 200000  # gzip + base64 HTML in the state (Step Functions 256 KiB)
   browser_retry_min_chars: 200  # http HTML body text under this -> rendered again (14.2 · 14.3)
+  # [2차] Q05 (06 14.4, Harness rqa_collect_harness, D-160)
+  harness_answer_max_chars: 4000  # Harness answer text read at most; longer -> ERROR(ai_assist_failed)
+  harness_url_max_chars: 2048   # proposed url / page_url longer than this -> ERROR(ai_assist_failed)
 
 reason:
   # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.
@@ -144,6 +150,7 @@ agent:
   max_research: 2               # Q12 evaluate re-searches (code calls search_clauses, no LLM); apart from max_tool_calls
   max_evaluate_calls: 2         # Q12 evaluate LLM calls per request (none after the last re-search, D-102)
   max_node_executions: 8        # Q12 Strands Graph: 6 nodes + one compose/verify loop
+  tool_timeout_s: 15            # Q13 one tool call through the Gateway (MCP read timeout; tool Lambda KB 5 + SQL 5 + rerank 2)
   low_evidence_max: 0.5         # confidence below this -> low_evidence
   edge_low_confidence: 0.8      # revision edge below this -> "possibly" and low_evidence
   llm_timeout_s:

@@ -4,8 +4,8 @@
     "sha256": "sha256:6a641188b20f9d15684b96b0de8e546b26fad3a6bd05187042fbbcc43954a617"
   },
   "router.md": {
-    "version": "router@1",
-    "sha256": "sha256:2d19d6888ee641b5997daea2c3543b1984e3bc737e6a25931d4d3bcb5bbb2c8b"
+    "version": "router@2",
+    "sha256": "sha256:63570e8dd0e23cfaf1399bb93036d814ab85596e275806c32cdb2f55c238c58f"
   },
   "compose.md": {
     "version": "compose@1",

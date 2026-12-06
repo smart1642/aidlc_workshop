@@ -29,6 +29,7 @@ from rqa_common.enums import (
     ClauseMethod,
     CollectorStage,
     CollectStatus,
+    Cycle,
     DateBasis,
     DateFieldName,
     DatePick,
@@ -36,6 +37,7 @@ from rqa_common.enums import (
     DocRowStatus,
     DocStatus,
     DocType,
+    EdgeDirection,
     EnvelopeStatus,
     ErrorCode,
     HashBasis,
@@ -557,6 +559,184 @@ class RevisionChainResult(Contract):
     next_offset: Optional[int] = None
 
 
+# --- tool_outputs, the 7 tools of the 2nd phase (05-contracts.md 8.3, Q13) ---------------------
+
+
+class HistoryVersion(Contract):
+    version_id: str
+    version_label: Optional[str] = None
+    valid_from: str
+    valid_to: str
+    version_basis: Optional[str] = None
+    window_state: Optional[str] = None
+    content_hash: Optional[str] = None
+    doc_status: str
+    substantive: int
+    editorial: int
+    compared: Optional[bool] = None
+
+
+class RevisionHistoryResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    doc_id: str
+    versions: list[HistoryVersion]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class VersionChange(Contract):
+    clause_key: str
+    from_key: Optional[str] = None
+    from_ver: str
+    to_ver: str
+    change_type: str
+    change_class: Optional[Annotated[str, EnumRef(ChangeClass)]] = None
+    match_method: Optional[str] = None
+    match_score: Optional[float] = None
+    summary: Optional[str] = None
+    evidence_from: Optional[str] = None
+    evidence_to: Optional[str] = None
+    diff: Optional[str] = None
+
+
+class CompareVersionsResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    clause_key: Optional[str] = None
+    doc_id: Optional[str] = None
+    from_ver: Optional[str] = None
+    to_ver: Optional[str] = None
+    changes: list[VersionChange]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class SourceDoc(Contract):
+    source: str
+    doc_id: str
+    title: Optional[str] = None
+    latest_version_id: Optional[str] = None
+    latest_valid_from: Optional[str] = None
+    fetched_at: Optional[str] = None
+    status: Optional[str] = None
+    replaced_by: Optional[str] = None
+
+
+class ListSourcesResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    agency: Optional[str] = None
+    sources: list[SourceDoc]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class CardEdge(Contract):
+    edge: str
+    direction: Annotated[str, EnumRef(EdgeDirection)]
+    labels: list[str]
+    asOf: Optional[str] = None  # the TBox key name
+
+
+class LabelCard(Contract):
+    label: str
+    props: list[str]
+    edges: list[CardEdge]
+    meaning: str
+    time_rule: str
+    enabled: Optional[bool] = None
+    count: Optional[int] = None
+
+
+class DescribeGraphResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    map: Optional[str] = None
+    card: Optional[LabelCard] = None
+    run_id: Optional[str] = None
+    generated_at: Optional[str] = None
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class AnchorCandidate(Contract):
+    node_id: str
+    label: str
+    name: str
+    score: float
+    match: Optional[str] = None
+    doc_status: Optional[str] = None
+    valid_to: Optional[str] = None
+
+
+class FindAnchorResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    text: Optional[str] = None
+    candidates: list[AnchorCandidate]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class GraphNode(Contract):
+    id: str
+    label: str
+    props: dict[str, Any]
+    valid_from: Optional[str] = None
+    valid_to: Optional[str] = None
+    doc_status: Optional[str] = None
+
+
+class GraphEdge(Contract):
+    id: str
+    label: str
+    src: str
+    dst: str
+    confidence: Optional[float]
+    evidence: Optional[str]
+    draft: bool
+    direction: Optional[Annotated[str, EnumRef(EdgeDirection)]] = None
+    depth: Optional[int] = None
+
+
+class GraphNeighborsResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    node_id: str
+    as_of: Optional[str] = None
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class PathEdge(Contract):
+    id: str
+    label: str
+    src: str
+    dst: str
+    confidence: Optional[float]
+    evidence: Optional[str] = None
+
+
+class GraphPath(Contract):
+    route: Optional[int] = None
+    nodes: list[GraphNode]
+    edges: list[PathEdge]
+
+
+class TraverseResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    anchor_id: Optional[str] = None
+    as_of: Optional[str] = None
+    routes: Optional[list[list[str]]] = None
+    paths: list[GraphPath]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
 # --- query_plan (09-retrieval-agent.md 4, D-022 · D-061) --------------------------------------
 
 
@@ -598,6 +778,7 @@ class RateLimit(Contract):
     min_interval_s: Optional[float] = None
     max_concurrency: Optional[int] = None
     connect_timeout_s: Optional[int] = None
+    per_run_max: Optional[int] = None  # Q04 (1.1)
 
 
 class Robots(Contract):
@@ -684,6 +865,7 @@ class SourceDefaults(Contract):
     unzip: Optional[UnzipCfg] = None
     block_patterns: Optional[list[str]] = None
     same_label_policy: Optional[Annotated[str, EnumRef(SameLabelPolicy)]] = None
+    cycle: Optional[Annotated[str, EnumRef(Cycle)]] = None  # Q04 (1.1)
 
 
 class SourceRow(SourceDefaults):
@@ -941,6 +1123,13 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "tool_outputs/search_clauses.schema.json": SearchClausesResult,
     "tool_outputs/get_clause.schema.json": GetClauseResult,
     "tool_outputs/revision_chain.schema.json": RevisionChainResult,
+    "tool_outputs/get_revision_history.schema.json": RevisionHistoryResult,
+    "tool_outputs/compare_versions.schema.json": CompareVersionsResult,
+    "tool_outputs/list_sources.schema.json": ListSourcesResult,
+    "tool_outputs/describe_graph.schema.json": DescribeGraphResult,
+    "tool_outputs/find_anchor.schema.json": FindAnchorResult,
+    "tool_outputs/graph_neighbors.schema.json": GraphNeighborsResult,
+    "tool_outputs/traverse.schema.json": TraverseResult,
     "sources.schema.json": SourcesFile,
     "raw_meta.schema.json": RawMeta,
     "clause_rules.schema.json": ClauseRulesFile,

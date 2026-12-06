@@ -12,6 +12,7 @@ dependencies = ["rqa-common[yaml]"]
 [dependency-groups]
 dev = [
   "boto3==1.44.19",
+  "cedarpy==4.12.2",
   "import-linter==2.17",
   "jsonschema==4.26.0",
   "moto[dynamodb,s3,stepfunctions]==5.2.6",
@@ -52,12 +53,21 @@ parse = [
 
 # Agent Runtime (P06, agent/ + tools/): container image (agent/Dockerfile) installs this group.
 # strands-agents: the router agent (09 3.1); bedrock-agentcore: the Runtime entry point (09 6).
+# mcp (Q13): the MCP client of the Gateway (agent/tools_gateway.py) and the local tools server
+# (tools/mcp_server.py); 2.x, so the server class is `MCPServer` / the low-level `Server`.
 agent = [
   "bedrock-agentcore==1.30.0",
   "boto3==1.44.19",
   "jsonschema==4.26.0",
+  "mcp==2.3.0",
   "pyyaml==6.0.4",
   "strands-agents==1.69.0",
+]
+# Tool Lambdas (Q13, rqa-tools-search · rqa-tools-graph): bundle `tools` of `make build-lambdas`
+# (tools/ + kg/ + config). boto3 is the Lambda runtime's; the Gateway speaks MCP, not the Lambda.
+tools = [
+  "jsonschema==4.26.0",
+  "pyyaml==6.0.4",
 ]
 
 # Browser Lambda (Q03, rqa-collect-browser): container image (ingest/collect/browser/Dockerfile)

@@ -1,4 +1,4 @@
-"""Static checks of ingest/sfn/collect.asl.json (06-collect-dates.md 5.2): no AWS call."""
+"""Static checks of ingest/sfn/collect.asl.json (06-collect-dates.md 5.2 · 14.1): no AWS call."""
 
 from __future__ import annotations
 
@@ -20,15 +20,24 @@ SUBSTITUTIONS = {
     "FinalizeFunctionArn",
     "IngestStateMachineArn",
     "ReasonFunctionArn",
+    "CollectStateMachineArn",
+    "DataBucket",
+    "OpsTopicArn",
     "BrowserFunctionArn",
+    "HarnessArn",
 }
+
+
+def _body(state: dict[str, Any]) -> dict[str, Any] | None:
+    """The inner machine of an inline (`Iterator`) or Distributed (`ItemProcessor`) Map."""
+    return state.get("Iterator") or state.get("ItemProcessor")
 
 
 def _scopes(machine: dict[str, Any]) -> Iterator[dict[str, Any]]:
     yield machine
     for state in machine["States"].values():
-        if "Iterator" in state:
-            yield from _scopes(state["Iterator"])
+        if _body(state):
+            yield from _scopes(_body(state))  # type: ignore[arg-type]
 
 
 def _next(state: dict[str, Any]) -> list[str]:
@@ -42,7 +51,7 @@ def _next(state: dict[str, Any]) -> list[str]:
 def _state(*path: str) -> dict[str, Any]:
     machine = ASL
     for name in path[:-1]:
-        machine = machine["States"][name]["Iterator"]
+        machine = _body(machine["States"][name])  # type: ignore[assignment]
     return dict(machine["States"][path[-1]])
 
 
@@ -66,15 +75,74 @@ def test_every_scope_is_closed_and_reachable(scope: dict[str, Any]) -> None:
 
 
 def test_state_names_follow_the_design() -> None:
-    assert list(ASL["States"])[:6] == [
-        "Targets",
-        "Discover",
-        "Download",
-        "Finalize",
-        "ShouldIngest",
-        "StartIngest",
-    ]
+    names = list(ASL["States"])
+    order = ["Targets", "Download", "Finalize", "ShouldIngest", "StartIngest"]
+    assert [n for n in names if n in order] == order
+    # Q04 (14.1): Discover runs inside the Download child execution, one per source
+    assert "Discover" not in names
+    assert _body(ASL["States"]["Download"])["StartAt"] == "DiscoverSource"  # type: ignore[index]
     assert ASL["TimeoutSeconds"] > 0
+
+
+def test_download_is_a_distributed_map_over_sources() -> None:
+    from rqa_common.config import thresholds
+
+    dl = _state("Download")
+    assert dl["Type"] == "Map"
+    assert dl["ItemProcessor"]["ProcessorConfig"] == {
+        "Mode": "DISTRIBUTED",
+        "ExecutionType": "STANDARD",  # FDA 60 s spacing: a child runs longer than 5 minutes
+    }
+    reader = dl["ItemReader"]
+    assert reader["Resource"] == "arn:aws:states:::s3:getObject"
+    assert reader["ReaderConfig"] == {"InputType": "JSON"}
+    assert reader["Parameters"] == {"Bucket": "${DataBucket}", "Key.$": "$.sources_key"}
+    assert "ItemBatcher" not in dl  # one item = one source (14.1 fallback)
+    assert dl["ToleratedFailurePercentage"] == thresholds().get_int("collect.tolerated_failure_pct")
+    writer = dl["ResultWriter"]["Parameters"]
+    assert writer["Bucket"] == "${DataBucket}"
+    assert writer["Prefix.$"] == "States.Format('staging/crawl/run_id={}', $.run_id)"
+    assert dl["ResultPath"] == "$.download"
+    assert dl["Catch"][0]["Next"] == "AlertFailed"
+    assert _state("Finalize")["Parameters"]["map_result.$"] == "$.download.ResultWriterDetails"
+
+
+def test_scheduled_start_hands_off_under_the_day_name() -> None:
+    choice = _state("IsHandoff")
+    assert _state("Targets")["Next"] == "IsHandoff"
+    assert choice["Choices"] == [{"Variable": "$.handoff", "IsPresent": True, "Next": "Handoff"}]
+    assert choice["Default"] == "Download"
+    task = _state("Handoff")
+    assert task["Resource"] == "arn:aws:states:::aws-sdk:sfn:startExecution"
+    assert task["Parameters"] == {
+        "StateMachineArn": "${CollectStateMachineArn}",
+        "Name.$": "$.handoff.run_id",
+        "Input.$": "$.handoff.input",
+    }
+    catches = {c["ErrorEquals"][0]: c["Next"] for c in task["Catch"]}
+    assert catches == {
+        "Sfn.ExecutionAlreadyExistsException": "AlreadyStarted",  # not twice a day
+        "States.ALL": "AlertFailed",
+    }
+    assert _state("AlreadyStarted")["Type"] == "Succeed"
+
+
+@pytest.mark.parametrize("name", ["AlertFailed", "AlertPartial"])
+def test_ops_alert_is_skipped_when_the_topic_is_missing(name: str) -> None:
+    task = _state(name)
+    assert task["Resource"] == "arn:aws:states:::sns:publish"
+    assert task["Parameters"]["TopicArn"] == "${OpsTopicArn}"
+    assert task["ResultPath"] is None
+    assert task["Catch"] == [
+        {"ErrorEquals": ["States.ALL"], "ResultPath": None, "Next": task["Next"]}
+    ]
+
+
+def test_every_failure_goes_through_the_alert() -> None:
+    for name, state in ASL["States"].items():
+        for target in _next(state):
+            if target == "CollectFailed":
+                assert name == "AlertFailed", name
 
 
 def test_only_substitutions_no_account_or_arn_literals() -> None:
@@ -109,11 +177,10 @@ def test_download_retry_and_catch() -> None:
 
 
 def test_discover_failure_keeps_other_sources() -> None:
-    discover = _state("Discover")
-    assert discover["ItemsPath"] == "$.sources"
-    assert discover["MaxConcurrency"] == 8
-    failed = _state("Discover", "DiscoverFailed")
+    assert _state("Download", "DiscoverSource")["Next"] == "SourceQueue"
+    failed = _state("Download", "DiscoverFailed")
     assert failed["Parameters"] == {"source.$": "$.source", "status": "FAILED", "items": []}
+    assert failed["End"] is True
     out = _state("Download", "SourceResults")["Parameters"]
     assert out == {"source.$": "$.source", "status.$": "$.status", "results.$": "$.results"}
 
@@ -134,16 +201,23 @@ def test_should_ingest_and_start_ingest() -> None:
     assert choice["Choices"][0] == {
         "Variable": "$.finalize.result_code",
         "StringEquals": "COLLECT_FAILED",
-        "Next": "CollectFailed",
+        "Next": "AlertFailed",
     }
-    rule = choice["Choices"][1]["And"]
+    assert choice["Choices"][1] == {
+        "Variable": "$.finalize.counts.partial",
+        "BooleanEquals": True,
+        "Next": "AlertPartial",
+    }
+    assert _state("AlertPartial")["Next"] == "ShouldStartIngest"
+    assert _state("ShouldStartIngest")["Choices"][0]["And"] == choice["Choices"][2]["And"]
+    rule = choice["Choices"][2]["And"]
     assert {"Variable": "$.finalize.n_items", "NumericGreaterThan": 0} in rule
     assert {"Variable": "$.start_ingest", "BooleanEquals": True} in rule
     start = _state("StartIngest")
     assert start["Resource"] == "arn:aws:states:::states:startExecution.sync:2"
     assert start["Parameters"]["Name.$"] == "$.finalize.ingest_run_id"
     assert start["Parameters"]["Input"]["manifest_key.$"] == "$.finalize.manifest_key"
-    assert _state("Targets")["Catch"][0]["Next"] == "CollectFailed"
+    assert _state("Targets")["Catch"][0]["Next"] == "AlertFailed"
     assert _state("CollectFailed")["Error"] == "COLLECT_FAILED"
 
 
@@ -192,7 +266,8 @@ def _after_download(result: dict[str, Any]) -> str:
 def test_reason_step_only_for_new_versions(result: dict[str, Any], expected: str) -> None:
     # Q01 (06-collect-dates.md 14.5): after the date step, NEW / CHANGED versions only
     assert _state("Download", "SourceQueue", "DownloadDocument")["Next"] == "NeedsRender"
-    assert _choose("NeedsRender", result) == "NeedsReason"
+    assert _choose("NeedsRender", result) == "NeedsAssist"
+    assert _choose("NeedsAssist", result) == "NeedsReason"
     assert _after_download(result) == expected
 
 
@@ -239,11 +314,57 @@ def test_render_task_writes_rendered_and_falls_through_to_download() -> None:
     ("result", "expected"),
     [
         ({"render_again": True, "url": "u"}, "RenderPage"),
-        ({"render_again": True, "rendered": {}}, "NeedsReason"),  # rendered once already
-        ({"render_again": True, "rendered_error": {}}, "NeedsReason"),
-        ({"render_again": False}, "NeedsReason"),
-        ({"status": "NEW", "kind": "regulation"}, "NeedsReason"),
+        ({"render_again": True, "rendered": {}}, "NeedsAssist"),  # rendered once already
+        ({"render_again": True, "rendered_error": {}}, "NeedsAssist"),
+        ({"render_again": False}, "NeedsAssist"),
+        ({"status": "NEW", "kind": "regulation"}, "NeedsAssist"),
     ],
 )
 def test_short_http_body_is_rendered_once(result: dict[str, Any], expected: str) -> None:
     assert _choose("NeedsRender", result) == expected
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ({"assist": {"reason": "link_not_found", "prompt": "{}"}}, "AskHarness"),
+        ({"assist": {}, "harness": {}}, "NeedsReason"),  # asked once already
+        ({"assist": {}, "harness_error": {}}, "NeedsReason"),
+        ({"status": "NOT_FOUND", "reason": "link_not_found"}, "NeedsReason"),  # feature off
+        ({"status": "NEW", "kind": "regulation"}, "NeedsReason"),
+    ],
+)
+def test_rule_failure_is_asked_to_the_harness_once(result: dict[str, Any], expected: str) -> None:
+    # Q05 (06-collect-dates.md 14.4)
+    assert _choose("NeedsRender", result) == "NeedsAssist"
+    assert _choose("NeedsAssist", result) == expected
+
+
+def test_harness_task_is_request_response_and_falls_through_to_download() -> None:
+    task = _state("Download", "SourceQueue", "AskHarness")
+    assert task["Resource"] == "arn:aws:states:::bedrockagentcore:invokeHarness"  # no .sync
+    params = task["Parameters"]
+    assert params["HarnessArn"] == "${HarnessArn}"
+    assert params["RuntimeSessionId.$"] == "States.UUID()"
+    assert params["Messages"] == [{"Role": "user", "Content": [{"Text.$": "$.assist.prompt"}]}]
+    assert set(params) == {"HarnessArn", "RuntimeSessionId.$", "Messages"}  # no model override
+    assert task["TimeoutSeconds"] <= 900  # the invokeHarness Task limit (15 minutes)
+    assert task["ResultPath"] == "$.harness"  # the item is kept for download
+    assert task["Next"] == "DownloadDocument"
+    assert task["Catch"] == [
+        {"ErrorEquals": ["States.ALL"], "ResultPath": "$.harness_error", "Next": "DownloadDocument"}
+    ]
+    assert task["Retry"][0]["ErrorEquals"] == ["BedrockAgentCore.ThrottlingException"]
+
+
+def test_assist_request_is_what_download_returns() -> None:
+    import inspect
+
+    from ingest.collect import pipeline
+
+    source = inspect.getsource(pipeline.assist_request)
+    assert '"assist"' in source
+    assert '"prompt"' in source
+    fetch = inspect.getsource(pipeline.fetch_harness)
+    assert 'item.get("harness")' in fetch
+    assert 'item.get("harness_error")' in fetch

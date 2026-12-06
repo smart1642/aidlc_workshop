@@ -63,10 +63,17 @@ class R:
     HOST_SKIPPED = "host_skipped"
     HUB_MAPPING_MISSING = "hub_mapping_missing"
     KNOWN_ATTACHMENT = "known_attachment"
+    # [2차] Q04 (14.1): UNCHANGED without a download
+    NOT_MODIFIED = "not_modified"  # 304 to a conditional request
+    NOT_DUE = "not_due"  # the source's `cycle` has not come round (scheduled runs)
+    DEFERRED = "deferred"  # over rate_limit.per_run_max: the next run fetches it
     # [2차] Q03 (14.3)
     BROWSER_ERROR = "browser_error"
     BROWSER_WAIT_TIMEOUT = "browser_wait_timeout"
     BROWSER_PAGE_TOO_LARGE = "browser_page_too_large"
+    # [2차] Q05 (14.4)
+    AI_ASSIST_FAILED = "ai_assist_failed"
+    AI_ASSIST_BLOCKED = "ai_assist_blocked"
 
 
 # --- formats (3.5) -----------------------------------------------------------------------------
