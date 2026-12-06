@@ -11,7 +11,8 @@
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
   `cognito_domain_prefix`; Q03 adds `browser_memory_mb` — 2048, raised to 4096 if Chromium runs
   out of memory, 06-collect-dates.md 14.3); Q18 adds `alarm_email` — the operations SNS
-  subscription, -c only and never committed — and `s3_export_expire_days`).
+  subscription, -c only and never committed — and `s3_export_expire_days`; Q05 adds
+  `harness_timeout_seconds` and `harness_max_iterations` of the Harness rqa_collect_harness, 14.4.
 """
 
 from __future__ import annotations
@@ -30,6 +31,10 @@ RERANK_REGION_DEFAULT = "ap-northeast-1"  # Q11: Rerank only (13 2.1 `rerank_reg
 PHASE_DEFAULT = 2
 # rqa-collect-browser memory (Q03, 06 14.3): 2 GB, 4 GB when Chromium runs out (H-42)
 BROWSER_MEMORY_MB = (2048, 3008, 4096)
+# Harness rqa_collect_harness (Q05, 06 14.4): the invokeHarness Task stops at 15 minutes, so the
+# Harness's own limit stays under it (it keeps running after the Task times out).
+HARNESS_TIMEOUT_MAX = 900
+HARNESS_ITERATIONS_MAX = 100
 GUARDRAIL_PROFILE_DEFAULT = "apac.guardrail.v1:0"  # Q14: Standard tier profile (09 11.1)
 GUARDRAIL_PROFILE_RE = re.compile(r"^[a-z]+\.guardrail\.v\d+:\d+$")
 MEMORY_EXPIRY_DEFAULT = 30  # Q14: AgentCore Memory event expiry in days (7..365)
@@ -72,7 +77,7 @@ LOG_RETENTION: dict[int, logs.RetentionDays] = {
 
 LAYERS = ("base", "aurora", "kb", "agent", "ingest", "web", "obs", "harness")
 # Layer -> layer it needs (2.2: kb needs aurora).
-LAYER_DEPENDS = {"kb": "aurora"}
+LAYER_DEPENDS = {"kb": "aurora", "harness": "agent"}  # harness lives in RqaAgent (Q05)
 PHASE_LAYERS: dict[int, frozenset[str]] = {
     1: frozenset({"base", "aurora", "kb", "agent", "ingest", "web"}),
     2: frozenset({"base", "aurora", "kb", "agent", "ingest", "web", "obs"}),
@@ -288,6 +293,8 @@ class Ctx:
     web_origin: str = ""
     rerank_region: str = RERANK_REGION_DEFAULT
     browser_memory_mb: int = 2048
+    harness_timeout_seconds: int = 600
+    harness_max_iterations: int = 30
     guardrail_profile: str = GUARDRAIL_PROFILE_DEFAULT
     memory_expiry_days: int = MEMORY_EXPIRY_DEFAULT
     alarm_email: str = ""
@@ -359,6 +366,12 @@ class Ctx:
         browser_memory = _int(raw, "browser_memory_mb", 2048)
         if browser_memory not in BROWSER_MEMORY_MB:
             raise ContextError("browser_memory_mb must be 2048, 3008 or 4096")
+        harness_timeout = _int(raw, "harness_timeout_seconds", 600)
+        if not 60 <= harness_timeout <= HARNESS_TIMEOUT_MAX:
+            raise ContextError("harness_timeout_seconds must be 60..900 (invokeHarness Task limit)")
+        harness_iterations = _int(raw, "harness_max_iterations", 30)
+        if not 1 <= harness_iterations <= HARNESS_ITERATIONS_MAX:
+            raise ContextError("harness_max_iterations must be 1..100")
         guardrail_profile = _text(raw, "guardrail_profile", GUARDRAIL_PROFILE_DEFAULT)
         if not GUARDRAIL_PROFILE_RE.match(guardrail_profile):
             raise ContextError(
@@ -404,6 +417,8 @@ class Ctx:
             web_origin=web_origin,
             rerank_region=rerank_region,
             browser_memory_mb=browser_memory,
+            harness_timeout_seconds=harness_timeout,
+            harness_max_iterations=harness_iterations,
             guardrail_profile=guardrail_profile,
             memory_expiry_days=memory_expiry,
             alarm_email=alarm_email,

@@ -113,6 +113,7 @@ infra/cdk/
 | `runtime_idle_seconds` · `runtime_max_lifetime_seconds` | int | `900` · `28800` | Runtime 세션(받은 결정 인프라-R9: 값 명시) | [1차] |
 | `cognito_domain_prefix` | str | `rqa-{env}-{account 뒤 4자}` | Hosted UI. context로 덮을 수 있다 | [1차] |
 | `collector_contact` | str | 없음 | 수집 User-Agent의 `{contact}`. 수집 Lambda 환경 변수로만 주입, 커밋 금지. 비면 이름·버전만(D-028, H-25) | [1차] |
+| `harness_timeout_seconds` · `harness_max_iterations` | int | `600` · `30` | Harness `rqa_collect_harness` 한도. `60`~`900`(SF `invokeHarness` Task 15분 안) · `1`~`100`(`06-collect-dates.md` 14.4절, D-160) | [2차] Q05 |
 | `browser_memory_mb` | int | `2048` | `rqa-collect-browser` 메모리. `2048`·`3008`·`4096`만. Chromium이 모자라면 4096(`06-collect-dates.md` 14.3절, D-139, H-131) | [2차] Q03 |
 | `nag_level` | str | `warn` | cdk-nag. `warn`·`error`(prodlike) | [1차] |
 | `web_origin` | str | 없음 | Cognito 콜백 폴백(3.6절). 커스텀 리소스가 안 될 때만 | [1차] |
@@ -246,7 +247,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | Memory | `rqa_qa_memory`(서비스 이름 규칙은 Runtime과 같음) | `agentcore.Memory`(L2). USER_PREFERENCE만. SUMMARIZATION·SEMANTIC은 끄고 답 본문을 저장하지 않는다(D-084). 이벤트 보관 `memory_expiry_days`(30일) · Runtime 역할에 `CreateEvent`·단기 읽기(`ListEvents`·`GetEvent` 등)만, 장기 레코드 읽기·삭제 없음(D-144) | [2차] Q14(배포 때 문서 확인, H-136) |
 | Guardrails G1·G2 | `rqa-input-guard` · `rqa-output-guard` | `CfnGuardrail` + `CfnGuardrailVersion`(Runtime은 고정 버전을 부름). Standard tier(`guardrail_profile`, `apac.guardrail.v1:0`). G1: 프롬프트 공격(입력 HIGH) · 이메일·전화 ANONYMIZE. G2: 근거 일치 GROUNDING(임계 `guardrails.grounding_min`, action `NONE` = 탐지만) · 거부 주제 "개별 환자 치료 조언" · 관리형 금칙어 PROFANITY(D-142 · D-144) | [2차] Q14(H-135 · H-137) |
 | Guardrails G3 | `rqa-ingest-guard` | 프롬프트 공격 필터만. 적재가 쓰지만 `RqaAgent`에 둔다 | [2차] Q09 |
-| Harness | `rqa-collect-harness` | `CfnHarness`, 역할 `rqa-collect-runtime`, 제한 시간 ≤ 15분 | [2차] 조건부 Q05 |
+| Harness | `rqa_collect_harness`(서비스 이름 제약, D-160) | `CfnHarness`, 역할 `rqa-collect-runtime`, 제한 시간 context `harness_timeout_seconds`(≤ 15분), 모델 `config/models.yaml` `harness`, 도구 관리형 Browser 하나(`allowedTools: ["@browser"]`), 공용 네트워크·메모리 없음 | [2차] 조건부 Q05 |
 
 ### 3.5 RqaIngest
 
@@ -312,7 +313,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | `RqaData` | `RqaIngest` | `bucket` · `kms_key` · `registry_table` · `aurora_cluster_arn` · `secret_arn`(etl) · `kb_main_id` · `kb_main_data_source_id` | props |
 | `RqaData` | `RqaWeb` | `registry_table` · `aurora_cluster_arn` · `secret_arn`(app) · `user_pool_id` · `spa_client_id` · `cognito_domain` · `spa_client_config_hash`(3.6절, D-100) | props |
 | `RqaAgent` | `RqaWeb` | `runtime_arn` | props |
-| `RqaAgent` | `RqaIngest` | `guardrail_ingest_id` · `guardrail_ingest_version` [2차 Q09] · `harness_arn` [2차 Q05] | props |
+| `RqaAgent` | `RqaIngest` | `guardrail_ingest_id` · `guardrail_ingest_version` [2차 Q09] · `harness_arn` [2차 Q05] | props(`AgentStack` 하나를 넘기고 `RqaIngest`가 두 값을 읽음, D-160) |
 | 모두 | `RqaObservability` | 없음 — 이름 규칙 ARN·SSM `/rqa/infra/*` | 이름 |
 
 SSM 인프라 키(`/rqa/infra/{키}`, 키 = 환경 변수 이름에서 `RQA_`를 떼고 소문자):
@@ -380,7 +381,7 @@ SSM 인프라 키(`/rqa/infra/{키}`, 키 = 환경 변수 이름에서 `RQA_`를
 | 역할 | 주체 | 핵심 권한 | 단계 |
 | --- | --- | --- | --- |
 | `rqa-collect-reason` | lambda | `s3:GetObject` `raw/*`, 레지스트리 `dynamodb:GetItem/UpdateItem`, SSM `/rqa/models/reason` 읽기, `bedrock:InvokeModel`(허용 모델), KMS(`kms:ViaService` s3·dynamodb), 로그. S3 쓰기·시크릿·Aurora 없음 | [2차] Q01(D-121, 구현됨) |
-| `rqa-collect-runtime` | bedrock-agentcore | Browser 세션, Haiku. 쓰기 0 | [2차] 조건부 Q05 |
+| `rqa-collect-runtime` | bedrock-agentcore | 관리형 Browser 세션(`StartBrowserSession` 등), `harness` 모델 `InvokeModel*`, 자기 로그·X-Ray·지표(네임스페이스 조건)·워크로드 토큰. 데이터 쓰기 0(S3·레지스트리 권한 없음, D-160) | [2차] 조건부 Q05 |
 | `rqa-scheduler` | scheduler(`SourceArn`=스케줄) | `states:StartExecution`(수집 SF 1개) | [2차] Q04 |
 | `rqa-gateway` | bedrock-agentcore(`SourceArn`=gateway/*) | `lambda:InvokeFunction`(도구 2개), `bedrock-agentcore:AuthorizeAction`·`PartiallyAuthorizeActions`·`GetPolicyEngine` | [2차] Q13 |
 | `rqa-tool-lambda` | lambda | `bedrock:Retrieve`(KB), `bedrock:Rerank`(도쿄 조건, Q11), `bedrock:InvokeModel`(도쿄 rerank 모델·Haiku), `rds-data` + 시크릿 `rqa/aurora-readonly`, `dynamodb:GetItem/Query`, `s3:GetObject` `kg/presence.json`(D-079), KMS | [2차] Q13 |

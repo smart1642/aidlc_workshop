@@ -7,7 +7,9 @@ max lifetime from context) -> SSM `/rqa/models/{node}` from config/models.yaml (
 `/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2: Q11 rerank, Q14
 Guardrails G1 · G2 (feature `guardrails`) and Memory (feature `memory`) in
 `constructs/guard_memory.py`, Q09 Guardrails G3 `rqa-ingest-guard` (feature `ingest_guard`, used
-by RqaIngest); gateway, policy and tool Lambdas are added by Q13.
+by RqaIngest), Q05 the Harness `rqa_collect_harness` of the collect AI assist (layer + feature
+`harness`, off until a person deploys it once, H-42; RqaIngest reads `harness_arn`); gateway,
+policy and tool Lambdas are added by Q13.
 """
 
 from __future__ import annotations
@@ -23,8 +25,15 @@ from constructs import Construct
 from rqa_cdk import naming
 from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import guard_memory, roles
+from rqa_cdk.constructs.harness import CollectHarness
 from rqa_cdk.constructs.ingest_guard import IngestGuardrail
-from rqa_cdk.models import REPO_ROOT, invoke_arns, rerank_model_arn, runtime_model_ids
+from rqa_cdk.models import (
+    REPO_ROOT,
+    harness_model,
+    invoke_arns,
+    rerank_model_arn,
+    runtime_model_ids,
+)
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
 from rqa_common.models import ssm_parameter_values
@@ -41,6 +50,7 @@ class AgentStack(Stack):
         self.ctx = ctx
         self.runtime: agentcore.Runtime | None = None
         self.runtime_arn: str | None = None
+        self.harness_arn: str | None = None
         # Q09: Guardrails G3 used by the ingest load (RqaIngest `rqa-guard-lambda`)
         self.ingest_guard: IngestGuardrail | None = None
         if ctx.feature("ingest_guard"):
@@ -49,6 +59,29 @@ class AgentStack(Stack):
             self._models()
         if ctx.feature("runtime"):
             self._runtime(ctx, data)
+        if ctx.feature("harness"):
+            self._harness(ctx)
+
+    def _harness(self, ctx: Ctx) -> None:
+        """Harness `rqa_collect_harness` + role `rqa-collect-runtime` (Q05, 06 14.4)."""
+        model_id, max_tokens = harness_model()
+        harness = CollectHarness(
+            self,
+            "CollectHarness",
+            ctx=ctx,
+            model_id=model_id,
+            max_tokens=max_tokens,
+            model_arns=invoke_arns(self, [model_id]),
+        )
+        acknowledge(
+            harness.role,
+            "X-Ray, the ECR Public token, the service bearer token and PutMetricData (namespace "
+            "condition) take Resource * only; the other wildcards are ARN tails (the AWS managed "
+            "browsers, runtime log groups, the harness workload identity, the foundation models a "
+            "global inference profile routes to).",
+            "AwsSolutions-IAM5",
+        )
+        self.harness_arn = harness.harness_arn
 
     def _models(self) -> None:
         """`/rqa/models/{node}` = the config/models.yaml value at every deploy (D-100)."""

@@ -181,6 +181,9 @@
 - [ ] **H-162 마이그레이션 0120·일일 한도(Q18, D-154)** — 배포의 DDL 커스텀 리소스가 `0120_query_log_user_day` 적용 → ✔ `query_log_user_ts_idx`가 있음. 웹에서 한도를 넘기면 429 `QUOTA_EXCEEDED_DAILY`, Aurora가 깨어나는 중이면 503 `UNAVAILABLE`(재시도 뒤 정상)인지 확인. 로컬 PostgreSQL에서는 `rqa_app`으로 확인함
 - [ ] **H-163 `make export-full` 1회(Q18, H-50 · D-156)** — 데이터가 있는 상태에서 `make export-full` → ✔ `export/<id>/manifest.json`의 표별 건수가 Aurora `count(*)`·레지스트리 Scan 수와 같고, 객체가 KMS로 암호화됐으며, 수명 주기 규칙 `export`(30일)가 버킷에 있음. 가짜 저장소로만 돌려 봤다
 - [ ] **H-164 AG-17 로그 칸·RQA 지표(Q18, D-155)** — 배포 뒤 질문 몇 개 → ✔ `app.query_log`의 `tools.calls[].tool_why`·`tool_result`, `intent.ids`·`need`·`askback`, `answer_basis.clause`·`graph_edge`·`revision`, `tokens.explore`·`write`가 채워지고, CloudWatch 네임스페이스 `RQA`에 `service=agent` 지표와 수집 `source` 지표가 보여 대시보드 위젯에 값이 나옴
+- [ ] **H-170 Harness 1회 배포 시험(Q05, H-42의 Harness 몫)** — [make 안내 1.0.4절](docs/guide/make.md#104-harness-수집-보완-사람만-wsl-h-170--h-42)대로 layer·feature `harness`를 켜고 `make deploy STACKS="RqaAgent RqaIngest"`. 이 세션은 `cdk synth`·단위 테스트까지만 했다(서울 리전에 `AWS::BedrockAgentCore::Harness`가 되는지 미확인, D-160) → ✔ 배포 성공하면 포함, 실패하면 오류를 `docs/worklog.md`에 적고 feature `harness`를 끈 채 둔다(받은 판단 C8, 규칙 수집 경로는 그대로)
+- [ ] **H-171 Harness 모델 ID·관리형 Browser ARN(Q05, H-170 때)** — `config/models.yaml` `harness`의 global 추론 프로필 ID를 Harness가 받는지, 역할 `rqa-collect-runtime`의 관리형 Browser 리소스 ARN(`arn:aws:bedrock-agentcore:{region}:aws:browser/*`) 모양이 맞는지 → ✔ 배포·1회 호출이 `AccessDenied`·`ValidationException` 없이 끝남. 안 되면 서울 리전 모델 ID나 ARN을 알려 주기(코드는 `models.yaml`·`roles.py` 한 곳)
+- [ ] **H-172 AI 보완 실사이트 결과(Q05, H-170 뒤)** — 규칙으로 못 받는 행(`link_not_found`·`http_404` 등)이 든 표본 수집 1회 → summary "AI 보완" 절의 `tried`·`ok`·`failed`·`blocked`와 `ok` 행 원문이 맞는 문서인지 사람이 대조, 사이드카 `collector.stage = harness`·`ai_assisted = true`, 결과 행이 `manual`과 구분되는지 → ✔ `docs/worklog.md`에 수치·오답 사례. 답이 JSON 한 덩어리로 오지 않으면(`ai_assist_failed`가 많음) 지시문 `harness.md`를 고쳐 `harness@2`로
 
 ## 6. 3차·실험 (R01~R19 · X)
 

@@ -7,7 +7,9 @@ User-Agent contact comes only from context `collector_contact` (D-028). Q01 adds
 `rqa-collect-reason`; Q03 (feature `playwright`, 06 14.3) adds the container Lambda
 `rqa-collect-browser` (Chromium + Korean fonts, ingest/collect/browser/Dockerfile, built by
 cdk-assets at deploy, role `rqa-collect-lambda`, memory from context `browser_memory_mb`), the
-browser states of the state machine and `RQA_COLLECT_BROWSER=on` on the collect Lambdas.
+browser states of the state machine and `RQA_COLLECT_BROWSER=on` on the collect Lambdas. Q05
+(`agent.harness_arn` of the RqaAgent prop, feature harness): the AI assist states of the state
+machine, InvokeHarness on its role and `RQA_COLLECT_HARNESS=on` on the collect Lambdas (06 14.4).
 
 Ingest part (P05):
 - feature `glue_load`: build/glue (`make build-lambdas`) -> data bucket `glue-assets/` (13 5.1:
@@ -187,6 +189,8 @@ class IngestStack(Stack):
         self.ctx = ctx
         self.agent = agent
         self.revision_topic: sns.Topic | None = None
+        # Q05: the Harness ARN comes from RqaAgent with the agent stack itself (one prop, 13 4)
+        self.harness_arn = agent.harness_arn if agent else None
         self.functions: dict[str, lambda_.Function] = {}
         self.glue_jobs: dict[str, glue.CfnJob] = {}
         if ctx.feature("collect_sfn"):
@@ -238,6 +242,8 @@ class IngestStack(Stack):
             env["RQA_COLLECTOR_CONTACT"] = ctx.collector_contact
         if browser:
             env["RQA_COLLECT_BROWSER"] = "on"  # targets: browser rows go to rqa-collect-browser
+        if self.harness_arn:
+            env["RQA_COLLECT_HARNESS"] = "on"  # download: rule failures go to the Harness (Q05)
         for name, (memory, timeout) in COLLECT_FUNCTIONS.items():
             fn = lambda_.Function(
                 self,
@@ -276,6 +282,7 @@ class IngestStack(Stack):
             collect_state_machine=STATE_MACHINE,
             bucket=data.bucket,
             key=data.key,
+            harness_arn=self.harness_arn,
         )
         acknowledge(
             sfn_role,
@@ -291,6 +298,7 @@ class IngestStack(Stack):
             role=sfn_role,
             map_concurrency=ctx.map_concurrency,
             bucket_name=data.bucket.bucket_name,
+            harness_arn=self.harness_arn,
         )
         self.collect_sfn = machine.state_machine
         self._observe(ctx, self.collect_sfn, sfn_role, "collect")

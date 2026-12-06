@@ -544,9 +544,9 @@ python eval/sample_s1.py \
 
 | `status` | `reason` |
 | --- | --- |
-| `BLOCKED` | `manual_required` · `robots_disallow` · `robots_unreachable` · `connect_timeout` · `block_pattern` · `http_401`·`http_403`·`http_429`·`http_451` · `link_rule_missing` · `api_not_configured`(덧붙임, D-112) |
+| `BLOCKED` | `manual_required` · `robots_disallow` · `robots_unreachable` · `connect_timeout` · `block_pattern` · `http_401`·`http_403`·`http_429`·`http_451` · `link_rule_missing` · `api_not_configured`(덧붙임, D-112) · [2차] `ai_assist_blocked`(Q05, 14.4절, D-160) |
 | `NOT_FOUND` | `http_404`·`http_410` · `link_not_found` · `api_no_match` · `missing_result` |
-| `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` · [2차] `browser_error`·`browser_wait_timeout`·`browser_page_too_large`(Q03, 14.3절, D-139) |
+| `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` · [2차] `browser_error`·`browser_wait_timeout`·`browser_page_too_large`(Q03, 14.3절, D-139) · `ai_assist_failed`(Q05, 14.4절, D-160) |
 | `QUARANTINED` | `domain` · `signature` · `html_disguise` · `size` · `unreadable` · `encrypted` · `zip_bomb` |
 | `UNCHANGED` | [2차] Q04: `not_modified`(조건부 요청 304) · `not_due`(`cycle`이 안 됨) · `deferred`(`per_run_max` 넘음) (D-158) |
 
@@ -949,13 +949,14 @@ date_rules:
 | 항목 | 규칙 |
 | --- | --- |
 | 조건 | CDK로 한 번 배포해 보고 되면 넣는다. 안 되면 기능을 끄고 뺀다(받은 판단 C8 · H-42). 빼도 규칙 수집 경로는 그대로 돈다 |
-| 리소스 | Harness `rqa-collect-harness`(리소스는 `RqaAgent`, 역할 `rqa-collect-runtime`, 제한 시간 15분 이하 → `13-infra-security-ops.md`) |
+| 리소스 | Harness `rqa_collect_harness`(서비스 이름 제약으로 밑줄, D-160. 리소스는 `RqaAgent`, 역할 `rqa-collect-runtime`, 제한 시간 15분 이하 → `13-infra-security-ops.md`) |
 | 보완 순서 | 1 HTTP 직접 → 2 Playwright → 3 Harness 수집 에이전트 + Browser가 URL·날짜·선택자 **후보만** JSON으로 반환(쓰기 권한 0) → 4 `rqa-collect-download`가 허용 도메인·형식 검사 뒤 다시 받는다 → 5 그래도 실패하면 `ERROR`(`ai_assist_failed`), 로그인·CAPTCHA면 `BLOCKED` + 운영 알림 |
 | 호출 | SF `arn:aws:states:::bedrockagentcore:invokeHarness`(Request Response만, Task 최대 15분, 반환은 마지막 답 텍스트 — 받은 06 기준, 확인 필요). 지시문에 "JSON 한 덩어리로 답"을 고정한다. SF 역할에 InvokeHarness + InvokeAgentRuntime |
 | 날짜 | Harness가 낸 날짜는 후보일 뿐이다. 날짜 칸은 다시 받은 원문에서 10절 모듈이 정한다 |
 | 신뢰 | 수집 페이지는 신뢰 불가 입력이다. 페이지 안 지시문을 따르지 않고 허용 도메인만 연다 |
 | 표시 | `ai_assisted = true` · `collector.stage = "harness"`. 손으로 넣은 파일(`manual`)과 구분해 보인다 |
-| 증거 | 분기 단위 테스트 · `make synth` 통과 · 배포 시험 결과(포함·제외)를 `docs/worklog.md`에 |
+| 구현(D-160) | 보완 대상: 규칙 경로가 `link_not_found`·`link_rule_missing`·`http_404`·`http_410`·`browser_error`·`browser_wait_timeout`로 끝난 판 문서(http·browser 행), 한 번만. 다운로드가 기록 없이 `assist{status,reason,prompt}`를 돌려주면 `Download` 자식 실행(Q04 Distributed Map `ItemProcessor` → `SourceQueue`) 안에서 `NeedsAssist` → `AskHarness`(결과 `$.harness`, 실패 `$.harness_error`) → 다시 `DownloadDocument`. 답 JSON `status·url·page_url·date·selector`(답 4000자 · 주소 2048자 상한, `collect.harness_*`). 지시문 `ingest/collect/prompts/harness.md`(`harness@1`). 모델은 `config/models.yaml` `harness`, 도구는 관리형 Browser 하나(`allowedTools: ["@browser"]`), CDK context `harness_timeout_seconds`(600, ≤900)·`harness_max_iterations`(30). feature `harness`가 꺼지면 두 상태·환경 변수 `RQA_COLLECT_HARNESS`·InvokeHarness 권한이 없다. 실행 요약 `harness{tried,ok,failed,blocked,rows}`·"AI 보완" 절 |
+| 증거 | 분기 단위 테스트 · `make synth` 통과 · 배포 시험 결과(포함·제외)를 `docs/worklog.md`에(H-170) |
 
 ### 14.5 사유 요약 (Q01 · CL-17)
 

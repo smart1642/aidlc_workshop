@@ -111,6 +111,9 @@ collect:
   browser_max_html_bytes: 10485760  # rendered HTML over this -> ERROR(browser_page_too_large)
   browser_max_payload_bytes: 200000  # gzip + base64 HTML in the state (Step Functions 256 KiB)
   browser_retry_min_chars: 200  # http HTML body text under this -> rendered again (14.2 · 14.3)
+  # [2차] Q05 (06 14.4, Harness rqa_collect_harness, D-160)
+  harness_answer_max_chars: 4000  # Harness answer text read at most; longer -> ERROR(ai_assist_failed)
+  harness_url_max_chars: 2048   # proposed url / page_url longer than this -> ERROR(ai_assist_failed)
 
 reason:
   # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.

@@ -17,7 +17,7 @@ from rqa_common.errors import ConfigError
 
 PROMPT_DIR = Path(__file__).resolve().parent
 LOCK_FILE = PROMPT_DIR / "versions.lock"
-NAMES = ("reason", "reason_verify")
+NAMES = ("reason", "reason_verify", "harness")  # harness: Q05 (14.4)
 
 
 @dataclass(frozen=True)

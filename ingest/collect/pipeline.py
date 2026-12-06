@@ -19,7 +19,7 @@ from rqa_common.config import Thresholds
 from rqa_common.enums import CheckNeeded, CollectorStage, CollectStatus, Kind, SameLabelPolicy
 from rqa_common.logging import RqaLogger, get_logger, mask_url
 
-from . import VERSION, conditional, core, guards, renorm, robots
+from . import VERSION, conditional, core, guards, harness, renorm, robots
 from .config import SourcesConfig
 from .core import VERSIONED_KINDS, Prior, R
 from .http import DomainError, Fetcher, TransportError
@@ -50,6 +50,7 @@ class Context:
     sleep: Callable[[float], None] = time.sleep
     log: RqaLogger = field(default_factory=lambda: get_logger("collect.download"))
     robots_cache: dict[str, robots.RobotsRules] = field(default_factory=dict)
+    harness: bool = False  # feature harness: the state machine can ask the Harness (Q05, 14.4)
 
 
 @dataclass
@@ -154,6 +155,7 @@ def _record(ctx: Context, item: Mapping[str, Any], status: str, reason: str = ""
         trust=item.get("trust") or "",
         doc_status=item.get("doc_status") or "final",
         fetched_at=_iso(ctx.now()),
+        ai_assisted=harness.assist_pass(item),  # 14.4: shown apart from `manual`
     )
 
 
@@ -590,6 +592,138 @@ def fetch_browser(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any])
     )
 
 
+# --- Harness AI assist (14.4, Q05) ---------------------------------------------------------------
+
+ASSIST_REFUSED = frozenset({"http_401", "http_403", "http_451"})  # login / access refused
+
+
+def fetch_harness(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) -> Body:
+    """The body at the address the Harness proposed (`item["harness"]`, 14.4 steps 3~5).
+
+    The Harness only proposes; this function checks the address like a body link (allowed_domains
+    -> robots -> `wait_s`) and downloads it over HTTP with the same block patterns. Failures:
+    no answer / bad JSON / `not_found` / download error -> ERROR(ai_assist_failed); `blocked`,
+    a block pattern or http 401/403/451 -> BLOCKED(ai_assist_blocked, crawl_suspect); an address
+    outside allowed_domains -> QUARANTINED(domain) as in 5b; robots -> BLOCKED(robots_disallow)."""
+    url0 = str(item["url"])
+    if item.get("harness_error") is not None:
+        raise Early(CollectStatus.ERROR.value, harness.AI_ASSIST_FAILED, source_url=url0)
+    t = ctx.thresholds
+    try:
+        answer = harness.parse_answer(
+            item.get("harness"),
+            max_chars=t.get_int("collect.harness_answer_max_chars"),
+            url_max_chars=t.get_int("collect.harness_url_max_chars"),
+        )
+    except harness.AnswerError:
+        raise Early(CollectStatus.ERROR.value, harness.AI_ASSIST_FAILED, source_url=url0) from None
+    if answer.status == harness.BLOCKED:
+        raise Early(
+            CollectStatus.BLOCKED.value,
+            harness.AI_ASSIST_BLOCKED,
+            codes=(CheckNeeded.CRAWL_SUSPECT.value,),
+            source_url=url0,
+        )
+    if answer.status != harness.FOUND or answer.url is None:
+        raise Early(CollectStatus.ERROR.value, harness.AI_ASSIST_FAILED, source_url=url0)
+    url = answer.url
+    allowed = list(cfg["allowed_domains"])
+    if not core.domain_allowed(url, allowed):
+        raise Early(
+            CollectStatus.QUARANTINED.value,
+            R.DOMAIN,
+            source_url=url,
+            quarantine={"reason": R.DOMAIN, "url": url, "checks": {}},
+        )
+    if not robots_ok(ctx, item, url):
+        raise Early(CollectStatus.BLOCKED.value, R.ROBOTS_DISALLOW, source_url=url)
+    wait_s = float(item.get("wait_s") or 0)
+    ctx.sleep(wait_s)
+    try:
+        resp = _get(ctx, url, allowed, wait_s)
+        _blocked(ctx, cfg, resp.url, resp.body)
+    except Early as e:
+        if e.status == CollectStatus.QUARANTINED.value:
+            raise  # a redirect outside allowed_domains stays a domain quarantine
+        if e.reason == R.BLOCK_PATTERN or e.reason in ASSIST_REFUSED:
+            raise Early(
+                CollectStatus.BLOCKED.value,
+                harness.AI_ASSIST_BLOCKED,
+                codes=(CheckNeeded.CRAWL_SUSPECT.value,),
+                source_url=e.source_url or url,
+            ) from None
+        raise Early(
+            CollectStatus.ERROR.value, harness.AI_ASSIST_FAILED, source_url=e.source_url or url
+        ) from None
+    return Body(
+        data=resp.body,
+        final_url=resp.url,
+        content_type=resp.header("content-type"),
+        http={
+            "status": resp.status,
+            "content_type": resp.header("content-type"),
+            "etag": resp.header("etag"),
+            "last_modified": resp.header("last-modified"),
+            "length": len(resp.body),
+        },
+        file_name=core.file_name_of(resp.header("content-disposition"), resp.url),
+        direct=True,  # an address checked here, like a body link (5c does not apply)
+        link_url=url,
+        stage=CollectorStage.HARNESS.value,
+    )
+
+
+def assist_extra(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
+    """`ai_assist` of an assisted result: the rule failure it repaired and the proposal (run
+    summary and logs only; the date candidate is never a date column)."""
+    assist = dict(item.get("assist") or {})
+    candidate = None
+    if item.get("harness_error") is None:
+        try:
+            candidate = harness.parse_answer(
+                item.get("harness"),
+                max_chars=ctx.thresholds.get_int("collect.harness_answer_max_chars"),
+                url_max_chars=ctx.thresholds.get_int("collect.harness_url_max_chars"),
+            ).candidate()
+        except harness.AnswerError:
+            candidate = None
+    return {
+        "ai_assist": {
+            "rule_status": assist.get("status"),
+            "rule_reason": assist.get("reason"),
+            "candidate": candidate,
+            "harness_error": item.get("harness_error") is not None,
+        }
+    }
+
+
+def assist_request(
+    ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any], e: Early
+) -> dict[str, Any]:
+    """The item back to the state machine with `assist` (nothing recorded, no host state): the
+    state machine asks the Harness with `assist.prompt` and calls download again (14.4)."""
+    formats = list(item.get("formats") or cfg.get("formats") or [])
+    ctx.log.event(
+        "collect.document",
+        run_id=ctx.run_id,
+        source=item["source"],
+        doc_id=item["doc_id"],
+        site_code=item["site_code"],
+        stage="download",
+        status="AI_ASSIST",
+        reason=e.reason,
+        url=mask_url(str(item.get("url", ""))),
+    )
+    return {
+        **item,
+        "assist": {
+            "status": e.status,
+            "reason": e.reason,
+            "prompt": harness.request_text(item, cfg, formats, e.reason),
+        },
+    }
+
+
 def _wants_render_again(ctx: Context, item: Mapping[str, Any], body: Body, text: str) -> bool:
     return (
         bool(item.get("browser_retry"))
@@ -969,9 +1103,12 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
         elif host and guards.host_blocked(state, ctx.run_id, limit):
             result = early_result(ctx, item, Early(CollectStatus.BLOCKED.value, R.HOST_SKIPPED))
         else:
+            cfg: Mapping[str, Any] = {}
             try:
                 cfg = ctx.cfg.doc_cfg(item["source"], ctx.cfg.docs_by_site.get(item["site_code"]))
-                if item.get("api_kind"):
+                if harness.assist_pass(item):
+                    body = fetch_harness(ctx, item, cfg)
+                elif item.get("api_kind"):
                     body = fetch_api(ctx, item)
                 elif _browser_pass(item):
                     body = fetch_browser(ctx, item, cfg)
@@ -981,6 +1118,8 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
                     body = fetch_http(ctx, item, cfg)
                 result = ingest_body(ctx, item, body)
             except Early as e:
+                if ctx.harness and cfg and harness.wants_assist(item, e.status, e.reason):
+                    return assist_request(ctx, item, cfg, e)  # 14.4: rule path failed
                 result = early_result(ctx, item, e)
             except RenderAgain:
                 ctx.log.event(
@@ -995,6 +1134,8 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
                     url=mask_url(str(item.get("url", ""))),
                 )
                 return {**item, "render_again": True}  # no record, no host state (14.3)
+        if harness.assist_pass(item):
+            result.update(assist_extra(ctx, item))
         if host:  # 14.2: failures in a row of one host in one run (HOST#{host}/STATE)
             new = guards.next_state(state, ctx.run_id, host, result["reason"], _iso(ctx.now()))
             if new is not None:
