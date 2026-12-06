@@ -54,13 +54,13 @@ aidlc_workshop/
 ├── db/migrations/                 ← Aurora DDL + 짝 _rollback.sql (P01)
 ├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02) · rqa-ingest ASL (P05)
 ├── ingest/manifest/               ← 매니페스트 검사 Lambda (P05)
+├── ingest/compare/                ← Map B 조항 비교 Lambda · 프롬프트 (Q08)
 ├── ingest/parse/                  ← 파싱: 어댑터 · 조항 분할 · 품질 보고 · 로컬 CLI · 컨테이너 정의 (P04)
-├── glue/ · kg/                    ← Glue rqa-load(구간 · meta.clause · 그래프 · curated · 레지스트리 확정) · 그래프 ID · presence 스키마 (P05)
+├── glue/ · kg/                    ← Glue 적재(구간 · meta.clause · 그래프 · curated · 레지스트리 확정, P05) — Q08부터 abox-load · curated-build 두 작업 + clause_change · 그래프 ID · presence 스키마
 ├── tools/ · agent/                ← 도구 3개 · 에이전트 흐름 · 인용 검증 · Runtime 진입점 · 로컬 CLI · 컨테이너 정의 (P06)
 ├── web/api/ · web/spa/             ← 웹 API(FastAPI · 인증 · SSE 중계 · 컨테이너 정의) · 웹 화면(채팅 · 인용 카드 · 결과 CSV) (P07)
 ├── eval/                          ← 표본·골든 재현 (P02) · 파싱 보고 표 (P04) · KB 스모크 (P05) · 평가 run_qa·run_dates·check_gold·judge·invariants (P08)
-└── (빈 코드 폴더)                 ← P00이 골격만: ingest/compare
-                                      local/ (정본: 03-architecture.md 3절)
+└── (빈 코드 폴더)                 ← P00이 골격만: local/ (정본: 03-architecture.md 3절)
 ```
 
 ## 3. 문서 종류

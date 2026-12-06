@@ -122,6 +122,12 @@
 - [ ] **H-48 CI/CD 준비(Q17)** — GitHub OIDC 역할 2개(배포·평가, `sub` 고정) · 승인 환경 · 배포 역할 ARN은 환경 secret, 평가 역할 ARN은 저장소 secret · 저장소 보안 설정(권한 경계는 만들지 않음, D-103) → ✔ `cd.yml` 수동 실행이 승인 뒤 배포, 게이트 시작값(D-087)을 `docs/worklog.md`에
 - [ ] **H-49 배포 후 평가(Q17 뒤)** — `eval.yml` 수동 실행 `--target runtime` 1회 → ✔ 점수 미달이면 작업 실패로 표시
 - [ ] **H-50 운영 시험(Q18)** — 알람 1회 발생 · 반출·복원 1회 → ✔ 알람 메일 수신, 복원 확인 → Q19 뒤 `v0.2.0`
+- [ ] **H-108 Glue 2개 첫 실행(Q08 배포 뒤)** — `make deploy STACKS="RqaIngest"` 뒤 적재 1회: `rqa-glue-abox-load`·`rqa-glue-curated-build`가 제한 시간(45분·15분, SF 2,700초·900초) 안에 끝나고 옛 `rqa-load` 작업이 없어졌는지 → ✔ 두 작업 걸린 시간을 `docs/worklog.md`에. curated-build만 실패하면 판은 이미 확정이므로 같은 매니페스트로 다시 돌려 맞춰지는지 확인(D-129)
+- [ ] **H-109 compare 모델(Q08)** — SSM `/rqa/models/compare` 값(`config/models.yaml` 노드 `compare`, Haiku 전역 프로필 — H-76과 같은 ID 확인)과 `effort: low` 구조화 호출이 Bedrock에서 받아지는지 → ✔ Map B Lambda 로그에 `CONFIG_ERROR`·`INVALID` 없음
+- [ ] **H-110 Map B 동시성·스로틀(Q08)** — 판 2개 이상 문서 여러 개로 적재: Map B `MaxConcurrency` = `map_concurrency`, 문서당 모델 호출 상한 200(`compare.max_llm_calls`) → ✔ `THROTTLED` 재시도로 끝나고 `change_low_conf`의 `llm_budget`·`llm_error`가 드묾. 많으면 `map_concurrency`를 낮춤
+- [ ] **H-111 Map B·GR-03 시작값(Q08)** — 실제 판 쌍에서 `props.sim` 분포와 `compare.*`·`kg.pair_sim_min` 0.3·`kg.pair_conf` 0.75가 맞는지(표본 몇 쌍 눈으로) → ✔ 바꾸면 `docs/worklog.md`에 값과 이유(`AGENTS.md` 7절), 그대로면 "확인"
+- [ ] **H-112 Q08 배포 확인(change_type)** — 판 2개 실제 문서 1건: `meta.clause_change` 행(`change_type`·`change_class`·`from_key`) · 레지스트리 판 `status` `REVISED`/`EDITORIAL`/`UNCHANGED`·`revision_counts` · `summary.json` `fingerprints`·`compare_missing` 빈 목록 · 검토함 `change_low_conf` → ✔ 증거를 `docs/worklog.md`에(14 Q08 "배포 확인")
+- [ ] **H-113 다시 비교한 쌍의 옛 행(Q08 한계)** — 같은 판 쌍을 다시 비교해 짝이 바뀌면 사라진 짝의 `meta.clause_change` 행이 남는다(`rqa_etl`에 DELETE 없음, D-128). 3차 R10(무효화 정리)까지 이대로 둘지 → ✔ 이대로면 "확인", 아니면 `DECISIONS-NEEDED.md`에 올림
 
 ## 6. 3차·실험 (R01~R19 · X)
 

@@ -33,7 +33,7 @@
 | --- | --- |
 | `scripts/check-policy.sh` | `.env`·비밀 패턴·사내 폴더·Action SHA 고정·write 권한·AWS 계정 ID(예시 2개만)·6번 픽스처(`tests/`·`*/tests/`·`contracts/examples/` 50KB, `.pdf`·`.hwp`·`.hwpx`는 `tests/golden/parse/`만, 예외 `FIXTURE_ALLOW`)·7번 CDK 로컬 파일(`cdk.context.json`·`cdk-outputs*.json`·`*.local.json`). `--staged`는 훅용 (D-009, D-017, D-110) |
 | `scripts/check_deps.py` | `make audit`의 라이선스·금지 패키지 검사(GPL·AGPL·PyMuPDF 실패, LGPL 허용, 예외 `ALLOW`) (D-109) |
-| `scripts/build_lambdas.py` | `make build-lambdas`: `BUNDLES`(`collect` P02 · `manifest` P05) → `build/lambda/{이름}/`에 소스·`config/`·`contracts/` 복사 + 의존성(`aarch64-manylinux_2_28`) · `build/glue/`(`load.py`·`rqa_glue.zip`·`rqa_common` 휠·`glue.json`, P05). `--sources-only`는 테스트·CDK 테스트용 (D-112 · D-115) |
+| `scripts/build_lambdas.py` | `make build-lambdas`: `BUNDLES`(`collect` P02 · `manifest` P05 · `compare` Q08) → `build/lambda/{이름}/`에 소스·`config/`·`contracts/` 복사 + 의존성(`aarch64-manylinux_2_28`) · `build/glue/`(`load.py`·`rqa_glue.zip`·`rqa_common` 휠·`glue.json`, P05). `--sources-only`는 테스트·CDK 테스트용 (D-112 · D-115) |
 | `scripts/contract_compat.py` | 계약 MINOR 호환 검사(`contracts/history/` 옛 판 대 현재 판, 덧붙이기만) [P02] |
 | `scripts/ops.sh` · `scripts/ops/backup.py` | 배포 수명 대상 11개(P05 `export`·`restore` 추가, 사람만, 에이전트 실행 금지). 계정 가드(`CDK_CTX`의 `allowed_accounts` 대 `sts`) · 반출·복원(S3 6접두·레지스트리·Aurora `to_jsonb`, 건수 대조) (D-093 · D-110 · D-115) |
 | `Makefile` | `help`·`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`test-pg`·`contracts`·`build-lambdas`(Lambda zip, synth가 먼저 부름)·`synth`(스택 4개)·`policy`·`lint-md`·`check`·`audit` + 수명 대상 `outputs`·`env`·`deploy`·`pause`·`resume`·`down`·`down-all`·`leftovers`·`user` (D-025, D-109, D-110) |
@@ -80,7 +80,7 @@
 | `tests/unit/common/` · `contracts/` · `repo/` | `rqa_common` 테스트(py39 마커) · 스키마·예제·모델 대조 · 폴더 골격·입력 CSV 칸·worklog·정책·의존성 검사 |
 | `tests/unit/helpers.py` · `conftest.py` | 경로·예제 목록 도우미 · 공용 fixture(설정 캐시 비움) |
 | `tests/unit/test_dates.py` · `tests/unit/ingest/test_dates_flow.py` | 날짜 10.7절 묶음(py39 마커) · moto 흐름에서 날짜·`dates_sig` 재계산·결과 CSV [P03] |
-| `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글(`collect_result/rows.json` 결과 행 5개 [P03], `kg_temporal/` 시점 픽스처 10종 [P05]) · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
+| `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글(`collect_result/rows.json` 결과 행 5개 [P03], `kg_temporal/` 시점 픽스처 10종 [P05] + 번호 밀림 판 쌍 `shifted.json` [Q08]) · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
 | `kg/ids.py` · `kg/schema/presence.schema.json` · `kg/tests/` | 그래프 ID·라벨 상수(KG-01) · `kg/presence.json` 스키마 · kg 테스트(py39 포함) [P05]. TBox·SQL은 Q10 (3.9 문법) |
 | `tools/spec.py` · `gateway_tools.json` · `common.py` · `run.py` | 도구 명세(입력 스키마·`drop_unknown`·크기 자르기) · 공용 조각(`ToolDeps`·공통 WHERE·출력 칸) · 한 번 호출 `call_tool`(09 3.5 순서: 모르는 키 버림 → 입력 스키마 → 구현(한도·강제 필터) → 크기 자르기 → 봉투) [P06] |
 | `tools/search/impl.py` · `filters.py` · `tools/graph/impl.py` | `search_clauses`·`get_clause` · 강제 필터(D-030) · `revision_chain` [P06]. 핸들러·MCP는 Q13 |
@@ -104,11 +104,13 @@
 | `ingest/parse/Dockerfile` · `package.json` · `package-lock.json` · `/.dockerignore` | 파싱 이미지 정의(베이스 3개 digest, `uv export --group parse`, Node 24.22.2 + kordoc 4.25.45) · 빌드 문맥 허용 목록. 빌드·RIE는 사람(H-31) [P04] |
 | `tests/unit/parse/` | 어댑터·규칙·분할(`snapshots/clause_keys/`, `RQA_UPDATE_SNAPSHOTS=1`)·품질·버전 재현성·파이프라인·핸들러(moto)·이미지 정의·엔진 스모크(`KORDOC_CLI` 있을 때) [P04] |
 | `eval/parse_report.py` · `docs/licenses.md` | 로컬 파싱 결과 → 문서별 표 · 의존성 라이선스 표 [P04] |
-| `ingest/manifest/handler.py` · `compare/` | `rqa-manifest-lambda`(`ValidateManifest`: 스키마·`kind`·`action` 거름·`doc_id` 묶음·잠금 시각) [P05] · Map B [Q08] |
-| `ingest/sfn/ingest.asl.json` | `rqa-ingest` ASL(계정 검사 → 잠금 → MapA(문서 직렬) → Glue `.sync` → KB 수집 1회·대기 → 표시·잠금 해제·`RUN` 기록, 실패 경로) [P05, D-115] |
+| `ingest/manifest/handler.py` | `rqa-manifest-lambda`(`ValidateManifest`: 스키마·`kind`·`action` 거름·`doc_id` 묶음·잠금 시각) [P05] |
+| `ingest/compare/handler.py` · `pairing.py` · `classify.py` · `prompts/` | Map B `rqa-compare-lambda`(문서 하나 → `staging/change/` + `change_low_conf` 검토 줄) · 짝 찾기(번호 → Jaccard → 애매한 것) · 모델 짝 고르기·분류(`pair@1`·`classify@1`, `versions.lock`) [Q08, D-127] · 테스트 `tests/unit/ingest/test_compare.py` |
+| `ingest/sfn/ingest.asl.json` | `rqa-ingest` ASL(계정 검사 → 잠금 → MapA(문서 직렬) → MapB(문서마다 비교) → Glue `AboxLoad` → `CuratedBuild`(`.sync`) → KB 수집 1회·대기 → 표시·잠금 해제·`RUN` 기록, 실패 경로) [P05, D-115 · Q08, D-129] |
 | `glue/windows.py` · `model.py` · `invariants.py` | 판·조항 유효 구간 · 문서 적재 계획(`Plan`) · 구간·사슬·집합 불변식 [P05] (3.9 문법) |
 | `glue/clause_rows.py` · `abox_load.py` · `curated_build.py` · `doc_load.py` · `load.py` | `meta.clause` 행·지문 · 노드·간선 빌더·최소 검사·닫기 SQL · curated 조각·머리말·사이드카 · 문서 하나 쓰기(가드·검토 줄) · Glue 진입점(1~8단계·`--dry_run`·레지스트리 확정) [P05, D-115] |
-| `tests/unit/glue/` | 구간·빌더·curated·불변식·진입점(가짜 저장소, `memsql.py`) + `pg` 마커 문서 쓰기·적재 끝까지 [P05] |
+| `glue/textsim.py` · `change_load.py` | NFKC·공백 제거 글자 3-gram Jaccard · Map B 파일 검사·`meta.clause_change` upsert·판 판정·짝 링크(저장된 행 포함) [Q08, D-127 · D-128] (3.9 문법) |
+| `tests/unit/glue/` | 구간·빌더·curated·불변식·진입점(가짜 저장소, `memsql.py`) + `pg` 마커 문서 쓰기·적재 끝까지 [P05] · GR-03·Map B 행·분리 = `rqa-load` 지문 대조 [Q08] |
 | `web/api/rqa_web/main.py` · `deps.py` · `errors.py` · `schemas.py` | FastAPI 앱(`/api` 접두, 가짜 모드에서만 `/api/dev/token`, uvicorn `rqa_web.main:app`) · 환경 변수 → 어댑터(가짜·AWS)·`web.*` 시작값 · 웹 오류 → 8종(05 7.3) · 요청 모델 [P07, D-119] |
 | `web/api/rqa_web/auth.py` | `X-Auth-Token` JWT 검증(JWKS 캐시·`token_use`·`client_id`) · `require_role()`(`rqa_role` → `cognito:groups`) · 로컬 가짜 JWKS — 사용자 식별·권한 한 곳 [P07] |
 | `web/api/rqa_web/routers/` · `services/` | `auth`(`/auth/me`)·`chat`(`/chat`·`/stop`)·`clauses`·`collect`(결과 CSV) · `runtime`(세션 헤더 해시·httpx 스트림·가짜 재생, 중단 경로 TODO(H-85))·`sse`(ping·제한 시간·오류)·`registry`(수집 기준일 캐시·CSV)·`aurora`(`?ver=` 조회·가짜 행) [P07] |
