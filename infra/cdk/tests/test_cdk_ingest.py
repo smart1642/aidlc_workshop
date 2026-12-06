@@ -1,0 +1,150 @@
+"""RqaIngest collect part (13-infra-security-ops.md 3.5 · 5.2, 06-collect-dates.md 5 · 6)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import Synth
+
+from rqa_cdk.config import ContextError
+from rqa_cdk.constructs import roles
+from rqa_cdk.constructs.sfn_collect import ASL_FILE, definition
+from rqa_cdk.stacks import ingest
+
+FUNCTIONS = [
+    "rqa-collect-discover",
+    "rqa-collect-download",
+    "rqa-collect-finalize",
+    "rqa-collect-targets",
+]
+
+
+def _functions(s: Synth) -> dict[str, dict[str, Any]]:
+    out = {}
+    for res in s.resources("RqaIngest", "AWS::Lambda::Function").values():
+        out[res["Properties"]["FunctionName"]] = res["Properties"]
+    return out
+
+
+def _role(s: Synth, name: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    res = s.resources("RqaIngest")
+    (logical_id,) = [
+        k
+        for k, v in res.items()
+        if v["Type"] == "AWS::IAM::Role" and v["Properties"].get("RoleName") == name
+    ]
+    statements = []
+    for v in res.values():
+        if v["Type"] == "AWS::IAM::Policy" and {"Ref": logical_id} in v["Properties"]["Roles"]:
+            statements += v["Properties"]["PolicyDocument"]["Statement"]
+    return res[logical_id]["Properties"], statements
+
+
+def _actions(statements: list[dict[str, Any]]) -> set[str]:
+    out: set[str] = set()
+    for st in statements:
+        a = st["Action"]
+        out |= set(a if isinstance(a, list) else [a])
+    return out
+
+
+def test_four_collect_lambdas(dev: Synth) -> None:
+    fns = _functions(dev)
+    assert sorted(fns) == FUNCTIONS
+    for name, props in fns.items():
+        short = name.removeprefix("rqa-collect-")
+        assert props["Handler"] == "ingest.collect.handlers." + short + ".handler"
+        assert props["Runtime"] == "python3.12"
+        assert props["Architectures"] == ["arm64"]
+        env = props["Environment"]["Variables"]
+        assert env["RQA_RUNTIME_PROFILE"] == "aws"
+        assert env["RQA_BUNDLE_ROOT"] == "/var/task"
+        assert "RQA_COLLECTOR_CONTACT" not in env  # no context value -> not set (D-028)
+    assert fns["rqa-collect-download"]["MemorySize"] == 1024
+    assert fns["rqa-collect-download"]["Timeout"] == 300
+
+
+def test_contact_comes_from_context_only(synth) -> None:  # type: ignore[no-untyped-def]
+    s = synth(collector_contact="ops@example.test")
+    for props in _functions(s).values():
+        assert props["Environment"]["Variables"]["RQA_COLLECTOR_CONTACT"] == "ops@example.test"
+
+
+def test_state_machine_definition(synth) -> None:  # type: ignore[no-untyped-def]
+    s = synth(map_concurrency="3")
+    (sm,) = s.resources("RqaIngest", "AWS::StepFunctions::StateMachine").values()
+    props = sm["Properties"]
+    assert props["StateMachineName"] == "rqa-collect"
+    subs = props["DefinitionSubstitutions"]
+    assert set(subs) == {
+        "TargetsFunctionArn",
+        "DiscoverFunctionArn",
+        "DownloadFunctionArn",
+        "FinalizeFunctionArn",
+        "IngestStateMachineArn",
+    }
+    assert "stateMachine:rqa-ingest" in json.dumps(subs["IngestStateMachineArn"])
+    body = props["DefinitionString"]
+    text = body if isinstance(body, str) else json.dumps(body)
+    assert '\\"MaxConcurrency\\":3' in text or '"MaxConcurrency":3' in text
+    assert json.loads(definition(3))["States"]["Download"]["MaxConcurrency"] == 3
+    assert json.loads(ASL_FILE.read_text())["States"]["Download"]["MaxConcurrency"] == 5
+
+
+def test_ssm_collect_sfn_arn(dev: Synth) -> None:
+    names = [
+        r["Properties"]["Name"] for r in dev.resources("RqaIngest", "AWS::SSM::Parameter").values()
+    ]
+    assert names == ["/rqa/infra/collect_sfn_arn"]
+
+
+def test_collect_lambda_role(dev: Synth) -> None:
+    props, statements = _role(dev, roles.COLLECT_LAMBDA_ROLE)
+    trust = props["AssumeRolePolicyDocument"]["Statement"][0]
+    assert trust["Principal"] == {"Service": "lambda.amazonaws.com"}
+    assert "aws:SourceAccount" in json.dumps(trust["Condition"])
+    actions = _actions(statements)
+    assert {
+        "s3:GetObject",
+        "s3:PutObject",
+        "dynamodb:PutItem",
+        "dynamodb:ConditionCheckItem",
+        "secretsmanager:GetSecretValue",
+        "kms:Decrypt",
+    } <= actions
+    assert not any(a.startswith(("s3:Delete", "dynamodb:Delete", "dynamodb:Scan")) for a in actions)
+    text = json.dumps(statements)
+    for prefix in ("raw/*", "staging/crawl/*", "manifests/*"):
+        assert prefix in text
+    assert "review/*" not in text  # Q02
+
+
+def test_collect_sfn_role(dev: Synth) -> None:
+    props, statements = _role(dev, roles.COLLECT_SFN_ROLE)
+    assert props["AssumeRolePolicyDocument"]["Statement"][0]["Principal"] == {
+        "Service": "states.amazonaws.com"
+    }
+    assert _actions(statements) == {
+        "lambda:InvokeFunction",
+        "states:StartExecution",
+        "states:DescribeExecution",
+        "states:StopExecution",
+        "events:PutTargets",
+        "events:PutRule",
+        "events:DescribeRule",
+    }
+    assert "StepFunctionsGetEventsForStepFunctionsExecutionRule" in json.dumps(statements)
+
+
+def test_feature_off_or_layer_off(synth) -> None:  # type: ignore[no-untyped-def]
+    s = synth(features="-collect_sfn")
+    s.template("RqaIngest").resource_count_is("AWS::Lambda::Function", 0)
+    assert "RqaIngest" not in synth(layers="base,aurora").stack_ids()
+
+
+def test_missing_bundle_stops_synth(tmp_path: Path) -> None:
+    with pytest.raises(ContextError, match="make build-lambdas"):
+        ingest.check_bundle(tmp_path)
