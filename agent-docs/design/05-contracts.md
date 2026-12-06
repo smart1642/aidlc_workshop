@@ -525,7 +525,8 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q02 | S3 | 접두사 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(결정 뒤 90일 삭제) · 수집 쪽 검토 항목 파일 `staging/crawl/run_id={run_id}/review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15) | D-073 · D-019 |
 | Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · 출처 행 `hub{code_pattern, file_id_pattern}` · `match.attach_pattern` · `review.item.kind` `same_label_changed` · `hub_mapping_missing`. `sources.schema.json` 1.1(구현됨, 옛 사본 `contracts/examples/history/sources@1.0.*`) | D-072 · D-122 |
 | Q03 | `sources.yaml` · raw_meta | 칸 `fetch.wait_for` · `fetch.main_link` · `fetch.version` · `match.link_pattern` · `match.attach_pattern` · `collector.stage = playwright` | — |
-| Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 판·`LATEST` 속성 `last_checked_at` | D-102 |
+| Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 판·`LATEST` 속성 `last_checked_at` · 판 속성 `renorm_hash`·`renorm_version`(재정규화 해시 캐시) | D-102 · D-158 |
+| Q04 | S3 | `staging/crawl/run_id={run_id}/sources.json`(출처 목록 `[{source, n, run_id, targets_key}]`, Distributed Map `ItemReader`) · `ResultWriter` 파일 `staging/crawl/run_id={run_id}/{map run id}/manifest.json`·결과 파일(AWS 형식, 계약 아님) | D-157 |
 | Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작 | — |
 | Q06 | blocks · report · S3 | `src.adapter = textract` · `blocks[].ocr_conf` · `report.scan_pages` 쓰기 시작 · S3 `_ocr/textract.json` · `review.item.kind` `ocr_low_conf`. `parser_version`에는 마디를 더하지 않는다(semver를 올린다 — D-039) | — |
 | Q06 | clauses | `method` 값 `outline` · `parts_only` 추가(MINOR) · `table_rows` · `webpage` 쓰기 시작 | D-074 |

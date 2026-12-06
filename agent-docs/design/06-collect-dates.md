@@ -359,7 +359,7 @@ python eval/sample_s1.py \
 | 6 | `StartIngest` | Task `arn:aws:states:::states:startExecution.sync:2` → `rqa-ingest`. 실행 이름 = `ingest_run_id` = 수집 `run_id`의 `collect-`를 `ingest-`로 바꾼 값(날짜·접미 그대로, 예 `collect-2026-12-04-2` → `ingest-2026-12-04-2`, D-102) | `{manifest_key, ingest_run_id}` → 적재 결과 | 2회 | 실패해도 수집 결과는 유지. 실행은 `Fail`(result_code는 적재 쪽 값) |
 
 - 요청 간격은 SF `Wait`가 지킨다. 한 출처의 문서는 한 줄로 서고(안쪽 Map 동시 수 1) 문서마다 `wait_s`초를 기다린 뒤 받는다. `wait_s = ceil(max(min_interval_s, Crawl-delay))`, 최대 60(시작값 `collect.crawl_delay_max_s`), `skip`이 붙은 항목은 0. `Wait`는 정수 초만 받으므로 기본 0.4초는 1초가 된다(추정). Lambda 컨테이너가 바뀌어도 간격이 유지되고, 대기하는 동안 Lambda 시간이 들지 않는다.
-- [1차] 규모(64건)라 Distributed Map을 쓰지 않는다. Q04에서 같은 상태 이름으로 Distributed Map + `ItemBatcher` + `ResultWriter`로 바꾼다(14.1절).
+- [1차] 규모(64건)라 Distributed Map을 쓰지 않는다. Q04에서 같은 상태 이름으로 Distributed Map + `ResultWriter`로 바꾼다(14.1절). Q04부터 `Discover`는 `Download` 자식 실행의 첫 상태 `DiscoverSource`가 된다(D-157).
 - "오류 없이 0건" 방지: `Finalize`가 결과 수 < `expected_count`면 `COLLECT_FAILED`가 아니라 부분 실패로 표시(`counts.partial = true`)하고 빠진 행의 결과 행을 만든다(6.4절, 받은 결정 수집-R9).
 
 ### 5.3 실행 결과 코드
@@ -452,7 +452,7 @@ python eval/sample_s1.py \
 | 빠진 행 | `Discover`가 `FAILED`인 출처의 행 = `ERROR`(`discover_failed`). SF Catch가 돌려준 행(레지스트리 기록 없음) = `ERROR`(`lambda_error`)를 여기서 기록(D-112). 그 밖에 결과가 없는 입력 행 = `NOT_FOUND`(`missing_result`) |
 | `dup_of` 행 | 첫 행의 결과 행을 `site_code`·`url`만 바꿔 복사한다. 매니페스트에는 문서를 한 번만 넣는다 |
 | 출력 | `{manifest_key, summary_key, n_items, counts, result_code}` |
-| 권한 | `manifests/*`·`staging/crawl/*` 쓰기 — `rqa-collect-lambda`(받은 03 §1은 SF ResultWriter가 쓴다고 했으나 Lambda가 쓴다, 받은 12 #8) |
+| 권한 | `manifests/*`·`staging/crawl/*` 쓰기 — `rqa-collect-lambda`(받은 03 §1은 SF ResultWriter가 쓴다고 했으나 Lambda가 쓴다, 받은 12 #8). [2차] Q04부터 `Download` Distributed Map의 `ResultWriter` 파일(`staging/crawl/run_id=…/{map run id}/`)은 SF 역할 `rqa-sfn-collect`가 쓰고, finalize는 입력 `map_result`(`ResultWriterDetails`)로 그 파일을 읽는다(D-157) |
 
 ### 6.5 실행 CLI `ingest/collect/cli.py`
 
@@ -548,6 +548,7 @@ python eval/sample_s1.py \
 | `NOT_FOUND` | `http_404`·`http_410` · `link_not_found` · `api_no_match` · `missing_result` |
 | `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` |
 | `QUARANTINED` | `domain` · `signature` · `html_disguise` · `size` · `unreadable` · `encrypted` · `zip_bomb` |
+| `UNCHANGED` | [2차] Q04: `not_modified`(조건부 요청 304) · `not_due`(`cycle`이 안 됨) · `deferred`(`per_run_max` 넘음) (D-158) |
 
 ## 8. 파일 검사 · 사이드카 · 버전 키 [1차]
 
@@ -861,7 +862,10 @@ date_rules:
 
 - 주기가 안 됐거나 건수 상한을 넘어 이번에 받지 않은 문서도 결과 행은 만든다(입력 행 1개 = 결과 행 1개). 직전 실행의 값을 복사하고 `status = UNCHANGED`, `reason`은 `not_due`·`deferred`.
 - 출처 묶음을 Distributed Map 항목으로 넘기는 모양(`ItemBatcher`로 출처 1개 = 배치 1개가 되는지, 60초 간격인 FDA의 자식 실행이 Standard여야 하는지)은 확인 필요다. 안 되면 항목을 출처 단위로 만들고 `ItemBatcher`를 뺀다. 어느 쪽이든 "한 호스트에 동시 요청 1, 간격은 `Wait`"는 지킨다.
-- CDK assertions로 Scheduler가 꺼진 상태(`DISABLED`)로 합성되는지 검사한다.
+- **구현(Q04, D-157)**: 항목 = 출처 1개(`ItemBatcher` 없음, 위 대안), 자식 실행은 `STANDARD`. `ItemReader`는 `rqa-collect-targets`가 `targets.json` 옆에 쓰는 출처 목록 `sources.json`(`[{source, n, run_id, targets_key}]`)을 읽는다(`targets.json`은 문서 항목 객체라 출처 단위 항목이 되지 않음). 자식 실행 = `DiscoverSource` → `SourceQueue`(1차와 같은 순차 Map + `Wait`) → `SourceResults`라서 문서 항목 목록이 최상위 상태 페이로드(256KB)를 지나지 않는다. `ResultWriter`의 접두사는 `staging/crawl/run_id={run_id}`이고, finalize가 `manifest.json`의 `SUCCEEDED` 파일에서 출처별 결과를, `FAILED` 파일에서 잃은 출처를 읽는다(그 출처의 행은 `missing_result`, `counts.partial`, 요약 경고에 출처 이름). `ToleratedFailurePercentage`는 ASL 값이고 단위 테스트가 `collect.tolerated_failure_pct`와 같은지 검사한다.
+- **Scheduler 시작(Q04, D-157)**: Scheduler는 SF를 입력 `{trigger: schedule, scheduled_time: <aws.scheduler.scheduled-time>}`로 시작한다(실행 이름은 Scheduler가 정함). `Targets`가 `run_id` 없는 `schedule` 입력이면 아무것도 만들지 않고 `{handoff: {run_id: collect-YYYY-MM-DD(예정 시각의 서울 날짜), input}}`을 돌려주고, SF가 `aws-sdk:sfn:startExecution`으로 자기 자신을 그 이름으로 다시 시작한다. 같은 날 두 번째 시작은 이름이 거부되어(`Sfn.ExecutionAlreadyExistsException` → `AlreadyStarted` 성공 종료) 하루에 한 번만 돈다. 정기 실행의 입력은 `config/targets_public.csv` 전체(247행)다. Scheduler 시각 시작값은 `cron(0 3 * * ? *)` Asia/Seoul.
+- **운영 알림(Q04, D-157)**: `COLLECT_FAILED`(Targets·Download·Finalize 실패 포함)는 `AlertFailed`, `counts.partial`은 `AlertPartial`이 `rqa-ops`에 게시한다. 토픽은 이름 규칙 ARN으로 가리키고, 없으면(Q18 전) 게시 실패를 Catch해 건너뛴다.
+- CDK assertions로 Scheduler가 꺼진 상태(`DISABLED`)로 합성되는지 검사한다(`infra/cdk/tests/test_cdk_ingest.py`, 모든 프로필).
 - 증거: 247행 결과 CSV · 기관별 추출률 · `check_needed` 분포 · 걸린 시간 · 1회 실행 비용을 `docs/worklog.md`에(사람, H-43).
 
 ### 14.2 가짜 개정·차단 대응 전부와 허브 매칭 (Q02 · CL-12)

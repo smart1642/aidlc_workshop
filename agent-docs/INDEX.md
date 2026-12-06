@@ -99,6 +99,7 @@
 | `ingest/collect/handlers/` | Lambda 4개 `targets`·`discover`·`download`·`finalize`(요약 `summary.json`·`.md`, 빠진 행 `missing_result`·`lambda_error`, Q02 `review.jsonl`) + Q01 `reason`(`rqa-collect-reason`) · `deps.py`(환경 변수 → 어댑터) [P02] |
 | `ingest/collect/reason.py` · `prompts/` | 사유 요약(재료 자르기·인용 대조·숫자 검사·검증 분기·통과율, LLM 포트) · 프롬프트 `reason@1`·`reason_verify@1` + `versions.lock`(sha256) [Q01, D-121] |
 | `ingest/collect/guards.py` | Q02 규칙 순수 함수: 급감 · `same_label_policy` · 호스트 연속 실패(`HOST#{host}/STATE`) · 허브 후보 링크·기관 파일 ID · 크기 급감 · 검토 줄. 연결은 `pipeline.py`(`fetch_hub`·`hold_same_label`)·`store.py`(되돌림·`ATT#`) [Q02, D-122] |
+| `ingest/collect/conditional.py` · `renorm.py` · `due.py` · `mapresult.py` | Q04: 조건부 요청 검증자(304 → `not_modified`) · `hash_norm_version` 재정규화(`renorm_hash` 캐시) · `cycle`·`per_run_max` 거름(`not_due`·`deferred`) · `Download` Distributed Map `ResultWriter` 읽기(finalize `map_result`). Scheduler 넘김은 `handlers/targets.py`, Scheduler·역할은 `infra/cdk/rqa_cdk/constructs/sfn_collect.py` `CollectSchedule` [Q04, D-157 · D-158] |
 | `ingest/collect/cli.py` · `manual_put.py` | 사람용: `plan`(`--no-ingest`)·`start`(계정 가드·작업 폴더 검사) · 손으로 받은 파일 넣기(`staging/crawl/run_id=…/manual/`) [P02] |
 | `ingest/sfn/collect.asl.json` | `rqa-collect` ASL(Targets → 출처 Map → Download Map(`map_concurrency`) → Finalize → `rqa-ingest` 시작(`--no-ingest`면 건너뜀)) [P02] |
 | `ingest/parse/adapters/` · `blocks.py` | 어댑터 4개 `kordoc`(SDK + CLI 엔진, `KORDOC_*`)·`pdfplumber`·`html`·`api_xml`(요소 이름 TODO(H-29) · H-68) → 공통 블록(`BlockList`, blocks 스키마) [P04, D-114] |

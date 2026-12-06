@@ -70,7 +70,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `staging/parse/run_id={run_id}/` | Map A 결과. 1차 파일은 `results.json`(받은 07 §8-2) | 적재 SF(`rqa-sfn-ingest`) | Glue | 7일 뒤 삭제 | [1차] P05 |
 | `staging/review/run_id={run_id}/{doc_id}.{file_sha}.jsonl` | 검토함 항목. 같은 문서의 판 여러 개가 한 실행에 와도 파일이 겹치지 않게 `file_sha`를 붙인다(받은 07 §2, D-102) | 파싱 Lambda(Map A·B) | Glue → `review.item` INSERT | 7일 | [1차] P04·P05 |
 | `staging/change/run_id={run_id}/` | Map B 조항 비교 결과 | Map B Lambda(파싱 역할) | Glue abox-load | 7일 | [2차] Q08 |
-| `staging/crawl/run_id={run_id}/` | 수집 Map 결과, 대상 목록 `targets.json`, 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`), 실행당 1번 읽은 `robots/{host}.txt`(덧붙임, D-102). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
+| `staging/crawl/run_id={run_id}/` | 수집 Map 결과(Q04부터 `ResultWriter`의 `{map run id}/manifest.json`·결과 파일), 대상 목록 `targets.json`, [2차] Q04 출처 목록 `sources.json`(Distributed Map `ItemReader`), 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`), 실행당 1번 읽은 `robots/{host}.txt`(덧붙임, D-102). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
 | `staging/load/run_id={run_id}/summary.json` | Glue 적재 요약. 싣지 않은 판은 `n_held`·`held[]`에 적는다(D-040) | Glue | 적재 SF(건수 게이트) | 7일 | [1차] P05 |
 | `staging/load/run_id={run_id}/plan.json` | Glue `--dry_run` 때만: 문서별 `{upsert, unchanged, closed, kb_write, kb_delete, held}`(덧붙임, D-102 · `07-parse-ingest-kb.md`) | Glue | 사람 | 7일 | [1차] P05 |
 | `staging/athena/` | Athena 결과 | 수집·적재 SF | — | 7일 | [3차] R03 |
@@ -159,6 +159,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `check_codes` | L | 걸린 코드 전체 목록(덧붙임 속성, D-038) | [1차] P03 |
 | `hash_basis`·`hash_norm_version` | S | `content_hash`를 만든 근거와 정규화 규칙 판(`06-collect-dates.md`) | [1차] P02 |
 | `dates_sig` | S | 날짜 서명: 적용한 `date_rules`(`approved` + `fields`)와 날짜 모듈 버전 상수의 sha256 앞 8자. 바뀌면 저장 원문으로 날짜만 다시 계산한다(`06-collect-dates.md`, 덧붙임 — D-102) | [1차] P02(P03이 다시 계산) |
+| `renorm_hash` · `renorm_version` | S | `hash_norm_version`이 바뀐 뒤 옛 판의 `raw/` 원문을 새 규칙으로 다시 정규화한 해시와 그 규칙 버전(캐시, 판의 SK는 그대로). 다음 실행이 원문을 다시 읽지 않게 한다(`06-collect-dates.md` 14.1절, 덧붙임 — D-158) | [2차] Q04 |
 | `reason_summary`·`reason_quote` | S | 1차는 빈 값 | [1차 생성/2차 채움] Q01 |
 | `reason_verdict` | S | `CORRECT`·`UNSURE`(WRONG은 버림) | [2차] Q01 |
 | `revision_counts` | M | `{substantive: 3, editorial: 1}`. 분류 못 한 행이 있으면 `unclassified` 키를 더하고 그 수는 `substantive`에도 셈(D-127) | [2차] Q08 |
