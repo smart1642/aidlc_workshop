@@ -1,0 +1,2 @@
+site_code,url,kind,enacted_date,effective_date,revised_date,skip_fields,expected_check_needed,snippet,raw_key,annotator,checked_at,note
+PUB-EMA-000,<url>,regulation,,,,enacted_date;effective_date;revised_date,,<원문 구절(300자 이하)>,,owner,,<자리표시 행>

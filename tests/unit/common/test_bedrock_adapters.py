@@ -193,6 +193,10 @@ def test_kb_retrieve_hybrid_and_result_shape() -> None:
     assert vector["filter"] == {"equals": {"key": "agency", "value": "MFDS"}}
     kb.retrieve("q", filters={}, k=3)
     assert "filter" not in stub.calls[1]["retrievalConfiguration"]["vectorSearchConfiguration"]
+    kb.search_type = "SEMANTIC"  # eval --search-type (GR-17)
+    kb.retrieve("q", filters={}, k=3)
+    semantic = stub.calls[2]["retrievalConfiguration"]["vectorSearchConfiguration"]
+    assert semantic["overrideSearchType"] == "SEMANTIC"
 
 
 def test_kb_needs_an_id_and_maps_errors(monkeypatch: pytest.MonkeyPatch) -> None:

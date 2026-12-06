@@ -117,3 +117,28 @@ audit: ## Vulnerabilities (pip-audit, needs network) + licence gate (scripts/che
 	  --output-file build/requirements-audit.txt --quiet
 	$(UV) run pip-audit --strict --requirement build/requirements-audit.txt --disable-pip --require-hashes
 	$(UV) run python scripts/check_deps.py
+
+# --- P08 evaluation (12-eval.md 4, 15-test-strategy.md 4.8). FAKE=1: no AWS or model call. -----
+# A person's real run (WSL, H-37): drop FAKE, SOURCE=aurora; run_qa shows the call count and
+# stops until YES=1. Outputs go to eval/out/ (git-ignored).
+GOLD ?=
+SOURCE ?= fixture
+FIXTURE_DIR ?= tests/unit/fixtures/eval_source
+SPLIT ?= all
+FAKE ?=
+YES ?=
+CSV ?=
+RUN ?=
+.PHONY: check-gold eval-qa eval-dates
+
+check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=, SOURCE=fixture|aurora)
+	$(UV) run python tests/golden/check_gold.py --qa $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+	  --source $(SOURCE) --fixture-dir $(FIXTURE_DIR)
+
+eval-qa: ## Q&A evaluation -> eval/out/<run_id>.json (GOLD=, SPLIT=dev|test|all, FAKE=1, YES=1)
+	$(UV) run python -m eval.run_qa --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+	  --split $(SPLIT) --fixture-dir $(FIXTURE_DIR) $(if $(FAKE),--fake --yes,) $(if $(YES),--yes,)
+
+eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
+	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \
+	  $(if $(CSV),--csv $(CSV),--run-id $(RUN))

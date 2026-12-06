@@ -392,6 +392,7 @@ as_of를 지정한 질의는 추가: version_basis ≠ collection AND window_sta
 
 ```text
 run_id  = {collect|ingest|eval|qa}-{YYYY-MM-DD}[-{n}]        매니페스트 패턴 ^[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?$ (받은 04 §1)
+평가 run_id = eval-{qa|dates|parse}-{YYYYMMDDTHHMMSSZ}-{git_sha 7자}    app.eval_run.run_id(12-eval.md 4.1, D-120)
 간선 ID = E:{sha256(label + "|" + src + "|" + dst + "|" + source)[:32]}    바뀌지 않는 컬럼만(받은 결정 그래프-R7)
 ```
 
@@ -407,6 +408,7 @@ version_id      ^\d{4}-\d{2}-\d{2}(\.r\d+)?$                           계약 �
 file_sha        ^[0-9a-f]{64}$                                         content_hash도 같다
 text_sha        ^sha256:[0-9a-f]{64}$
 run_id          ^(collect|ingest|eval|qa)-\d{4}-\d{2}-\d{2}(-([2-9]|[1-9]\d{1,2}))?$    계약 패턴은 ^[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?$
+eval run_id     ^eval-(qa|dates|parse)-\d{8}T\d{6}Z-[0-9a-f]{7}$     app.eval_run.run_id만(D-120). make_eval_run_id
 parser_version  ^parse-\d+\.\d+\.\d+(\+[a-z][a-z0-9]*-[0-9A-Za-z.]+)*\+rules-[0-9a-f]{8}$
 경로 마디       ^[0-9A-Za-z가-힣.()-]+$
 clause_key      {source}/{doc_id}/{마디}(/{마디}){0,3}                 조항 경로는 마디 1~4개, 200자 이하(7.2절 문법)

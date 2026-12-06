@@ -6,6 +6,7 @@
 
 ### Added
 
+- P08 평가 — 골든셋 3종 형식(스키마 `tests/golden/schema/`·빈 틀)과 받은 v0.1 변환(`eval/convert_v01.py` → `tests/golden/qa/qa_gold.jsonl` 19문항·`dates/dates_gold.csv` 19행, 전부 `draft`), 정답 인용 검사 `tests/golden/check_gold.py`(통과·탈락·`stale`·`doc_not_collected`), Q&A 실행기 `eval/run_qa.py`(r@5 엄격·관대, `doc5`, 인용 정확도, 정답 인용률, 거절 재현율·거짓 거절률, 사실 일치, 필터 손실률, 계획 캐시, `--replay`, 호출 수 확인 뒤 `--yes`), LLM 채점 `eval/judge.py`(`grader@1`, 0~2 두 점수, 1회 재요청, 10% 넘으면 실패), 날짜 대조 `eval/run_dates.py`(행별 일치표), 파싱 대조 함수 `eval/parse_gold.py`, 결과 저장(`eval/out/` + `app.eval_run`·`eval_item` + S3), 적재 불변식 `eval/invariants.py`, SEMANTIC 대 HYBRID 비교 `eval/ablation.py`, 평가 키 `config/thresholds.yaml` `eval.*`·`parse.gold.*`, `make check-gold`·`eval-qa`·`eval-dates`. 평가기 메타 테스트(가짜 에이전트 4종). 모델·AWS 호출 없이 가짜 어댑터로만 확인(D-120)
 - P06 에이전트 — 도구 3개(`search_clauses`·`get_clause`·`revision_chain`, 입력 스키마 검사·필터 강제·한 구현)와 로컬 실행기, 흐름 query → 시점 → 라우터(Strands, 모델 포트 어댑터) → 근거 → 작성 → 인용 검증(7단계·재작성 1회) → 최종, `cannot_answer` 사다리, 프롬프트 주입 방어(근거 블록 임의 접미사·무력화), 프롬프트 3개와 잠금(`versions.lock`), SSE 이벤트·예제 5종(`contracts/examples/sse/`), `app.query_log` 기록(`rqa_logwriter`), Runtime 진입점(`agent/app.py`, JWT `sub`)·컨테이너 정의(`agent/Dockerfile`, 빌드는 사람), 로컬 CLI(`python -m agent.cli ask … --fake`·`tool`·`--record`/`--replay`), Bedrock Converse·KB Retrieve 어댑터, 스택 `RqaAgent`(AgentCore Runtime `rqa_qa_runtime`·역할·SSM 모델 ID)와 `RqaData` Cognito(User Pool·그룹·SPA 클라이언트·도메인). 실제 모델·AWS 호출은 아직(H-76~H-83) (D-116~D-118)
 - P05 적재·KB·그래프 최소 — 매니페스트 검사 Lambda와 적재 상태 기계 `rqa-ingest`(계정 검사 → 잠금 → 문서별 파싱 → Glue → KB 수집 1회 → 잠금 해제·실행 기록), Glue `rqa-load`(판·조항 유효 구간, `meta.clause`, 그래프 노드 3종·간선 3종, 차집합 닫기와 50% 가드, 검토 줄, curated 조각·머리말·KB 사이드카, 레지스트리 판 확정, `kg/presence.json`, `--dry_run` 계획), KB `rqa-kb-main`(Aurora pgvector, Titan V2 1024, 데이터 소스 `curated/kb/`)·역할 5개·SSM `kb_id`·`kb_data_source_id`·`ingest_sfn_arn`, 시점 픽스처 10종, KB 스모크 `eval/kb_smoke.py`(사람이 실행), 최소 반출·복원 `make export`·`make restore`. 실제 AWS 배포·실행은 아직(H-70~H-75 · H-32) (D-115)
 - P03 날짜·결과 CSV — 날짜 식별 모듈 `rqa_common.dates`(근거 계층 6단계: API 필드 → 본문 시행 문구 → 화면 칸 → 본문 날짜 → 파일 이름 → 수집일, 날짜를 만들지 않는 안전장치, `check_needed` 코드, 사람이 "왜 이 날짜인가"를 보는 `explain` CLI), 결과 CSV 18칸 `rqa_common.collect_result`(UTF-8 BOM·CRLF, 수식 주입 방어, 픽스처 행 또는 한 실행(`--run`)으로 CSV), 수집 날짜 단계 연결·`date_rules` 로더 검사, 기관별 `date_rules` 초안(승인 전 `approved: false`), 시작값 `dates.*`. 승인·배포 확인은 사람(H-30 · H-64 · H-65) (D-113)
@@ -29,6 +30,7 @@
 
 ### Changed
 
+- P08 — KB 어댑터의 검색 유형을 인스턴스 값(`BedrockKb.search_type`, 기본 HYBRID)으로. 평가 `run_id` 형식 `eval-{qa|dates|parse}-{시각}-{sha7}`을 `04-data-model.md` 7절에 덧붙임(D-120)
 - P03·P04 병합 — 파싱의 판 확정이 P03 날짜 식별을 수집과 같은 본문 자르기·한도(`dates.*`)로 부름. 파서 버전 `parse-0.2.0`(날짜 모듈이 바뀌어 올림). 파싱 테스트를 실제 날짜 결과에 맞추고 수집일 근거 경로는 날짜 없는 픽스처로 시험 (D-114)
 - 리포 분리 — AI-DLC로 개발하는 쪽을 비공개 리포 `rqa-aidlc`(b)로 복제하고, 이 리포(a)는 AI-DLC 없이 개발. 작업 흐름(계획 승인 → 구현 지시 → PR → 머지 지시, 실행·배포는 사람)과 코드·테스트 규칙을 `AGENTS.md` 6·8절에 둠. 설계 기준선은 그대로이며 a의 유일한 정본 (D-105 · D-106 · D-107)
 - 문서 정리 — 받은 설계 원본을 루트 `inputs/`로 옮겨 따로 보존(`docs/`는 사람용만), 사람용 rqa 요약 `docs/overview.md` 추가, 사람용 문서(README·HANDOFF·DECISIONS-NEEDED·CONTRIBUTING·SECURITY·가이드 3개·문서 지도)를 확정된 설계에 맞춰 간결하게 다시 씀 (D-104)

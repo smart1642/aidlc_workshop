@@ -1,0 +1,1 @@
+{"qid": "G00", "type": "clause_search", "subtype": null, "agency": ["EMA"], "as_of": null, "q_ko": "<한국어 질문>", "q_en": "<English question>", "gold": [{"doc": "<doc_id>", "clause_key": "<clause_key>", "page": null, "quote": "<원문 그대로>", "locator": "clause"}], "alt_gold": [], "reference_answer": "<한두 문장>", "expected_facts": [], "split": "dev", "status": "draft"}

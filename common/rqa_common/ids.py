@@ -10,7 +10,7 @@ import hashlib
 import re
 import unicodedata
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from re import Pattern
 from typing import Optional, Union
 
@@ -39,6 +39,10 @@ TEXT_SHA_RE: Pattern[str] = re.compile(r"^sha256:[0-9a-f]{64}$")
 RUN_ID_RE: Pattern[str] = re.compile(
     r"^(collect|ingest|eval|qa)-\d{4}-\d{2}-\d{2}(-([2-9]|[1-9]\d{1,2}))?$"
 )
+# Evaluation runs (12-eval.md 4.1, D-120): `eval-{qa|dates|parse}-{YYYYMMDDTHHMMSSZ}-{git_sha 7}`.
+# `app.eval_run.run_id` and the eval/out/ file names only; not a manifest run_id.
+EVAL_KINDS: tuple[str, ...] = ("qa", "dates", "parse")
+EVAL_RUN_ID_RE: Pattern[str] = re.compile(r"^eval-(qa|dates|parse)-\d{8}T\d{6}Z-[0-9a-f]{7}$")
 # The manifest contract accepts this wider pattern (received 04 1).
 RUN_ID_CONTRACT_RE: Pattern[str] = re.compile(r"^[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?$")
 PARSER_VERSION_RE: Pattern[str] = re.compile(
@@ -91,6 +95,18 @@ def is_valid(kind: str, value: str) -> bool:
     except InvalidError:
         return False
     return True
+
+
+def make_eval_run_id(kind: str, moment: datetime, git_sha: str) -> str:
+    """`eval-{kind}-{UTC YYYYMMDDTHHMMSSZ}-{git_sha[:7]}` (D-120). A naive `moment` is UTC."""
+    if kind not in EVAL_KINDS:
+        raise InvalidError("eval kind must be one of " + ", ".join(EVAL_KINDS) + ": " + repr(kind))
+    sha = (git_sha or "")[:7].lower()
+    if not re.match(r"^[0-9a-f]{7}$", sha):
+        raise InvalidError("git_sha must start with 7 hex characters: " + repr(git_sha))
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(timezone.utc).replace(tzinfo=None)
+    return "eval-" + kind + "-" + moment.strftime("%Y%m%dT%H%M%SZ") + "-" + sha
 
 
 def check_version_id(v: str) -> str:

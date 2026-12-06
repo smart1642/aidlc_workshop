@@ -1,0 +1,5 @@
+site_code,url,kind,enacted_date,effective_date,revised_date,skip_fields,expected_check_needed,snippet,raw_key,annotator,checked_at,note
+PUB-EMA-001,https://example.org/ema/fake-guideline,regulation,,2024-08-01,,,,Date for coming into effect: 1 August 2024,raw/EMA/PUB-EMA-001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html,owner,2026-12-01,가짜 예시
+PUB-FDA-001,https://example.org/fda/fake-guidance,regulation,,2023-05-01,,,pattern_missing,,,owner,2026-12-01,결과에 날짜 없음(불일치 예)
+PUB-ICH-001,https://example.org/ich/fake-q0,regulation,,,,revised_date,date_conflict,,,owner,2026-12-01,revised_date는 건너뜀
+PUB-WHO-999,https://example.org/who/fake-missing,guideline,2020-01-01,,,,,,,owner,2026-12-01,결과 행 없음
