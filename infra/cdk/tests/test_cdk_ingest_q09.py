@@ -52,7 +52,10 @@ def _machine(s: Synth) -> dict[str, Any]:
 
 
 def test_ingest_guardrail_is_prompt_attack_only_standard_tier(dev: Synth) -> None:
-    (g,) = dev.resources("RqaAgent", "AWS::Bedrock::Guardrail").values()
+    guards = dev.resources("RqaAgent", "AWS::Bedrock::Guardrail")  # + Q14 G1 · G2 in phase 2
+    ((logical_id, g),) = [
+        (k, v) for k, v in guards.items() if v["Properties"]["Name"] == "rqa-ingest-guard"
+    ]
     props = g["Properties"]
     assert props["Name"] == "rqa-ingest-guard"
     content = props["ContentPolicyConfig"]
@@ -63,7 +66,8 @@ def test_ingest_guardrail_is_prompt_attack_only_standard_tier(dev: Synth) -> Non
     assert "guardrail-profile/apac.guardrail.v1:0" in json.dumps(props["CrossRegionConfig"])
     for absent in ("SensitiveInformationPolicyConfig", "TopicPolicyConfig", "WordPolicyConfig"):
         assert absent not in props
-    assert len(dev.resources("RqaAgent", "AWS::Bedrock::GuardrailVersion")) == 1
+    versions = dev.resources("RqaAgent", "AWS::Bedrock::GuardrailVersion").values()
+    assert sum(logical_id in json.dumps(v["Properties"]) for v in versions) == 1
 
 
 def test_guard_lambda_on_the_parse_role_with_the_guardrail(dev: Synth) -> None:
@@ -128,7 +132,8 @@ def test_without_sns_revision_no_topic_and_no_notice_states(synth) -> None:  # t
 
 def test_without_ingest_guard_the_lambda_answers_off(synth) -> None:  # type: ignore[no-untyped-def]
     s = synth(features="-ingest_guard,-map_b")
-    assert not s.resources("RqaAgent", "AWS::Bedrock::Guardrail")
+    guards = s.resources("RqaAgent", "AWS::Bedrock::Guardrail").values()
+    assert "rqa-ingest-guard" not in {g["Properties"]["Name"] for g in guards}
     env = _fns(s)["rqa-guard-lambda"]["Environment"]["Variables"]
     assert "RQA_INGEST_GUARD_ID" not in env
     parse = _statements(s, "RqaIngest", roles.PARSE_LAMBDA_ROLE)

@@ -251,7 +251,8 @@ def _resources(s: Synth, type_: str) -> dict[str, dict[str, Any]]:
 
 
 def test_guardrails_feature_makes_two_standard_guards_with_versions(synth: Any) -> None:
-    s = synth(features="+guardrails", nag_level="error")
+    # Q09's ingest guard (feature ingest_guard, map_b needs it) is a third one: off here
+    s = synth(features="+guardrails,-ingest_guard,-map_b", nag_level="error")
     guards = {p["Name"]: p for p in _resources(s, "AWS::Bedrock::Guardrail").values()}
     assert set(guards) == {"rqa-input-guard", "rqa-output-guard"}
     assert len(_resources(s, "AWS::Bedrock::GuardrailVersion")) == 2
@@ -313,7 +314,8 @@ def test_q14_is_off_in_phase_1_and_context_values_are_checked(dev: Synth, synth:
     env = _one(p1, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
     assert not any(k.startswith(("RQA_GUARDRAIL_", "RQA_MEMORY_")) for k in env)
     # phase 2 (the default since Q01, D-123): both guards and the memory are on
-    assert len(_resources(dev, "AWS::Bedrock::Guardrail")) == 2
+    names = {p["Name"] for p in _resources(dev, "AWS::Bedrock::Guardrail").values()}
+    assert names == {"rqa-input-guard", "rqa-output-guard", "rqa-ingest-guard"}  # + Q09 G3
     assert len(_resources(dev, "AWS::BedrockAgentCore::Memory")) == 1
     s = synth(
         features="+guardrails,+memory", guardrail_profile="us.guardrail.v1:0", memory_expiry_days=90
