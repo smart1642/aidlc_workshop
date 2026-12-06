@@ -179,6 +179,7 @@ def test_collect_sfn_role(dev: Synth) -> None:
         "events:PutTargets",
         "events:PutRule",
         "events:DescribeRule",
+        *roles.SFN_OBSERVE_ACTIONS,  # Q18: execution logs and X-Ray
     }
     assert "StepFunctionsGetEventsForStepFunctionsExecutionRule" in json.dumps(statements)
 

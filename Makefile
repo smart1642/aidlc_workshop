@@ -5,6 +5,7 @@
 # P04 targets: engine-smoke (kordoc on the local Node, needs npm network) · build-images (people only).
 # P05 targets: export restore (people only, scripts/ops/backup.py through scripts/ops.sh).
 # P07 targets: web (SPA lint/test/build on Node from .nvmrc, CI job `web`) · web-local (fake API on 8080).
+# Q18 target: export-full (people only, Aurora + registry -> s3 export/<id>/, scripts/ops/backup.py).
 # Later cards add theirs.
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -22,7 +23,7 @@ SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 2
 
 .PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit web web-local
-LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore
+LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore export-full
 .PHONY: $(LIFECYCLE)
 
 help: ## Show the targets
@@ -112,6 +113,8 @@ user: ## (people) first Cognito user from RQA_USER_EMAIL / RQA_USER_GROUP
 export: ## (people) S3 data, registry, Aurora -> RQA_EXPORT_DIR (default ~/rqa-export/<id>)
 	bash scripts/ops.sh $@
 restore: ## (people) RQA_EXPORT_DIR -> fresh deploy, then compare counts
+	bash scripts/ops.sh $@
+export-full: ## (people) Q18: Aurora CSV/JSONL + registry -> s3 export/<id>/ (30 days)
 	bash scripts/ops.sh $@
 
 policy: ## Repository policy check (scripts/check-policy.sh)

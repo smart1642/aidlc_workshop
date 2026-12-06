@@ -830,3 +830,26 @@ def grant_ocr(role: iam.Role, bucket: s3.IBucket) -> None:
             resources=[bucket.arn_for_objects(p) for p in OCR_PREFIXES],
         )
     )
+
+
+# Q18 (13 3.5 · D-112): state machine logs to CloudWatch Logs and X-Ray traces. The log delivery
+# actions and X-Ray take Resource "*" only (Step Functions docs); no other action is added.
+SFN_OBSERVE_ACTIONS = (
+    "logs:CreateLogDelivery",
+    "logs:GetLogDelivery",
+    "logs:UpdateLogDelivery",
+    "logs:DeleteLogDelivery",
+    "logs:ListLogDeliveries",
+    "logs:PutResourcePolicy",
+    "logs:DescribeResourcePolicies",
+    "logs:DescribeLogGroups",
+    "xray:PutTraceSegments",
+    "xray:PutTelemetryRecords",
+    "xray:GetSamplingRules",
+    "xray:GetSamplingTargets",
+)
+
+
+def grant_sfn_observe(role: iam.Role) -> None:
+    """`rqa-sfn-collect` / `rqa-sfn-ingest`: deliver execution logs and send traces (Q18)."""
+    role.add_to_policy(iam.PolicyStatement(actions=list(SFN_OBSERVE_ACTIONS), resources=["*"]))

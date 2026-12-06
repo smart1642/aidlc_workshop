@@ -169,8 +169,17 @@ def test_account_check_and_lock() -> None:
     assert lock["Catch"][0] == {
         "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"],
         "ResultPath": "$.error",
-        "Next": "Locked",
+        "Next": "WriteRunMetaLocked",
     }
+    # Q18 (04 3, D-095): the refused run records LOCKED without touching the lock or another run
+    locked = _state("WriteRunMetaLocked")
+    item = locked["Parameters"]["Item"]
+    assert item["PK"] == {"S.$": "States.Format('RUN#{}', $$.Execution.Name)"}
+    assert item["result_code"] == {"S": "LOCKED"}
+    assert "LOCK#INGEST" not in json.dumps(locked)
+    assert locked["Parameters"]["ConditionExpression"] == "attribute_not_exists(PK)"
+    assert locked["Next"] == "Locked"
+    assert locked["Catch"][0]["Next"] == "Locked"  # a failed record still ends in LOCKED
     assert _state("Locked") == {
         "Type": "Fail",
         "Error": "LOCKED",
@@ -437,3 +446,13 @@ def test_q09_revision_notice_marks_then_publishes_once() -> None:
     assert pub["Parameters"]["Message.$"] == "$.load_summary.summary.notice.message"
     assert "Retry" not in pub  # a timed-out publish may have gone out: never twice
     assert pub["Catch"][0]["Next"] == "ReleaseLock"
+
+
+def test_every_top_level_end_is_a_result_code() -> None:
+    """Q18 (13 11): alarms and metrics read one value; each Fail of the machine is a result code."""
+    from rqa_common.enums import ResultCode
+
+    codes = {c.value for c in ResultCode}
+    fails = {s["Error"] for s in ASL["States"].values() if s["Type"] == "Fail"}
+    assert fails <= codes
+    assert {"LOCKED", "LOAD_FAILED"} <= fails

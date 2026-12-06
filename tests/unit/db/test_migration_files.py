@@ -142,3 +142,17 @@ def test_q12_logwriter_review_grant_is_one_insert() -> None:
     ]
     assert "REVOKE INSERT ON review.item FROM rqa_logwriter;" in back
     assert "REVOKE USAGE ON SCHEMA review FROM rqa_logwriter;" in back
+
+
+def test_q18_daily_count_index_is_additive() -> None:
+    forward = _strip_comments(
+        (MIGRATIONS / "20261206_0120_query_log_user_day.sql").read_text("utf-8")
+    )
+    back = _strip_comments(
+        (MIGRATIONS / "20261206_0120_query_log_user_day_rollback.sql").read_text("utf-8")
+    )
+    statements = [s.strip() for s in forward.split(";") if s.strip()]
+    assert statements == [
+        "CREATE INDEX IF NOT EXISTS query_log_user_ts_idx ON app.query_log (user_sub, ts DESC)"
+    ]
+    assert "DROP INDEX IF EXISTS app.query_log_user_ts_idx;" in back

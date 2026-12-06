@@ -120,7 +120,14 @@ def _today_search(state: RequestState, deps: AgentDeps) -> list[dict[str, Any]]:
     items = (env.get("result") or {}).get("items") or [] if env["status"] == "ok" else []
     state.tool_log.append(
         ToolCallLog(
-            "search_clauses", {"query": query[:200]}, "code", env["status"], None, len(items)
+            "search_clauses",
+            {"query": query[:200]},
+            "code",
+            env["status"],
+            None,
+            len(items),
+            why="today_check",
+            top=items[0].get("clause_ver_id") if items else None,
         )
     )
     return items

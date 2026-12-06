@@ -44,6 +44,7 @@ from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3_deployment as s3deploy
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_ssm as ssm
+from aws_cdk import aws_stepfunctions as sfn
 from constructs import Construct
 
 from rqa_cdk import naming
@@ -269,13 +270,7 @@ class IngestStack(Stack):
             map_concurrency=ctx.map_concurrency,
         )
         self.collect_sfn = machine.state_machine
-        acknowledge(
-            self.collect_sfn,
-            "Execution history and the run summary in S3 are the 1st-phase record; state machine "
-            "logs and X-Ray come with the observability stack (Q18).",
-            "AwsSolutions-SF1",
-            "AwsSolutions-SF2",
-        )
+        self._observe(ctx, self.collect_sfn, sfn_role, "collect")
         acknowledge(
             self.collect_sfn,
             "The ${...} names in the definition are DefinitionSubstitutions, filled by "
@@ -376,6 +371,33 @@ class IngestStack(Stack):
             },
             description="rqa collect browser: Playwright render (06-collect-dates.md 14.3)",
         )
+
+    def _observe(
+        self, ctx: Ctx, machine: sfn.StateMachine, role: iam.Role, which: str
+    ) -> logs.LogGroup:
+        """Q18 (13 3.5, D-112): execution logs (ALL events, no execution data: inputs can hold
+        source text) to `/aws/vendedlogs/states/rqa-{which}` and X-Ray tracing."""
+        group = self._log_group(
+            ctx, "Logs-sfn-" + which, "/aws/vendedlogs/states/" + naming.name(which)
+        )
+        cfn = machine.node.default_child
+        if not isinstance(cfn, sfn.CfnStateMachine):  # pragma: no cover - CDK internals changed
+            raise TypeError("state machine L1 not found")
+        cfn.logging_configuration = sfn.CfnStateMachine.LoggingConfigurationProperty(
+            level="ALL",
+            include_execution_data=False,
+            destinations=[
+                sfn.CfnStateMachine.LogDestinationProperty(
+                    cloud_watch_logs_log_group=sfn.CfnStateMachine.CloudWatchLogsLogGroupProperty(
+                        log_group_arn=group.log_group_arn
+                    )
+                )
+            ],
+        )
+        cfn.tracing_configuration = sfn.CfnStateMachine.TracingConfigurationProperty(enabled=True)
+        roles.grant_sfn_observe(role)
+        machine.node.add_dependency(role)
+        return group
 
     def _log_group(self, ctx: Ctx, construct_id: str, name: str) -> logs.LogGroup:
         return logs.LogGroup(
@@ -696,13 +718,7 @@ class IngestStack(Stack):
         for job in self.glue_jobs.values():
             machine.state_machine.node.add_dependency(job)
         self.ingest_sfn = machine.state_machine
-        acknowledge(
-            self.ingest_sfn,
-            "Execution history and the run summary in S3 are the 1st-phase record; state machine "
-            "logs and X-Ray come with the observability stack (Q18).",
-            "AwsSolutions-SF1",
-            "AwsSolutions-SF2",
-        )
+        self._observe(ctx, self.ingest_sfn, sfn_role, "ingest")
         acknowledge(
             self.ingest_sfn,
             "The ${...} names in the definition are DefinitionSubstitutions, filled by "

@@ -64,12 +64,19 @@ def build_evidence(state: RequestState, store: ClauseStore) -> RequestState:
                 )
                 state.tool_log.append(
                     ToolCallLog(
-                        "get_clause", {"clause_ver_id": cvid}, "code", "error", e.code.value
+                        "get_clause",
+                        {"clause_ver_id": cvid},
+                        "code",
+                        "error",
+                        e.code.value,
+                        why="evidence",
                     )
                 )
                 continue
             state.tool_log.append(
-                ToolCallLog("get_clause", {"clause_ver_id": cvid}, "code", "ok", None, 1)
+                ToolCallLog(
+                    "get_clause", {"clause_ver_id": cvid}, "code", "ok", None, 1, "evidence", cvid
+                )
             )
             state.evidence_cache[cvid] = record
         if record.get("doc_status") == "draft" and not state.include_draft:

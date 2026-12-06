@@ -16,7 +16,7 @@ import uuid
 from collections.abc import Iterator, Mapping
 from typing import Any
 
-from agent import prompts, query_log
+from agent import log_fields, prompts, query_log
 from agent.evidence import evidence_chars
 from agent.flow import run
 from agent.memory import save_turn
@@ -97,13 +97,15 @@ def answer(request: Request, wiring: Wiring, emit: Emit) -> RequestState:
         cfg = model_cfg(wiring.deps.models)
         query_log.write(wiring.log_sql, state, cfg)
         save_turn(state, wiring.deps.memory, wiring.deps.memory_clients)
+        log_fields.emit_metrics(state)  # Q18 AG-17: EMF per request
         end = state.end_event or {}
         _log.event(
             "request",
             user_sub=request.user_sub,
             n_tool_calls=state.budget.tool_calls,
             n_llm_calls=state.budget.llm_calls,
-            tokens={"in": state.budget.tokens_in, "out": state.budget.tokens_out},
+            tokens=log_fields.tokens_field(state),
+            limit_hit=state.budget.hit,
             latency_ms=int(state.budget.elapsed() * 1000),
             as_of_source=state.as_of_source,
             evidence_chars=evidence_chars(state),
