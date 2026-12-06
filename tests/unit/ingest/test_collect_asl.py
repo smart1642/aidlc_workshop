@@ -19,6 +19,7 @@ SUBSTITUTIONS = {
     "DownloadFunctionArn",
     "FinalizeFunctionArn",
     "IngestStateMachineArn",
+    "ReasonFunctionArn",
 }
 
 
@@ -143,3 +144,50 @@ def test_should_ingest_and_start_ingest() -> None:
     assert start["Parameters"]["Input"]["manifest_key.$"] == "$.finalize.manifest_key"
     assert _state("Targets")["Catch"][0]["Next"] == "CollectFailed"
     assert _state("CollectFailed")["Error"] == "COLLECT_FAILED"
+
+
+def _rule(rule: dict[str, Any], data: dict[str, Any]) -> bool:
+    """The subset of Choice rules collect.asl.json uses (And · Or · StringEquals · IsPresent)."""
+    if "And" in rule:
+        return all(_rule(r, data) for r in rule["And"])
+    if "Or" in rule:
+        return any(_rule(r, data) for r in rule["Or"])
+    key = rule["Variable"].removeprefix("$.")
+    if "IsPresent" in rule:
+        return (key in data) == rule["IsPresent"]
+    return data.get(key) == rule["StringEquals"]
+
+
+def _after_download(result: dict[str, Any]) -> str:
+    choice = _state("Download", "SourceQueue", "NeedsReason")
+    for c in choice["Choices"]:
+        if _rule(c, result):
+            return str(c["Next"])
+    return str(choice["Default"])
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ({"status": "NEW", "kind": "regulation"}, "ReasonSummary"),
+        ({"status": "CHANGED", "kind": "version_of"}, "ReasonSummary"),
+        ({"status": "UNCHANGED", "kind": "regulation"}, "Downloaded"),
+        ({"status": "NEW", "kind": "list_page"}, "Downloaded"),
+        ({"status": "BLOCKED", "kind": "regulation"}, "Downloaded"),
+        ({"status": "NEW"}, "Downloaded"),
+    ],
+)
+def test_reason_step_only_for_new_versions(result: dict[str, Any], expected: str) -> None:
+    # Q01 (06-collect-dates.md 14.5): after the date step, NEW / CHANGED versions only
+    assert _state("Download", "SourceQueue", "DownloadDocument")["Next"] == "NeedsReason"
+    assert _after_download(result) == expected
+
+
+def test_reason_failure_passes_the_download_result_on() -> None:
+    task = _state("Download", "SourceQueue", "ReasonSummary")
+    assert task["Resource"] == "${ReasonFunctionArn}"
+    assert task["End"] is True
+    assert task["Catch"][0]["ResultPath"] == "$.reason_error"  # input (the result) is kept
+    failed = _state("Download", "SourceQueue", "ReasonFailed")
+    assert failed["ResultPath"] == "$.reason_outcome"
+    assert "Parameters" not in failed

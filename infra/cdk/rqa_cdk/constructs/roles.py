@@ -25,6 +25,7 @@ from rqa_cdk import naming
 DDL_LAMBDA_ROLE = naming.name("ddl", "lambda")
 COLLECT_LAMBDA_ROLE = naming.name("collect", "lambda")
 COLLECT_SFN_ROLE = naming.name("sfn", "collect")
+COLLECT_REASON_ROLE = naming.name("collect", "reason")  # Q01 (06 14.5): own role, no network
 MANIFEST_LAMBDA_ROLE = naming.name("manifest", "lambda")
 PARSE_LAMBDA_ROLE = naming.name("parse", "lambda")
 GLUE_ROLE = naming.name("glue")
@@ -182,6 +183,54 @@ def collect_lambda_role(
     )
     for group in log_groups:
         role.add_to_policy(_log_statement(group))
+    return role
+
+
+def collect_reason_role(
+    scope: Construct,
+    *,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+    model_arns: Sequence[str],
+    log_group: logs.ILogGroup,
+) -> iam.Role:
+    """`rqa-collect-reason` (Q01, 06 14.5): read raw/, update the version item and the result row
+    (GetItem + UpdateItem), SSM `/rqa/models/reason`, InvokeModel of the allowed models, KMS
+    through S3 / DynamoDB. No secret, no S3 write, no Aurora (D-102)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CollectReasonRole",
+        role_name=COLLECT_REASON_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-collect-reason Lambda (06-collect-dates.md 14.5)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["s3:GetObject"], resources=[bucket.arn_for_objects("raw/*")])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["dynamodb:GetItem", "dynamodb:UpdateItem"], resources=[table_arn]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(
+                    service="ssm", resource="parameter", resource_name="rqa/models/reason"
+                )
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    role.add_to_policy(
+        _kms_via(stack, key, ["s3", "dynamodb"], "kms:Decrypt", "kms:GenerateDataKey")
+    )
+    role.add_to_policy(_log_statement(log_group))
     return role
 
 
