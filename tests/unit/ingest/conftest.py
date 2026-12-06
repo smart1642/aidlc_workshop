@@ -8,7 +8,8 @@ from typing import Any
 
 import pytest
 
-if sys.version_info < (3, 12):  # ingest/ is Python 3.12 code; `make test-py39` checks rqa_common
+# ruff targets 3.12 for ingest/, but `make test-py39` collects this folder under 3.9
+if sys.version_info < (3, 12):  # noqa: UP036
     collect_ignore_glob = ["test_*.py"]
 
 
