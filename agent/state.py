@@ -28,6 +28,7 @@ class Request:
     as_of: str | None = None
     kb: str = "main"
     trace_id: str | None = None
+    client_id: str | None = None  # Q14: token `client_id` (memory only for the SPA client, D-084)
 
 
 @dataclass(frozen=True)
@@ -217,6 +218,9 @@ class RequestState:
     end_emitted: bool = False
     review_ids: list[str] = field(default_factory=list)
     compare_results: list[dict[str, Any]] = field(default_factory=list)  # Q13 compare_versions
+    # Q14 (09 11): which guard blocked (`input` / `output`) and the memory turn the query read
+    guard_blocked: str | None = None
+    memory_turn: dict[str, Any] | None = None
 
     @property
     def include_draft(self) -> bool:

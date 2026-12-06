@@ -190,3 +190,17 @@ web:
   confidence_mid: 0.5
   collected_at_cache_s: 60      # GET /api/auth/me collected_at (2.6)
   jwks_cache_s: 3600            # Cognito JWKS kept in the Lambda
+
+guardrails:
+  # 09-retrieval-agent.md 11.1 (Q14 Guardrails G1 rqa-input-guard · G2 rqa-output-guard, D-142).
+  grounding_min: 0.7            # G2 contextual grounding score; below it is recorded (blocked only with grounding_enforce)
+  grounding_enforce: false      # record first; turn on after the golden normal questions show 0 blocks (H-42)
+  timeout_s: 3                  # one ApplyGuardrail call (read timeout of the client)
+  max_source_chars: 100000      # TODO(확인 필요) grounding source limit of ApplyGuardrail (H-135); longer -> cut
+  max_query_chars: 1000         # TODO(확인 필요) query limit (H-135)
+  max_answer_chars: 5000        # TODO(확인 필요) guarded answer limit (H-135); longer -> cut, `guard.cut` recorded
+
+memory:
+  # 09-retrieval-agent.md 11.2 (Q14 AgentCore Memory, D-084 · D-143).
+  max_turns: 3                  # turns read by the query node (newest first); the newest one is used
+  timeout_s: 2                  # one Memory call (read timeout of the client)

@@ -1,12 +1,15 @@
 """The request flow: 6 node functions run by the Strands Graph of `agent/graph.py`
-(09-retrieval-agent.md 1.1 · 5.2 · 6 · 9, D-053 · D-054 · D-056 · D-058 · D-092, Q12).
+(09-retrieval-agent.md 1.1 · 5.2 · 6 · 9 · 11, D-053 · D-054 · D-056 · D-058 · D-092, Q12 · Q14).
 
-query -> as_of -> router (+ evidence) -> evaluate (+ re-search) -> compose -> verify -> final ->
-review. `run(request, deps, emit)` emits the SSE events of 05-contracts.md 5 in the order of 09 6
-and returns the state; exactly one end event (`final`, `abort` or `error`). `final` goes out from
-`verify` (or the first node that settles the answer) before `review` runs. A node whose request
-is already settled sends `stage{skip}`; `review` has no stage event (stage keeps 5 values). The
-cannot_answer ladder of 5.2 is `decide_reason`.
+(G1 + Memory) query -> as_of -> router (+ evidence) -> evaluate (+ re-search) -> compose ->
+verify (+ G2) -> final -> review. `run(request, deps, emit)` emits the SSE events of
+05-contracts.md 5 in the order of 09 6 and returns the state; exactly one end event (`final`,
+`abort` or `error`). `final` goes out from `verify` (or the first node that settles the answer)
+before `review` runs. A node whose request is already settled sends `stage{skip}`; `review`
+has no stage event (stage keeps 5 values). The cannot_answer ladder of 5.2 is `decide_reason`.
+Q14: Guardrails G1 / G2 are `agent/guard.py` (G1 at the start of `query`, G2 inside `verify`),
+Memory is `agent/memory.py` (read in `query` only, written by `agent/service.py` after the end
+event).
 """
 
 from __future__ import annotations
@@ -20,6 +23,8 @@ from agent import prompts, review
 from agent.evaluate import run_evaluate
 from agent.evidence import build_evidence
 from agent.graph import run_graph
+from agent.guard import check_input, check_output
+from agent.memory import inherit_filters, load_turn, memory_as_of
 from agent.nodes import IMPACT_NOTE, run_compose, run_query
 from agent.router import RETRYABLE_CODES, run_router
 from agent.sanitize import answer_lang, new_suffix
@@ -29,7 +34,7 @@ from agent.verify import code_checks, verify
 from rqa_common.dates import has_date_expression, resolve_as_of, today_kst
 from rqa_common.errors import RqaError
 from rqa_common.logging import get_logger, log_context
-from rqa_common.ports import LLM, Sql
+from rqa_common.ports import LLM, Guardrail, Memory, Sql
 
 _log = get_logger("agent.flow")
 DETAIL_TOOLS = "tool_unavailable"
@@ -53,6 +58,9 @@ class AgentDeps:
     clock: Callable[[], float] | None = None
     today: Callable[[], Any] = today_kst
     review_sql: Sql | None = None  # logwriter account for review.item (Q12, D-053)
+    guard: Guardrail | None = None  # Q14 Guardrails G1 / G2 (None = feature off)
+    memory: Memory | None = None  # Q14 AgentCore Memory (None = feature off)
+    memory_clients: frozenset[str] = frozenset()  # token client_ids that use Memory (D-084)
 
 
 def _check_time(state: RequestState) -> None:
@@ -79,6 +87,7 @@ def _meta(state: RequestState) -> dict[str, Any]:
 
 def _query_step(state: RequestState, deps: AgentDeps) -> None:
     cfg = deps.models.get("query")
+    load_turn(state, deps.memory, deps.memory_clients)  # the only Memory read (11.2)
     run_query(state, deps.llm, cfg)
     plan_as_of = ((state.plan or {}).get("filters") or {}).get("as_of")
     if (
@@ -90,7 +99,13 @@ def _query_step(state: RequestState, deps: AgentDeps) -> None:
         run_query(state, deps.llm, cfg, attempts=1)  # code guard: one more try (1.3)
         plan_as_of = ((state.plan or {}).get("filters") or {}).get("as_of")
         state.time_unresolved = not plan_as_of
-    resolved = resolve_as_of(state.request.as_of, plan_as_of, today=deps.today())
+    remembered = None
+    if state.memory_turn:
+        inherit_filters(state)
+        # a date written in this question is never replaced by the previous turn's (GR-28)
+        if not has_date_expression(state.request.question):
+            remembered = memory_as_of(state)
+    resolved = resolve_as_of(state.request.as_of, plan_as_of, remembered, today=deps.today())
     state.as_of, state.as_of_source = resolved.as_of, resolved.source
 
 
@@ -113,7 +128,7 @@ def _today_search(state: RequestState, deps: AgentDeps) -> list[dict[str, Any]]:
 
 def decide_reason(state: RequestState, deps: AgentDeps) -> tuple[str, list[dict[str, Any]]]:
     """(cannot_answer_reason, candidates) for an answer without evidence or citations (5.2)."""
-    if state.refused:
+    if state.refused or state.guard_blocked:
         return "guardrail", []
     candidates: list[dict[str, Any]] = []
     if state.as_of_source != "default":
@@ -189,6 +204,13 @@ def _check_tokens(state: RequestState) -> None:
 
 def query_node(state: RequestState, deps: AgentDeps) -> None:
     state.stage("query", "start")
+    if check_input(state, deps.guard):  # Guardrails G1 before any model call (5.2 rank 1)
+        resolved = resolve_as_of(state.request.as_of, None, today=deps.today())
+        state.as_of, state.as_of_source = resolved.as_of, resolved.source
+        state.emit(_meta(state))
+        state.stage("query", "done")
+        _cannot(state, "guardrail", [])
+        return
     _query_step(state, deps)
     plan = state.plan or {}
     if plan.get("question_type") == "impact" and "compare_versions" not in deps.tools.names():
@@ -291,12 +313,13 @@ def verify_node(state: RequestState, deps: AgentDeps) -> None:
         recomposed=recomposed,
         edge_low=state.budget.limits.edge_low_confidence,
     )
-    state.stage("verify", "done")
     if result.need_recompose and not recomposed:
+        state.stage("verify", "done")
         state.deleted = result.dropped
         state.recompose = True  # graph edge verify -> compose (once)
         return
     if result.cannot_answer or result.need_recompose:
+        state.stage("verify", "done")
         reason, cands = decide_reason(state, deps)
         if reason == "budget_exceeded":
             reason = "no_evidence"
@@ -306,6 +329,12 @@ def verify_node(state: RequestState, deps: AgentDeps) -> None:
     answer = result.answer
     if (state.plan or {}).get("impact_downgraded"):
         answer = answer.rstrip() + "\n" + IMPACT_NOTE[answer_lang(state.request.question)]
+    blocked = check_output(state, deps.guard, answer, result.citations)  # Guardrails G2 (rank 7)
+    state.stage("verify", "done")
+    if blocked:
+        _cannot(state, "guardrail", [])
+        _emit_end(state)
+        return
     state.answer_basis.update(
         code_checks(answer, result.citations, state.evidence_cache, state.revision_steps)
     )

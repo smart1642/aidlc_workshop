@@ -4,8 +4,9 @@ Runtime container image (agent/Dockerfile, arm64, built by cdk-assets at deploy)
 `rqa-qa-runtime` -> AgentCore Runtime `rqa_qa_runtime` (public network, JWT inbound with the
 Cognito User Pool of RqaData and the SPA client, Authorization header passed to the code, idle /
 max lifetime from context) -> SSM `/rqa/models/{node}` from config/models.yaml (D-100) and
-`/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2 (gateway, policy,
-tool Lambdas, memory, guardrails) is added by Q13 · Q14.
+`/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2: Q11 rerank, Q14
+Guardrails G1 · G2 (feature `guardrails`) and Memory (feature `memory`) in
+`constructs/guard_memory.py`; gateway, policy and tool Lambdas are added by Q13.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from constructs import Construct
 
 from rqa_cdk import naming
 from rqa_cdk.config import ContextError, Ctx
-from rqa_cdk.constructs import roles
+from rqa_cdk.constructs import guard_memory, roles
 from rqa_cdk.models import REPO_ROOT, invoke_arns, rerank_model_arn, runtime_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
@@ -84,6 +85,7 @@ class AgentStack(Stack):
                 "RQA_RERANK_REGION": ctx.rerank_region,
                 "RQA_RERANK_MODEL_ARN": rerank_arn,
             }
+        q14_env = self._guard_memory(ctx, data, role)
         acknowledge(
             role,
             "X-Ray, the ECR login token, Rerank (region condition) and PutMetricData (namespace "
@@ -122,6 +124,7 @@ class AgentStack(Stack):
                 "RQA_AURORA_DATABASE": naming.AURORA_DATABASE,
                 "RQA_LOG_LEVEL": "INFO",
                 **rerank_env,
+                **q14_env,
             },
         )
         self.runtime = runtime
@@ -133,3 +136,32 @@ class AgentStack(Stack):
             string_value=runtime.agent_runtime_arn,
             description="rqa infra value (03-architecture.md 4.4)",
         )
+
+    def _guard_memory(self, ctx: Ctx, data: DataStack, role: Any) -> dict[str, str]:
+        """Q14: Guardrails G1 · G2 and Memory with the Runtime permissions and variables."""
+        env: dict[str, str] = {}
+        if ctx.feature("guardrails"):
+            g1 = guard_memory.input_guard(self, ctx.guardrail_profile)
+            g2 = guard_memory.output_guard(self, ctx.guardrail_profile)
+            guard_memory.add_apply_guardrail(self, role, [g1, g2], ctx.guardrail_profile)
+            env.update(
+                {
+                    "RQA_GUARDRAIL_INPUT_ID": g1.guard_id,
+                    "RQA_GUARDRAIL_INPUT_VERSION": g1.guard_version,
+                    "RQA_GUARDRAIL_OUTPUT_ID": g2.guard_id,
+                    "RQA_GUARDRAIL_OUTPUT_VERSION": g2.guard_version,
+                }
+            )
+        if ctx.feature("memory"):
+            if data.spa_client is None:  # pragma: no cover - checked by _runtime first
+                raise ContextError("feature memory needs feature cognito (SPA client)")
+            mem = guard_memory.memory(self, ctx.memory_expiry_days)
+            guard_memory.grant_memory(mem, role)
+            env.update(
+                {
+                    "RQA_MEMORY_ID": mem.memory_id,
+                    # Memory only for the SPA client; M2M and evaluation clients skip it (D-084)
+                    "RQA_MEMORY_CLIENT_IDS": data.spa_client.user_pool_client_id,
+                }
+            )
+        return env

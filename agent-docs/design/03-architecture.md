@@ -435,6 +435,8 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
 | `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
+| `RQA_GUARDRAIL_INPUT_ID` · `RQA_GUARDRAIL_INPUT_VERSION` · `RQA_GUARDRAIL_OUTPUT_ID` · `RQA_GUARDRAIL_OUTPUT_VERSION` | Guardrails G1·G2 ID와 버전(CDK 기능 `guardrails`). 없으면 가드 없이 돈다 | Runtime | [2차] Q14 |
+| `RQA_MEMORY_ID` · `RQA_MEMORY_CLIENT_IDS` | AgentCore Memory ID · Memory를 쓰는 토큰 `client_id`(쉼표 구분, SPA 클라이언트, D-084 · D-143) | Runtime | [2차] Q14 |
 | `RQA_TEST_PG_DSN` | 로컬·CI PostgreSQL 접속 문자열. 없으면 `pg` 테스트를 건너뛴다(`15-test-strategy.md`) | `pg` 테스트(`adapters/pg_local.py`) | [1차] P01 |
 | `RQA_USER_EMAIL` · `RQA_USER_GROUP` | 첫 사용자 이메일 · 그룹(기본 `admin`). 파일·로그에 남기지 않는다 | `make user`(사람) | [1차] P06 |
 | `RQA_EXPORT_DIR` | 반출 폴더(리포 밖, 기본 `~/rqa-export/{export_id}/`) | `make export`·`restore`(사람) | [1차] P05 |
