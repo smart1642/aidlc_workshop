@@ -1,0 +1,4 @@
+# Agency groups for agency_compare questions (06-collect-dates.md 3, received 06 §1).
+# Keys are group names, values are `source` codes of config/sources.yaml (the loader checks them).
+KR: [LAW, MFDS]
+EU: [EC, EMA]

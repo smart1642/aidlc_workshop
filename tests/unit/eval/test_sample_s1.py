@@ -196,6 +196,8 @@ def test_reproduces_config_s1_sample_byte_for_byte(tmp_path: Path) -> None:
             str(REPO_ROOT / "config/targets_public.csv"),
             "--must",
             str(REPO_ROOT / "config/s1_must.csv"),
+            "--sources",
+            str(REPO_ROOT / "config/sources.yaml"),
             "--out",
             str(out),
         ]
