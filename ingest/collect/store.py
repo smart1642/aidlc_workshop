@@ -9,9 +9,10 @@ judge (core.judge) -> exactly one TransactWriteItems in one of three shapes:
 - no version (UNCHANGED, BLOCKED/NOT_FOUND/ERROR/QUARANTINED, list_page, not_a_regulation):
   LATEST url/etag/last_modified (UNCHANGED regulation) + RES Put + DOC Put.
 
-A cancellation whose failed conditions are the VER Put (the same version already exists) and,
-in the newer shape, the LATEST Put that already points to it, is a duplicate: RES and DOC are written again and the row points to that version. Any other
-cancellation (LATEST race included) writes RES and DOC only, as ERROR(registry_conflict).
+A cancellation whose failed conditions are the VER Put (the same version already exists)
+and, in the newer shape, the LATEST Put that already points to it, is a duplicate: RES and DOC
+are written again and the row points to that version. Any other cancellation (LATEST race
+included) writes RES and DOC only, as ERROR(registry_conflict).
 Writes go through rqa_common ports only (Registry, ObjectStore).
 """
 
