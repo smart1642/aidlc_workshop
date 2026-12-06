@@ -251,3 +251,45 @@ def test_block_list_and_tables() -> None:
         '<table><tr><td rowspan="2">a</td><td>b</td></tr><tr><td>c</td></tr></table>'
     )
     assert table_shape(spans) == (True, False)
+
+
+def test_sdk_engine_starts_once_and_replaces_a_broken_worker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import kordoc
+
+    from ingest.parse.adapters import kordoc as adapter
+
+    events: list[str] = []
+
+    class Result:
+        def __init__(self) -> None:
+            self.raw = {"success": True, "blocks": []}
+
+    class Client:
+        def __init__(self, **kwargs: Any) -> None:
+            events.append("new " + str(kwargs["request_timeout"]))
+
+        def start(self) -> Client:
+            events.append("start")
+            return self
+
+        def parse_bytes(self, data: bytes, **opts: Any) -> Result:
+            assert opts == {"ocr": False, "images": False}
+            if data == b"crash":
+                raise kordoc.KordocWorkerCrashed("gone")
+            return Result()
+
+        def close(self) -> None:
+            events.append("close")
+
+    monkeypatch.setattr(kordoc, "KordocClient", Client)
+    monkeypatch.setattr(adapter, "_CLIENT", None)
+    monkeypatch.setenv("RQA_KORDOC_TIMEOUT_S", "5")
+    assert adapter.sdk_engine(b"a") == {"success": True, "blocks": []}
+    assert adapter.sdk_engine(b"b")["success"]
+    with pytest.raises(AdapterError, match="KordocWorkerCrashed"):
+        adapter.sdk_engine(b"crash")
+    assert adapter._CLIENT is None
+    adapter.sdk_engine(b"c")
+    assert events == ["new 5.0", "start", "close", "new 5.0", "start"]

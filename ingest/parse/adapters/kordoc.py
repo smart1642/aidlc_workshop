@@ -51,13 +51,15 @@ def sdk_engine(data: bytes) -> Mapping[str, Any]:
         from kordoc import KordocClient, KordocError
     except ImportError as e:  # pragma: no cover - the parse group installs it
         raise AdapterError(ADAPTER, "kordoc SDK is not installed") from e
-    if _CLIENT is None:
-        timeout = float(os.environ.get("RQA_KORDOC_TIMEOUT_S", "600"))
-        _CLIENT = KordocClient(request_timeout=timeout)
     try:
+        if _CLIENT is None:
+            timeout = float(os.environ.get("RQA_KORDOC_TIMEOUT_S", "600"))
+            _CLIENT = KordocClient(request_timeout=timeout).start()  # spawns the Node worker
         result = _CLIENT.parse_bytes(data, **PARSE_OPTIONS)
     except KordocError as e:
-        _CLIENT = None  # a crashed or timed-out worker is replaced on the next call
+        client, _CLIENT = _CLIENT, None  # a crashed or timed-out worker is replaced next call
+        if client is not None:
+            client.close()
         raise AdapterError(ADAPTER, "engine error " + type(e).__name__) from None
     raw: Mapping[str, Any] = result.raw
     return raw
