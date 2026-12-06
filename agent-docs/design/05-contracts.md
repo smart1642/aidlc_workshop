@@ -529,7 +529,9 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작 | — |
 | Q06 | blocks · report · S3 | `src.adapter = textract` · `blocks[].ocr_conf` · `report.scan_pages` 쓰기 시작 · S3 `_ocr/textract.json` · `review.item.kind` `ocr_low_conf`. `parser_version`에는 마디를 더하지 않는다(semver를 올린다 — D-039) | — |
 | Q06 | clauses | `method` 값 `outline` · `parts_only` 추가(MINOR) · `table_rows` · `webpage` 쓰기 시작 | D-074 |
-| Q07 | clauses | `method = baseline` 쓰기 시작 · `clauses[].rules_reviewed` | — |
+| Q06 | clauses · sources · report · clause_rules | MINOR `1.1`(옛 사본 `contracts/examples/history/{clauses,sources,report,clause_rules}@1.0.{json,schema.json}`): `report.compared_table{found, blocks, article_lines, diff_lines}` · `clause_rules` 선택 방식 `outline`·`parts_only`·`table_rows`·`webpage` · `sequences.upper_letters` · 방식 칸 `symbols`·`min_markers` · 최상위 `cleanup`·`compared_table` · `sources` `parse.method` 값 `outline`·`parts_only` | D-124 |
+| Q06 | S3 | `_ocr/scan.pdf`(스캔 쪽만) · `_ocr/out/{JobId}/{n}`(Textract `OutputConfig`) · `_ocr/textract.json` 내부 형식 `rqa-ocr-1`(계약 아님) · 파싱 Lambda 답 `status = needs_ocr` · 입력 칸 `ocr`·`ocr_job_id`·`ocr_failed` | D-124 · D-125 |
+| Q07 | clauses | `method = baseline` 쓰기 시작 · `clauses[].rules_reviewed`(Q06부터 문서 행 `reviewed_hash`가 있을 때) · 검토 사유 `baseline` · 파싱 요약 칸 `method` | D-126 |
 | Q08 | Aurora · 레지스트리 · S3 · tool_outputs | `meta.clause_change` 행(테이블은 1차 생성) · 판 `status` `REVISED` · `EDITORIAL` · 속성 `revision_counts` · S3 `staging/change/` · `revision_chain`의 `change_class` · `summary` · `change_type` 6값 · `review.item.kind` `change_low_conf` · 유사도 짝 `SUPERSEDES` `props.sim` | D-048 · D-103 |
 | Q09 | manifest · 레지스트리 | `action = invalidate` · `trigger = reprocess` · `reason` · `version_id` · `force_reprocess` · `trust` 읽기 쓰기 시작 · `doc_status = invalid` 전환과 curated 삭제 · 무효화 뒤 다시 잇기·구간 닫기 · `result_code` `LOAD_HELD` · 속성 `notified_at` | D-042 · D-076 |
 | Q09 | 검토 | `review.item.kind` `guardrails`(적재 `Guardrails G3`, `rqa-ingest-guard`) | — |

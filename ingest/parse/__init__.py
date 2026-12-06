@@ -3,8 +3,10 @@
 raw/ -> blocks.json -> clauses.json + report.json under
 `parsed/{source}/{doc_id}/{file_sha}/{parser_version}/`.
 
-Layers: `rules` (clause_rules.yaml loader), `adapters/` (format -> common blocks), `headers`
-(running headers / footers), `split/` (blocks -> clauses, clause_key normalization), `quality`
+Layers: `rules` (clause_rules.yaml loader), `adapters/` (format -> common blocks; `textract` for
+scan pages, Q06), `headers` (running headers / footers), `textfix` (small text rules, hyphens,
+translation blocks, 신구조문 대비표, Q06), `tables` (table -> rows, Q06), `split/` (blocks ->
+clauses, clause_key normalization; `baseline` fallback in `pipeline`, Q07), `quality`
 (report.json), `version` (parser_version), `pipeline` (one document, no AWS), `handler`
 (the `rqa-parse-lambda` container entry point), `cli` (local runs).
 

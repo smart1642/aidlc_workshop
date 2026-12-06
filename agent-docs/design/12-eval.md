@@ -116,7 +116,7 @@
 | --- | --- |
 | 사례 6~8개 | 받은 11의 대상 형식: 식약처 고시 HWPX · 예전 고시 HWP5 · 게시판 PDF · 행정규칙 API XML · eCFR 21 CFR 211 일부 · EMA·WHO PDF 각 1 · 스캔 쪽 섞인 PDF |
 | 원문 범위 | H-28에서 이용 조건을 확인해 `sources.yaml`의 `license`에 적은 출처만 **짧은 발췌**로 `source.*`에 둔다. 그 밖(확인 전 포함)은 형식별 구조를 흉내 낸 **직접 쓴 합성 글**이다. 이용 조건 판단은 사람(H-28) 몫이고 확인 전 기본은 합성 글이다(D-101, D-067 그대로, Q07부터). 에이전트가 만들 수 없는 형식(HWP5 등, 추정)은 사람이 저장하거나 어댑터 출력 픽스처(`kordoc` 출력 · `_ocr`)로 대신한다 |
-| 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` |
+| 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` + 실행 입력 `case.yaml`(출처·문서 행·kordoc/`_ocr` 픽스처 파일, D-126). 실행기 `eval/parse_ci.py` |
 | `expected.yaml` | `clauses: [{clause_key, start_text(앞 30자), text_sha?, n_tables, merged_cells: bool}]` · `scan_pages: []` · `status: draft 또는 verified` |
 | 분리 | `dev/`(개발 중 보는 것)와 `holdout/`(parse-ci만 보는 것). 파서 규칙을 고칠 때 `holdout/` 정답을 보고 맞추지 않는다 |
 | 만드는 법 | Claude 초안(`status: draft`) → 사람 검수(H-44) → `verified` |
