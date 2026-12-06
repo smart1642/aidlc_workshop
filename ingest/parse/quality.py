@@ -8,6 +8,7 @@
 | empty clause | body without characters | parse_below |
 | coverage | page word multiset of blocks vs the clauses covering that page | parse_below |
 | tables | a table whose rows have different widths | table_mismatch |
+| scan pages | scan pages without a Textract result (Q06: `ocr_pages` covers them) | parse_below |
 | keys / schemas | invalid or duplicate key, schema failure | parse_below, the version fails |
 
 Coverage words: NFKC, split on white space, punctuation and symbols removed. The block side
@@ -163,6 +164,8 @@ def evaluate(
     expected_clauses: int | None,
     thresholds: Mapping[str, Any],
     scan_pages: Sequence[int] = (),
+    ocr_pages: Sequence[int] = (),
+    compared_table: Mapping[str, Any] | None = None,
     blocks_ok: bool = True,
     clauses_ok: bool = True,
     extra_problems: Iterable[tuple[str, str]] = (),
@@ -209,7 +212,7 @@ def evaluate(
     tables = table_stats(res)
     if tables["row_col_mismatch"]:
         problems.append((ReviewKind.TABLE_MISMATCH.value, "row_col_mismatch"))
-    if scan_pages:
+    if set(scan_pages) - set(ocr_pages):  # scan pages Textract did not read (Q06)
         problems.append((ReviewKind.PARSE_BELOW.value, "scan_pages"))
     if not blocks_ok:
         problems.append((ReviewKind.PARSE_BELOW.value, "blocks_schema"))
@@ -232,6 +235,7 @@ def evaluate(
         "length": length_stats(res, piece_max),
         "tables": tables,
         "scan_pages": list(scan_pages),
+        **({"compared_table": dict(compared_table)} if compared_table else {}),
         "schema_ok": {"blocks": blocks_ok, "clauses": clauses_ok},
         "verdict": "review" if problems else "ok",
         "review_kinds": kinds,

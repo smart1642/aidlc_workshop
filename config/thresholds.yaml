@@ -15,6 +15,7 @@ parse:
   clause_drop_ratio: 0.5        # clause_count below expected * this (or 0) -> rules_mismatch (D-040)
   coverage_page_min: 0.98       # page word coverage below this -> coverage.pages_low
   known_gaps: []                # regexes of block texts known to be left out (counted in coverage.known)
+  ocr_conf_min: 80              # Q06: mean Textract line confidence of a scan page below this -> ocr_low_conf (추정)
   gold:
     # 12-eval.md 9.1 parse metrics (P08 compare functions eval/parse_gold.py; cases and parse-ci are Q07).
     boundary_f1_min: 0.95       # clause boundary F1, mean over cases
