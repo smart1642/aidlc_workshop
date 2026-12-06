@@ -1,5 +1,11 @@
 """`rqa-collect-finalize` (06-collect-dates.md 6.4): manifest, run summary, missing rows.
 
+Input `{targets_key, map_result}`: Q04 (14.1) `map_result` is the Download Distributed Map's
+`ResultWriterDetails`; the per-source results are read from S3 (ingest/collect/mapresult.py).
+`discovered` (the per-source results inline) is still read when there is no `map_result`.
+Rows of a source whose child execution FAILED are `missing_result` (counts.partial) and the
+source is named in the summary warnings.
+
 - rows of FAILED sources -> ERROR(discover_failed); rows the state machine caught ->
   ERROR(lambda_error); other input rows without a result -> NOT_FOUND(missing_result) and
   counts.partial = true;
@@ -26,7 +32,7 @@ from rqa_common.config import bundle_path
 from rqa_common.enums import ResultCode
 from rqa_common.schemas import MANIFEST_SCHEMA_VERSION
 
-from .. import reason
+from .. import mapresult, reason
 from ..core import VERSIONED_KINDS, R
 from ..pipeline import Early, early_result
 from ..store import manifest_items, res_sk
@@ -69,7 +75,13 @@ def golden_codes() -> set[str]:
 def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     data = deps.store.get_json(str(event["targets_key"]))
     run_id, trigger = data["run_id"], data["trigger"]
-    discovered = as_list(event.get("discovered"))
+    lost: list[str] = []  # sources whose Distributed Map child execution FAILED
+    if event.get("map_result"):
+        details = event["map_result"]
+        discovered = mapresult.read(deps.store.objects, details, run_id)
+        lost = mapresult.failed_sources(deps.store.objects, details, run_id)
+    else:
+        discovered = as_list(event.get("discovered"))
     failed = {d.get("source") for d in discovered if d.get("status") == "FAILED"}
     returned = [r for d in discovered for r in as_list(d.get("results"))]
     # the state machine's Catch Pass returns {site_code, status: ERROR, reason: lambda_error}
@@ -125,6 +137,7 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         failed,
         golden_codes(),
         quote_pass_min=deps.thresholds.get_float("reason.quote_pass_min"),
+        lost=lost,
     )
     lines = review_lines(results)
     if lines:
@@ -208,6 +221,7 @@ def build_summary(
     golden: set[str],
     *,
     quote_pass_min: float = 0.7,
+    lost: Sequence[str] = (),
 ) -> dict[str, Any]:
     """summary.json (06 6.4; `reason` = the Q01 quote check pass rate, 14.5)."""
     table: dict[str, dict[str, int]] = {}
@@ -252,6 +266,11 @@ def build_summary(
         warnings.append("user_agent contact is empty (CDK context collector_contact, H-25)")
     if failed:
         warnings.append("discover FAILED for sources: " + ", ".join(sorted(map(str, failed))))
+    if lost:
+        warnings.append(
+            "Download child execution FAILED for sources (rows missing_result): "
+            + ", ".join(sorted(lost))
+        )
     reason_rate = reason.pass_rate([r for r in results if not r.get("dup_of")])
     if reason_rate["rate"] is not None and reason_rate["rate"] < quote_pass_min:
         warnings.append(

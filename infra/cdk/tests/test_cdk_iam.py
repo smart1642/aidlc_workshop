@@ -29,6 +29,7 @@ RQA_ROLES = {
     roles.QA_RUNTIME_ROLE,
     roles.WEB_API_ROLE,
     roles.WEBCFG_LAMBDA_ROLE,
+    roles.SCHEDULER_ROLE,
 }
 # Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
 # PutMetricData (namespace condition) of `rqa-qa-runtime`.
