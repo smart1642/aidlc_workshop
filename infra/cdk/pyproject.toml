@@ -1,0 +1,25 @@
+# rqa-cdk: the one CDK (Python) app (agent-docs/design/13-infra-security-ops.md 1.1). uv workspace
+# member (03-architecture.md 3.2); the root dependency group `cdk` installs it. The CDK CLI itself
+# is pinned in package.json and run with `npx cdk` (03-architecture.md 2.3, D-102).
+[project]
+name = "rqa-cdk"
+version = "0.1.0"
+description = "rqa CDK app: RqaSecurity, RqaNetwork, RqaData (P01) and later stacks"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "aws-cdk-lib==2.278.0",
+  "constructs==10.8.1",
+  "cdk-nag==3.1.0",
+  "rqa-common",
+]
+
+[tool.uv.sources]
+rqa-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "rqa_cdk"
+module-root = ""
