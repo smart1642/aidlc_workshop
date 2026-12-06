@@ -1,0 +1,90 @@
+{
+  "run": {
+    "run_id": "eval-qa-20261205T010000Z-abc1234",
+    "ts": "2026-12-05 01:00:00",
+    "kind": "qa",
+    "git_sha": "abc1234",
+    "profile": "aws",
+    "models": {
+      "compose": "m"
+    },
+    "prompt_ver": {
+      "compose": "compose@2"
+    },
+    "parser_version": null,
+    "metrics": {
+      "r5_strict": 0.8
+    },
+    "by_type": {
+      "single": {
+        "n": 3
+      }
+    },
+    "gate_keys": {
+      "gold_cited_rate": 0.7,
+      "promptfoo_fail": 0
+    },
+    "status": "ok",
+    "split": "all",
+    "lang": null,
+    "fake": null,
+    "delta": null,
+    "cost": null
+  },
+  "items": [
+    {
+      "q_id": "G01",
+      "q_type": "single",
+      "passed": false,
+      "router_ok": null,
+      "all_agencies_cited": null,
+      "scores": {
+        "r5": 0
+      },
+      "expected": null,
+      "actual": {
+        "trace": {
+          "tools": [
+            "search_clauses"
+          ]
+        },
+        "trace_id": "1-abc"
+      },
+      "trace": {
+        "tools": [
+          "search_clauses"
+        ]
+      },
+      "trace_id": "1-abc"
+    },
+    {
+      "q_id": "G02",
+      "q_type": "single",
+      "passed": true,
+      "router_ok": null,
+      "all_agencies_cited": null,
+      "scores": {
+        "r5": 1
+      },
+      "expected": null,
+      "actual": {},
+      "trace": null,
+      "trace_id": null
+    },
+    {
+      "q_id": "G03",
+      "q_type": "multi",
+      "passed": true,
+      "router_ok": null,
+      "all_agencies_cited": null,
+      "scores": {
+        "r5": 1
+      },
+      "expected": null,
+      "actual": {},
+      "trace": null,
+      "trace_id": null
+    }
+  ],
+  "next_cursor": null
+}

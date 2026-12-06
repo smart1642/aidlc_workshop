@@ -1,0 +1,65 @@
+{
+  "collect": {
+    "run_id": "collect-2026-12-06",
+    "result_code": "COLLECT_PARTIAL",
+    "trigger": "schedule",
+    "counts": {
+      "new": 1,
+      "error": 1
+    }
+  },
+  "ingest": {
+    "run_id": "ingest-2026-12-06",
+    "result_code": "OK",
+    "manifest_run_id": "collect-2026-12-06"
+  },
+  "sources": [
+    {
+      "source": "FDA",
+      "rows": 3,
+      "ok": 1,
+      "failed": 1,
+      "blocked": 1,
+      "new_versions": 1,
+      "structure_changed": 1
+    },
+    {
+      "source": "MFDS",
+      "rows": 2,
+      "ok": 2,
+      "failed": 0,
+      "blocked": 0,
+      "new_versions": 1,
+      "structure_changed": 0
+    }
+  ],
+  "items": [
+    {
+      "source": "FDA",
+      "site_code": "PUB-FDA-001",
+      "row_status": "NEW",
+      "reason": "manual_required",
+      "version_name": "Rev. 2",
+      "effective_date": null,
+      "revised_date": null,
+      "check_needed": null,
+      "source_url": null,
+      "reason_summary": null,
+      "fetched_at": null
+    },
+    {
+      "source": "MFDS",
+      "site_code": "PUB-MFDS-001",
+      "row_status": "CHANGED",
+      "reason": "manual_required",
+      "version_name": null,
+      "effective_date": null,
+      "revised_date": null,
+      "check_needed": null,
+      "source_url": null,
+      "reason_summary": null,
+      "fetched_at": null
+    }
+  ],
+  "next_cursor": null
+}

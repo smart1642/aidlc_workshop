@@ -1,0 +1,57 @@
+{
+  "run_id": "collect-2026-12-06",
+  "items": [
+    {
+      "site_code": "PUB-MFDS-001",
+      "url": "https://example.org/PUB-MFDS-001",
+      "kind": "regulation",
+      "version_name": "제2024-30호",
+      "enacted_date": "",
+      "effective_date": "2024-08-01",
+      "revised_date": "",
+      "date_basis": "text_effective",
+      "date_snippet": "",
+      "confidence": 0.7,
+      "is_current": true,
+      "status": "NEW",
+      "reason_summary": "",
+      "reason_quote": "",
+      "source_url": "",
+      "check_needed": "date_conflict",
+      "ref_enfc": "",
+      "diff_vs_ref": "",
+      "source": "MFDS",
+      "history": [
+        {
+          "version_id": "2024-08-01",
+          "version_label": "제2024-30호",
+          "doc_status": "final",
+          "date_basis": "text_effective",
+          "enacted_date": null,
+          "effective_date": "2024-08-01",
+          "revised_date": null,
+          "reason_summary": null,
+          "revision_counts": {
+            "substantive": 2
+          },
+          "valid_from": "2024-08-01",
+          "valid_to": "9999-12-31"
+        },
+        {
+          "version_id": "2021-03-01",
+          "version_label": null,
+          "doc_status": "final",
+          "date_basis": null,
+          "enacted_date": null,
+          "effective_date": null,
+          "revised_date": null,
+          "reason_summary": null,
+          "revision_counts": null,
+          "valid_from": "2021-03-01",
+          "valid_to": "2024-08-01"
+        }
+      ]
+    }
+  ],
+  "next_cursor": null
+}

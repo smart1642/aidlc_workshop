@@ -16,14 +16,21 @@ def load_json(path: Path) -> Any:
 
 
 HISTORY = EXAMPLES / "history"
+# Web API response schemas (Q15 · Q19, D-171): checked against the API responses in
+# web/api/tests/test_web_contracts.py, not through rqa_common.schemas models.
+WEB_API = CONTRACTS / "api"
+WEB_API_EXAMPLES = EXAMPLES / "api"
 
 
 def example_files() -> list[Path]:
-    """Every current contract example (ids.json is a vector file; history/ holds old versions)."""
+    """Every current contract example (ids.json is a vector file; history/ holds old versions;
+    api/ holds the web API examples, D-171)."""
     return sorted(
         p
         for p in EXAMPLES.rglob("*.json")
-        if p.name != "ids.json" and not p.is_relative_to(HISTORY)
+        if p.name != "ids.json"
+        and not p.is_relative_to(HISTORY)
+        and not p.is_relative_to(WEB_API_EXAMPLES)
     )
 
 

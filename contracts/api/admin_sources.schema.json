@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/admin_sources.schema.json",
+  "x-schema-version": "1.0",
+  "title": "AdminSourcesResponse",
+  "description": "GET /api/admin/sources (Q15 WB-14, admin): 배포된 sources.yaml + 최근 수집 실행의 출처별 상태·신선도",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "run": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "finished_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "freshness_hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "finished_at",
+        "freshness_hours"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stratum": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trust": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site_code_pattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "n_docs": {
+            "type": "integer"
+          },
+          "date_rules_approved": {
+            "type": "boolean"
+          },
+          "same_label_policy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_run_rows": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "date_rules_approved",
+          "last_run_rows"
+        ]
+      }
+    },
+    "editable": {
+      "const": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "run",
+    "items",
+    "editable"
+  ]
+}

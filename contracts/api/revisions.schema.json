@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/revisions.schema.json",
+  "x-schema-version": "1.0",
+  "title": "RevisionsResponse",
+  "description": "GET /api/revisions (Q15 WB-15): 최근 수집·적재, 출처별 상태, 새 판이 나온 행(items)",
+  "type": "object",
+  "properties": {
+    "collect": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "result_code": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "finished_at": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "object"
+        },
+        "manifest_run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ]
+    },
+    "ingest": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "result_code": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "finished_at": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "object"
+        },
+        "manifest_run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer"
+          },
+          "ok": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "blocked": {
+            "type": "integer"
+          },
+          "new_versions": {
+            "type": "integer"
+          },
+          "structure_changed": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "ok",
+          "failed",
+          "blocked",
+          "new_versions",
+          "structure_changed",
+          "source"
+        ]
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "site_code": {
+            "type": "string"
+          },
+          "row_status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effective_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revised_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "check_needed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason_summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fetched_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "site_code",
+          "row_status"
+        ]
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "다음 쪽 커서(불투명). null이면 끝(11-web.md 10)"
+    }
+  },
+  "required": [
+    "collect",
+    "ingest",
+    "sources",
+    "items",
+    "next_cursor"
+  ]
+}

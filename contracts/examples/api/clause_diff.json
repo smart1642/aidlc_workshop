@@ -1,0 +1,84 @@
+{
+  "clause_key": "MFDS/MFDS-GMP-REG/제12조",
+  "from_key": "MFDS/MFDS-GMP-REG/제11조",
+  "from": {
+    "clause_ver_id": "MFDS/MFDS-GMP-REG/제11조@2021-03-01",
+    "clause_key": "MFDS/MFDS-GMP-REG/제11조",
+    "doc_id": "MFDS-GMP-REG",
+    "agency": "MFDS",
+    "section_path": [
+      "제12조"
+    ],
+    "number": "제12조",
+    "version_id": "2021-03-01",
+    "version_label": "2021-03-01 개정",
+    "valid_from": "2021-03-01",
+    "valid_to": "2024-08-01",
+    "published_at": null,
+    "effective_override": null,
+    "doc_status": "final",
+    "version_basis": "effective",
+    "window_state": "closed",
+    "text_sha": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "file_sha": null,
+    "source_url": "https://www.mfds.go.kr/x",
+    "trust": "web_official",
+    "text": "제조업자는 기록을 3년 보관한다.",
+    "text_html": null
+  },
+  "to": {
+    "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조@2024-08-01",
+    "clause_key": "MFDS/MFDS-GMP-REG/제12조",
+    "doc_id": "MFDS-GMP-REG",
+    "agency": "MFDS",
+    "section_path": [
+      "제12조"
+    ],
+    "number": "제12조",
+    "version_id": "2024-08-01",
+    "version_label": "2024-08-01 개정",
+    "valid_from": "2024-08-01",
+    "valid_to": "9999-12-31",
+    "published_at": null,
+    "effective_override": null,
+    "doc_status": "final",
+    "version_basis": "effective",
+    "window_state": "closed",
+    "text_sha": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "file_sha": null,
+    "source_url": "https://www.mfds.go.kr/x",
+    "trust": "web_official",
+    "text": "제조업자는 기록을 5년 보관한다.",
+    "text_html": null
+  },
+  "diff": [
+    {
+      "op": "eq",
+      "text": "제조업자는 기록을 "
+    },
+    {
+      "op": "del",
+      "text": "3년"
+    },
+    {
+      "op": "add",
+      "text": "5년"
+    },
+    {
+      "op": "eq",
+      "text": " 보관한다."
+    }
+  ],
+  "change": {
+    "change_type": "renumbered",
+    "change_class": "substantive",
+    "summary": "기간 변경",
+    "evidence_from": "3년",
+    "evidence_to": "5년",
+    "match_method": "similarity",
+    "match_score": 0.91,
+    "confidence": 0.8,
+    "from_key": "MFDS/MFDS-GMP-REG/제11조",
+    "run_id": "ingest-2024-08-02"
+  }
+}
