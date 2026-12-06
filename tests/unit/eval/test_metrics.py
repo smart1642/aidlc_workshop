@@ -178,3 +178,74 @@ def test_router_recall_and_summary() -> None:
     ]
     assert M.router_summary(rows) == {"router_recall": 0.75, "router_ok_rate": 0.5, "router_n": 2}
     assert M.router_summary([]) == {"router_recall": None, "router_ok_rate": None, "router_n": 0}
+
+
+# --- Q16 ranked retrieval values (12-eval.md 9.1, D-145): r@10 · MRR@10 · candidate recall ·
+# clause key accuracy, hand-computed on four items.
+KEY_X = K + "제12조의2"
+R_GOLD = {
+    "type": "clause_search",
+    "gold": [g("MFDS-GMP-REG", "지체 없이", KEY_X)],
+    "alt_gold": [g("MFDS-GMP-REG", "정기적으로 점검", K + "제5조")],
+}
+R_ACTUAL = {
+    # strict hit X at rank 3, lenient hit Y at rank 2; cited X has the gold clause_key
+    "R1": {"top10": [F, Y, X], "candidates": [F, Y, X, X_OLD], "citations": cite(X)},
+    # no hit in the top 10; Y only among the candidates (lenient); cited Y has another key
+    "R2": {"top10": [F], "candidates": [F, Y], "citations": cite(Y)},
+    # an error: misses everywhere, zero candidates
+    "R3": {"top10": [X], "candidates": [X], "citations": cite(X), "error": "timeout"},
+    # a 1st-phase run without top10 / candidates: only the clause key value
+    "R4": {"top5": [X], "citations": cite(X)},
+}
+
+
+def _ranked() -> dict[str, M.ItemScores]:
+    return {k: M.score_item(R_GOLD, a, SRC.record) for k, a in R_ACTUAL.items()}
+
+
+def test_ranked_item_values() -> None:
+    s = _ranked()
+    assert (s["R1"].r10_strict, s["R1"].r10_lenient) == (True, True)
+    assert (s["R1"].mrr10_strict, s["R1"].mrr10_lenient) == (0.3333, 0.5)
+    assert (s["R1"].cand_strict, s["R1"].n_candidates, s["R1"].clause_key_ok) == (True, 4, True)
+    assert (s["R2"].r10_strict, s["R2"].mrr10_lenient) == (False, 0.0)
+    assert (s["R2"].cand_strict, s["R2"].cand_lenient, s["R2"].clause_key_ok) == (
+        False,
+        True,
+        False,
+    )
+    assert (s["R3"].r10_strict, s["R3"].cand_lenient, s["R3"].n_candidates) == (False, False, 0)
+    assert s["R3"].clause_key_ok is False
+    assert (s["R4"].r10_strict, s["R4"].cand_strict, s["R4"].clause_key_ok) == (None, None, True)
+    # no clause gold: none of the Q16 values
+    assert M.score_item(A3, ACTUAL["A3"], SRC.record).clause_key_ok is None
+
+
+def test_ranked_run_metrics_and_counts() -> None:
+    m = M.summarize(list(_ranked().values()), min_denominator=10)
+    assert m["r10_strict"] == pytest.approx(0.3333)
+    assert m["r10_lenient"] == pytest.approx(0.3333)
+    assert m["mrr10_strict"] == pytest.approx(0.1111)
+    assert m["mrr10_lenient"] == pytest.approx(0.1667)
+    assert m["cand_recall_strict"] == pytest.approx(0.3333)
+    assert m["cand_recall_lenient"] == pytest.approx(0.6667)
+    assert m["candidates_mean"] == 2.0
+    assert m["clause_key_acc"] == 0.5
+    assert m["counts"]["clause_key_acc"] == [2, 4]
+    assert m["counts"]["cand_recall_lenient"] == [2, 3]
+    assert (m["denominators"]["r10"], m["denominators"]["cand"]) == (3, 3)
+
+
+def test_ranked_metrics_null_without_stored_lists() -> None:
+    m = M.summarize([_ranked()["R4"]], min_denominator=10)
+    assert (m["r10_strict"], m["mrr10_strict"], m["cand_recall_strict"]) == (None, None, None)
+    assert m["candidates_mean"] is None
+    assert M.reciprocal_rank(["bogus"], R_GOLD["gold"], SRC.record) == 0.0
+    assert M.clause_key_of("bogus") is None
+
+
+def test_item_scores_round_trip() -> None:
+    s = _ranked()["R1"]
+    back = M.ItemScores.from_dict({**s.to_dict(), "grade": {"correctness": 2}})
+    assert back == s
