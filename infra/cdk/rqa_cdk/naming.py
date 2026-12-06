@@ -54,3 +54,12 @@ DB_USERS: dict[str, str] = {
     "rqa_readonly": secret("aurora-readonly"),
 }
 LAW_API_SECRET = secret("law-api")
+# Cognito (P06, 13 3.3): kept in RqaData so users and `sub` survive `make pause` / `make down`.
+USER_POOL = name("users")
+SPA_CLIENT = name("spa")
+# Groups in rank order, highest first (11-web.md: admin > dev > reviewer > user).
+COGNITO_GROUPS = ("admin", "dev", "reviewer", "user")
+SPA_CALLBACK_LOCAL = "http://localhost:5173/"
+# AgentCore Runtime (P06, 13 3.4). The service takes [a-zA-Z][a-zA-Z0-9_]{0,47} only, so the
+# runtime itself is `rqa_qa_runtime`; its role keeps the hyphen name `rqa-qa-runtime` (D-118).
+RUNTIME_NAME = "rqa_qa_runtime"

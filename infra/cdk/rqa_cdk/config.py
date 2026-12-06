@@ -8,7 +8,8 @@
   (rule 3) and broken dependencies (rule 4) fail before any stack is built.
 - Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
-  never committed, D-028).
+  never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
+  `cognito_domain_prefix`).
 """
 
 from __future__ import annotations
@@ -24,6 +25,11 @@ from constructs import Node
 REGION_DEFAULT = "ap-northeast-2"
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
+# Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
+DOMAIN_PREFIX_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+DOMAIN_RESERVED = ("aws", "amazon", "cognito")
+# AgentCore Runtime session limits (13 2.1, received decision infra-R9: values written out).
+RUNTIME_IDLE_MAX = 28800
 
 ENVS = ("dev", "stg", "prod")
 PROFILES = ("dev", "prodlike")
@@ -96,6 +102,7 @@ FEATURE_DEPENDS = {
     "scheduler": "collect_sfn",
     "map_b": "ingest_guard",
     "glue_split": "glue_load",
+    "runtime": "kb_main",
 }
 _PHASE1_FEATURES = frozenset(
     {
@@ -254,6 +261,9 @@ class Ctx:
     nag_level: str = "warn"
     map_concurrency: int = 5
     collector_contact: str = ""
+    runtime_idle_seconds: int = 900
+    runtime_max_lifetime_seconds: int = 28800
+    cognito_domain_prefix: str = ""
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -294,6 +304,19 @@ class Ctx:
         contact = str(raw.get("collector_contact") or "").strip()
         if len(contact) > 200 or any(c in contact for c in "\r\n()"):
             raise ContextError("collector_contact: one short line without parentheses")
+        idle = _int(raw, "runtime_idle_seconds", 900)
+        lifetime = _int(raw, "runtime_max_lifetime_seconds", 28800)
+        if not 60 <= idle <= lifetime <= RUNTIME_IDLE_MAX:
+            raise ContextError(
+                "runtime: 60 <= runtime_idle_seconds <= runtime_max_lifetime_seconds <= 28800"
+            )
+        prefix = str(raw.get("cognito_domain_prefix") or "").strip()
+        if prefix and (
+            not DOMAIN_PREFIX_RE.match(prefix) or any(w in prefix for w in DOMAIN_RESERVED)
+        ):
+            raise ContextError(
+                "cognito_domain_prefix: lower case letters, digits, hyphens; no aws/amazon/cognito"
+            )
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -317,6 +340,9 @@ class Ctx:
             nag_level=_choice(_text(raw, "nag_level", "warn"), "nag_level", NAG_LEVELS),
             map_concurrency=map_concurrency,
             collector_contact=contact,
+            runtime_idle_seconds=idle,
+            runtime_max_lifetime_seconds=lifetime,
+            cognito_domain_prefix=prefix,
         )
 
     @classmethod
@@ -339,6 +365,11 @@ class Ctx:
         if name not in FEATURE_LAYER:
             raise ContextError("unknown feature: " + name)
         return name in self.features and FEATURE_LAYER[name] in self.layers
+
+    @property
+    def domain_prefix(self) -> str:
+        """Hosted UI prefix: context value, else `rqa-{env}-{last 4 digits of the account}`."""
+        return self.cognito_domain_prefix or "rqa-" + self.env + "-" + self.account[-4:]
 
     @property
     def log_retention(self) -> logs.RetentionDays:
