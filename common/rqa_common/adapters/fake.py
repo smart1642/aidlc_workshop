@@ -343,11 +343,15 @@ _DENIED_RES = [
     )
 ]
 FAKE_DENIED_WORDS: tuple[str, ...] = ("금칙어예시",)
+# The framing words the fake compose (agent/fake.py RuleLLM) writes around its quotes: they make
+# no claim, so the fake grounding score does not count them.
+FAKE_FRAMING_WORDS = frozenset({"수집한", "문서에", "따르면", "입니다", "the", "collected", "says"})
 _TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 
 
 def _tokens(text: str) -> set[str]:
-    return {t.lower() for t in _TOKEN_RE.findall(text) if len(t) > 1}
+    words = {t.lower() for t in _TOKEN_RE.findall(text) if len(t) > 1}
+    return words - FAKE_FRAMING_WORDS
 
 
 def overlap(text: str, source: str) -> Optional[float]:
