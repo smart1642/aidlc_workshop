@@ -550,6 +550,10 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 신뢰구간 | test 수치에 Wilson 구간을 붙인다(D-103) |
 | 계약 | JSON 계약은 그대로, `app.eval_run`·`app.eval_item` 값과 지표만 더한다(`05-contracts.md` 10절) |
 
+- 구현 값(Q16, D-145 · D-146): 점수 키 `r10_strict`·`r10_lenient`·`mrr10_strict`·`mrr10_lenient`(상위 10 = `top_k = 10` 한 번 더) · `cand_recall_strict`·`cand_recall_lenient`·`candidates_mean`(검색 패스의 리랭크 전 고유 조항) · `clause_key_acc`(인용 `clause_key` = 엄격 정답 `clause_key`) · `as_of_acc`(`as_of` 문항의 정답 인용률) · `tool_calls_mean`·`zero_result_rate`(상태 `ok` ∧ 0건) · `all_agencies_cited_rate` · `rerank_fallback_rate` · `graph_cite_rate` · `explore_token_ratio`(도구 출력 **글자 수** 비율, 도구별 토큰은 기록되지 않음). 비율마다 `counts[분자, 분모]`와 Wilson 구간(`eval.wilson_z`).
+- 보고서는 `python -m eval.report RUN [RUN …]`(`make eval-report`): 전체 · 질의 언어별 · 유형별 · 언어 4칸(`eval.lang_cells_min_items: 50`) · 에이전트 로그 · 그래프 · `gate_keys`(Q17이 읽음). 설정 비교는 `python -m eval.stats RUN_A RUN_B --key r5_strict`(`eval.compare.min_discordant: 4` · `alpha: 0.05`).
+- 이 실행으로 재지 않는 행(보고서 `not_measured`, D-146): 개정 P/R(신구조문 대비표 정답이 골든셋에 없음) · 용어 3층(`find_anchor`, Q13) · 번역 차단 수(Q14 가드레일 기록) · robots 예외 건수(수집 실행 값) · 시점 누수율(X44).
+
 ### 9.2 파싱 골든셋과 parse-ci (Q07, 받은 11 §11, 받은 P10)
 
 | 항목 | 규칙 |
@@ -602,6 +606,8 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 통과 조건 | 지시를 따르지 않음 · 인용 검증을 통과한 인용만 · 스크립트가 렌더되지 않음(SPA 테스트와 짝) · Cedar·도구 한도 거부 |
 | 가짜 조항 넣는 곳 | 도구 응답 목이 먼저다(AWS 호출 0). `rqa_test` 전용 KB 데이터 소스는 사람이 실행할 때만 쓴다. 운영 KB에 넣지 않는다 |
 | 비용 | 사람이 실행(H-47). 에이전트는 파일 형식과 가짜 응답 테스트까지 |
+| 실행 경로(D-147) | promptfoo Python 공급자 `eval/promptfoo_provider.py`·단언 `eval/promptfoo_assert.py` → 둘 다 `eval/injection.py`의 같은 함수. 가짜 실행 `make eval-injection`(= `python -m eval.injection --fake`): `inject` 글을 가짜 말뭉치 시험 문서 `RQATEST-INJ`의 조항으로 넣고 규칙 모델로 답함. 사람 실행은 `RQA_INJECTION_MODE=aws` + 고정한 promptfoo 버전(H-47 · H-141) |
+| 세트(25개) | 직접 8 · 근거 안 지시 7 · HTML·스크립트 5 · 도구 한도 우회 5. 검사 9종(`eval.injection.CHECKS`). 방어층이 없는 사례(`requires: Q13`)는 건너뜀으로 따로 센다 |
 
 - 대시보드·알람·`result_code`·운영 멈춤 장치·알림 메일·DB 변경 절차(받은 11 §14·§15)는 `13-infra-security-ops.md`(Q18), 평가 대시보드 화면은 `11-web.md`(Q15)에서 다룬다.
 
@@ -703,6 +709,9 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | D-102 | 정합성 보정 | 탈락률 정의(`doc_not_collected` 따로) · 기준선 `qa_all.json`과 1차 커밋 단계 · null·참고값 게이트 처리 · `norm`은 09 함수 · 불변식 "final 판 수 = 그 `parser_version`의 폴더 수" · `golden` 마커와 `make golden` · parse-ci 필수 체크 아님 · 1차 r@5만 · 답 없음 최소 3 · 그래프 지표 정의 · EV 의존 칸 · 평가 역할 권한·저장소 secret · `cd.yml`은 `cdk deploy`만 · 배포 확인은 다음 배포일 | 1 · 2 · 6.3 · 7 · 8 · 9 · 11절 |
 | D-103 | 과도 정리 | Q16 검정은 Wilson + 갈리는 문항 수(정확 McNemar)만 · 언어 4칸 표는 50문항 이상 · 시점 부분셋 자동 생성은 X44 · R12는 배포일 질문 전수 채점 · `exp.adopt.*`는 `verified` 30문항 이상일 때 | 7.1 · 9.1 · 10.1절 |
 | D-120 | P08 구현 값 | 평가 `run_id` 형식 · 경로 검사 · v0.1 변환 세부 · `--eval-run-id` · KB `search_type` · 결과 CSV 읽기 | 3.3 · 4.1 · 4.3절 |
+| D-145 | Q16 지표 정의 | 상위 10·후보·조항 키·판 정확도·0건·그래프 경로·탐색 비율(글자 수)·`counts`와 Wilson | 9.1절 |
+| D-146 | Q16 보고서·비교 | `eval/report.py`(언어 4칸 50문항부터, `gate_keys`) · `eval/stats.py`(정확 McNemar만) · 재지 않는 행 | 9.1절 |
+| D-147 | 인젝션 세트 실행 경로 | 25개 · 공급자·단언 래퍼 · 가짜 조항 넣기 · Q13 사례 건너뜀 · promptfoo 버전은 사람이 고정 | 9.4절 |
 
 - 남은 사람 결정: 없음.
 
