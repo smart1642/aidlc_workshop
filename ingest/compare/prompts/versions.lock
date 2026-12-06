@@ -1,0 +1,10 @@
+{
+  "classify.md": {
+    "version": "classify@1",
+    "sha256": "sha256:dc2efe2b96365784af98a2377884e89e3193b6d0de5af9895773091880ed4e3c"
+  },
+  "pair.md": {
+    "version": "pair@1",
+    "sha256": "sha256:5bd1da9843609e2929b863bd898b7643e6cedbcf54ed6840a26275fed9f178d0"
+  }
+}
