@@ -1,6 +1,6 @@
 # Workspace root (agent-docs/design/03-architecture.md 2.1 · 3.2 · 7.3). Not a package itself.
-# Members: common (rqa-common, P00) · infra/cdk (P01) · web/api (P07).
-# Dependency groups: dev (P00) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
+# Members: common (rqa-common, P00) · infra/cdk (rqa-cdk, P01) · web/api (P07).
+# Dependency groups: dev (P00) · cdk (P01, installs the rqa-cdk member) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
 # · reason (Q01) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
 [project]
 name = "rqa"
@@ -15,22 +15,26 @@ dev = [
   "jsonschema==4.26.0",
   "mypy==2.4.1",
   "pip-audit==2.10.1",
+  "psycopg[binary]==3.3.9",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
   "pyyaml==6.0.4",
   "ruff==0.17.6",
   "types-pyyaml==6.0.12.20261122",
 ]
+# CDK app (infra/cdk, P01): aws-cdk-lib · constructs · cdk-nag pins live in infra/cdk/pyproject.toml.
+cdk = ["rqa-cdk"]
 
 [tool.uv]
 package = false
 required-version = ">=0.11.32,<0.12"
 
 [tool.uv.workspace]
-members = ["common"]
+members = ["common", "infra/cdk"]
 
 [tool.uv.sources]
 rqa-common = { workspace = true }
+rqa-cdk = { workspace = true }
 
 # --- ruff (03-architecture.md 7.3) -------------------------------------------------------------
 [tool.ruff]
@@ -56,21 +60,21 @@ keep-runtime-typing = true
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S105", "S106"]  # fake secrets in tests are fine
 "kg/tests/**/*.py" = ["S101"]
-"infra/cdk/tests/**/*.py" = ["S101"]
+"infra/cdk/tests/**/*.py" = ["S101", "S105", "S106"]
 "web/api/tests/**/*.py" = ["S101"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["rqa_common", "kg", "tools", "agent", "ingest", "glue", "eval"]
+known-first-party = ["rqa_common", "rqa_cdk", "kg", "tools", "agent", "ingest", "glue", "eval"]
 
-# --- mypy (strict for rqa_common only, 03-architecture.md 2.1) --------------------------------
+# --- mypy (strict: rqa_common and rqa_cdk, 03-architecture.md 2.1, D-110) ---------------------
 # mypy 2.x cannot target 3.9 (lowest is 3.10). 3.9 syntax is enforced by ruff's per-file target
 # and the 3.9 runtime tests (make test-py39) instead (D-109).
 [tool.mypy]
 python_version = "3.10"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "common"
-packages = ["rqa_common"]
+mypy_path = "common:infra/cdk"
+packages = ["rqa_common", "rqa_cdk"]
 
 [[tool.mypy.overrides]]
 module = ["boto3", "boto3.*", "botocore", "botocore.*"]
@@ -99,7 +103,7 @@ markers = [
 
 [tool.coverage.run]
 branch = false
-source = ["common/rqa_common"]
+source = ["common/rqa_common", "infra/cdk/rqa_cdk"]
 # pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
 omit = ["common/rqa_common/adapters/pg_local.py"]
 

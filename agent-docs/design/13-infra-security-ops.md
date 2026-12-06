@@ -32,7 +32,7 @@
 ```text
 infra/cdk/
 ├─ app.py                 # context 읽기 → 계정 검사 → 스택 생성
-├─ cdk.json               # app 명령, 기본 context(계정 값 없음)
+├─ cdk.json               # app 명령(`uv run --locked --project ../.. --group cdk python app.py`), 기본 context(계정·리전 값 없음)
 ├─ pyproject.toml         # aws-cdk-lib, constructs, cdk-nag, AgentCore L2 alpha 패키지(이름은 배포 때 문서 확인)
 ├─ package.json           # CDK CLI(aws-cdk) 정확한 버전 고정 + 잠금 파일. 실행은 npx cdk
 ├─ rqa_cdk/
@@ -41,26 +41,27 @@ infra/cdk/
 │  ├─ tags.py             # project=rqa, layer=…, env=… 일괄 적용(layer 값: web·agent·data·ingest·parse·collect·eval·common)
 │  ├─ stacks/             # security · network · data · agent · ingest · web · observability
 │  ├─ constructs/         # py_lambda · image_lambda · aurora_ddl · kb_aurora · sfn_collect · sfn_ingest · cognito_callback · roles
-│  └─ nag.py              # cdk-nag 규칙·예외(예외는 사유 주석과 함께 코드에)
+│  ├─ ddl/                # AuroraDdl 핸들러(handler.py)·마이그레이션 실행기(migrate.py). Lambda 번들에 그대로 들어간다(P01)
+│  └─ nag.py              # cdk-nag 붙이기·경고만 래퍼·예외 함수(예외는 사유와 함께 그 construct 옆에)
 └─ tests/                 # synth 스냅샷·리소스 수·IAM 와일드카드 검사·정책 불변식(AWS 없이)
 ```
 
 - `constructs/roles.py`는 IAM 역할 정의 한 곳(안전 규칙은 코드 한 곳 — `AGENTS.md` 2절). 스택은 여기서 꺼내 쓴다.
 - `aurora_ddl.py`는 `db/migrations` 실행 + DB 사용자 5개 GRANT(3.3절), `sfn_*.py`는 `ingest/sfn/collect.asl.json`·`ingest/sfn/ingest.asl.json`을 읽는다.
 - CDK CLI는 전역 설치(`npm i -g aws-cdk@2`)를 쓰지 않는다. 떠다니는 버전이기 때문이다(`AGENTS.md` 2.1). Node는 24.22.2(D-041).
-- cdk-nag는 P01부터 "경고만"으로 돈다(`nag_level=warn`). 2차에 처음 켜면 예외가 한꺼번에 쌓인다.
+- cdk-nag는 P01부터 "경고만"으로 돈다(`nag_level=warn`). 2차에 처음 켜면 예외가 한꺼번에 쌓인다. cdk-nag 3.x는 `Validations.of(app).add_plugins(AwsSolutionsChecks())`로 붙고 위반이 있으면 synth가 실패하므로, `warn`은 결과를 출력만 하고 성공을 돌려주는 래퍼(`nag.WarnOnly`)로 감싼다. 예외는 `nag.acknowledge(construct, 사유, 규칙 ID…)`(`Validations.acknowledge`)로 그 construct 옆에 둔다(D-110).
 - 태그의 `layer`(비용 태그 값)와 context `layers`(스택 스위치, 2절)와 받은 문서의 비용 레이어 `레이어 L0`~`L8`(R16)은 서로 다른 것이다.
 
 ### 1.2 `app.py` 뼈대 요지
 
 | 순서 | 동작 |
 | --- | --- |
-| 1 | `Ctx.from_app(app)` — `account`·`allowed_accounts` 필수, 없으면 즉시 실패. 알 수 없는 `layers`·`features` 이름, 의존 위반도 여기서 실패(2.2절) |
+| 1 | `Ctx.from_node(app.node)` — `account`·`allowed_accounts` 필수, 없으면 즉시 실패. 알 수 없는 `layers`·`features` 이름, 의존 위반도 여기서 실패(2.2절) |
 | 2 | `ctx.assert_allowed_account()` — `allowed_accounts` 밖이면 synth 실패(받은 결정 적재-R19) |
 | 3 | `RqaSecurity` 항상 생성 |
 | 4 | `RqaNetwork`는 `ctx.on("aurora")`일 때, `RqaData`는 network를 받아 생성 |
 | 5 | `RqaAgent`(`agent`) → `RqaIngest`(`ingest`, data·agent 받음) → `RqaWeb`(`web`) → `RqaObservability`(`obs`) |
-| 6 | `apply_tags(app, ctx)`. 권한 경계는 걸지 않는다(5.5절, D-103) |
+| 6 | `apply_tags(app, ctx)` → `apply_nag(app, ctx)`. 권한 경계는 걸지 않는다(5.5절, D-103) |
 
 - `ctx.on(x)`는 `layers`에 x가 있는지, `ctx.feature(name)`은 스택 안 기능 스위치를 본다.
 - 스택 클래스는 그 스택을 처음 만드는 작업이 `app.py`에 더한다: P01(Security·Network·Data) → P02(Ingest) → P06(Agent) → P07(Web) → Q18(Observability). 그래서 P01의 `make synth`는 스택 3개를 합성한다. `RqaIngest`는 `RqaAgent`가 없으면 `agent=None`으로 받는다.
@@ -74,7 +75,7 @@ infra/cdk/
 | `target_account`(수집) | 런타임: Lambda `rqa-collect-targets` | 실행 입력의 값을 `sts:GetCallerIdentity`와 비교, 다르면 `COLLECT_FAILED`(`06-collect-dates.md`) |
 | `target_account`(적재) | 런타임: 적재 SF `CheckAccount`(SDK 통합) | 매니페스트 값과 비교, 다르면 `LOAD_FAILED`(`07-parse-ingest-kb.md`). 매니페스트 선택 필드(`05-contracts.md`) |
 | `make synth` | 로컬·CI | 자격 증명 없이 돎. `SYNTH_ACCOUNT`(테스트 전용 자리표시 `111111111111`, 실제 계정 아님)를 `account`와 `allowed_accounts`에 같이 넘김(받은 P01). `PHASE`(기본 `1`, 처음 시작하는 Q PR이 `2`로 올림 — D-102)를 `-c phase=`로 넘긴다. zip Lambda는 `make build-lambdas`가 만든 `build/lambda/<이름>`을 `Code.from_asset`으로 건다(`03-architecture.md` 3.3절 · 7.3절) |
-| 커밋 금지 파일 | `cdk.context.json` · `cdk-outputs*.json` · `*.local.json` · `*.pem` | 지금 `.gitignore`에는 `cdk.context.json` · `cdk-outputs.json` · `*.pem` · `.claude/settings.local.json`이 있다. P01이 `cdk-outputs*.json` · `*.local.json`을 더하고 `scripts/check-policy.sh`에 금지 파일 이름 규칙을 더한다(7.1절) |
+| 커밋 금지 파일 | `cdk.context.json` · `cdk-outputs*.json` · `*.local.json` · `*.pem` | `.gitignore`에 있고, `scripts/check-policy.sh` 7번이 앞의 세 이름을 추적 파일에서 막는다(P01, 7.1절) |
 
 - `sts:GetCallerIdentity`는 IAM 권한이 필요 없는 호출이라 역할 정책에 넣지 않는다.
 
@@ -99,7 +100,7 @@ infra/cdk/
 | `vector` | str | `aurora` | 메인 KB 벡터 저장소. `aurora`·`s3vectors`(`s3vectors`는 3차 R07) | [1차] |
 | `rerank_region` | str | `ap-northeast-1` | 도쿄 Rerank IAM 조건 | [2차] |
 | `model_ids` | 경로 | `config/models.yaml` | 모델 ID의 정본. 배포 때 SSM `/rqa/models/*`를 이 값으로 만든다. 바꾸려면 `models.yaml`을 PR로(D-100, H-38). 모델 ID는 콘솔 확인값 | [1차] |
-| `aurora_engine_version` | str | PostgreSQL 16 계열의 고정 마이너 | 0 ACU 자동 일시정지·Data API·pgvector HNSW를 지원하는 버전으로 P01에서 고정(지원 여부는 확인 필요) | [1차] |
+| `aurora_engine_version` | str | `16.6` | 0 ACU 자동 일시정지·Data API·pgvector HNSW를 지원하는 버전으로 P01에서 고정(지원 여부는 첫 배포에서 확인, H-57, D-110) | [1차] |
 | `aurora_min_acu` · `aurora_max_acu` | float | `0` · `4`(시작값, 받은 판단 B16) | Serverless v2 용량 | [1차] |
 | `aurora_auto_pause_seconds` | int | `300` | 연결이 없으면 일시정지까지 초(시작값) | [1차] |
 | `aurora_final_snapshot` | bool | `false` | 삭제 때 스냅샷. `true`면 KMS 키 removal이 RETAIN이어야 한다(어긋나면 synth 실패, 6.4절) | [1차] |
@@ -157,6 +158,7 @@ infra/cdk/
 4. 의존: `policy` → `gateway` → `tool_lambdas` · `kb_main` → `ddl` → layer `aurora` · `scheduler` → `collect_sfn` · `map_b` → `ingest_guard` · `glue_split` → `glue_load`. 어기면 synth 실패.
 5. 받은 05 §2.2의 `prompt_mgmt`는 쓰지 않는다. 프롬프트 정본은 Git이고 Bedrock Prompt Management를 만들지 않는다(D-060). 이름이 오면 3번 규칙으로 실패한다.
 6. 규칙 2~4마다 `infra/cdk/tests`에 테스트 1개.
+7. layer `base`는 끌 수 없다(`RqaSecurity`·`RqaData`가 늘 있으므로). `layers`에 `base`가 없으면 synth 실패(D-110).
 
 ## 3. 스택별 리소스
 
@@ -180,12 +182,13 @@ infra/cdk/
 | 리소스 | 값 | 단계 |
 | --- | --- | --- |
 | VPC | `10.20.0.0/16`, DNS 호스트 이름 ON, Flow Logs 끔, NAT 0 · IGW 0 | [1차] |
-| 격리 서브넷 2개 | `10.20.20.0/24`(2a) · `10.20.21.0/24`(2c), 라우팅 테이블 1개 | [1차] |
+| 격리 서브넷 2개 | `10.20.20.0/24`(2a) · `10.20.21.0/24`(2c), 라우팅 테이블은 서브넷마다 1개(L2 `ec2.Vpc` 기본, 경로는 로컬 + S3 게이트웨이뿐, D-110) | [1차] |
 | S3 게이트웨이 엔드포인트 | 무료 | [1차] |
-| 보안 그룹 `sg-aurora` | 인바운드·아웃바운드 없음 | [1차] |
+| 보안 그룹 `sg-aurora` | 인바운드·아웃바운드 없음. 실제 그룹 이름은 `rqa-aurora`(AWS가 `sg-`로 시작하는 이름을 거부한다, D-110) | [1차] |
 
 - 인터페이스 엔드포인트·퍼블릭 서브넷은 만들지 않는다. Aurora는 Data API로만 쓴다(Lambda·Glue·KB는 VPC 밖). SQL 확인은 콘솔 Query Editor(Data API)로 한다. 접속용 EC2·EIC Endpoint(받은 05의 선택 `RqaAccess`)는 만들지 않는다(D-103).
 - `ec2.Vpc` 기본값(NAT 1개)을 반드시 `nat_gateways=0` + `subnet_configuration=[PRIVATE_ISOLATED]`로 덮는다. 테스트가 "NAT 0 · IGW 0"을 검사한다(받은 P01).
+- AZ는 `fromLookup` 없이 context 리전에서 만든다(`{region}a`·`{region}c`). 서브넷 CIDR은 L2가 정하는 값을 위 표 값으로 덮는다. `restrict_default_security_group`은 끈다(켜면 기본 SG 규칙을 지우는 커스텀 리소스 Lambda·역할이 생긴다. 기본 SG는 어디에도 붙이지 않는다, D-110).
 
 ### 3.3 RqaData
 

@@ -6,7 +6,7 @@
 > D-099~D-103은 2차 재검토(사람 지시 "전체 설계 리뷰, 꼭 정할 것만 빼고 추천대로")에서 정했다. D-099는 사람이 직접 고른 값이다.
 > D-022~D-098은 사람 지시 "꼭 정할 것만 빼고 추천대로"(D-019)로 한 번에 확정한 **설계 결정**이다. 값의 정본은 "정본 문서" 칸의 기준선 문서이고, 이 표는 찾기용 한 줄이다. 다르게 하고 싶으면 D-번호로 알려 주면 새 D-번호로 바꾼다.
 
-## 0. 현재 전제 (D-105~D-108)
+## 0. 현재 전제 (D-105~D-108 · D-111)
 
 | D | 결정 | 이유 | 출처 | 상태 |
 | --- | --- | --- | --- | --- |
@@ -14,6 +14,7 @@
 | **D-106** | **a의 작업 흐름**: 카드 하나마다 ① 에이전트가 계획(목표·파일·테스트·기준선과 다른 곳·사람이 정할 것·사람이 할 일)을 보임 ② 사람 승인 ③ 사람이 구현 지시 ④ 에이전트 구현·테스트·PR ⑤ 사람이 지시하면 에이전트가 Squash 머지 ⑥ 실행(로컬 실행·배포·배포 확인)은 사람. 에이전트의 배포·실행 범위는 DN-73. 정본 `AGENTS.md` 6절 | AI-DLC 게이트 대신 사람 승인 지점 2곳(계획·구현 지시) | 사람 | |
 | **D-107** | **코드·테스트 규칙을 `AGENTS.md` 8절로 옮김**(옛 AI-DLC `org.md` Testing Posture·`phases/construction.md`): test-after · 줄 커버리지 80%·CI 통과 · 정상 + 오류·경계 2개 이상 · `assert True` 금지 · 빈 stub 금지 · 경계 오류 처리 · 비밀은 환경 변수·SSM | 기준선(`15-test-strategy.md`)이 이 규칙을 AI-DLC 파일로 가리켰음 | 사람 | |
 | **D-108** | **상시 승인(작업 흐름 D-106 보정).** 사람 지시 "계획에 따라 순서대로 개발, 단계별로 커밋을 묶어 PR 생성·머지까지, 내가 꼭 확인할 것 빼고 자동으로"로, 카드마다의 ② 계획 승인·③ 구현 지시·⑤ 머지 지시를 이 지시가 대신한다. 에이전트는 카드 순서(14-delivery-plan)대로 계획을 PR 본문에 적고 구현·테스트·PR·CI 초록 확인 뒤 Squash 머지한다. 그대로 사람 몫인 것: 계약 변경·기준선과 어긋나는 범위 변경(멈추고 물음), 새 사람 결정(DN), 사람 확인·승인 값(H-번호: `date_rules` 승인·골든셋 검수·이용 조건 등), 배포·실제 AWS·모델·규제 사이트 실행(DN-73 전까지 7절 "AWS" 그대로). 사람이 멈추라고 하면 원래 흐름(D-106)으로 돌아간다 | 1인 프로젝트에서 카드마다 승인 대기 없이 진행. 안전에 걸리는 지점은 남김 | 사람 | |
+| **D-111** | **커밋은 자잘하게, PR은 묶어서, 머지는 Merge commit**(D-005 · D-106 보정). 한 커밋 = 한 가지 변경. PR 하나에 작업 카드 하나 이상(의존·병렬 규칙상 이어지는 카드는 묶을 수 있음, 예 P03 + P04 · P05 + P06 · P07 + P08). 작업 브랜치 → `develop`도 **Merge commit**(작은 커밋을 `develop`에 남겨 중간으로 되돌리기 쉽게). Squash는 쓰지 않음 | 한 PR = 한 커밋이면 커밋이 너무 커서 되돌리기 어렵고, PR이 너무 잘면 머지가 잦음 | 사람 | |
 
 ## 색인
 
@@ -24,7 +25,7 @@
 | 프로젝트 전제(리포 분리·작업 흐름·코드 규칙) | **105**, **106**, **107**, **108** |
 | 제품(rqa)·받은 설계 묶음 | **015**, 016, 104 |
 | 설계 기준선(`agent-docs/design/`)·일괄 확정·ID 규칙 | **018**, **019**, **020**, 102, 103 |
-| 기술 스택·리포 뼈대·검사 | **021**, 022~027, 050, 109 |
+| 기술 스택·리포 뼈대·검사 | **021**, 022~027, 050, 109, 110 |
 | 브랜치·머지·보호 | 002, 005 |
 | 커밋·PR | 003, 105 |
 | CI·검사·Dependabot | 007, 008, 009, 011, 025, 087, 088 |
@@ -45,7 +46,7 @@
 | 작업 | D-번호 |
 | --- | --- |
 | P00 | 021~027, 095, 097, 102, 103, 109 |
-| P01 | 037, 050, 093, 100 |
+| P01 | 037, 050, 093, 100, 110 |
 | P02 | 028~036, 038, 094 |
 | P03 | 094 |
 | P04 | 039~041 |
@@ -62,7 +63,7 @@
 | --- | --- | --- | --- | --- |
 | D-002 | 브랜치: `main`·`develop`(기본) + `<종류>/<kebab>`(`feat·fix·design·refactor·test·cr·adopt·docs·chore`, `hotfix`는 main). `claude/`·`dependabot/` 이름 그대로 | 형제와 같은 접두사 + 커밋 type과 1:1 | 형제·에이전트 | 보정(D-013: `inception/` 삭제, develop 직접 push 허용) |
 | D-003 | 커밋: Conventional Commits, 한글 요약, type 13종(`feat fix aidlc docs design refactor perf test build ci chore revert release`). 게이트 승인마다 1커밋. `commit-msg` 훅 + CI가 PR 제목 검사 | Squash라 PR 제목 = `develop` 커밋 | 초안·형제·에이전트 | 보정(D-105: type `aidlc` 삭제, "게이트 승인마다 1커밋" 없음) |
-| D-005 | 머지: 작업 → `develop` Squash, `develop` → `main`·hotfix Merge commit, rebase 끔, 자동 삭제·auto-merge 켬 | `develop` 기록 정리 + 두 브랜치 기록이 갈라지지 않게 | 초안·에이전트 | |
+| D-005 | 머지: 작업 → `develop` Squash, `develop` → `main`·hotfix Merge commit, rebase 끔, 자동 삭제·auto-merge 켬 | `develop` 기록 정리 + 두 브랜치 기록이 갈라지지 않게 | 초안·에이전트 | 보정(D-111: 작업 → `develop`도 Merge commit) |
 | D-007 | CI: 모든 PR(develop·main 대상)·수동, paths 필터 없음. 잡 `policy`(정책+Markdown), `pr-rules`(브랜치·제목) | Public이라 Actions 무제한 → 형제의 분 절약 규칙 불필요. 필수 체크는 항상 보고해야 함 | 형제·에이전트 | 보정(D-013: push는 develop만) |
 | D-008 | Dependabot: github-actions만, `develop` 대상, 월 07:00 KST, minor·patch 묶음. 앱 생태계는 스택 확정 뒤 | 형제와 같은 조용한 설정 | 형제 | |
 | D-009 | `scripts/check-policy.sh`(bash+git): `.env`, 비밀 패턴, 사내 폴더, AI-DLC 승인 우회 변수 대입, Action SHA 고정, write 권한 | 스택 무관하게 지금부터 | 형제 | 보정(D-013: Kiro 키 패턴 삭제, `.claude/` 런타임은 우회 변수 검사만 제외) · 보정(D-105: AI-DLC 승인 우회 변수 검사 삭제) |
@@ -180,3 +181,4 @@
 | D | 작업 | 결정 | 이유 | 출처 | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | D-109 | P00 | **P00 구현 값**: ① mypy `python_version = "3.10"`(기준선은 `"3.9"`). 3.9 문법은 ruff `per-file-target-version = "py39"`(`common/`·`glue/`·`kg/`·`tests/unit/common/`)과 `make test-py39`(3.9.25 venv에서 py39 마커 테스트)가 지킨다 ② 3.9 venv의 pytest는 `8.4.2`(`Makefile` `PY39_PYTEST`) ③ 버전 핀 표(`03-architecture.md` 2.3절) ④ `make audit`(`pip-audit --strict --require-hashes` + `scripts/check_deps.py` 라이선스·금지 패키지 검사, LGPL 허용) ⑤ 테스트 폴더는 ruff `S105`·`S106`(가짜 비밀 문자열)을 끈다 ⑥ `tests/unit/contracts`는 `jsonschema`가 없으면 모듈째 건너뛴다(3.9 venv에서 `pytest -m py39 tests/unit`이 모으기 단계에서 깨지지 않게) ⑦ 도구 입력 스키마 검사는 `05-contracts.md` 1.3절대로 P06(`tools/gateway_tools.json`이 생길 때)에 만든다 | mypy 2.4.1이 "Python 3.9 is not supported"로 실행을 거부함(이 세션에서 확인). pytest 9는 3.9를 지원하지 않음. 나머지는 기준선이 이름만 정하고 값을 비운 곳 | 에이전트 | |
+| D-110 | P01 | **P01 구현 값**: ① 핀 — `aws-cdk-lib==2.278.0`·`constructs==10.8.1`·`cdk-nag==3.1.0`(멤버 `infra/cdk`, 루트 그룹 `cdk`), CDK CLI `aws-cdk` 2.1149.0(`package.json`+잠금 파일), `psycopg[binary]==3.3.9`(dev), CI `pg` 이미지 `pgvector/pgvector:0.8.7-pg16`(digest 고정), Aurora `aurora_engine_version` 기본 `16.6`(`03-architecture.md` 2.3절) ② CDK 앱 명령 `uv run --locked --project ../.. --group cdk python app.py`(멤버 폴더에서는 루트 그룹이 안 보여서) · `Ctx.from_node` ③ layer `base`는 끌 수 없다(없으면 synth 실패, 13 2.2절 규칙 7 — 기준선에 없던 규칙) ④ 네트워크 — 보안 그룹 실제 이름 `rqa-aurora`(AWS가 `sg-` 접두 이름을 거부), 라우팅 테이블은 서브넷마다 1개(L2 기본, 기준선은 1개), 서브넷 CIDR은 L2 값을 덮어씀, AZ는 context 리전 + `a`·`c`(`fromLookup` 없음), `restrict_default_security_group=False`(켜면 커스텀 리소스 Lambda·역할이 생김) ⑤ cdk-nag 3.x는 위반이 있으면 synth를 실패시키므로 `nag_level=warn`은 결과를 출력하고 성공을 돌려주는 래퍼(`nag.WarnOnly`). 예외는 `Validations.acknowledge`(사유 필수). DDL·Provider Lambda의 런타임 최신화 규칙(L1)은 Python 3.12 고정(2.3절)이라 예외로 둠 ⑥ `AuroraDdl` — Provider 프레임워크 + 핸들러 Lambda(Python 3.12·arm64·900초), 번들은 synth 때 `build/lambda/aurora-ddl/`에 만든다(Docker·pydantic 없이 `rqa_cdk`·`rqa_common` 일부·`db/migrations`). DB 사용자 5개는 핸들러가 시크릿 값으로 `CREATE/ALTER ROLE`(비밀번호는 `[A-Za-z0-9]{16,128}`만, 시크릿은 `exclude_punctuation`), GRANT는 마이그레이션 `0009_grants`. 마스터는 Aurora 관리형 시크릿(사용자 `rqa_master`) ⑦ 마이그레이션 파일 날짜 `20261206`, 번호 0001~0006·0009(0007·0008은 P04 몫으로 비움), 장부 행은 롤백 때 먼저 지운다(0001 롤백이 `meta`를 지우므로) ⑧ 배포 수명 대상 9개(`outputs`·`env`·`deploy`·`pause`·`resume`·`down`·`down-all`·`leftovers`·`user`)를 P01이 `scripts/ops.sh`로 모두 정의(기준선은 P02·P05·P06·P07에 나눔). 아직 없는 리소스는 건너뛰고, `down-all`은 `make export`(P05) 전에는 `NO_EXPORT=1`이 있어야 돈다 ⑨ mypy strict 대상에 `rqa_cdk` 추가 · `make test-pg`(커버리지 설정 `tests/pg.coveragerc`, `pg_local`·`migrate` 80%) · `check-policy.sh` 7번(`cdk.context.json`·`cdk-outputs*.json`·`*.local.json`) · CloudTrail 버킷 이름 `rqa-trail-{account}`(S3 이름 규칙대로, 기준선은 이름 없음) | 모두 이 세션에서 synth·테스트로 확인한 제약 또는 기준선이 값을 비운 곳. ①의 Aurora 버전 지원과 ⑥의 Data API·관리형 시크릿 조합은 배포 전 확인 못 함(H-57 · H-59) | 에이전트 | |

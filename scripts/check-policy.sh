@@ -10,6 +10,8 @@
 #   6. Fixture size and format (agent-docs/design/15-test-strategy.md 8 #11): files under tests/, */tests/ and
 #      contracts/examples/ are at most 50KB; .pdf/.hwp/.hwpx only under tests/golden/parse/. Exceptions go in
 #      FIXTURE_ALLOW with a reason.
+#   7. No CDK account values or personal settings: cdk.context.json, cdk-outputs*.json, *.local.json
+#      (AGENTS.md 7 "공개 리포", P01).
 #
 # Usage: bash scripts/check-policy.sh [--staged]
 #   (default) every tracked file      --staged  only files staged for commit (pre-commit hook)
@@ -34,6 +36,13 @@ while IFS= read -r f; do
   case "$(basename "$f")" in
     .env.example) ;;
     .env|.env.*) report env "$f (commit only .env.example)" ;;
+  esac
+done <<< "$files"
+
+# 7. CDK local files (account values, SSM copies, personal settings)
+while IFS= read -r f; do
+  case "$(basename "$f")" in
+    cdk.context.json|cdk-outputs*.json|*.local.json) report cdkfile "$f (local CDK/personal file; never commit)" ;;
   esac
 done <<< "$files"
 

@@ -9,9 +9,9 @@
 | --- | --- |
 | 상시 브랜치 | `main`(릴리즈) · `develop`(통합, 기본 브랜치) |
 | 작업 | 기능·여러 파일 → 작업 브랜치 → PR → `develop`. 문서만·작은 수정 → `develop` 직접 push 가능 |
-| 작업 흐름 | 작업 카드 하나 = 작업 브랜치 하나 = PR 하나. 계획 승인 → 구현 지시 → PR → 머지 지시([`AGENTS.md`](AGENTS.md) 6절, D-106). AI-DLC는 쓰지 않는다(b 리포 `rqa-aidlc`, D-105) |
+| 작업 흐름 | PR 하나 = 작업 카드 하나 이상(D-111). 계획 승인 → 구현 지시 → PR → 머지 지시([`AGENTS.md`](AGENTS.md) 6절, D-106). AI-DLC는 쓰지 않는다(b 리포 `rqa-aidlc`, D-105) |
 | 커밋 | Conventional Commits, 요약은 **한글** — `feat(p02-collect): 수집 Lambda 추가` |
-| 머지 | 작업 브랜치 → `develop` **Squash** · `develop` → `main` **Merge commit** |
+| 머지 | 전부 **Merge commit**(작업 브랜치 → `develop`, `develop` → `main`). 커밋은 자잘하게, PR은 카드 하나 이상 묶어서(D-111) |
 | 버전 | SemVer 태그 `vX.Y.Z`, `CHANGELOG.md` |
 
 ## 1. 브랜치
@@ -75,7 +75,7 @@ chore(deps): Actions 버전 올림
 
 ### 2.2 커밋 단위
 
-- 한 커밋에 한 가지(층 하나 구현 + 그 테스트 단위 권장).
+- **자잘하게**: 한 커밋에 한 가지(모듈 하나 + 그 테스트, 설정 하나, 문서 하나). 각 커밋에서 테스트가 깨지지 않게(D-111).
 - 이미 push한 커밋 제목은 고치지 않는다.
 - AI 에이전트 커밋은 꼬리에 세션이 정한 `Co-Authored-By` 줄.
 
@@ -95,7 +95,7 @@ chore(deps): Actions 버전 올림
 ## 3. PR
 
 - 올리기 전: `git fetch origin && git merge origin/develop` → 로컬 검사(2.3의 3번).
-- 제목 = 커밋 형식(CI `pr-rules`가 검사, Squash 때 그대로 `develop` 커밋이 됨). 본문은 템플릿 칸만.
+- 제목 = 커밋 형식(CI `pr-rules`가 검사, Merge commit 메시지 제목이 됨). 본문은 템플릿 칸만.
 - 리뷰어가 없으므로 **스스로 볼 것**: diff 전체를 한 번 읽기, 범위 밖 파일 없음, AI가 만든 코드의 비밀·외부 호출.
 - 머지 조건: CI 초록. 리뷰 승인은 요구하지 않는다.
 
@@ -103,11 +103,11 @@ chore(deps): Actions 버전 올림
 
 | From → To | 방식 | 이유 |
 | --- | --- | --- |
-| 작업 브랜치 → `develop` | **Squash** | `develop` 기록을 PR 하나 = 커밋 하나로 |
+| 작업 브랜치 → `develop` | **Merge commit** | 작은 커밋을 `develop`에 남겨 중간으로 되돌리기 쉽게(D-111) |
 | `develop` → `main` | **Merge commit** | Squash하면 두 브랜치 기록이 갈라져 다음 릴리즈 때 충돌 |
 | `hotfix/…` → `main`, `main` → `develop` | **Merge commit** | 같음 |
 
-- ruleset이 `main`은 Merge commit만 허용([GitHub 설정](docs/guide/github-settings.md) 3절). `develop`은 버튼을 보고 Squash.
+- ruleset이 `main`은 Merge commit만 허용([GitHub 설정](docs/guide/github-settings.md) 3절). `develop`도 Merge commit.
 
 ## 5. 버전·릴리즈
 

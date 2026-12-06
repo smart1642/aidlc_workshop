@@ -1,6 +1,7 @@
 # rqa make targets (agent-docs/design/03-architecture.md 7.3, D-025). `make help` lists them.
 # P00 targets: sync lint fmt typecheck test test-py39 contracts synth check audit.
-# Later cards add: outputs env deploy leftovers (P01) · pause down build-lambdas (P02) · ...
+# P01 targets: test-pg + the deploy lifecycle (people only, scripts/ops.sh; agents never run them).
+# Later cards add: build-lambdas (P02) · export restore (P05) · ...
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
@@ -16,7 +17,9 @@ PY39_DIR := build/py39
 SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 1
 
-.PHONY: help sync lint fmt typecheck test test-py39 contracts synth policy lint-md check audit
+.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts synth policy lint-md check audit
+LIFECYCLE := outputs env deploy pause resume down down-all leftovers user
+.PHONY: $(LIFECYCLE)
 
 help: ## Show the targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -33,7 +36,7 @@ fmt: ## Format and auto-fix (ruff format + ruff check --fix)
 	$(UV) run ruff format .
 	$(UV) run ruff check --fix .
 
-typecheck: ## mypy --strict on common/rqa_common
+typecheck: ## mypy --strict on common/rqa_common and infra/cdk/rqa_cdk
 	$(UV) run mypy
 
 test: ## Unit tests without live/aws/golden/pg, line coverage 80% or more
@@ -48,16 +51,38 @@ test-py39: ## rqa_common wheel in a Python 3.9 venv + tests marked py39
 	$(PY39_DIR)/venv/bin/python -m pytest -m py39 -p no:cacheprovider \
 	  -o addopts="--strict-markers -ra" tests/unit
 
+test-pg: ## pg tests (migrations apply/rollback/apply, pg_local) on RQA_TEST_PG_DSN, coverage 80%
+	@test -n "$${RQA_TEST_PG_DSN:-}" || { echo "test-pg: RQA_TEST_PG_DSN 필요 (docs/guide/make.md)"; exit 2; }
+	$(UV) run pytest -m pg --cov --cov-config=tests/pg.coveragerc --cov-report=term
+
 contracts: ## Schemas, examples and Pydantic models agree (tests/unit/contracts)
 	$(UV) run pytest -q tests/unit/contracts tests/unit/common/test_schemas_read.py
 
-synth: ## cdk synth with a fake account; skipped until infra/cdk/app.py exists (P01)
-	@if [ -f infra/cdk/app.py ]; then \
-	  cd infra/cdk && npm ci && npx cdk synth -c account=$(SYNTH_ACCOUNT) \
-	    -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE); \
-	else \
-	  echo "synth: 건너뜀 (infra/cdk/app.py 없음 - P01에서 생김)"; \
-	fi
+synth: ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
+	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \
+	  -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)
+	@ls infra/cdk/cdk.out/*.template.json | sed 's|.*/|synth: |'
+
+# --- deploy lifecycle: PEOPLE ONLY, from WSL after aws sso login + export CDK_CTX (13 6.1 · 6.2).
+# Agents never run these (AGENTS.md 7 "AWS"). Each one checks the account against allowed_accounts.
+outputs: ## (people) SSM /rqa/infra/* -> cdk-outputs.json
+	bash scripts/ops.sh $@
+env: ## (people) SSM /rqa/infra/* -> .env
+	bash scripts/ops.sh $@
+deploy: ## (people) synth, then stacks in order (STACKS="RqaData" for some), then outputs
+	bash scripts/ops.sh $@
+pause: ## (people) after work: stop Scheduler/web/SF, keep every stack
+	bash scripts/ops.sh $@
+resume: ## (people) web concurrency back (SCHEDULER=on turns the Scheduler on)
+	bash scripts/ops.sh $@
+down: ## (people) repair: delete Observability/Web/Ingest/Agent (FORCE=1 stops running SF)
+	bash scripts/ops.sh $@
+down-all: ## (people) long break: export, down, Data, Network, rqa/* secrets (SECURITY=1 too)
+	bash scripts/ops.sh $@
+leftovers: ## (people) list what is left after deletes (FIX=1 cleans)
+	bash scripts/ops.sh $@
+user: ## (people) first Cognito user from RQA_USER_EMAIL / RQA_USER_GROUP
+	bash scripts/ops.sh $@
 
 policy: ## Repository policy check (scripts/check-policy.sh)
 	bash scripts/check-policy.sh

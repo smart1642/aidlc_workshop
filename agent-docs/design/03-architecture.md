@@ -213,6 +213,16 @@ P00에서 정한 핀(설치 시점 값, D-109):
 | 도구 | `uv` 0.11.32(`required-version = ">=0.11.32,<0.12"`, CI `setup-uv` `version`) · CPython 3.12.13 · 3.9.25(uv 관리 Python) |
 | `dev` 그룹(`pyproject.toml`) | `ruff==0.17.6` · `mypy==2.4.1` · `pytest==9.2.0` · `pytest-cov==7.1.0` · `import-linter==2.17` · `jsonschema==4.26.0` · `pip-audit==2.10.1` · `pyyaml==6.0.4` · `types-pyyaml==6.0.12.20261122` |
 | `rqa-common`(3.12, `uv.lock`) | `pydantic` 2.14.4(선언 `>=2.10,<3`) · 추가 묶음 `yaml`·`aws`·`pg` |
+
+P01에서 정한 핀(설치 시점 값, D-110):
+
+| 묶음 | 값 |
+| --- | --- |
+| `rqa-cdk`(멤버 `infra/cdk`, 루트 그룹 `cdk`) | `aws-cdk-lib==2.278.0` · `constructs==10.8.1` · `cdk-nag==3.1.0` |
+| CDK CLI(`infra/cdk/package.json` + `package-lock.json`) | `aws-cdk` 2.1149.0. `engines`는 Node `>=24.22.1`·npm `>=12.2.1`(경고만, `engine-strict` 없음) |
+| `dev` 그룹 추가 | `psycopg[binary]==3.3.9`(`pg` 테스트) |
+| CI `pg` 서비스 이미지 | `pgvector/pgvector:0.8.7-pg16@sha256:484e8380…`(전체 digest는 `ci.yml`, 손으로 올린다) |
+| Aurora 엔진 | context `aurora_engine_version` 기본 `16.6`(0 ACU·Data API 지원 여부는 첫 배포에서 확인, H-57) |
 | 3.9(`common/constraints-glue.txt`) | `pydantic==2.13.5` · `pydantic-core==2.46.5` · `pyyaml==6.0.3` · `typing-extensions==4.16.0` · `typing-inspection==0.4.2` · `annotated-types==0.7.0`. 3.9 venv의 pytest는 `8.4.2`(pytest 9는 3.9를 받지 않음, `Makefile` `PY39_PYTEST`) |
 | GitHub Action | `astral-sh/setup-uv` v9.0.0 · `actions/checkout` v7.0.1 · `actions/setup-node` v7.1.0(전체 SHA는 `ci.yml`) |
 
@@ -595,20 +605,19 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `sync` | `uv sync --locked --all-groups` | P00 |
 | `lint` | `ruff check` + `ruff format --check` + `lint-imports`(3.2절) (+ `eslint`: `web/spa`, P07부터) | P00 |
 | `fmt` | `ruff format` + `ruff check --fix` | P00 |
-| `typecheck` | `mypy --strict common/rqa_common` | P00 |
+| `typecheck` | `mypy --strict` — `rqa_common`(P00) + `rqa_cdk`(P01, D-110) | P00 |
 | `test` | `pytest -m "not live and not aws and not golden and not pg"` | P00 |
 | `test-py39` | 2.5절의 3.9 venv 실행 | P00 |
+| `test-pg` | `pytest -m pg`(마이그레이션 적용→롤백→재적용, `pg_local`) + 커버리지 80%(`tests/pg.coveragerc`). `RQA_TEST_PG_DSN` 필요 | P01 |
 | `contracts` | 스키마 자체 검사 + examples 검사 + `schemas`·`enums`와 대조(D-027). 하위 호환은 처음 MINOR를 올리는 PR부터(D-103), 도구 입력 스키마는 P06부터(`05-contracts.md` 1.3절) | P00 |
-| `synth` | `cd infra/cdk && npx cdk synth -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)`(먼저 `infra/cdk`에서 `npm ci`). `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(처음 시작하는 Q PR이 기본을 `2`로 올린다, D-102). `infra/cdk/app.py`가 없으면 "건너뜀"을 출력하고 성공 | P00(건너뜀) → P01 |
+| `synth` | `cd infra/cdk && npm ci && npx cdk synth -q -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)` 뒤 템플릿 이름 출력. `SYNTH_ACCOUNT ?= 111111111111`(가짜 계정), `PHASE ?= 1`(처음 시작하는 Q PR이 기본을 `2`로 올린다, D-102). P01부터 스택 3개, cdk-nag 경고만 | P00(건너뜀) → P01 |
 | `check` | `lint` + `typecheck` + `test` + `contracts` + `synth` + `bash scripts/check-policy.sh` + `bash scripts/lint-md.sh`. PR 전 검증 명령 | P00 |
 | `audit` | `pip-audit`(네트워크) + `scripts/check_deps.py`(라이선스·금지 패키지). CI `build-test`의 `audit` 단계(2.4절, D-109) | P00 |
 | `help` | 대상 목록(기본 대상) | P00 |
-| `outputs` · `env` | SSM `/rqa/infra/*` → 로컬 `cdk-outputs.json` · `.env`(둘 다 커밋 금지, 4.2절). `CfnOutput`·`--outputs-file`은 쓰지 않는다(`13-infra-security-ops.md` 4절). 사람이 실행 | P01 |
+| `outputs` · `env` | SSM `/rqa/infra/*` → 로컬 `cdk-outputs.json` · `.env`(둘 다 커밋 금지, 4.2절). `CfnOutput`·`--outputs-file`은 쓰지 않는다(`13-infra-security-ops.md` 4절). 사람이 실행. 수명 대상은 전부 `scripts/ops.sh`가 한다 | P01 |
 | `deploy` · `leftovers` | 배포 수명(D-093). 전부 사람이 실행. 정본 `13-infra-security-ops.md` 6.2절. 일과 뒤 기본은 `pause`(스택 전부 유지), 오래 안 쓰면 `export` 뒤 `down-all`, `down`(Web·Ingest·Agent·Observability 삭제)은 고장·재설치용(D-100) | P01 |
-| `pause` · `down` | 위와 같음. `pause`의 웹 부분은 P07, Scheduler 부분은 Q04 | P02 |
-| `down-all` · `export` · `restore` | 위와 같음. 반출·복원은 최소형(전체형은 Q18) | P05 |
-| `user` | 위와 같음(Cognito 첫 사용자) | P06 |
-| `resume` | 위와 같음 | P07 |
+| `pause` · `resume` · `down` · `down-all` · `user` | 위와 같음. 대상은 P01이 정의하고(D-110) 아직 없는 리소스(Scheduler Q04·SF P02·P05·웹 Lambda P07·Cognito P06)는 건너뛴다. 그 리소스를 만드는 작업이 동작을 확인한다. `down-all`은 `make export`가 생기기(P05) 전에는 `NO_EXPORT=1`이 있어야 돈다 | P01 → P02 · P05 · P06 · P07 |
+| `export` · `restore` | 위와 같음. 반출·복원은 최소형(전체형은 Q18) | P05 |
 | `build-lambdas` | 3.3절 zip 번들 | P02 |
 | `build-images` | arm64 이미지. 사람이 실행 | P04 |
 | `check-gold` · `eval-qa` · `eval-dates` | 인용문 대조 · 평가(사람이 실행) | P08 |
@@ -619,9 +628,9 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | CI 잡(`ci.yml`) | 내용 | 더하는 작업 |
 | --- | --- | --- |
 | `policy` · `pr-rules` | 있음. 그대로 둔다 | — |
-| `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `infra/cdk` `npm ci`(P01부터) → `make check` → `audit` 단계(2.4절) | P00 |
+| `build-test` | `setup-uv` + `setup-node`(`.nvmrc`) → `make check`(P01부터 `synth`가 `infra/cdk` `npm ci` + 스택 3개 합성) → `audit` 단계(2.4절) | P00 |
 | `py39` | `make test-py39` | P00 |
-| `pg` | PostgreSQL(pgvector) 서비스 컨테이너 + `pytest -m pg` | P01 |
+| `pg` | PostgreSQL 16 + pgvector 서비스 컨테이너(이미지 digest 고정, trust 인증) + `make test-pg` | P01 |
 | `web` | SPA `eslint`·`vitest`·빌드 | P07 |
 
 - 새 잡을 필수 상태 검사에 넣는 것은 사람이 한다(H-18). `parse-ci.yml`(Q07)은 경로 조건 워크플로라 필수 상태 검사에 넣지 않는다(D-102).

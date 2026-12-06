@@ -1,0 +1,20 @@
+{
+  "app": "uv run --locked --project ../.. --group cdk python app.py",
+  "watch": {
+    "include": [
+      "app.py",
+      "rqa_cdk/**"
+    ],
+    "exclude": [
+      "tests/**",
+      "**/__pycache__"
+    ]
+  },
+  "context": {
+    "env": "dev",
+    "profile": "dev",
+    "phase": 1,
+    "nag_level": "warn",
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}

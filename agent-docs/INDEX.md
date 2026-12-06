@@ -31,9 +31,10 @@
 
 | 경로 | 역할 |
 | --- | --- |
-| `scripts/check-policy.sh` | `.env`·비밀 패턴·사내 폴더·Action SHA 고정·write 권한·AWS 계정 ID(예시 2개만)·6번 픽스처(`tests/`·`*/tests/`·`contracts/examples/` 50KB, `.pdf`·`.hwp`·`.hwpx`는 `tests/golden/parse/`만, 예외 `FIXTURE_ALLOW`). `--staged`는 훅용 (D-009, D-017) |
+| `scripts/check-policy.sh` | `.env`·비밀 패턴·사내 폴더·Action SHA 고정·write 권한·AWS 계정 ID(예시 2개만)·6번 픽스처(`tests/`·`*/tests/`·`contracts/examples/` 50KB, `.pdf`·`.hwp`·`.hwpx`는 `tests/golden/parse/`만, 예외 `FIXTURE_ALLOW`)·7번 CDK 로컬 파일(`cdk.context.json`·`cdk-outputs*.json`·`*.local.json`). `--staged`는 훅용 (D-009, D-017, D-110) |
 | `scripts/check_deps.py` | `make audit`의 라이선스·금지 패키지 검사(GPL·AGPL·PyMuPDF 실패, LGPL 허용, 예외 `ALLOW`) (D-109) |
-| `Makefile` | `help`·`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`(P01 전 건너뜀)·`policy`·`lint-md`·`check`·`audit` (D-025, D-109) |
+| `scripts/ops.sh` | 배포 수명 대상 9개(사람만, 에이전트 실행 금지). 계정 가드(`CDK_CTX`의 `allowed_accounts` 대 `sts`) (D-093 · D-110) |
+| `Makefile` | `help`·`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`test-pg`·`contracts`·`synth`(스택 3개)·`policy`·`lint-md`·`check`·`audit` + 수명 대상 `outputs`·`env`·`deploy`·`pause`·`resume`·`down`·`down-all`·`leftovers`·`user` (D-025, D-109, D-110) |
 | `pyproject.toml` · `uv.lock` · `.python-version` | uv 작업 공간 루트(멤버 `common`, `dev` 그룹 핀) · ruff·mypy(`python_version = "3.10"`)·pytest(마커 5개)·coverage(80%)·import-linter 설정 (D-021, D-109) |
 | `scripts/check-commit-msg.sh` | Conventional Commits 형식(type 12종), 끝 마침표, 72자 경고. `--text`는 PR 제목 (D-003) |
 | `scripts/check-branch.sh` | 브랜치 이름·PR 대상(`main` ← develop·hotfix, `develop` ← 작업·`claude/`·`dependabot/`·main) (D-002) |
@@ -62,6 +63,7 @@
 | `common/rqa_common/logging.py` | JSON 한 줄 로그·EMF 지표·`log_context`(`query_id`·`trace_id` 전파 자리, D-026)·`mask_url` |
 | `common/rqa_common/ports.py` · `adapters/fake.py` | 포트 Protocol 6개·`runtime(profile)`·`register_adapter` · 가짜 어댑터 (D-027) |
 | `common/rqa_common/aurora.py` | Data API 래퍼(재개 재시도·`query_paged`·`batch`·`transaction`·`to_sql_params`) |
+| `common/rqa_common/adapters/pg_local.py` | `pg` 테스트용 `Sql`(psycopg, `:name` → `%(name)s`, `RQA_TEST_PG_DSN`) [P01, D-050] |
 | `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) · 예제(`{이름}[.{변형}].json`) (D-026 · D-027) |
 | `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`만, 각 작업이 영역 키를 더함) |
 | `tests/unit/common/` · `contracts/` · `repo/` | `rqa_common` 테스트(py39 마커) · 스키마·예제·모델 대조 · 폴더 골격·입력 CSV 칸·worklog·정책·의존성 검사 |
@@ -73,7 +75,14 @@
 | `ingest/collect/` · `manifest/` · `parse/` · `compare/` · `sfn/` | 수집 Lambda [P02] · 매니페스트 검사 [P05] · 파싱 컨테이너 [P04] · Map B [Q08] · ASL [P02 · P05] |
 | `glue/` | `rqa-load` 등 [P05] (3.9 문법) |
 | `web/api/` · `web/spa/` | FastAPI [P07] · SPA [P07] |
-| `infra/cdk/` · `db/migrations/` | CDK 앱(`Ctx`는 P01이 `infra/cdk`에 만든다) [P01] · DDL 짝 [P01] |
+| `infra/cdk/README.md` | 사람용: 배포 순서 3줄·S0 확인 명령·SSM 키·`AuroraDdl` 주의·`pause`/`down`/`down-all` 차이 |
+| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개 → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
+| `infra/cdk/rqa_cdk/config.py` · `naming.py` · `tags.py` · `nag.py` | `Ctx`(context 검증·phase 프리셋·layers/features·계정 가드, 리전 문자열은 여기만) · 이름 규칙 · 태그 `project`·`env`·`layer` · cdk-nag 경고만 래퍼·`acknowledge` |
+| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data` · `roles.py`(IAM 역할 한 곳)·`aurora_ddl.py`(번들·Provider·커스텀 리소스) |
+| `infra/cdk/rqa_cdk/ddl/` | `AuroraDdl` 핸들러(깨우기 5회·사용자 5개·적용) · `migrate.py`(파일 검사·장부 `meta.schema_migration`·적용·롤백) |
+| `infra/cdk/tests/` | 불변식(네트워크·암호화·removal·SSM 키)·IAM 와일드카드·계정 가드·태그·nag·12자리 계정 값 검사·핸들러/실행기(가짜 Data API, `cdk_fakes.py`) |
+| `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] |
+| `tests/unit/db/` · `tests/pg.coveragerc` | 파일 짝·번호·받은 DDL 칼럼 대조·GRANT 규칙 · `pg` 마커 적용→롤백→재적용 · pg 잡 커버리지 설정 |
 | `eval/` · `local/` | 평가 [P02 · P05 · P08] · 로컬 구성 [R17] |
 
 AI-DLC 런타임(`.claude/`·`aidlc/`)은 이 리포(a)에 없다(D-105). 비공개 리포 `rqa-aidlc`(b)와 git 태그 `design-baseline-v1`에 있다.

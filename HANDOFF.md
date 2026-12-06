@@ -46,13 +46,18 @@
 
 - [ ] **H-16 P00 계획 승인·구현 지시** — 계획을 읽고 승인 → 구현 지시(스택은 확인만, 버전 핀 확정) → ✔ `make check`가 통과하는 P00 PR이 열림
 - [ ] **H-17 작업마다** — 계획 승인 → 구현 지시 → PR 확인 → 머지 지시([`AGENTS.md`](AGENTS.md) 6절) → ✔ CI 초록, diff 전체를 한 번 읽음, 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것) 확인. 실행·배포는 내가
-- [ ] **H-55 P00 CI 첫 실행** — P00 PR에서 새 잡 `build-test`·`py39`가 처음 돈다(setup-uv v9.0.0·uv 0.11.32·`make audit`의 PyPI·OSV 접속은 이 세션에서 GitHub Actions로 돌려 보지 못함) → ✔ 두 잡 초록. 빨가면 로그를 에이전트에게 주기
+- [x] **H-55 P00 CI 첫 실행** — P00 PR에서 새 잡 `build-test`·`py39`가 처음 돈다 → ✔ PR #13에서 `policy`·`pr-rules`·`build-test`·`py39` 모두 초록
+- [ ] **H-56 P01 CI 첫 실행** — P01 PR에서 새 잡 `pg`(pgvector 서비스 이미지 digest 고정)와 `build-test`의 `make synth`(Node 24.22.2에서 `npm ci` + 스택 3개)가 처음 돈다. 이 세션은 Node 22·로컬 PostgreSQL 16 + pgvector 0.6.0으로만 돌려 봄 → ✔ `pg`·`build-test` 초록, 그 뒤 H-18로 `pg`를 필수 체크에. 빨가면 로그를 에이전트에게 주기
 - [ ] **H-18 새 CI 잡을 필수 체크에** — P00 뒤 `build-test`·`py39`, P01 뒤 `pg`, P07 뒤 `web` → ✔ ruleset 필수 체크와 `ci.yml` 잡 이름이 같음
 - [ ] **H-19 AWS 계정 준비(P01 뒤, 첫 배포 전)** — 루트 MFA · 플랜 확인 · Budgets 월 20·50·100 USD 알람(실제 + 예측, 크레딧·환불 제외) → ✔ 알람 3개 있음, 프리 플랜이면 유료 전환 여부 확인
 - [ ] **H-20 로그인(첫 배포 전)** — IAM Identity Center · `aws configure sso --profile rqa` → ✔ `aws sts get-caller-identity`가 계정을 반환(계정 값은 리포에 쓰지 않음)
 - [ ] **H-21 모델·한도(첫 배포 전)** — Bedrock 모델(Haiku·Sonnet·Opus 5.5, Titan V2) · 도쿄 Rerank 접근 · 서비스 한도(Lambda·Bedrock·Textract) → ✔ `list-inference-profiles`에 claude 프로파일 · `converse` ping 성공, 한도 값은 `docs/worklog.md`에, 모델 ID는 `config/models.yaml`에만
-- [ ] **H-22 WSL 도구(첫 배포 전)** — AWS CLI v2 · Node 24.22.2 · `aws-cdk@2` · `uv` · Docker buildx arm64 · `cdk bootstrap` 1회 → ✔ 버전 명령이 모두 나오고 부트스트랩 스택 생성
+- [ ] **H-22 WSL 도구(첫 배포 전)** — AWS CLI v2 · Node 24.22.2 · `uv` · `jq` · Docker buildx arm64 · `infra/cdk`에서 `npm ci`(CDK CLI는 전역 설치 안 함, `npx cdk`) · `cdk bootstrap` 1회 → ✔ 버전 명령이 모두 나오고 부트스트랩 스택 생성
 - [ ] **H-23 계정 수준 가드(첫 배포 전)** — S3 계정 퍼블릭 액세스 차단 켜기 · Bedrock 모델 호출 로깅 꺼짐 확인 → ✔ 설정 화면에서 둘 다 확인
+- [ ] **H-57 Aurora 엔진 버전(첫 `RqaData` 배포)** — context `aurora_engine_version` 기본 `16.6`이 서울에서 Serverless v2 최소 0 ACU(자동 일시정지)·Data API·pgvector HNSW를 모두 지원하는지(이 세션은 공식 문서로 확인 못 함) → ✔ `RqaData` 배포 성공, Query Editor에서 `SELECT extversion FROM pg_extension WHERE extname = 'vector'`가 0.5 이상. 안 되면 지원 버전을 `-c aurora_engine_version=`으로 주고 에이전트에게 알려 기본값을 고침
+- [ ] **H-58 단계 S0 첫 배포(P01 머지 뒤)** — `make deploy STACKS="RqaSecurity RqaNetwork RqaData"`(순서 Security → Network → Data, `infra/cdk/README.md`) → `make outputs` · `make env` · `make leftovers` → ✔ 스택 3개 `CREATE_COMPLETE`, 스택별 시간을 `docs/worklog.md`에, `aws ssm get-parameters-by-path --path /rqa/infra/`가 키 4개(`data_bucket`·`registry_table`·`aurora_cluster_arn`·`aurora_database`), Query Editor에서 `SELECT version FROM meta.schema_migration ORDER BY 1`이 1·2·3·4·5·6·9
+- [ ] **H-59 `AuroraDdl` 권한(H-58 때)** — 핸들러가 Aurora 관리형 마스터 시크릿(KMS `alias/rqa-data`로 암호화)을 Data API로 쓰고, 실행 역할 신뢰 정책에 `aws:SourceAccount` 조건이 있다. 이 조합은 synth로만 확인함 → ✔ 커스텀 리소스 성공, 로그 그룹 `/aws/lambda/rqa-aurora-ddl`에 `ddl_done`. 실패하면(역할을 Lambda가 못 맡음·`AccessDenied`·`DatabaseResumingException` 5회 초과) 로그를 에이전트에게 주고 `make deploy STACKS=RqaData`로 다시
+- [ ] **H-60 수명 대상 첫 사용(H-58 뒤)** — `make pause`·`make down`은 P01에서 지울 것·멈출 것이 없어 "none yet"·"skip"만 나와야 정상. `make down-all`은 반출(`make export`, P05)이 없으므로 P05 전에는 `NO_EXPORT=1`일 때만 돈다(데이터가 모두 지워짐) → ✔ `make pause`가 아무것도 지우지 않고 끝남. `down-all`은 필요할 때만
 - [ ] **H-24 법령 Open API 키(P02 배포 전)** — 키 신청 → ✔ 승인 메일, `RqaData` 배포 뒤 시크릿 `rqa/law-api`에 값
 - [ ] **H-25 수집기 연락처(P02 배포 전)** — CDK context `collector_contact`에 연락 수단(커밋 안 함, D-028) → ✔ 수집 실행 요약에 "연락처 없음" 경고가 없음
 - [ ] **H-26 표본 쏠림(P02 전)** — `config/s1_sample.csv` 50건을 손으로 확인 → ✔ 그대로 써도 됨(표본 대조 테스트의 기준. 골든 정답 문서는 `config/golden_docs.csv`로 더해 64행 수집, D-031)
