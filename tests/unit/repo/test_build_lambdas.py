@@ -40,6 +40,10 @@ def test_sources_keep_repo_paths(tmp_path: Path) -> None:
     assert (compare / "kg/ids.py").is_file()
     assert (compare / "config/models.yaml").is_file()
     assert not (compare / "kg/tests").exists()
+    guard = tmp_path / "guard"
+    assert (guard / "ingest/guard/handler.py").is_file()
+    assert (guard / "glue/load.py").is_file()
+    assert (guard / "config/thresholds.yaml").is_file()
     assert (glue_out / "glue.json").is_file()
     root = tmp_path / "collect"
     for name in ("targets", "discover", "download", "finalize"):

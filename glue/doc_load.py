@@ -127,15 +127,26 @@ def build_lists(
     stability: Mapping[str, str],
     limits: LoadLimits,
     links: Sequence[A.PairLink] = (),
+    kb_held: Sequence[str] = (),
 ) -> DocLists:
     """Step 4: every list of the document from its plan, plus the problems that hold it back.
-    `links` are the Map B pairs of the document (Q08, glue/change_load.py)."""
+    `links` are the Map B pairs of the document (Q08, glue/change_load.py). `kb_held` are the
+    clauses Guardrails G3 kept out of the KB (Q09): no curated file, still in meta.clause / kg."""
     rows = R.clause_rows(plan, run_id)
     graph = A.build_graph(plan, run_id, stability, links, limits.pair_sim_min, limits.pair_conf)
-    files = C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
-    curated_ids = {f.clause_ver_id for f in files}
+    every = C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
+    held = set(kb_held)
+    files = [f for f in every if f.clause_ver_id not in held]
+    curated_ids = {f.clause_ver_id for f in every}  # the invariant holds before G3 takes some out
     problems = invariants.all_problems(plan, rows, graph.nodes, graph.edges, curated_ids)
     return DocLists(plan, rows, graph, files, problems, A.minimum_check(graph))
+
+
+def kb_files(plan: Plan, limits: LoadLimits, kb_held: Sequence[str] = ()) -> list[C.CuratedFile]:
+    """The curated files of the plan without the clauses kept out of the KB (Q09 G3)."""
+    held = set(kb_held)
+    files = C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
+    return [f for f in files if f.clause_ver_id not in held]
 
 
 def diff_document(sql: Sql, lists: DocLists, limits: LoadLimits) -> DocDiff:

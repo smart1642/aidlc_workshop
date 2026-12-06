@@ -71,7 +71,7 @@ SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
 # key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
 SCHEMA_VERSIONS: dict[str, str] = {
     "manifest.schema.json": "1.1",
-    "sources.schema.json": "1.1",
+    "sources.schema.json": "1.2",
     "sse_events.schema.json": "1.1",
     "tool_outputs/search_clauses.schema.json": "1.2",
     "tool_outputs/get_clause.schema.json": "1.1",
@@ -661,6 +661,9 @@ class DateRules(Contract):
 
 class FetchCfg(Contract):
     browser: Optional[bool] = None
+    wait_for: Optional[str] = None  # Q03 (06 14.3)
+    main_link: Optional[str] = None
+    version: Optional[str] = None
 
 
 class BackfillVersion(Contract):
@@ -725,6 +728,7 @@ class DocRow(Contract):
     fetch: Optional[FetchCfg] = None
     expected_clauses: Optional[int] = None
     sets: Optional[list[str]] = None
+    replaces: Optional[list[str]] = None
     robots_override: Optional[bool] = None
     reason: Optional[str] = None
 

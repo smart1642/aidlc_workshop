@@ -67,6 +67,14 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
    - 정상 신호: 요약 JSON(`status`·`clause_count`·`parsed_prefix`), S3 `parsed/…/report.json` 생김. HWPX·PDF 1건씩
 3. 결과·빌드 시간·메모리 사용을 `docs/worklog.md`에
 
+## 1.0.3 브라우저 컨테이너 (사람만, WSL, H-129 · H-42)
+
+1. `make build-images` — 셋째 이미지 `rqa-collect-browser:local`(Playwright Chromium arm64 + 한글 폰트)
+   - 정상 신호: `fc-cache`가 끝나고 `uv pip install`이 해시 검사를 통과
+2. RIE 스모크(이 이미지에는 RIE가 없어 받아서 붙인다): [aws-lambda-rie](https://github.com/aws/aws-lambda-runtime-interface-emulator) arm64 파일을 `~/.aws-lambda-rie/aws-lambda-rie`에 두고 `docker run --rm -p 9000:8080 -v ~/.aws-lambda-rie:/rie --entrypoint /rie/aws-lambda-rie -e RQA_COLLECTOR_CONTACT=<연락처> rqa-collect-browser:local /usr/bin/python3 -m awslambdaric ingest.collect.handlers.browser.handler` 뒤 다른 창에서 `curl -s localhost:9000/2015-03-31/functions/function/invocations -d @item.json`. `item.json` = browser 행 하나의 `{"url", "source", "site_code", "kind": "regulation"}`(+ 문서 행의 `fetch_wait_for`·`fetch_main_link`·`link_pattern`이 있으면 그 값). 값은 `config/targets_public.csv`·`sources.yaml` 그대로
+   - 정상 신호: `error`가 `null`, `status` 200, `html_bytes` > 0, 본체 링크 규칙이 있으면 `link`가 채워짐. 화면 글자에 한글이 깨지지 않음(`html_gz`를 풀어 확인)
+3. 배포 뒤 browser 행이 든 표본을 한 번 돌려 기관마다 1건씩 `NEW`인지, 빌드 시간·메모리(2GB에서 모자라면 `-c browser_memory_mb=4096`)를 `docs/worklog.md`에(H-131)
+
 ## 1.1 배포 수명 대상 (사람만, WSL)
 
 에이전트는 실행하지 않는다. 먼저 `aws sso login`과 `export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c phase=2"`(커밋 금지. `phase` 기본은 2 — Q01부터, 1차 모양만 배포하려면 `phase=1`). 대상마다 현재 계정이 `allowed_accounts`에 있는지 먼저 본다. 정본 [`13-infra-security-ops.md`](../../agent-docs/design/13-infra-security-ops.md) 6.2절, 스크립트 `scripts/ops.sh`.
@@ -81,6 +89,7 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
 | `make down-all` | 오래 안 쓸 때 | 반출 → `down` → `RqaData`·`RqaNetwork` 삭제 → `rqa/*` 시크릿 즉시 삭제. `profile=prodlike`면 거부, `SECURITY=1`이면 `RqaSecurity`도. 반출을 건너뛰려면 `NO_EXPORT=1`(데이터를 잃는다) | 데이터까지 전부 |
 | `make leftovers` | 삭제 뒤 | `project=rqa` 리소스·`rqa/*` 시크릿·보존 기간 없는 로그 그룹 조회(`FIX=1`이면 정리) | `FIX=1`일 때만 |
 | `make export` | `down-all` 전(자동으로 돈다)·백업이 필요할 때 | S3 `raw/`·`manifests/`·`parsed/`·`curated/`·`kg/`·`eval/` + 레지스트리 Scan + Aurora `meta`·`kg`·`review`·`app` 행 → `RQA_EXPORT_DIR`(기본 `~/rqa-export/export-YYYYMMDD-HHMMSS/`, 리포 밖만). 건수는 `manifest.json`. 원문이 들어 있으니 커밋·공유 금지 | 없음 |
+| `make export-full` | 데이터를 표로 받아 볼 때(Q18) | Aurora 테이블마다 `aurora/<표>.csv`·`.jsonl` + `registry.jsonl` + `manifest.json`을 데이터 버킷 `export/<id>/`에 쓴다(30일 뒤 자동 삭제, D-156). `down-all` 백업이 아니다 | 없음 |
 | `make restore` | `down-all` 뒤 다시 배포한 다음 | `RQA_EXPORT_DIR=~/rqa-export/<id> make restore` → 새 버킷·레지스트리·Aurora에 넣고 건수 대조(다르면 실패). 끝나면 KB 수집 1회(`StartIngestionJob`)와 `make user` | 없음 |
 | `make user` | 첫 배포·`down-all` 뒤(P06부터) | `RQA_USER_EMAIL`·`RQA_USER_GROUP`(기본 `admin`)로 Cognito 첫 사용자 | 없음 |
 

@@ -128,6 +128,9 @@ def test_export_and_restore_are_guarded(tmp_path: Path) -> None:
     result = _run(tmp_path, "restore", ctx=CTX)
     assert result.returncode == 1
     assert "RQA_EXPORT_DIR" in result.stderr
+    result = _run(tmp_path, "export-full", account=OTHER, ctx=CTX)  # Q18: guarded the same way
+    assert result.returncode == 1
+    assert "not in allowed_accounts" in result.stderr
     calls = (tmp_path / "aws.log").read_text(encoding="utf-8").splitlines()
     assert calls
     assert all(c.startswith("sts get-caller-identity") for c in calls)

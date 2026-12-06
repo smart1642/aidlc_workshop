@@ -23,6 +23,7 @@ SUBSTITUTIONS = {
     "CollectStateMachineArn",
     "DataBucket",
     "OpsTopicArn",
+    "BrowserFunctionArn",
 }
 
 
@@ -156,7 +157,7 @@ def test_spacing_is_a_wait_state_before_each_download() -> None:
     assert queue["MaxConcurrency"] == 1  # one line per source
     assert queue["ItemsPath"] == "$.items"
     wait = _state("Download", "SourceQueue", "Spacing")
-    assert wait == {"Type": "Wait", "SecondsPath": "$.wait_s", "Next": "DownloadDocument"}
+    assert wait == {"Type": "Wait", "SecondsPath": "$.wait_s", "Next": "NeedsBrowser"}
     assert queue["Iterator"]["StartAt"] == "Spacing"
 
 
@@ -220,23 +221,34 @@ def test_should_ingest_and_start_ingest() -> None:
 
 
 def _rule(rule: dict[str, Any], data: dict[str, Any]) -> bool:
-    """The subset of Choice rules collect.asl.json uses (And · Or · StringEquals · IsPresent)."""
+    """The subset of Choice rules collect.asl.json uses (And · Or · Not · StringEquals ·
+    BooleanEquals · IsPresent · IsNull)."""
     if "And" in rule:
         return all(_rule(r, data) for r in rule["And"])
     if "Or" in rule:
         return any(_rule(r, data) for r in rule["Or"])
+    if "Not" in rule:
+        return not _rule(rule["Not"], data)
     key = rule["Variable"].removeprefix("$.")
     if "IsPresent" in rule:
         return (key in data) == rule["IsPresent"]
+    if "IsNull" in rule:
+        return key in data and (data[key] is None) == rule["IsNull"]
+    if "BooleanEquals" in rule:
+        return data.get(key) is rule["BooleanEquals"]
     return data.get(key) == rule["StringEquals"]
 
 
-def _after_download(result: dict[str, Any]) -> str:
-    choice = _state("Download", "SourceQueue", "NeedsReason")
+def _choose(name: str, data: dict[str, Any]) -> str:
+    choice = _state("Download", "SourceQueue", name)
     for c in choice["Choices"]:
-        if _rule(c, result):
+        if _rule(c, data):
             return str(c["Next"])
     return str(choice["Default"])
+
+
+def _after_download(result: dict[str, Any]) -> str:
+    return _choose("NeedsReason", result)
 
 
 @pytest.mark.parametrize(
@@ -252,7 +264,8 @@ def _after_download(result: dict[str, Any]) -> str:
 )
 def test_reason_step_only_for_new_versions(result: dict[str, Any], expected: str) -> None:
     # Q01 (06-collect-dates.md 14.5): after the date step, NEW / CHANGED versions only
-    assert _state("Download", "SourceQueue", "DownloadDocument")["Next"] == "NeedsReason"
+    assert _state("Download", "SourceQueue", "DownloadDocument")["Next"] == "NeedsRender"
+    assert _choose("NeedsRender", result) == "NeedsReason"
     assert _after_download(result) == expected
 
 
@@ -264,3 +277,46 @@ def test_reason_failure_passes_the_download_result_on() -> None:
     failed = _state("Download", "SourceQueue", "ReasonFailed")
     assert failed["ResultPath"] == "$.reason_outcome"
     assert "Parameters" not in failed
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        ({"fetch_route": "browser", "skip": None}, "RenderPage"),
+        ({"fetch_route": "browser"}, "RenderPage"),
+        ({"fetch_route": "browser", "skip": "robots_disallow"}, "DownloadDocument"),
+        ({"fetch_route": "browser", "skip": "manual_required"}, "DownloadDocument"),
+        ({"fetch_route": "http", "skip": None}, "DownloadDocument"),
+        ({"skip": None}, "DownloadDocument"),
+    ],
+)
+def test_browser_rows_are_rendered_before_download(item: dict[str, Any], expected: str) -> None:
+    # Q03 (06-collect-dates.md 14.3)
+    assert _choose("NeedsBrowser", item) == expected
+
+
+def test_render_task_writes_rendered_and_falls_through_to_download() -> None:
+    task = _state("Download", "SourceQueue", "RenderPage")
+    assert task["Resource"] == "${BrowserFunctionArn}"
+    assert task["ResultPath"] == "$.rendered"  # the item is kept for download
+    assert task["Next"] == "DownloadDocument"
+    assert task["Catch"][0] == {
+        "ErrorEquals": ["States.ALL"],
+        "ResultPath": "$.rendered_error",
+        "Next": "DownloadDocument",
+    }
+    assert task["TimeoutSeconds"] > 120  # the browser Lambda's own timeout (CDK)
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ({"render_again": True, "url": "u"}, "RenderPage"),
+        ({"render_again": True, "rendered": {}}, "NeedsReason"),  # rendered once already
+        ({"render_again": True, "rendered_error": {}}, "NeedsReason"),
+        ({"render_again": False}, "NeedsReason"),
+        ({"status": "NEW", "kind": "regulation"}, "NeedsReason"),
+    ],
+)
+def test_short_http_body_is_rendered_once(result: dict[str, Any], expected: str) -> None:
+    assert _choose("NeedsRender", result) == expected

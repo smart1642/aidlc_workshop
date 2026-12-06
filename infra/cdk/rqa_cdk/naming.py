@@ -45,6 +45,9 @@ REGISTRY_TABLE = name("registry")
 AURORA_CLUSTER = name("aurora")
 AURORA_DATABASE = "rqa"
 DATA_KEY_ALIAS = "alias/" + name("data")
+# Operations SNS topic: created by RqaObservability (Q18), published to by name from the collect
+# (Q04) and ingest (Q09) state machines (13 5 rule 5).
+OPS_TOPIC = name("ops")
 # DB users -> secret names (04-data-model.md 5). Order is the table order there.
 DB_USERS: dict[str, str] = {
     "rqa_kb": secret("aurora-kb"),

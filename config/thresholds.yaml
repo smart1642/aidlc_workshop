@@ -32,10 +32,20 @@ load:
   close_ratio_max: 0.5          # closing more than this share of a document's current rows -> no close, rules_mismatch
   batch_rows: 200               # Data API batch: rows per call ...
   batch_bytes: 1000000          # ... or request bytes, whichever comes first
+  # 07-parse-ingest-kb.md 17.1 (Q09 KB count gate, D-076): live meta.clause rows per source falling
+  # by more than max(ratio x previous, floor) from the last run that was not held -> LOAD_HELD
+  shrink_ratio_max: 0.1
+  shrink_floor_rows: 5
 
 ingest:
   # 07-parse-ingest-kb.md 8.2 (P05, state machine rqa-ingest).
   lock_ttl_s: 14400             # LOCK#INGEST lifetime; longer than the state machine timeout (12,600 s)
+  # 07 17.3 · 13 11 (Q09 revision notice, EV-14)
+  notice_max_chars: 6000        # mail body cut here (a closing line says how many lines were left out)
+  notice_summary_chars: 200     # one clause_change summary in the mail
+  # 07 17.3 (Q09 Guardrails G3, rqa-guard-lambda)
+  guard_batch_chars: 20000      # web_official: clauses joined up to this many characters per ApplyGuardrail call (추정)
+  guard_max_calls: 200          # ApplyGuardrail calls per document; over -> the rest is held + review
 
 kg:
   # 08-graph.md 5 (P05). Changing one: a line in docs/worklog.md.
@@ -44,6 +54,19 @@ kg:
   # 08-graph.md 4.3 · 4.4 (Q08, GR-03, D-048 · D-127).
   pair_sim_min: 0.3             # positional same-key pair: 3-gram Jaccard below this -> confidence 0.6 (and Map B re-aligns it)
   pair_conf: 0.75               # SUPERSEDES confidence of a Map B similarity / LLM pair
+  # 08-graph.md 11.1 (Q09 graph shrink guard, D-076; Q10 KG-09 widens it): presence label / edge
+  # counts falling by more than max(ratio x previous, floor) -> LOAD_HELD, presence.json kept
+  shrink_ratio_max: 0.1
+  shrink_floor_rows: 5
+  # 08-graph.md 9 · 11.2 · 13.2 (Q10, D-079 · D-092). The gate thresholds equal the kg/kg_schema.yaml
+  # edge `gate.threshold` (kg.lint checks); changing one: both places + a line in docs/worklog.md.
+  presence_ttl_s: 300           # kg/presence.json cache of the tool Lambda / Runtime (S3, then the bundle copy)
+  about_max_topics: 3           # topics one ABOUT proposal may pick (closed list of kg/topics.yaml)
+  about_max_calls: 400          # model calls of one kg-propose run (propose + verify); over -> the rest waits for the next run
+  about_text_max_chars: 4000    # clause text sent to the ABOUT proposal / verification
+  gate:
+    references_precision: 0.9   # REFERENCES sample precision to turn the edge on (20 -> 19, 16~18 -> 30 -> 27)
+    about_precision: 0.8        # ABOUT sample precision to turn the edge on (20 -> 18, 14~17 -> 30 -> 24)
 
 compare:
   # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.
@@ -81,6 +104,13 @@ collect:
   # [2차] Q04 (06 14.1, D-157 · D-158)
   tolerated_failure_pct: 20     # Download Distributed Map: failed child executions (sources) tolerated
   renorm_max_versions: 5        # hash_norm_version changed: at most this many past raw/ bodies re-hashed per document
+  # [2차] Q03 (06 14.3, Lambda rqa-collect-browser, D-139)
+  browser_nav_timeout_s: 30     # page.goto until DOMContentLoaded; over -> ERROR(browser_error)
+  browser_wait_for_timeout_s: 15  # fetch.wait_for attached; over -> ERROR(browser_wait_timeout)
+  browser_idle_timeout_s: 5     # without wait_for: network idle at most this long, then read
+  browser_max_html_bytes: 10485760  # rendered HTML over this -> ERROR(browser_page_too_large)
+  browser_max_payload_bytes: 200000  # gzip + base64 HTML in the state (Step Functions 256 KiB)
+  browser_retry_min_chars: 200  # http HTML body text under this -> rendered again (14.2 · 14.3)
 
 reason:
   # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.
@@ -153,7 +183,6 @@ tools:
   # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.
   kb_timeout_s: 5
   sql_timeout_s: 5
-  revision_max_depth: 20        # revisionMaxDepth (Q10 moves it to kg_schema.yaml defaults)
 
 eval:
   # 12-eval.md 5 · 6.1 · 7.1 · 9.3 (P08). Changing one: thresholds.yaml + the 7.1 table + a line in docs/worklog.md.
@@ -171,6 +200,19 @@ eval:
     refusal_recall_min: 1.0
     false_refusal_max: 0.2
     promptfoo_fail_max: 0       # Q16
+  compare:                      # Q16 set comparison (12-eval.md 9.1, D-103): exact McNemar only
+    min_discordant: 4           # this many discordant items or fewer -> "not significant"
+    alpha: 0.05                 # two-sided p below this (with more discordant items) -> significant
+  wilson_z: 1.96                # Q16 Wilson interval on proportions (95 %)
+  lang_cells_min_items: 50      # Q16 query lang x gold doc lang table only from this many items (D-103)
+ops:
+  # 13-infra-security-ops.md 8.2 · 06-collect-dates.md 14.6 (Q18, D-103: Lambda Errors · SF failures only).
+  # Freshness · discovery drop · AI repeat alarms come with the Scheduler (H-43); not here yet.
+  alarm:
+    period_s: 300               # one evaluation window (5 minutes)
+    lambda_errors: 0            # Lambda Errors (every function of the account) > this -> alarm
+    collect_failed: 1           # rqa-collect ExecutionsFailed >= this -> alarm
+    load_failed: 0              # rqa-ingest ExecutionsFailed > this -> alarm (TimedOut >= 1 too)
 web:
   # 11-web.md 2.2 · 4.1 (P07). The SPA keeps the same confidence values in src/constants.ts.
   ping_interval_s: 10           # `: ping` after this many quiet seconds (and once at the start)
@@ -181,3 +223,18 @@ web:
   confidence_mid: 0.5
   collected_at_cache_s: 60      # GET /api/auth/me collected_at (2.6)
   jwks_cache_s: 3600            # Cognito JWKS kept in the Lambda
+  daily_requests_per_sub: 200   # POST /api/chat per Cognito sub per Asia/Seoul day (11-web.md 11, D-057)
+
+guardrails:
+  # 09-retrieval-agent.md 11.1 (Q14 Guardrails G1 rqa-input-guard · G2 rqa-output-guard, D-142).
+  grounding_min: 0.7            # G2 contextual grounding score; below it is recorded (blocked only with grounding_enforce)
+  grounding_enforce: false      # record first; turn on after the golden normal questions show 0 blocks (H-42)
+  timeout_s: 3                  # one ApplyGuardrail call (read timeout of the client)
+  max_source_chars: 100000      # TODO(확인 필요) grounding source limit of ApplyGuardrail (H-135); longer -> cut
+  max_query_chars: 1000         # TODO(확인 필요) query limit (H-135)
+  max_answer_chars: 5000        # TODO(확인 필요) guarded answer limit (H-135); longer -> cut, `guard.cut` recorded
+
+memory:
+  # 09-retrieval-agent.md 11.2 (Q14 AgentCore Memory, D-084 · D-143).
+  max_turns: 3                  # turns read by the query node (newest first); the newest one is used
+  timeout_s: 2                  # one Memory call (read timeout of the client)

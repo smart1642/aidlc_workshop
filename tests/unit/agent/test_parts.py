@@ -258,7 +258,7 @@ def test_prompts_load_with_version_and_without_the_header() -> None:
     assert p.version == "compose@1"
     assert not p.text.startswith("<!--")
     assert prompts.versions() == {
-        "query": "query@1",
+        "query": "query@2",
         "router": "router@1",
         "evaluate": "evaluate@1",
         "compose": "compose@1",
@@ -275,7 +275,7 @@ def test_prompt_changed_without_a_new_version_fails(
     monkeypatch.setattr(prompts, "LOCK_FILE", tmp_path / "versions.lock")
     prompts.load.cache_clear()
     try:
-        assert prompts.load("query").version == "query@1"
+        assert prompts.load("query").version == "query@2"
         prompts.load.cache_clear()
         (tmp_path / "query.md").write_text("<!-- query@1 -->\nchanged", encoding="utf-8")
         with pytest.raises(ConfigError, match="without a new version"):

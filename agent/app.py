@@ -13,7 +13,7 @@ import functools
 from collections.abc import Iterator
 from typing import Any
 
-from agent.auth import user_sub
+from agent.auth import identity
 from agent.events import frame, frames
 from agent.service import parse_request, stream
 from agent.wiring import Wiring, fake_wiring
@@ -52,7 +52,8 @@ def handle(
             from rqa_common.errors import InvalidError
 
             raise InvalidError("body must be a JSON object", hint="body")
-        request = parse_request(payload, user_sub(headers), trace_id)
+        sub, client_id = identity(headers)
+        request = parse_request(payload, sub, trace_id, client_id=client_id)
     except RqaError as e:
         return error_frames(e)
     return frames(stream(request, wiring()))

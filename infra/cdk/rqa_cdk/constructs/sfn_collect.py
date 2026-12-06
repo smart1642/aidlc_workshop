@@ -10,6 +10,10 @@ RqaObservability is deployed later, a missing topic makes the publish fail and b
 Q04 (06 14.1, 13 3.5): EventBridge Scheduler `rqa-collect-daily` (feature `scheduler`), always
 synthesized DISABLED; people turn it on with `make resume SCHEDULER=on` after the cost is
 measured (H-43). Role `rqa-scheduler` may only start `rqa-collect`.
+
+Without feature `playwright` the browser states (`NeedsBrowser` · `RenderPage` · `NeedsRender`,
+Q03 14.3) are cut out of the Download child, so browser rows reach download unrendered and stay
+BLOCKED(manual_required) as in the 1st phase.
 """
 
 from __future__ import annotations
@@ -32,7 +36,6 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 ASL_FILE = REPO_ROOT / "ingest" / "sfn" / "collect.asl.json"
 STATE_MACHINE = naming.name("collect")
 INGEST_STATE_MACHINE = naming.name("ingest")
-OPS_TOPIC = naming.name("ops")
 SCHEDULE = naming.name("collect", "daily")
 # 06 14.1: once before dawn, Asia/Seoul. A start value; people may change it when they turn the
 # schedule on (H-43).
@@ -45,13 +48,24 @@ FUNCTION_KEYS = {
     "download": "DownloadFunctionArn",
     "finalize": "FinalizeFunctionArn",
     "reason": "ReasonFunctionArn",
+    "browser": "BrowserFunctionArn",
 }
+BROWSER_STATES = ("NeedsBrowser", "RenderPage", "NeedsRender")
 
 
-def definition(map_concurrency: int, path: Path = ASL_FILE) -> str:
-    """The ASL text with Download.MaxConcurrency = map_concurrency."""
+def definition(map_concurrency: int, path: Path = ASL_FILE, *, browser: bool = True) -> str:
+    """The ASL text with Download.MaxConcurrency = map_concurrency (and without the browser
+    states when `browser` is False)."""
     asl: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     asl["States"]["Download"]["MaxConcurrency"] = map_concurrency
+    if not browser:
+        child = asl["States"]["Download"]["ItemProcessor"]  # Q04: Distributed Map child
+        queue = child["States"]["SourceQueue"]["Iterator"]
+        states = queue["States"]
+        for name in BROWSER_STATES:
+            states.pop(name)
+        states["Spacing"]["Next"] = "DownloadDocument"
+        states["DownloadDocument"]["Next"] = "NeedsReason"
     return json.dumps(asl, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -62,10 +76,6 @@ def state_machine_arn(stack: Stack, name: str) -> str:
         resource_name=name,
         arn_format=ArnFormat.COLON_RESOURCE_NAME,
     )
-
-
-def ops_topic_arn(stack: Stack) -> str:
-    return stack.format_arn(service="sns", resource=OPS_TOPIC, region=stack.region)
 
 
 class CollectStateMachine(Construct):
@@ -82,15 +92,18 @@ class CollectStateMachine(Construct):
         super().__init__(scope, construct_id)
         stack = Stack.of(self)
         subs = {FUNCTION_KEYS[k]: arn for k, arn in function_arns.items()}
+        browser = "browser" in function_arns
         subs["IngestStateMachineArn"] = state_machine_arn(stack, INGEST_STATE_MACHINE)
         subs["CollectStateMachineArn"] = state_machine_arn(stack, STATE_MACHINE)
         subs["DataBucket"] = bucket_name
-        subs["OpsTopicArn"] = ops_topic_arn(stack)
+        subs["OpsTopicArn"] = roles.ops_topic_arn(stack)
         self.state_machine = sfn.StateMachine(
             self,
             "StateMachine",
             state_machine_name=STATE_MACHINE,
-            definition_body=sfn.DefinitionBody.from_string(definition(map_concurrency)),
+            definition_body=sfn.DefinitionBody.from_string(
+                definition(map_concurrency, browser=browser)
+            ),
             definition_substitutions=subs,
             role=role,
         )

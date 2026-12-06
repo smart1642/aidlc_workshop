@@ -1,0 +1,44 @@
+# Citation rules (agent-docs/design/08-graph.md 7.4, Q10 U2). Schema: kg/schema/cite_patterns.schema.json.
+# The only regex sources are this file and config/clause_rules.yaml. `target` is a clause_key
+# template: {name} = the group value, {name?prefix} = prefix + value when the group matched,
+# reserved {self_source} / {self_doc_id} (same_doc only) and {law_source} / {law_doc_id} (a group
+# named `law` resolved through kg/reg_vocab.yaml regulation rows, D-152; unresolved -> ExternalRef).
+# Overlapping matches: larger priority, then the longer match. Relative citations ("같은 조",
+# "전조") are not made. Draft by the agent; a person checks the sample precision (H-45).
+- id: fda_cfr_section
+  source: FDA
+  lang: en
+  pattern: "§\\s*(?P<part>\\d+)\\.(?P<sec>\\d+)(?P<sub>\\([a-z]\\))?"
+  scope: cross_doc
+  target: "FDA/21CFR{part}/{part}.{sec}{sub?}"
+  confidence: 0.9
+- id: kr_named_law_jo
+  source: LAW
+  lang: ko
+  pattern: "「?(?P<law>[가-힣]{1,20}(?:법|법률))」?\\s*제(?P<jo>\\d+)조(?:의(?P<ui>\\d+))?"
+  scope: cross_doc
+  target: "{law_source}/{law_doc_id}/제{jo}조{ui?의}"
+  confidence: 0.85
+  priority: 10
+- id: kr_named_law_jo_mfds
+  source: MFDS
+  lang: ko
+  pattern: "「?(?P<law>[가-힣]{1,20}(?:법|법률))」?\\s*제(?P<jo>\\d+)조(?:의(?P<ui>\\d+))?"
+  scope: cross_doc
+  target: "{law_source}/{law_doc_id}/제{jo}조{ui?의}"
+  confidence: 0.85
+  priority: 10
+- id: kr_jo_same_doc
+  source: MFDS
+  lang: ko
+  pattern: "제(?P<jo>\\d+)조(?:의(?P<ui>\\d+))?"
+  scope: same_doc
+  target: "{self_source}/{self_doc_id}/제{jo}조{ui?의}"
+  confidence: 0.9
+- id: kr_jo_same_doc_law
+  source: LAW
+  lang: ko
+  pattern: "제(?P<jo>\\d+)조(?:의(?P<ui>\\d+))?"
+  scope: same_doc
+  target: "{self_source}/{self_doc_id}/제{jo}조{ui?의}"
+  confidence: 0.9

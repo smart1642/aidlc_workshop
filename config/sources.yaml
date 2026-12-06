@@ -10,11 +10,12 @@
 # match.link_pattern, PDF/CDN hosts reached by the link step, document direct URLs,
 # api.base_url (H-61), licence terms, date_rules approval (drafts stay approved: false, H-30).
 # The contact of the User-Agent is never committed: CDK context collector_contact (H-25).
+# 1.2 (Q10): doc rows may list `replaces` (old doc_ids, D-045; people add them by PR, REPLACES edges).
 # 1.1 (Q02): same_label_policy (default auto_r2 until Q15, D-072), `hub` per source (filled by a
 # person after looking at the hub screens, H-29: until then hub rows stay manual_required).
-# 1.1 (Q04): `cycle` (scheduled runs fetch a document again after this period) and
-# rate_limit.per_run_max (FDA 15; the rest goes to the next run as `deferred`).
-schema_version: "1.1"
+# 1.2 (Q10 · Q04): document row `replaces`; `cycle` (scheduled runs fetch a document again after
+# this period) and rate_limit.per_run_max (FDA 15; the rest goes to the next run as `deferred`).
+schema_version: "1.2"
 
 defaults:
   user_agent: "rqa-collector/{version} (+{contact})"

@@ -20,6 +20,9 @@ CDK_DIR = Path(__file__).resolve().parents[1]
 ACCOUNT = "111111111111"
 OTHER_ACCOUNT = "123456789012"
 
+# Every Synth writes a cloud assembly under the temp dir; removed at session end.
+_OUTDIRS: list[str] = []
+
 
 def load_app_module() -> Any:
     spec = importlib.util.spec_from_file_location("rqa_cdk_app", CDK_DIR / "app.py")
@@ -37,29 +40,13 @@ def base_context(**overrides: Any) -> dict[str, Any]:
     return {k: v for k, v in context.items() if v is not None}
 
 
-# Cloud assembly folders of the synths of one session: removed at the end of the session (each is
-# tens of MB; left behind, thousands of test runs filled the disk).
-_OUTDIRS: list[str] = []
-
-
-def _outdir() -> str:
-    path = tempfile.mkdtemp(prefix="cdkout-")
-    _OUTDIRS.append(path)
-    return path
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _remove_cdk_outdirs() -> Iterator[None]:
-    yield
-    while _OUTDIRS:
-        shutil.rmtree(_OUTDIRS.pop(), ignore_errors=True)
-
-
 class Synth:
     """One synthesized app: stacks by id, templates and assertion helpers."""
 
     def __init__(self, **context: Any) -> None:
-        self.app = App(context=base_context(**context), outdir=_outdir())
+        outdir = tempfile.mkdtemp(prefix="cdkout-")
+        _OUTDIRS.append(outdir)
+        self.app = App(context=base_context(**context), outdir=outdir)
         load_app_module().build(self.app)
         self.assembly = self.app.synth()
 
@@ -96,7 +83,7 @@ def _load_build_script() -> Any:
 @pytest.fixture(scope="session", autouse=True)
 def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     """Sources-only bundles (no dependency install) as the Lambda and Glue assets of the tests:
-    collect + manifest + compare Lambdas and build/glue (no rqa_common wheel)."""
+    collect + manifest + compare + guard Lambdas and build/glue (no rqa_common wheel)."""
     from rqa_cdk.stacks import ingest
 
     script = _load_build_script()
@@ -107,19 +94,30 @@ def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         ingest.COLLECT_BUNDLE,
         ingest.MANIFEST_BUNDLE,
         ingest.COMPARE_BUNDLE,
+        ingest.GUARD_BUNDLE,
         ingest.GLUE_BUNDLE,
     )
     ingest.COLLECT_BUNDLE = paths["collect"]
     ingest.MANIFEST_BUNDLE = paths["manifest"]
     ingest.COMPARE_BUNDLE = paths["compare"]
+    ingest.GUARD_BUNDLE = paths["guard"]
     ingest.GLUE_BUNDLE = glue
     yield paths["collect"]
     (
         ingest.COLLECT_BUNDLE,
         ingest.MANIFEST_BUNDLE,
         ingest.COMPARE_BUNDLE,
+        ingest.GUARD_BUNDLE,
         ingest.GLUE_BUNDLE,
     ) = saved
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _remove_synth_outdirs() -> Iterator[None]:
+    """Delete every synth output directory once the session ends."""
+    yield
+    while _OUTDIRS:
+        shutil.rmtree(_OUTDIRS.pop(), ignore_errors=True)
 
 
 @pytest.fixture(scope="session")

@@ -15,6 +15,10 @@ from glue import abox_load as A
 from glue import change_load as CH
 from glue import clause_rows as R
 from glue import doc_load as D
+from glue import gates as G
+from glue import invalidate as INV
+from glue import kg_load as KL
+from glue import notice as N
 
 
 class MemSql:
@@ -25,8 +29,17 @@ class MemSql:
         self.stored_ids: dict[str, dict[str, list[str]]] = {}  # doc_id -> {node|edge: ids}
         self.stored_changes: dict[str, list[dict[str, Any]]] = {}  # doc_id -> clause_change rows
         self.close_rowcount = 0
+        self.kb_counts: list[dict[str, Any]] = []  # Q09 KB count gate rows {source, n}
+        self.changes: list[
+            dict[str, Any]
+        ] = []  # Q09 notice rows {clause_key, change_type, summary}
+        self.version_nodes: dict[str, list[str]] = {}  # Q09 "doc_id@version" -> node ids
         self.transactions = 0
         self.fail_on: Optional[str] = None
+        # Q10 (glue/kg_load.py): scripted kg.judgement rows, meta.clause targets, Regulation windows
+        self.judgements: list[dict[str, Any]] = []
+        self.targets: list[dict[str, Any]] = []
+        self.reg_windows: list[dict[str, Any]] = []
 
     def _graph(self, statement: str) -> list[dict[str, Any]]:
         return [p for sql, ps in self.batches if sql == statement for p in ps]
@@ -54,8 +67,24 @@ class MemSql:
                 for label in seen.values():
                     counts[label] = counts.get(label, 0) + 1
                 return [{"label": k, "n": v} for k, v in sorted(counts.items())]
-        if sql in A.PRESENCE_SQL.values():
+        if sql in A.PRESENCE_SQL.values() or sql in KL.PRESENCE_EXTRA_SQL.values():
             return []
+        if sql == G.KB_COUNT_SQL:
+            return list(self.kb_counts)
+        if sql == N.CHANGES_SQL:
+            return list(self.changes)
+        if sql == INV.NODE_IDS_SQL:
+            scope = p["scope"]
+            ids = self.version_nodes.get(scope["doc_id"] + "@" + scope["version_id"], [])
+            return [{"id": i} for i in ids]
+        if sql in KL.EXPORT_SQL.values():
+            return []
+        if sql == KL.AL.JUDGED_SQL:
+            return [r for r in self.judgements if r["subject"] in p["subjects"]]
+        if sql == KL.TARGETS_SQL:
+            return [r for r in self.targets if r["clause_key"] in p["keys"]]
+        if sql == KL.REG_WINDOW_SQL:
+            return [r for r in self.reg_windows if r["doc_id"] in p["doc_ids"]]
         raise AssertionError("unexpected query: " + sql[:60])
 
     def execute(self, sql: str, params: Optional[Mapping[str, Any]] = None) -> int:

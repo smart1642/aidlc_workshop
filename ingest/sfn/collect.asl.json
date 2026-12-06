@@ -142,6 +142,70 @@
                 "Spacing": {
                   "Type": "Wait",
                   "SecondsPath": "$.wait_s",
+                  "Next": "NeedsBrowser"
+                },
+                "NeedsBrowser": {
+                  "Type": "Choice",
+                  "Comment": "Q03 (06-collect-dates.md 14.3): browser rows that are not skipped are rendered first",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.fetch_route",
+                          "IsPresent": true
+                        },
+                        {
+                          "Variable": "$.fetch_route",
+                          "StringEquals": "browser"
+                        },
+                        {
+                          "Or": [
+                            {
+                              "Not": {
+                                "Variable": "$.skip",
+                                "IsPresent": true
+                              }
+                            },
+                            {
+                              "Variable": "$.skip",
+                              "IsNull": true
+                            }
+                          ]
+                        }
+                      ],
+                      "Next": "RenderPage"
+                    }
+                  ],
+                  "Default": "DownloadDocument"
+                },
+                "RenderPage": {
+                  "Type": "Task",
+                  "Comment": "rqa-collect-browser: rendered HTML (gzip + base64) and the body link at $.rendered; writes nothing",
+                  "Resource": "${BrowserFunctionArn}",
+                  "TimeoutSeconds": 150,
+                  "ResultPath": "$.rendered",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.TooManyRequestsException",
+                        "States.Timeout"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2,
+                      "JitterStrategy": "FULL"
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.rendered_error",
+                      "Next": "DownloadDocument"
+                    }
+                  ],
                   "Next": "DownloadDocument"
                 },
                 "DownloadDocument": {
@@ -170,7 +234,39 @@
                       "Next": "DownloadFailed"
                     }
                   ],
-                  "Next": "NeedsReason"
+                  "Next": "NeedsRender"
+                },
+                "NeedsRender": {
+                  "Type": "Choice",
+                  "Comment": "Q03 (14.2 · 14.3): an http HTML body under collect.browser_retry_min_chars comes back as render_again (nothing recorded) and is rendered once",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.render_again",
+                          "IsPresent": true
+                        },
+                        {
+                          "Variable": "$.render_again",
+                          "BooleanEquals": true
+                        },
+                        {
+                          "Not": {
+                            "Variable": "$.rendered",
+                            "IsPresent": true
+                          }
+                        },
+                        {
+                          "Not": {
+                            "Variable": "$.rendered_error",
+                            "IsPresent": true
+                          }
+                        }
+                      ],
+                      "Next": "RenderPage"
+                    }
+                  ],
+                  "Default": "NeedsReason"
                 },
                 "NeedsReason": {
                   "Type": "Choice",
