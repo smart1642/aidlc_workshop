@@ -9,8 +9,8 @@ from typing import Any
 import pytest
 
 from ingest.manifest import handler as H
-from rqa_common.adapters.fake import FakeObjectStore
-from rqa_common.errors import InvalidError
+from rqa_common.adapters.fake import FakeObjectStore, FakeRegistry
+from rqa_common.errors import ConfigError, InvalidError
 from tests.unit.helpers import EXAMPLES, load_json
 
 KEY = "manifests/collect-2026-12-10.json"
@@ -61,11 +61,70 @@ def test_suffix_run_ids_and_no_target_account() -> None:
     assert out["target_account"] == ""
 
 
-def test_invalidate_stops_the_run() -> None:
+def _registry(*sks: str, doc_id: str = "A", source: str = "") -> FakeRegistry:
+    reg = FakeRegistry()
+    src = source or example()["items"][0]["source"]
+    for i, sk in enumerate(sks):
+        reg.put({"PK": "DOC#" + src + "#" + doc_id, "SK": sk, "file_sha": str(i + 5) * 64})
+    return reg
+
+
+def test_invalidate_items_resolve_to_registry_versions() -> None:
+    """Q09 (07 17.2): the version is found, its document gets a group for Map B."""
     m = example()
-    m["items"].append(item("A", 5, action="invalidate", version_id="2024-08-01"))
-    with pytest.raises(H.InvalidateNotSupported, match="invalidate_not_supported"):
+    src = m["items"][0]["source"]
+    m["items"] = [
+        item("A", 1),
+        item("Z", 5, action="invalidate", version_id="2024-08-01", reason="wrong file"),
+    ]
+    deps = deps_with(m)
+    deps.registry = _registry("VER#2024-08-01#" + "c" * 64, "VER#2025-01-01#d", doc_id="Z")
+    out = H.run({"manifest_key": KEY, "allow_shrink": " v2 bad "}, deps)
+    assert out["invalidations"] == [
+        {
+            "pk": "DOC#" + src + "#Z",
+            "sk": "VER#2024-08-01#" + "c" * 64,
+            "doc_id": "Z",
+            "version_id": "2024-08-01",
+            "reason": "wrong file",
+        }
+    ]
+    assert out["groups"] == [
+        {"doc_id": "A", "source": src, "items": out["groups"][0]["items"], "invalidated": []},
+        {"doc_id": "Z", "source": src, "items": [], "invalidated": ["2024-08-01"]},
+    ]
+    assert out["n"] == 1
+    assert out["allow_shrink"] == "v2 bad"
+    assert out["trigger"] == m["trigger"]
+
+
+def test_invalidate_picks_the_file_of_a_day_with_two_versions() -> None:
+    m = example()
+    m["items"] = [item("A", 6, action="invalidate", version_id="2024-08-01", reason="r")]
+    deps = deps_with(m)
+    deps.registry = _registry("VER#2024-08-01#a", "VER#2024-08-01#b")  # file_sha 5..., 6...
+    out = H.run({"manifest_key": KEY}, deps)
+    assert out["invalidations"][0]["sk"] == "VER#2024-08-01#b"
+    assert out["groups"][0]["items"] == []
+    assert out["groups"][0]["invalidated"] == ["2024-08-01"]
+
+
+def test_invalidate_errors() -> None:
+    m = example()
+    m["items"] = [item("A", 5, action="invalidate", version_id="2024-08-01", reason="r")]
+    with pytest.raises(ConfigError, match="registry"):
         H.run({"manifest_key": KEY}, deps_with(m))
+    deps = deps_with(m)
+    deps.registry = _registry()
+    with pytest.raises(H.InvalidateTargetNotFound, match="invalidate_target_not_found"):
+        H.run({"manifest_key": KEY}, deps)
+    m["items"][0]["reason"] = ""
+    deps = deps_with(m)
+    deps.registry = _registry("VER#2024-08-01#a")
+    with pytest.raises(InvalidError, match="version_id and reason"):
+        H.run({"manifest_key": KEY}, deps)
+    with pytest.raises(InvalidError, match="allow_shrink"):
+        H.run({"manifest_key": KEY, "allow_shrink": "x" * 501}, deps_with(example()))
 
 
 @pytest.mark.parametrize(

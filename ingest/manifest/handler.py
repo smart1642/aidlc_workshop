@@ -9,12 +9,18 @@ Reads the manifest, checks it against the contract (manifest.schema.json via its
 parent's regulation, 06 6.4), groups them by doc_id (`fetched_at` ascending when present, else
 manifest order) and returns
 
-    {manifest_key, manifest_run_id, ingest_run_id, target_account, groups: [{doc_id, items}],
+    {manifest_key, manifest_run_id, ingest_run_id, target_account, trigger, allow_shrink,
+     groups: [{doc_id, source, items, invalidated}], invalidations: [{pk, sk, doc_id, version_id, reason}],
      n, now_epoch, lock_expires_epoch}
 
-Any `action = invalidate` item fails the run with `invalidate_not_supported` (D-042, Q09).
+Q09 (07 17.2, D-042): an `action = invalidate` item names a version (`version_id` + `reason`);
+it is resolved here to its registry VER item (Query `VER#{version_id}#`, the one with the item's
+`file_sha` when the day has several) and the state machine marks it (`MarkInvalid`). Its
+document gets a group (with no items when nothing else of it came) so Map B compares the new
+neighbour pair. An unknown version fails the run (`invalidate_target_not_found`).
+`allow_shrink` (state machine input, D-076) is passed through to the Glue jobs ("" = none).
 The state machine does no date arithmetic: the lock times come from here (D-102).
-Reads S3 only.
+Reads S3 and (for invalidations) the registry.
 """
 
 from __future__ import annotations
@@ -24,7 +30,7 @@ import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 from rqa_common import ports
 from rqa_common.config import thresholds
@@ -35,8 +41,11 @@ MANIFEST_KEY_RE = re.compile(r"^manifests/[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?\.json$
 RUN_ID_RE = re.compile(r"^collect-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$")
 
 
-class InvalidateNotSupported(InvalidError):
-    """`action = invalidate` items are the Q09 path; the 1st phase stops the run."""
+ALLOW_SHRINK_MAX = 500
+
+
+class InvalidateTargetNotFound(InvalidError):
+    """An `action = invalidate` item names a version the registry does not have."""
 
 
 @dataclass
@@ -44,13 +53,18 @@ class Deps:
     store: ports.ObjectStore
     lock_ttl_s: int
     now: Callable[[], float] = field(default=time.time)
+    registry: Optional[ports.Registry] = None
 
 
 def from_env() -> Deps:
     rt = ports.runtime()
-    if rt.object_store is None:
-        raise ConfigError("the runtime profile needs an object_store adapter")
-    return Deps(store=rt.object_store, lock_ttl_s=thresholds().get_int("ingest.lock_ttl_s"))
+    if rt.object_store is None or rt.registry is None:
+        raise ConfigError("the runtime profile needs object_store and registry adapters")
+    return Deps(
+        store=rt.object_store,
+        lock_ttl_s=thresholds().get_int("ingest.lock_ttl_s"),
+        registry=rt.registry,
+    )
 
 
 def ingest_run_id(manifest_run_id: str) -> str:
@@ -67,9 +81,42 @@ def group_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for item in items:
         groups.setdefault(str(item["doc_id"]), []).append(item)
     return [
-        {"doc_id": doc_id, "items": sorted(members, key=lambda i: str(i.get("fetched_at") or ""))}
+        {
+            "doc_id": doc_id,
+            "source": str(members[0]["source"]),
+            "items": sorted(members, key=lambda i: str(i.get("fetched_at") or "")),
+        }
         for doc_id, members in groups.items()
     ]
+
+
+def resolve_invalidation(registry: ports.Registry, item: Mapping[str, Any]) -> dict[str, Any]:
+    """The registry VER item an `action = invalidate` item names -> {pk, sk, doc_id, ...}."""
+    version_id = str(item.get("version_id") or "")
+    reason = str(item.get("reason") or "").strip()
+    if not version_id or not reason:
+        raise InvalidError("invalidate item needs version_id and reason: " + str(item["doc_id"]))
+    pk = "DOC#" + str(item["source"]) + "#" + str(item["doc_id"])
+    found = registry.query(pk, "VER#" + version_id + "#")
+    if len(found) > 1 and item.get("file_sha"):
+        found = [v for v in found if v.get("file_sha") == item["file_sha"]]
+    if len(found) != 1:
+        raise InvalidateTargetNotFound(
+            "invalidate_target_not_found: "
+            + pk
+            + " "
+            + version_id
+            + " ("
+            + str(len(found))
+            + " matches)"
+        )
+    return {
+        "pk": pk,
+        "sk": str(found[0]["SK"]),
+        "doc_id": str(item["doc_id"]),
+        "version_id": version_id,
+        "reason": reason[:500],
+    }
 
 
 def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
@@ -83,20 +130,39 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     if given and given != expected:
         raise InvalidError("ingest_run_id " + str(given) + " does not match " + expected)
     raw: list[dict[str, Any]] = list(data["items"])
-    if any(i.get("action") == "invalidate" for i in raw):
-        raise InvalidateNotSupported("invalidate_not_supported")
+    asked = [i for i in raw if i.get("action") == "invalidate"]
+    if asked and deps.registry is None:
+        raise ConfigError("invalidate items need the registry adapter")
+    invalidations = [resolve_invalidation(deps.registry, i) for i in asked] if asked else []
     items = [
         i
         for i in raw
         if i.get("action") == "ingest" and i.get("kind", "regulation") == "regulation"
     ]
+    groups = group_items(items)
+    gone: dict[str, list[str]] = {}
+    for inv in invalidations:
+        gone.setdefault(inv["doc_id"], []).append(inv["version_id"])
+    for group in groups:
+        group["invalidated"] = sorted(gone.pop(group["doc_id"], []))
+    source_of = {inv["doc_id"]: inv["pk"].split("#")[1] for inv in invalidations}
+    groups += [
+        {"doc_id": d, "source": source_of[d], "items": [], "invalidated": sorted(v)}
+        for d, v in gone.items()
+    ]
+    allow = str(event.get("allow_shrink") or "").strip()
+    if len(allow) > ALLOW_SHRINK_MAX:
+        raise InvalidError("allow_shrink is one short reason (at most 500 characters)")
     now = int(deps.now())
     return {
         "manifest_key": key,
         "manifest_run_id": manifest.run_id,
         "ingest_run_id": expected,
         "target_account": manifest.target_account or "",
-        "groups": group_items(items),
+        "trigger": manifest.trigger,
+        "allow_shrink": allow,
+        "groups": groups,
+        "invalidations": invalidations,
         "n": len(items),
         "now_epoch": now,
         "lock_expires_epoch": now + deps.lock_ttl_s,
