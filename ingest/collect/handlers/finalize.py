@@ -11,6 +11,7 @@
 - [2차] Q02: staging/crawl/run_id=…/review.jsonl (collect review lines, `review.item` shape;
   loading them is Q15) and the summary sections review items · robots exceptions · size
   warnings · hub matching (06 14.2).
+- [2차] Q18 (CL-16): one EMF line per source (`ingest/collect/metrics.py`).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from rqa_common.config import bundle_path
 from rqa_common.enums import ResultCode
 from rqa_common.schemas import MANIFEST_SCHEMA_VERSION
 
+from .. import metrics as collect_metrics
 from .. import reason
 from ..core import VERSIONED_KINDS, R
 from ..pipeline import Early, early_result
@@ -152,6 +154,7 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         },
         update_latest=result_code != ResultCode.COLLECT_FAILED.value,
     )
+    collect_metrics.emit(data["items"], results, run_id=run_id)  # Q18 CL-16: EMF per source
     return {
         "manifest_key": manifest_key,
         "summary_key": summary_key(run_id, "json"),
