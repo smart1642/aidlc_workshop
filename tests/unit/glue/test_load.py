@@ -10,6 +10,7 @@ from typing import Any, Optional
 import pytest
 
 from glue import abox_load as A
+from glue import curated_build as C
 from glue import doc_load as D
 from glue import load as L
 from rqa_common import s3keys
@@ -268,7 +269,7 @@ def test_previous_versions_come_from_the_registry() -> None:
     assert ("2025-01-01", "2024-01-01") in pairs
     v1 = w.registry.query("DOC#MFDS#KGT-INSERT", "VER#2024")[0]
     assert v1["valid_to"] == 20250101  # the old version's window is shortened in the registry
-    assert "no_close" not in s
+    assert s["no_close"] == []
 
 
 def test_unreadable_old_version_skips_closing() -> None:
@@ -417,4 +418,177 @@ def test_repo_rules_and_limits_and_main(capsys: pytest.CaptureFixture[str]) -> N
     w.version("insert_middle", "v1")
     w.seal()
     assert L.main(["--run_id", RUN, "--manifest_key", MANIFEST], deps=w.deps()) == 0
-    assert json.loads(capsys.readouterr().out) == {"run_id": RUN, "failed_docs": 0}
+    assert json.loads(capsys.readouterr().out) == {"run_id": RUN, "stage": "all", "failed_docs": 0}
+
+
+# --- Q08: Map B rows, verdict, split jobs (07 16, D-127 · D-129) ---------------------------------
+
+
+def put_change(w: World, data: Any) -> None:
+    key = s3keys.staging_prefix("change", RUN) + str(data.get("doc_id")) + ".json"
+    w.store.put(key, json.dumps(data).encode("utf-8"))
+
+
+def shifted_world() -> World:
+    from tests.unit.glue.test_change_load import shifted_doc
+
+    w = World()
+    w.version("shifted", "v1")
+    w.version("shifted", "v2")
+    w.version("insert_middle", "v1")
+    w.version("insert_middle", "v2")
+    w.version("draft", "v1")
+    failed = {"status": "failed", "doc_id": "KGT-FAILED", "file_sha": "f" * 64}
+    w.seal([[failed]])
+    put_change(w, shifted_doc())
+    return w
+
+
+def test_map_b_rows_verdict_and_pair_links() -> None:
+    from glue import change_load as CH
+
+    w = shifted_world()
+    s = w.run()
+    assert s["failed_docs"] == []
+    assert s["n_changes"] == 7
+    rows = w.sql.rows(CH.UPSERT_SQL)
+    assert len(rows) == 7
+    assert {r["doc_id"] for r in rows} == {"KGT-SHIFT"}
+    assert {r["run_id"] for r in rows} == {RUN}
+    (rev,) = s["revisions"]
+    assert (rev["doc_id"], rev["version_id"], rev["status"]) == (
+        "KGT-SHIFT",
+        "2026-05-01",
+        "REVISED",
+    )
+    v2 = w.registry.get("DOC#MFDS#KGT-SHIFT", rev["registry_sk"])
+    assert v2 is not None
+    assert v2["status"] == "REVISED"
+    assert v2["revision_counts"] == {"substantive": 4, "editorial": 3, "unclassified": 1}
+    sups = [
+        r
+        for r in w.sql.rows(A.EDGE_UPSERT_SQL)
+        if r["label"] == "SUPERSEDES" and r["props"]["doc_id"] == "KGT-SHIFT"
+    ]
+    by_src = {r["src"].split("/")[-1]: r for r in sups}
+    assert len(by_src) == len(sups) == 6  # one outgoing SUPERSEDES per new clause
+    assert by_src["1.6@2026-05-01"]["evidence"] == "rule:similarity"
+    assert by_src["1.6@2026-05-01"]["dst"].endswith("/1.5@2024-05-01")
+    assert by_src["1.6@2026-05-01"]["confidence"] == 0.75
+    assert {by_src["1." + str(i) + "@2026-05-01"]["confidence"] for i in range(1, 6)} == {0.6}
+    # insert_middle v1 -> v2 was not compared in this run: reported, no verdict
+    assert s["compare_missing"] == [
+        {"doc_id": "KGT-INSERT", "from_ver": "2024-01-01", "to_ver": "2025-01-01"}
+    ]
+    assert s["compare_stale"] == []
+
+
+def test_broken_or_stale_change_files() -> None:
+    from tests.unit.glue.test_change_load import shifted_doc
+
+    w = World()
+    w.version("shifted", "v1")
+    w.version("shifted", "v2")
+    w.seal()
+    bad = shifted_doc()
+    bad["pairs"][0]["rows"][0]["change_type"] = "moved"
+    put_change(w, bad)
+    s = w.run()
+    assert s["failed_docs"][0]["reason"].startswith("InvalidError: clause_change change_type")
+    w2 = World()
+    w2.version("shifted", "v1")
+    w2.version("shifted", "v2")
+    w2.seal()
+    put_change(w2, dict(shifted_doc(), pairs=[{"from_ver": "2020-01-01", "to_ver": "2026-05-01"}]))
+    s2 = w2.run()
+    assert s2["compare_stale"] == [
+        {"doc_id": "KGT-SHIFT", "from_ver": "2020-01-01", "to_ver": "2026-05-01"}
+    ]
+    assert s2["revisions"] == []
+
+
+def test_dry_run_shows_changes_and_verdicts() -> None:
+    w = shifted_world()
+    plan = w.run(dry_run=True)["docs"]["KGT-SHIFT"]
+    assert plan["changes"] == 7
+    assert list(plan["verdicts"].values()) == ["REVISED"]
+    assert w.sql.batches == []
+
+
+def _state(w: World) -> dict[str, Any]:
+    objects = {k: w.store.get(k) for k in sorted(w.store.list("")) if not k.startswith("staging/")}
+    objects.pop(s3keys.PRESENCE_KEY)  # generated_at is the same; checked below anyway
+    return {
+        "summary": w.json(s3keys.staging_prefix("load", RUN) + "summary.json"),
+        "objects": objects,
+        "presence": w.json(s3keys.PRESENCE_KEY),
+        "registry": sorted(json.dumps(i, sort_keys=True) for i in w.registry._items.values()),
+        "sql": sorted(json.dumps(b, sort_keys=True, default=str) for b in w.sql.batches),
+    }
+
+
+def test_split_jobs_give_the_same_result_as_rqa_load() -> None:
+    """PI-13 evidence: abox-load then curated-build = `rqa-load` (the 1st-phase single job):
+    the summary.json fingerprints and every output are equal (07 16, D-129)."""
+    one, two = shifted_world(), shifted_world()
+    one.run()
+    abox = L.run(L.Args(run_id=RUN, manifest_key=MANIFEST, stage="abox"), two.deps())
+    assert set(abox) == {"run_id", "summary", "docs"}
+    assert [d["doc_id"] for d in abox["docs"]] == ["KGT-DRAFT", "KGT-INSERT", "KGT-SHIFT"]
+    assert not two.store.exists(s3keys.staging_prefix("load", RUN) + "summary.json")
+    assert list(two.store.list("curated/")) == []  # abox writes no curated object
+    L.run(L.Args(run_id=RUN, manifest_key=MANIFEST, stage="curated"), two.deps())
+    a, b = _state(one), _state(two)
+    assert a["summary"]["fingerprints"] == b["summary"]["fingerprints"]
+    assert set(a["summary"]["fingerprints"]) == {"KGT-DRAFT", "KGT-INSERT", "KGT-SHIFT"}
+    fp = a["summary"]["fingerprints"]["KGT-SHIFT"]
+    assert fp["n_clauses"] == 12
+    assert len(fp["content_hash"]) == len(fp["file_sha"]) == 64
+    assert a == b
+
+
+def test_fingerprint_follows_the_curated_content() -> None:
+    from tests.unit.glue.temporal import plan_for
+
+    plan = plan_for("shifted")
+    files = C.build_files(plan)
+    fp = L.fingerprint(plan, files)
+    assert fp["file_sha"] == plan.finals()[-1].file_sha
+    assert L.fingerprint(plan, list(reversed(files))) == fp  # order does not matter
+    changed = [C.CuratedFile(files[0].key, b"x", "text/plain", files[0].clause_ver_id), *files[1:]]
+    assert L.fingerprint(plan, changed)["content_hash"] != fp["content_hash"]
+
+
+def test_curated_stage_errors() -> None:
+    from rqa_common.errors import NotFoundError
+
+    w = shifted_world()
+    with pytest.raises(NotFoundError):
+        L.run(L.Args(run_id=RUN, manifest_key=MANIFEST, stage="curated"), w.deps())
+    other = {"run_id": "ingest-2026-12-11", "summary": {}, "docs": []}
+    w.store.put(L.abox_key(RUN), json.dumps(other).encode("utf-8"))
+    with pytest.raises(InvalidError, match="another run"):
+        L.run(L.Args(run_id=RUN, manifest_key=MANIFEST, stage="curated"), w.deps())
+    handoff = {
+        "run_id": RUN,
+        "summary": {"n_review": 3},
+        "docs": [{"doc_id": "KGT-GONE", "pk": "DOC#MFDS#KGT-GONE", "this_run": ["VER#x"]}],
+    }
+    w.store.put(L.abox_key(RUN), json.dumps(handoff).encode("utf-8"))
+    s = L.run(L.Args(run_id=RUN, manifest_key=MANIFEST, stage="curated"), w.deps())
+    assert s["n_review"] == 3
+    assert [d["doc_id"] for d in s["failed_docs"]] == ["KGT-GONE"]
+    assert s["loaded"] == []
+
+
+def test_stage_arguments(capsys: pytest.CaptureFixture[str]) -> None:
+    base = ["--run_id", RUN, "--manifest_key", MANIFEST]
+    assert L.parse_args(base).stage == "all"
+    assert L.parse_args([*base, "--stage", "abox", "--dry_run", "true"]).stage == "abox"
+    with pytest.raises(InvalidError, match="--stage"):
+        L.parse_args([*base, "--stage", "kg"])
+    with pytest.raises(InvalidError, match="dry_run"):
+        L.parse_args([*base, "--stage", "curated", "--dry_run", "true"])
+    w = shifted_world()
+    assert L.main([*base, "--stage", "abox"], deps=w.deps()) == 0
+    assert json.loads(capsys.readouterr().out) == {"run_id": RUN, "stage": "abox", "failed_docs": 0}
