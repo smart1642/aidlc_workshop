@@ -122,7 +122,7 @@
             "DynamoDB.ConditionalCheckFailedException"
           ],
           "ResultPath": "$.error",
-          "Next": "Locked"
+          "Next": "WriteRunMetaLocked"
         },
         {
           "ErrorEquals": [
@@ -133,6 +133,57 @@
         }
       ],
       "Next": "MapA"
+    },
+    "WriteRunMetaLocked": {
+      "Type": "Task",
+      "Comment": "Q18 (04 3 · D-095): the refused run leaves RUN#{run}/META result_code LOCKED; the lock itself is not touched",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Item": {
+          "PK": {
+            "S.$": "States.Format('RUN#{}', $$.Execution.Name)"
+          },
+          "SK": {
+            "S": "META"
+          },
+          "result_code": {
+            "S": "LOCKED"
+          },
+          "manifest_key": {
+            "S.$": "$.manifest_key"
+          },
+          "started_at": {
+            "S.$": "$$.Execution.StartTime"
+          },
+          "finished_at": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        },
+        "ConditionExpression": "attribute_not_exists(PK)"
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.meta_error",
+          "Next": "Locked"
+        }
+      ],
+      "Next": "Locked"
     },
     "Locked": {
       "Type": "Fail",
