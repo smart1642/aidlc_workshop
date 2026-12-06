@@ -58,6 +58,15 @@ kg:
   # counts falling by more than max(ratio x previous, floor) -> LOAD_HELD, presence.json kept
   shrink_ratio_max: 0.1
   shrink_floor_rows: 5
+  # 08-graph.md 9 · 11.2 · 13.2 (Q10, D-079 · D-092). The gate thresholds equal the kg/kg_schema.yaml
+  # edge `gate.threshold` (kg.lint checks); changing one: both places + a line in docs/worklog.md.
+  presence_ttl_s: 300           # kg/presence.json cache of the tool Lambda / Runtime (S3, then the bundle copy)
+  about_max_topics: 3           # topics one ABOUT proposal may pick (closed list of kg/topics.yaml)
+  about_max_calls: 400          # model calls of one kg-propose run (propose + verify); over -> the rest waits for the next run
+  about_text_max_chars: 4000    # clause text sent to the ABOUT proposal / verification
+  gate:
+    references_precision: 0.9   # REFERENCES sample precision to turn the edge on (20 -> 19, 16~18 -> 30 -> 27)
+    about_precision: 0.8        # ABOUT sample precision to turn the edge on (20 -> 18, 14~17 -> 30 -> 24)
 
 compare:
   # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.
@@ -171,7 +180,6 @@ tools:
   # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.
   kb_timeout_s: 5
   sql_timeout_s: 5
-  revision_max_depth: 20        # revisionMaxDepth (Q10 moves it to kg_schema.yaml defaults)
 
 eval:
   # 12-eval.md 5 · 6.1 · 7.1 · 9.3 (P08). Changing one: thresholds.yaml + the 7.1 table + a line in docs/worklog.md.

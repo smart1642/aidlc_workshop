@@ -20,6 +20,7 @@ SUBSTITUTIONS = {
     "RegistryTableName",
     "DataBucketName",
     "CompareFunctionArn",
+    "KgProposeJobName",
     "AboxJobName",
     "CuratedJobName",
     "KbId",
@@ -94,6 +95,7 @@ def test_state_order_follows_the_design() -> None:
         "WriteMapAResults",
         "MapB",
         "GuardMap",
+        "KgPropose",
         "AboxLoad",
         "CuratedBuild",
         "ReadSummary",
@@ -125,9 +127,10 @@ def test_every_task_has_a_timeout_and_a_catch() -> None:
         assert 0 < state["TimeoutSeconds"] <= 3600, name
         if name not in NO_CATCH:
             assert state.get("Catch"), name + " has no Catch"
-    assert ASL["TimeoutSeconds"] == 12600
+    assert ASL["TimeoutSeconds"] == 14400  # Q10: + kg-propose (30 min)
     # SDK steps + Map A + Map B (one Lambda wave) + abox-load + curated-build + KB wait + rest
     budget = 60 * 8 + 900 + 900 + 2700 + 900 + 30 * 120 + 600
+    budget += 1800  # kg-propose (Q10 U3)
     budget += 30 * 40 + 900  # one scan document: Textract wait + second Parse (Q06)
     # Q09: MarkInvalid + one Guardrails G3 wave + MarkNotified + PublishRevision (the held path's
     # ops notice replaces the KB wait)
@@ -142,15 +145,21 @@ def test_run_ids_come_from_the_execution_name() -> None:
         "ingest_run_id.$": "$$.Execution.Name",
         "execution_input.$": "$$.Execution.Input",  # Q09: allow_shrink
     }
-    for name, job in (("AboxLoad", "${AboxJobName}"), ("CuratedBuild", "${CuratedJobName}")):
+    for name, job in (
+        ("KgPropose", "${KgProposeJobName}"),
+        ("AboxLoad", "${AboxJobName}"),
+        ("CuratedBuild", "${CuratedJobName}"),
+    ):
         load = _state(name)
         assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
         assert load["Parameters"]["JobName"] == job
-        assert load["Parameters"]["Arguments"] == {
+        expected = {
             "--run_id.$": "$$.Execution.Name",
             "--manifest_key.$": "$.manifest.manifest_key",
-            "--allow_shrink.$": "$.manifest.allow_shrink",  # Q09 (reason or `none`)
         }
+        if name != "KgPropose":  # the propose stage has no load gate to lift
+            expected["--allow_shrink.$"] = "$.manifest.allow_shrink"  # Q09 (reason or `none`)
+        assert load["Parameters"]["Arguments"] == expected
     write = _state("WriteMapAResults")["Parameters"]
     assert write["Key.$"].startswith("States.Format('staging/parse/run_id={}/results.json'")
     assert write["Body.$"] == "States.JsonToString($.mapA)"
@@ -236,6 +245,20 @@ def test_map_b_feeds_the_compare_handler_then_the_two_glue_jobs() -> None:
     assert _state("CuratedBuild")["Next"] == "ReadSummary"
     assert _state("CuratedBuild")["ResultPath"] == "$.load"
     assert "Load" not in ASL["States"]
+
+
+def test_kg_propose_failure_does_not_stop_the_load() -> None:
+    """Q10 U3 (08 9): kg-propose between Map B and abox-load; its error goes to $.propose_error
+    and the load continues on the verdicts already stored (D-103: default `--doc_ids` empty)."""
+    propose = _state("KgPropose")
+    assert propose["Next"] == "AboxLoad"
+    assert propose["ResultPath"] == "$.propose"
+    assert propose["TimeoutSeconds"] == 1800
+    assert propose["Retry"] == _state("AboxLoad")["Retry"]  # 07 16: one retry, like abox-load
+    assert propose["Catch"] == [
+        {"ErrorEquals": ["States.ALL"], "ResultPath": "$.propose_error", "Next": "AboxLoad"}
+    ]
+    assert "--doc_ids" not in propose["Parameters"]["Arguments"]  # the job default decides
 
 
 def test_summary_fields_used_by_the_machine_exist() -> None:
@@ -375,7 +398,7 @@ def test_q09_guard_map_runs_before_the_load_and_fails_closed() -> None:
     assert set(_state("MapB")["ItemSelector"]) >= {"source.$", "invalidated.$"}
     gm = _state("GuardMap")
     assert gm["ItemsPath"] == "$.manifest.groups"
-    assert gm["Next"] == "AboxLoad"
+    assert gm["Next"] == "KgPropose"  # Q10: G3 review lines exist before kg-propose and abox-load
     assert gm["Catch"][0]["Next"] == "ReleaseLockOnError"
     source = inspect.getsource(guard.run)
     for key in gm["ItemSelector"]:

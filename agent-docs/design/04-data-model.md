@@ -521,7 +521,7 @@ row        = "r." 표 "." 행                            ; [2차] Q06 표 행
 - `doc_status`: KB·`meta.clause`·그래프·레지스트리 판 항목에서는 과거 판도 `final` 그대로 두고 `valid_to`로만 닫는다(받은 12 #3 — 필터가 `doc_status = final`이라 과거 시점 질의가 막히지 않게). `superseded`는 값만 예약하고 어디에도 쓰지 않는다(D-102).
 - `doc_status`: 초안(FDA 초안 가이던스 등)은 `draft` — `sources.yaml` `docs[]`의 선택 칸 `doc_status`(기본 `final`)로 정한다(D-102). 적재 대상은 `final`·`draft` 판이고, `draft`는 싣되 기본 필터 `final`에서 빠지며 초안 여부는 `notices[]`·레지스트리로 안내한다. 무효화는 `invalid`(받은 07 §2·§18).
 - `doc_status`: 폐지는 받은 07 §18의 `withdrawn` 값 규칙을 바꿨다(사람 승인, D-099). 폐지 문서의 판·조항(KB 사이드카·`meta.clause`·`kg.node`의 RegulationVersion·Clause·레지스트리 판 항목)은 `final` 그대로 두고 `valid_to = 폐지일`(API 폐지일자, `DateResult.repealed_date`)로 구간만 닫는다. `withdrawn`은 레지스트리 `DOC`·`LATEST`(문서 상태)와 Regulation 노드 `props.lifecycle`에만 쓴다. 그래서 폐지 전 시점 질의(`as_of` < 폐지일)는 그 판 본문으로 답하고 현행 질의에는 나오지 않는다. `doc_status`를 정하는 곳은 `rqa_common` 함수 하나다(P05부터).
-- `window_state`: [1차]는 4종(`closed`·`open`·`open_no_start`·`draft`), `conflict`·`same_date_review`는 [2차] Q10(받은 07 §10).
+- `window_state`: [1차]는 4종(`closed`·`open`·`open_no_start`·`draft`), `conflict`·`same_date_review`는 [2차] Q10(받은 07 §10). 두 값의 조건은 `08-graph.md` 10.1절(D-151).
 - `date_basis`의 `confidence` 시작값(추정, 키는 `06-collect-dates.md`): 0.95 · 0.95 · 0.9 · 0.8 · 0.7 · 0.3. `collection`이면 시행일 칸을 비우고 `collection_only`(받은 06 §9-2).
 - `kind`·`fetch`·`dup_of`의 입력 목록 값은 초안이다. 실제 응답으로 판정한 값이 다르면 실제 값을 쓰고 `docs/worklog.md`에 남긴다(받은 13 §3).
 

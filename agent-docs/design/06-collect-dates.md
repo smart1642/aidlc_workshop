@@ -213,7 +213,7 @@
 | `expected_clauses` | int | 기대 조항 수(파싱 검사) | `57` | 1차 |
 | `reviewed_hash` | str | 규칙을 검토한 판의 `content_hash` | — | 2차 |
 | `robots_override` · `reason` | bool · str | robots 예외(9.2절). Q02 이후 사유와 함께 PR로만 | `true`, `"API 없음"` | 2차 |
-| `replaces` | list[str] | 이 문서가 대체하는 옛 문서의 `doc_id` 목록(선택). 사람이 PR로 넣는다. 폐지·대체 안내와 `REPLACES` 간선의 원천이다(D-045, 덧붙임 — `05-contracts.md` 10.2절) | `[OLD-DOC-ID]` | 1차(P05) |
+| `replaces` | list[str] | 이 문서가 대체하는 옛 문서의 `doc_id` 목록(선택). 사람이 PR로 넣는다. 폐지·대체 안내와 `REPLACES` 간선의 원천이다(D-045, 덧붙임 — `05-contracts.md` 10.2절). 스키마 칸은 Q10이 넣었다(`sources` 1.2, D-153 ②) | `[OLD-DOC-ID]` | 1차(P05) · 스키마 Q10 |
 | `sets` | list[str] | 실행 묶음 | `[s1]` | 1차 |
 | `trust` | enum | 출처 행 덮어쓰기(업로드 등) | — | 2차 |
 
@@ -901,7 +901,7 @@ date_rules:
 | 허브 화면 | 실행당 주소마다 1번 읽는다(ICH는 34행이 주소 3개를 함께 쓴다). `raw/`에 저장하지 않는다(실행 사본 `staging/crawl/run_id={run_id}/hub/{sha256(url) 16자}.html`). robots·간격·도메인 검사는 1차와 같다 |
 | 문서 찾기 | 문서 코드(예 `Q2(R2)`) 또는 제목으로 링크를 고른다. 1건이면 그 주소를 `http` 경로로 받는다(6.3절 5b·5c 검사 포함). 0건·2건 이상이면 받지 않고 `BLOCKED`(`hub_mapping_missing`) + 검토 항목 — 주소를 지어내지 않는다 |
 | `hub_search`(식약처 게시판) | 검색 결과 → 글 1건 → 첨부. 첨부는 `match.attach_pattern`으로 고른다. 화면이 서버 렌더링이 아니면 Q03으로 넘긴다 |
-| 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 P05에 `contracts/sources.schema.json`에 덧붙인 선택 칸이고(D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
+| 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 `contracts/sources.schema.json`의 선택 칸이고(스키마에는 Q10이 넣음, sources 1.2, D-153 ②, D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
 | `hub` 칸 | 출처 행 `hub{code_pattern, file_id_pattern}`(Q02, `sources.schema.json` 1.1, D-122). `code_pattern`은 입력 제목에서 문서 코드를 찾는 규칙(그룹 `code`), 허브 링크 글·주소에서 단어 경계로 고른다. 코드가 없으면 접은 제목이 같은 링크. `file_id_pattern`은 첨부 주소의 기관 파일 ID(그룹 `id`) → `ATT#{id}`. 값은 화면을 본 사람이 PR로(H-29 · H-98). `hub` 칸이 없는 출처의 허브 행은 1차처럼 `manual_required` |
 
 - 증거: 규칙별 단위 테스트 · 같은 픽스처로 두 번 실행해 가짜 새 판 0 · `same_label_policy` 두 값의 분기 테스트(받은 P10 Q02). 허브 매칭으로 자동이 된 행 수는 사람이 다시 실행해 `docs/worklog.md`에 적는다.

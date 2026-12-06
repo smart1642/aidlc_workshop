@@ -6,6 +6,7 @@
 
 ### Added
 
+- Q10 그래프 TBox와 간선 4종 — YAML TBox 4종(`kg/kg_schema.yaml`·`reg_vocab.yaml`·`topics.yaml`·`cite_patterns.yaml`)과 스키마, 그래프 지도 `kg/tbox.py`·검사 `python -m kg.lint`, 그래프 SQL을 `kg/graph_sql.py` 한 곳으로(이웃·경로·개정 사슬·시작점, 깊이 상한은 TBox `defaults`). 적재에 규칙 간선 `ISSUED_BY`(기관 어휘에 없으면 `kg/staging/vocab_queue.jsonl`)·판 → 판 `SUPERSEDES`·`REPLACES`(문서 행 `replaces`, sources 1.2), 조항 인용 `REFERENCES`(패턴, 못 풀면 `ExternalRef`), 표본 문서의 `ABOUT`(Glue `rqa-glue-kg-propose`: Haiku 제안 + Sonnet 검증, 판정은 `kg.judgement`, 같은 본문은 승계), TBox 게이트(위반 문서만 보류 + `tbox_violation`), 판 구간 상태 `conflict`·`same_date_review` 검토, 확장 `presence.json`과 반출 `kg/export/`. 표본 판정 스크립트 `eval/kg_sample.py`(층별 추출·순차 규칙). `REFERENCES`·`ABOUT`은 사람 표본 판정 전까지 `enabled: false` (D-151~D-153)
 - Q18 관찰·멈춤 장치·반출 — 7번째 스택 `RqaObservability`(SNS `rqa-ops`, 알람 4개: Lambda 오류·수집 실패·적재 실패·적재 시간 초과, 대시보드 `rqa-ops`), 수집·적재 SF 실행 로그(입출력 데이터 없음)·X-Ray, 수집 출처별 지표와 에이전트 지표(EMF 네임스페이스 `RQA`), 적재 잠금에 걸린 실행도 `result_code` LOCKED 기록, 웹 하루 요청 한도(`sub`당 200회, 서울 자정 기준, 넘으면 429·셀 수 없으면 503, 색인 0120), `app.query_log` 로그 칸 채움(도구 이유·결과·한도 도달, 의도, 근거 종류, 토큰 탐색·작성 나눔), `make export-full`(Aurora·레지스트리를 CSV·JSONL로 S3 `export/`, 30일 보관)
 - Q09 적재 게이트·알림·무효화 — 출처별 조항 수가 직전 실행보다 max(10%, 5행) 넘게 줄거나 그래프 라벨·간선이 그만큼 줄면 KB 수집을 하지 않고 `LOAD_HELD`로 끝내며 운영 토픽 `rqa-ops`에 알림(없으면 건너뜀), 해제는 실행 입력 `allow_shrink: "<사유>"`. 매니페스트 `action: invalidate` 판은 레지스트리·`meta.clause`·그래프에서 `invalid`가 되고 남은 판끼리 사슬·구간이 다시 이어지며 curated 파일이 지워짐. 새 판에 실질 변경이 있을 때만 개정 알림 토픽 `rqa-revision`에 메일 1통(`notified_at`으로 두 번 안 감, backfill·재처리 때는 끔, 형식 검사 `eval/notice_format.py`). 적재 Guardrails G3(`rqa-ingest-guard`, 프롬프트 공격 필터만): 신뢰 등급별로 조항을 검사해 걸린 조항만 검토함 + KB 보류. KB 수집 스로틀은 재시도, 일일 한도 초과는 실패. 사람 할 일 H-147~H-152
 - Q14 Guardrails·Memory — 입력 가드 G1(프롬프트 공격 차단, 이메일·전화 가림)을 모델 호출 전에, 출력 가드 G2(근거 일치·개별 환자 치료 조언·금칙어)를 인용 검증 뒤에 돌림. 걸리면 `final{guardrail}`, 가드 장애는 `error`. 근거 일치는 점수만 기록(차단은 `guardrails.grounding_enforce`로 켬). 대화 기억: 웹(SPA) 사용자만, 질문에 "그 조항"·"그럼" 같은 지시어가 있을 때 직전 턴의 기준일·기관 필터·인용을 이어받음(`as_of_source = memory`). 질문과 구조화 값만 저장하고 답 본문은 저장하지 않음, 평가·M2M·CLI는 건너뜀. CDK `rqa-input-guard`·`rqa-output-guard`(Standard tier)·Memory `rqa_qa_memory`(USER_PREFERENCE만), 질의 프롬프트 `query@2`. 배포 확인 H-135~H-140 (D-142~D-144)
@@ -44,6 +45,7 @@
 
 ### Changed
 
+- Q10 — 적재 상태 기계에 Map B와 abox-load 사이 `KgPropose` 단계(실패해도 적재는 계속, 전체 상한 4시간), `kg.edge` 재적재가 `draft`·`l3_status`를 고침(사람 답이 있는 간선은 그대로), 에이전트 이미지에 `kg/` 포함, 개정 사슬 깊이는 `kg/kg_schema.yaml`에서 읽음 (D-153)
 - CDK `phase` 기본 1 → 2(`cdk.json`·`Makefile`·`Ctx`). 1차 모양으로 배포하려면 `-c phase=1` (D-123)
 - P08 — KB 어댑터의 검색 유형을 인스턴스 값(`BedrockKb.search_type`, 기본 HYBRID)으로. 평가 `run_id` 형식 `eval-{qa|dates|parse}-{시각}-{sha7}`을 `04-data-model.md` 7절에 덧붙임(D-120)
 - P03·P04 병합 — 파싱의 판 확정이 P03 날짜 식별을 수집과 같은 본문 자르기·한도(`dates.*`)로 부름. 파서 버전 `parse-0.2.0`(날짜 모듈이 바뀌어 올림). 파싱 테스트를 실제 날짜 결과에 맞추고 수집일 근거 경로는 날짜 없는 픽스처로 시험 (D-114)
@@ -56,4 +58,5 @@
 
 ### Removed
 
+- `config/thresholds.yaml` `tools.revision_max_depth` — `kg/kg_schema.yaml` `defaults.revisionMaxDepth`로 옮김 (D-153)
 - AI-DLC 런타임(`.claude/`·`aidlc/`)·설치 안내(→ `archive/docs/guide/aidlc-setup.md`)·커밋 type `aidlc`·AI-DLC 승인 우회 변수 검사. AI-DLC는 b 리포에서 쓴다 (D-105)

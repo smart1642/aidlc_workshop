@@ -56,6 +56,18 @@ nodes:
     model_id: bedrock/global.anthropic.claude-haiku-5-5
     effort: low
     max_tokens: 1500
+  # Q10 U3 ABOUT judgement (Glue rqa-glue-kg-propose, 08-graph.md 9 · 11, D-077): proposal on
+  # Haiku, verification on Sonnet. Not Runtime nodes.
+  kg_propose:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1500
+  kg_verify:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-sonnet-5-5
+    effort: low
+    max_tokens: 1000
 
 # Allow list (D-060): an SSM value whose model_id is not here falls back to the node default above
 # and logs CONFIG_ERROR. Sonnet is here for the compose comparison of P08 (D-057, H-38).

@@ -519,7 +519,7 @@ num           = method별 번호(아래 표)
 | 상태 | 실행 주체 | 입력 → 출력 | 실패 |
 | --- | --- | --- | --- |
 | Map B | Map(문서마다 병렬, 문서 안은 판 순서) + Lambda `rqa-compare-lambda`(역할 `rqa-parse-lambda`) | 이전 판과 조항 비교: 같은 `clause_key` → 번호, 아니면 유사도 → 애매한 것만 LLM. 바뀐 조항만 LLM 분류(substantive·editorial)·요약·근거 → `staging/change/run_id=…/` | 2회 · 낮은 신뢰도 검토 `change_low_conf` |
-| kg-propose | Glue `rqa-glue-kg-propose`. Q08이 아니라 Q10 U3에서 만들고 이 자리에 넣는다(D-102) | `08-graph.md` | 1회 |
+| kg-propose | Glue `rqa-glue-kg-propose`(`--stage propose`, 30분, SF 1,800초). Q08이 아니라 Q10 U3에서 만들고 이 자리에 넣는다(D-102). 인자 `--doc_ids` 기본 빈 값 = 호출 없음(표본 문서만, D-103 · D-153 ⑥) | `08-graph.md` 9절 | 1회 · 실패해도 `$.propose_error`에 남기고 abox-load로(저장된 판정으로 `ABOUT`). Q10이 SF 전체 상한을 12,600 → 14,400초로(D-153 ⑤) |
 | abox-load | Glue `rqa-glue-abox-load` | 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정 → 레지스트리 + TBox 게이트(`08-graph.md`) | 1회 · TBox 위반 검토 |
 | curated-build | Glue `rqa-glue-curated-build` | 1차 `glue/curated_build.py` + 무효화 판 파일 삭제 | 1회 |
 | 마무리 | SDK 통합 | 개정 알림 SNS · 잠금 해제 · EventBridge 완료 이벤트 | — |

@@ -349,12 +349,19 @@ NODE_UPSERT_SQL = (
 )
 EDGE_UPSERT_SQL = (
     "INSERT INTO kg.edge (id, label, src, dst, props, how, source, confidence, evidence, draft,"
-    " valid_from, valid_to, in_source, run_id) VALUES (:id, :label, :src, :dst, :props::jsonb,"
-    " :how, :source, :confidence, :evidence, :draft, :valid_from, :valid_to, true, :run_id)"
+    " l3_status, valid_from, valid_to, in_source, run_id) VALUES (:id, :label, :src, :dst,"
+    " :props::jsonb, :how, :source, :confidence, :evidence, :draft, :l3_status, :valid_from,"
+    " :valid_to, true, :run_id)"
     " ON CONFLICT (id) DO UPDATE SET props = EXCLUDED.props, how = EXCLUDED.how,"
     " confidence = EXCLUDED.confidence, evidence = EXCLUDED.evidence,"
     " valid_from = EXCLUDED.valid_from, valid_to = EXCLUDED.valid_to, last_seen_at = now(),"
     " run_id = EXCLUDED.run_id,"
+    # Q10 U3 (08 9 step 5, D-078): a re-judged ABOUT moves draft / l3_status, a person's
+    # answer (l3_status human_*) is never overwritten.
+    " draft = CASE WHEN left(kg.edge.l3_status, 6) = 'human_' THEN kg.edge.draft"
+    " ELSE EXCLUDED.draft END,"
+    " l3_status = CASE WHEN left(kg.edge.l3_status, 6) = 'human_' THEN kg.edge.l3_status"
+    " ELSE EXCLUDED.l3_status END,"
     " in_source = (kg.edge.l3_status IS DISTINCT FROM 'human_rejected')"
 )
 COUNT_RUN_SQL = {
@@ -392,11 +399,15 @@ PRESENCE_SQL = {
 def _params(row: Mapping[str, Any]) -> dict[str, Any]:
     out = dict(row)
     out["props"] = dict(row["props"])
+    if "src" in row:
+        out.setdefault("l3_status", None)  # set by ABOUT rows only (Q10 U3)
     return out
 
 
 def _scope(doc_id: str, kind: str) -> dict[str, Any]:
-    labels = kid.NODE_LABELS if kind == "node" else kid.EDGE_LABELS
+    """Rows of one document: its own node labels (shared Agency / Topic / ExternalRef nodes have
+    no `props.doc_id` and are never closed per document) and every edge label (Q10)."""
+    labels = kid.NODE_LABELS if kind == "node" else kid.ALL_EDGE_LABELS
     return {"scope": {"doc_id": doc_id}, "labels": list(labels)}
 
 
@@ -444,7 +455,8 @@ def reconcile(sql: Sql, doc_id: str, run_id: str, rows: GraphRows) -> list[str]:
             str(r["label"]): int(r["n"])
             for r in sql.query(COUNT_RUN_SQL[kind], {**_scope(doc_id, kind), "run_id": run_id})
         }
-        want = count_by_label(items)
+        labels = set(_scope(doc_id, kind)["labels"])
+        want = count_by_label([r for r in items if r["label"] in labels])
         if got != want:
             problems.append(kind + " counts " + repr(got) + " != " + repr(want))
     return problems

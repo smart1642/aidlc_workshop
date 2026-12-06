@@ -1,7 +1,7 @@
 {
-  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name. Q06: a needs_ocr answer of Parse runs Textract (StartOcr .. OcrDone, 30 s x 40) and calls Parse again (07 14, D-125). Q09 (07 17): MarkInvalid marks the invalidated VER items, GuardMap runs Guardrails G3 per document, both Glue jobs get --allow_shrink, a held load gate ends LOAD_HELD (ops notice, no KB ingestion), a revision notice marks notified_at then publishes to rqa-revision once.",
+  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16; Q10: kg-propose between GuardMap and abox-load). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name. Q06: a needs_ocr answer of Parse runs Textract (StartOcr .. OcrDone, 30 s x 40) and calls Parse again (07 14, D-125). Q09 (07 17): MarkInvalid marks the invalidated VER items, GuardMap runs Guardrails G3 per document, both Glue jobs get --allow_shrink, a held load gate ends LOAD_HELD (ops notice, no KB ingestion), a revision notice marks notified_at then publishes to rqa-revision once.",
   "StartAt": "ValidateManifest",
-  "TimeoutSeconds": 12600,
+  "TimeoutSeconds": 14400,
   "States": {
     "ValidateManifest": {
       "Type": "Task",
@@ -816,6 +816,45 @@
           ],
           "ResultPath": "$.error",
           "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "KgPropose"
+    },
+    "KgPropose": {
+      "Type": "Task",
+      "Comment": "Q10 U3 (08-graph.md 9): ABOUT proposal + verification on the documents of the job argument --doc_ids (default empty = no call, D-103). A failure does not stop the load: abox-load uses the verdicts already in kg.judgement.",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "TimeoutSeconds": 1800,
+      "Parameters": {
+        "JobName": "${KgProposeJobName}",
+        "Arguments": {
+          "--run_id.$": "$$.Execution.Name",
+          "--manifest_key.$": "$.manifest.manifest_key"
+        }
+      },
+      "ResultSelector": {
+        "job_run_id.$": "$.Id",
+        "state.$": "$.JobRunState"
+      },
+      "ResultPath": "$.propose",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.propose_error",
+          "Next": "AboxLoad"
         }
       ],
       "Next": "AboxLoad"
