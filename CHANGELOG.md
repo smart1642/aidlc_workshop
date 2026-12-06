@@ -6,6 +6,7 @@
 
 ### Added
 
+- Q10 그래프 TBox와 간선 4종 — YAML TBox 4종(`kg/kg_schema.yaml`·`reg_vocab.yaml`·`topics.yaml`·`cite_patterns.yaml`)과 스키마, 그래프 지도 `kg/tbox.py`·검사 `python -m kg.lint`, 그래프 SQL을 `kg/graph_sql.py` 한 곳으로(이웃·경로·개정 사슬·시작점, 깊이 상한은 TBox `defaults`). 적재에 규칙 간선 `ISSUED_BY`(기관 어휘에 없으면 `kg/staging/vocab_queue.jsonl`)·판 → 판 `SUPERSEDES`·`REPLACES`(문서 행 `replaces`, sources 1.2), 조항 인용 `REFERENCES`(패턴, 못 풀면 `ExternalRef`), 표본 문서의 `ABOUT`(Glue `rqa-glue-kg-propose`: Haiku 제안 + Sonnet 검증, 판정은 `kg.judgement`, 같은 본문은 승계), TBox 게이트(위반 문서만 보류 + `tbox_violation`), 판 구간 상태 `conflict`·`same_date_review` 검토, 확장 `presence.json`과 반출 `kg/export/`. 표본 판정 스크립트 `eval/kg_sample.py`(층별 추출·순차 규칙). `REFERENCES`·`ABOUT`은 사람 표본 판정 전까지 `enabled: false` (D-151~D-153)
 - 갈래 결합(Q06·Q07 · Q08 · Q11) — Glue가 대체 경로(`method: baseline`) 판을 빼지 않고 싣고 검토에 남김, 파싱의 `rules_reviewed`를 `meta.clause`로 옮김, 조항번호 코드(`meta.clause.codes`·사이드카 `codes`)와 중복 묶음 키(사이드카 `dup_group`)를 적재가 채움. 합친 뒤 첫 적재는 기존 행·사이드카를 한 번 모두 다시 씀(KB 전체 재수집 1회)
 - Q12 에이전트 그래프 — 흐름을 Strands Graph 6노드(`query`·`router`·`evaluate`·`compose`·`verify`·`review`)로 바꿈. 평가 노드: 유형별 코드 검사(조항 검색 τ·기관 비교·개정 이력·시점 질의) → LLM 충분성 판정(`evaluate@1`, 최대 2회) → 코드 재검색(LLM 없이 최대 2회, 마지막 재검색 뒤엔 판정 없음). 호출 예산: 노드별 LLM 몫(조합 2·평가 2 예약), 토큰 합계 상한, 새 끝 이유 `abort{llm_calls}`·`abort{token_budget}`. `review` 노드가 개정 판단이 낮은 답을 `review.item`에 등록(`rqa_logwriter` INSERT, 마이그레이션 0060). 평가 실행에 라우터 재현율(`router_recall`·`router_ok`). SSE 예제에 `evaluate` 단계 줄이 덧붙음(스키마 그대로). 실제 모델·배포 확인은 사람(H-120~H-123) (D-133~D-135)
 - Q11 검색 품질 — 도쿄 Cohere 리랭크(재시도 1회, 실패하면 KB 순서 + `rerank_fallback`, 리전·모델은 설정), 번역 질의를 도구 안에서 함께 조회해 RRF로 합침, 조항번호 코드 채널(`meta.clause.codes`, 마이그레이션 0050), 중복 문서 접기(`dup_members`), 기관 필터 결과가 모자라면 완화. 리랭크 앞뒤 r@5·폴백 비율 비교 `make eval-rerank`(가짜 데이터로 돌고, 실측은 사람 H-115). 계약 `search_clauses` 1.2·`kb_metadata` 1.1(덧붙이기만) (D-130~D-132)
@@ -39,6 +40,7 @@
 
 ### Changed
 
+- Q10 — 적재 상태 기계에 Map B와 abox-load 사이 `KgPropose` 단계(실패해도 적재는 계속, 전체 상한 4시간), `kg.edge` 재적재가 `draft`·`l3_status`를 고침(사람 답이 있는 간선은 그대로), 에이전트 이미지에 `kg/` 포함, 개정 사슬 깊이는 `kg/kg_schema.yaml`에서 읽음 (D-153)
 - CDK `phase` 기본 1 → 2(`cdk.json`·`Makefile`·`Ctx`). 1차 모양으로 배포하려면 `-c phase=1` (D-123)
 - P08 — KB 어댑터의 검색 유형을 인스턴스 값(`BedrockKb.search_type`, 기본 HYBRID)으로. 평가 `run_id` 형식 `eval-{qa|dates|parse}-{시각}-{sha7}`을 `04-data-model.md` 7절에 덧붙임(D-120)
 - P03·P04 병합 — 파싱의 판 확정이 P03 날짜 식별을 수집과 같은 본문 자르기·한도(`dates.*`)로 부름. 파서 버전 `parse-0.2.0`(날짜 모듈이 바뀌어 올림). 파싱 테스트를 실제 날짜 결과에 맞추고 수집일 근거 경로는 날짜 없는 픽스처로 시험 (D-114)
@@ -51,4 +53,5 @@
 
 ### Removed
 
+- `config/thresholds.yaml` `tools.revision_max_depth` — `kg/kg_schema.yaml` `defaults.revisionMaxDepth`로 옮김 (D-153)
 - AI-DLC 런타임(`.claude/`·`aidlc/`)·설치 안내(→ `archive/docs/guide/aidlc-setup.md`)·커밋 type `aidlc`·AI-DLC 승인 우회 변수 검사. AI-DLC는 b 리포에서 쓴다 (D-105)
