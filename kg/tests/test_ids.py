@@ -65,8 +65,83 @@ def test_bad_inputs_raise(call: object) -> None:
 def test_constants_cover_the_first_phase() -> None:
     assert kid.NODE_LABELS == ("Regulation", "RegulationVersion", "Clause")
     assert kid.EDGE_LABELS == ("HAS_VERSION", "HAS_CLAUSE", "SUPERSEDES")
-    assert set(kid.EDGE_RULES) == set(kid.EDGE_LABELS)
+    assert set(kid.EDGE_LABELS) <= set(kid.EDGE_RULES)  # Q10 adds ISSUED_BY / REPLACES
     for how, source, evidence in kid.EDGE_RULES.values():
         assert how in kid.HOW_VALUES
         assert source in kid.SOURCE_VALUES
         assert evidence
+
+
+def test_pair_rules_stay_inside_the_closed_lists() -> None:
+    """Q08 Map B pair edges (08-graph.md 4.3): values from the closed how / source lists."""
+    assert set(kid.PAIR_RULES) == {"similarity", "llm"}
+    for how, source, evidence in kid.PAIR_RULES.values():
+        assert how in kid.HOW_VALUES
+        assert source in kid.SOURCE_VALUES
+        assert evidence
+    assert kid.POSITIONAL_LOW_CONFIDENCE < kid.RULE_CONFIDENCE
+
+
+# --- Q10: timeless nodes (08-graph.md 2.1 · 3) ---------------------------------------------------
+
+
+def test_timeless_node_ids() -> None:
+    assert kid.agency_id("MFDS") == "Agency:MFDS"
+    assert kid.agency_id("OTH-AU") == "Agency:OTH-AU"
+    assert kid.topic_id("contamination_control") == "Topic:contamination_control"
+
+
+@pytest.mark.parametrize("code", ["mfds", "", "MFDS ", "AGENCY-X1"])
+def test_agency_code_follows_the_source_grammar(code: str) -> None:
+    with pytest.raises(InvalidError):
+        kid.agency_id(code)
+
+
+@pytest.mark.parametrize("slug", ["Contamination", "1st", "a", "x" * 41, "with-dash", ""])
+def test_topic_slug_grammar(slug: str) -> None:
+    with pytest.raises(InvalidError):
+        kid.topic_id(slug)
+
+
+def test_external_ref_id_is_the_hash_of_the_normalized_citation() -> None:
+    expected = hashlib.sha256(b"21 cfr part 820").hexdigest()[:16]
+    assert kid.external_ref_id("  21 CFR   Part 820. ") == "ExternalRef:" + expected
+    # NFKC: full-width digits and spaces fold to the same node
+    wide = "\uff12\uff11\u3000\uff23\uff26\uff32 Part 820"
+    assert kid.external_ref_id(wide) == "ExternalRef:" + expected
+
+
+def test_relative_citation_gets_the_source_document_in_front() -> None:
+    a = kid.external_ref_id("제5조", "KGT-A")
+    b = kid.external_ref_id("제5조", "KGT-B")
+    assert a != b
+    material = "KGT-A|제5조".encode()
+    assert a == "ExternalRef:" + hashlib.sha256(material).hexdigest()[:16]
+
+
+@pytest.mark.parametrize("citation", ["", " .. ", "()"])
+def test_empty_citation_is_refused(citation: str) -> None:
+    with pytest.raises(InvalidError):
+        kid.external_ref_id(citation)
+
+
+def test_label_of() -> None:
+    assert kid.label_of("Clause:FDA/21CFR211/211.100(a)@2026-03-01") == "Clause"
+    assert kid.label_of("Agency:MFDS") == "Agency"
+    with pytest.raises(InvalidError):
+        kid.label_of("Article:1")
+    with pytest.raises(InvalidError):
+        kid.label_of("no-colon")
+
+
+def test_label_lists() -> None:
+    assert set(kid.ALL_NODE_LABELS) == {
+        "Regulation",
+        "RegulationVersion",
+        "Clause",
+        "Agency",
+        "Topic",
+        "ExternalRef",
+    }
+    assert len(kid.ALL_EDGE_LABELS) == 7  # SUPERSEDES covers clause and version pairs
+    assert kid.EDGE_RULES[kid.ISSUED_BY] == ("rule", "registry", "sources.yaml:issuer")

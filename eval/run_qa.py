@@ -29,6 +29,7 @@ limit) · 2 bad usage / configuration.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -36,7 +37,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from eval import check_gold, metrics, runinfo, store
+from agent.tools_local import LocalTools
+from eval import check_gold, metrics, report, runinfo, store
 from eval import golden as G
 from eval.judge import Judge, RuleGrader, error_rate_ok, load_prompt, needs_model
 from eval.sources import FixtureSource, TextSource
@@ -46,6 +48,7 @@ from rqa_common.errors import ConfigError, InvalidError, RqaError
 
 DEFAULT_FIXTURE = "tests/unit/fixtures/eval_source"
 TOP_K = 5
+TOP10 = 10  # Q16: r@10 and MRR@10 (the tool's top_k maximum, 05-contracts.md 8.1)
 TOP30 = 30
 SEARCH_TYPES = ("HYBRID", "SEMANTIC")
 # Calls per item for the cost guard: query node + router / compose (agent) + grader with retry.
@@ -72,6 +75,27 @@ class QaAgent(Protocol):
     def prompt_versions(self) -> dict[str, str]: ...
 
 
+class MeteredTools(LocalTools):
+    """The agent's tools with the output size (JSON characters) summed per tool name. The ratio
+    of graph tool output to all tool output stands in for the token ratio (D-145)."""
+
+    def __init__(self, inner: LocalTools) -> None:
+        super().__init__(inner.deps)
+        self.inner = inner
+        self.chars: dict[str, int] = {}
+
+    def _count(self, name: str, env: dict[str, Any]) -> dict[str, Any]:
+        size = len(json.dumps(env, ensure_ascii=False, default=str))
+        self.chars[name] = self.chars.get(name, 0) + size
+        return env
+
+    def call(self, name: str, args: Mapping[str, Any]) -> dict[str, Any]:
+        return self._count(name, self.inner.call(name, args))
+
+    def call_full(self, name: str, args: Mapping[str, Any]) -> dict[str, Any]:
+        return self._count(name, self.inner.call_full(name, args))
+
+
 class LocalAgent:
     """`--target local`: the agent code in this process with a `Wiring` (fake or AWS)."""
 
@@ -92,11 +116,19 @@ class LocalAgent:
         return dict(state.plan or {})
 
     def retrieve(
-        self, plan: Mapping[str, Any], as_of: str | None, top_k: int
+        self,
+        plan: Mapping[str, Any],
+        as_of: str | None,
+        top_k: int,
+        *,
+        call: Callable[[str, Mapping[str, Any]], dict[str, Any]] | None = None,
     ) -> tuple[list[str], dict[str, Any]]:
+        """Top k for the plan. `call` replaces the tool call (eval.rerank_compare records the
+        search passes through it); default the uncut in-process tools."""
         from agent.retrieve import retrieve_for_plan
 
         tools = self.wiring.deps.tools
+        call_tool = call or tools.call_full
         trace: dict[str, Any] = {}
         rrf_k = thresholds().get_int("search.rrf_k")
         plan_as_of = as_of or ((plan.get("filters") or {}).get("as_of"))
@@ -106,14 +138,34 @@ class LocalAgent:
             for sub in subs:
                 one = {**plan, "sub_questions": [sub]}
                 items = retrieve_for_plan(
-                    one, trace, call=tools.call_full, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
+                    one, trace, call=call_tool, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
                 )
                 out.extend(i["clause_ver_id"] for i in items[:top_k])
             return list(dict.fromkeys(out)), trace
         items = retrieve_for_plan(
-            plan, trace, call=tools.call_full, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
+            plan, trace, call=call_tool, rrf_k=rrf_k, as_of=plan_as_of, top_k=top_k
         )
         return [str(i["clause_ver_id"]) for i in items[:top_k]], trace
+
+    def retrieve_ranked(
+        self, plan: Mapping[str, Any], as_of: str | None, top_k: int
+    ) -> tuple[list[str], dict[str, Any]]:
+        """Top k (Q16: r@10 · MRR@10) with every search pass recorded: the unique candidates
+        after the re-check and before rerank (candidate recall) and the rerank fallbacks."""
+        from eval.rerank_compare import passes, recording_call
+        from tools.search.impl import SearchRun
+
+        sink: list[SearchRun] = []
+        top, _ = self.retrieve(
+            plan, as_of, top_k, call=recording_call(self.wiring.deps.tools.deps, sink)
+        )
+        runs = passes(sink)
+        reranked = [p for p in runs if p.reranked]
+        return top, {
+            "candidates": list(dict.fromkeys(c for p in runs for c in p.candidates)),
+            "rerank_calls": len(reranked),
+            "rerank_fallbacks": sum(1 for p in reranked if p.fallback),
+        }
 
     def ask(self, question: str, as_of: str | None) -> dict[str, Any]:
         from agent.service import answer, new_ids, parse_request
@@ -124,12 +176,32 @@ class LocalAgent:
         if as_of:
             body["as_of"] = as_of
         request = parse_request(body, "eval")
+        deps = self.wiring.deps
+        inner = deps.tools
+        metered = MeteredTools(inner)
+        deps.tools = metered  # tool output sizes for the exploration token ratio (Q16)
         started = time.monotonic()
-        state = answer(request, self.wiring, lambda e: None)
+        try:
+            state = answer(request, self.wiring, lambda e: None)
+        finally:
+            deps.tools = inner
+        end = dict(state.end_event or {})
+        cited = [str(c.get("clause_ver_id")) for c in end.get("citations") or []]
         return {
-            "end": dict(state.end_event or {}),
+            "end": end,
             "n_tool_calls": state.budget.tool_calls,
             "n_llm_calls": state.budget.llm_calls,
+            "tools": [t.tool for t in state.tool_log if t.by == "llm"],  # router_ok (Q12)
+            "tool_calls": [
+                {"tool": t.tool, "by": t.by, "status": t.status, "n_items": t.n_items}
+                for t in state.tool_log
+            ],
+            "cited_paths": {
+                c: [{"tool": p["tool"]} for p in state.returned[c].paths]
+                for c in cited
+                if c in state.returned
+            },
+            "tool_chars": dict(metered.chars),
             "tokens": {"in": state.budget.tokens_in, "out": state.budget.tokens_out},
             "latency_ms": int((time.monotonic() - started) * 1000),
         }
@@ -202,6 +274,10 @@ def _actual(
         agencies = (plan.get("filters") or {}).get("agency") or []
         actual["applied_agencies"] = expand_agencies(agencies) if agencies else []
         actual["top5"], actual["trace"] = agent.retrieve(plan, as_of, TOP_K)
+        ranked = getattr(agent, "retrieve_ranked", None)
+        if ranked is not None:  # Q16: top 10 + candidates (scripted test agents may lack it)
+            actual["top10"], extra = ranked(plan, as_of, TOP10)
+            actual.update(extra)
         if top30:
             actual["top30"], _ = agent.retrieve(plan, as_of, TOP30)
         run = agent.ask(question, as_of)
@@ -221,6 +297,11 @@ def _actual(
         actual["cannot_answer_reason"] = end.get("cannot_answer_reason")
     for key in ("n_tool_calls", "n_llm_calls", "tokens", "latency_ms"):
         actual[key] = run.get(key)
+    if run.get("tools") is not None:
+        actual["tools"] = list(run["tools"])
+    for key in ("tool_calls", "cited_paths", "tool_chars"):  # Q16 log and graph metrics
+        if run.get(key) is not None:
+            actual[key] = run[key]
     return actual, plan
 
 
@@ -290,6 +371,7 @@ def score_items(
         s = metrics.score_item(item, actual, lookup, grades.get(qid))
         scores.append(s)
         grade = grades.get(qid)
+        recall = metrics.router_recall(item.get("expected_tools"), actual.get("tools"))
         rows.append(
             {
                 "q_id": qid,
@@ -299,8 +381,12 @@ def score_items(
                     "alt_gold": item.get("alt_gold") or [],
                 },
                 "actual": actual,
-                "scores": {**s.to_dict(), **({"grade": dict(grade)} if grade else {})},
-                "router_ok": None,
+                "scores": {
+                    **s.to_dict(),
+                    "router_recall": recall,
+                    **({"grade": dict(grade)} if grade else {}),
+                },
+                "router_ok": None if recall is None else recall == 1.0,
                 "all_agencies_cited": all_agencies_cited(item, actual),
                 "passed": metrics.passed(s),
             }
@@ -323,7 +409,12 @@ def _finish(
 ) -> dict[str, Any]:
     t = thresholds()
     m = metrics.summarize(scores, min_denominator=t.get_int("eval.min_denominator"))
+    m.update(metrics.router_summary(rows))
     m["judge_errors"] = judge_errors
+    head = {"run_id": run_id, "summary": {"golden_sha": gold.sha, "split": cfg.split,
+                                          "lang": cfg.lang}}  # fmt: skip
+    full = report.build([{"run": head, "items": rows}], gold.rows)  # Q16 report (9.1)
+    m.update(report.flat_keys(full))
     ok = error_rate_ok(judge_errors, graded, t.get_float("eval.judge_error_max"))
     baseline_file = Path(cfg.baseline) if cfg.baseline else store.baseline_path("qa", cfg.split)
     baseline = store.load_baseline(baseline_file)
@@ -339,6 +430,9 @@ def _finish(
         "delta": metrics.delta(m, baseline, gold.sha),
         "replay_of": None,
         "status": "ok" if ok else "judge_errors_over_limit",
+        "gate_keys": full["gate_keys"],  # Q17 reads these (Q16)
+        "intervals": full["intervals"],
+        "by_type": full["by_type"],
         **extra,
     }
     run = {
@@ -352,7 +446,7 @@ def _finish(
         "parser_version": None,
         "summary": summary,
     }
-    return {"run": run, "items": rows, "metrics": m}
+    return {"run": run, "items": rows, "metrics": m, "report": full}
 
 
 def evaluate(
@@ -397,9 +491,12 @@ def evaluate(
     rows, scores = score_items(items, actuals, grades, cache)
     for row in rows:  # clause texts used for hits, so --replay needs no AWS
         a = row["actual"]
-        keys = set(a.get("top5") or []) | {
-            str(c["clause_ver_id"]) for c in a.get("citations") or []
-        }
+        keys = (
+            set(a.get("top5") or [])
+            | set(a.get("top10") or [])
+            | set(a.get("candidates") or [])
+            | {str(c["clause_ver_id"]) for c in a.get("citations") or []}
+        )
         a["texts"] = {k: cache.seen[k] for k in sorted(keys) if k in cache.seen}
     prompt_ver = agent.prompt_versions()
     if judge is not None:
@@ -476,6 +573,14 @@ def _print(result: Mapping[str, Any], places: Sequence[str], out: Any) -> None:
         "fact_match",
         "correctness_mean",
         "groundedness_mean",
+        "r10_strict",
+        "mrr10_strict",
+        "cand_recall_strict",
+        "clause_key_acc",
+        "tool_calls_mean",
+        "zero_result_rate",
+        "graph_cite_rate",
+        "explore_token_ratio",
     )
     out.write("run_qa: " + result["run"]["run_id"] + " (" + str(m["n_items"]) + " items)\n")
     for key in keys:

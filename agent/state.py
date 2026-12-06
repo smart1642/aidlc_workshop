@@ -1,7 +1,7 @@
 """Request state passed between the nodes (09-retrieval-agent.md 1.1 · 1.2, GR-29, D-092).
 
-Every node is a function `RequestState -> RequestState`; `agent/flow.py` is the only driver
-(Q12 swaps the driver for a Strands Graph). One state per request: nothing is shared between
+Every node is a function `RequestState -> RequestState`; `agent/flow.py` runs them as a Strands
+Graph of 6 nodes since Q12 (`agent/graph.py`). One state per request: nothing is shared between
 requests (GR-33).
 """
 
@@ -28,6 +28,7 @@ class Request:
     as_of: str | None = None
     kb: str = "main"
     trace_id: str | None = None
+    client_id: str | None = None  # Q14: token `client_id` (memory only for the SPA client, D-084)
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,11 @@ class Limits:
     edge_low_confidence: float
     checks_enforce: bool
     rrf_k: int
+    max_tokens_total: int = 0  # Q12; 0 = record only
+    max_research: int = 2
+    max_evaluate_calls: int = 2
+    max_node_executions: int = 8
+    tau_rerank: float = 0.3
 
     @classmethod
     def from_thresholds(cls, t: Thresholds | None = None) -> Limits:
@@ -60,7 +66,8 @@ class Limits:
             max_code_calls=t.get_int("agent.max_code_calls"),
             max_llm_calls=t.get_int("agent.max_llm_calls"),
             llm_timeout_s={
-                n: t.get_float("agent.llm_timeout_s." + n) for n in ("query", "router", "compose")
+                n: t.get_float("agent.llm_timeout_s." + n)
+                for n in ("query", "router", "compose", "evaluate")
             },
             max_clauses=t.get_int("agent.evidence.max_clauses"),
             max_chars_per_clause=t.get_int("agent.evidence.max_chars_per_clause"),
@@ -71,10 +78,19 @@ class Limits:
             edge_low_confidence=t.get_float("agent.edge_low_confidence"),
             checks_enforce=bool(t["agent.checks.enforce"]),
             rrf_k=t.get_int("search.rrf_k"),
+            max_tokens_total=t.get_int("agent.max_tokens_total"),
+            max_research=t.get_int("agent.max_research"),
+            max_evaluate_calls=t.get_int("agent.max_evaluate_calls"),
+            max_node_executions=t.get_int("agent.max_node_executions"),
+            tau_rerank=t.get_float("search.tau.rerank"),
         )
 
 
+# LLM calls kept back (09 1.2, D-102): compose 2 (first + schema re-ask); Q12 also evaluate 2,
+# so the router gets the remaining calls minus 4.
 COMPOSE_RESERVED_LLM_CALLS = 2
+EVALUATE_RESERVED_LLM_CALLS = 2
+ROUTER_RESERVED_LLM_CALLS = COMPOSE_RESERVED_LLM_CALLS + EVALUATE_RESERVED_LLM_CALLS
 
 
 @dataclass
@@ -90,6 +106,8 @@ class Budget:
     tokens_in: int = 0
     tokens_out: int = 0
     hit: str | None = None  # first limit reached: tool_calls / llm_calls / router_deadline
+    # Q18 AG-17: in + out tokens per node (explore = query / router / evaluate, write = compose)
+    tokens_by_node: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.started:
@@ -122,11 +140,23 @@ class Budget:
     def llm_timeout(self, node: str) -> float:
         return max(0.0, min(self.limits.llm_timeout_s.get(node, 15.0), self.remaining()))
 
-    def count_llm(self, usage: dict[str, Any] | None) -> None:
+    def tokens_total(self) -> int:
+        return self.tokens_in + self.tokens_out
+
+    def tokens_over(self) -> bool:
+        """Q12 token budget (D-058): in + out over `agent.max_tokens_total` (0 = no budget)."""
+        limit = self.limits.max_tokens_total
+        return bool(limit) and self.tokens_total() > limit
+
+    def count_llm(self, usage: dict[str, Any] | None, node: str | None = None) -> None:
         self.llm_calls += 1
         if usage:
-            self.tokens_in += int(usage.get("inputTokens") or 0)
-            self.tokens_out += int(usage.get("outputTokens") or 0)
+            tokens_in = int(usage.get("inputTokens") or 0)
+            tokens_out = int(usage.get("outputTokens") or 0)
+            self.tokens_in += tokens_in
+            self.tokens_out += tokens_out
+            key = node or "other"
+            self.tokens_by_node[key] = self.tokens_by_node.get(key, 0) + tokens_in + tokens_out
 
 
 @dataclass
@@ -154,6 +184,8 @@ class ToolCallLog:
     status: str
     error_code: str | None = None
     n_items: int | None = None
+    why: str | None = None  # Q18 AG-17 `tool_why`: the code path that made the call
+    top: str | None = None  # Q18 AG-17 `tool_result.top`: first clause_ver_id returned
 
 
 @dataclass
@@ -183,6 +215,20 @@ class RequestState:
     prompt_versions: dict[str, str] = field(default_factory=dict)
     answer_basis: dict[str, Any] = field(default_factory=dict)
     suffix: str = ""
+    # Q12 (09 9): search traces of the router wrapper, evaluate judgements and re-searches
+    search_trace: list[dict[str, Any]] = field(default_factory=list)
+    evaluations: list[dict[str, Any]] = field(default_factory=list)
+    research: list[dict[str, Any]] = field(default_factory=list)
+    reason_hint: str | None = None
+    recompose: bool = False
+    deleted: list[dict[str, Any]] = field(default_factory=list)
+    compose_attempts: int = 0
+    end_emitted: bool = False
+    review_ids: list[str] = field(default_factory=list)
+    compare_results: list[dict[str, Any]] = field(default_factory=list)  # Q13 compare_versions
+    # Q14 (09 11): which guard blocked (`input` / `output`) and the memory turn the query read
+    guard_blocked: str | None = None
+    memory_turn: dict[str, Any] | None = None
 
     @property
     def include_draft(self) -> bool:

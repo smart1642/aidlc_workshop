@@ -1,0 +1,31 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: WHO/WHO-VIRTUAL-WATER/I
+  start_text: I. Introduction
+  text_sha: sha256:feafe4b522850ffb1195ba0cd1e211d0da6649b606554b13df0a4f92fca9f220
+  n_tables: 0
+  merged_cells: false
+- clause_key: WHO/WHO-VIRTUAL-WATER/II.A.1
+  start_text: 1. Pipes slope to drain points
+  text_sha: sha256:a152139e932d27c431235c034ca92c43b2a32354793d68d4d5736d515e8432d8
+  n_tables: 0
+  merged_cells: false
+- clause_key: WHO/WHO-VIRTUAL-WATER/II.A.2
+  start_text: 2. Dead legs are avoided.
+  text_sha: sha256:0bea44a8587113bef91a2dfc4a1e524b2913fb0a4bc5d0b3d76b01efcd5ce498
+  n_tables: 0
+  merged_cells: false
+- clause_key: WHO/WHO-VIRTUAL-WATER/II.B.1
+  start_text: 1. Samples are taken every wee
+  text_sha: sha256:7840047226936174a8a96abe59c5ab6e224b31341d1594c1d5a0d4331e3e6fc0
+  n_tables: 0
+  merged_cells: false
+- clause_key: WHO/WHO-VIRTUAL-WATER/III
+  start_text: III. Records
+  text_sha: sha256:734e604ccda60affe7c8eb5dd39e6d6e7bc44355bc53aad0c83578a399664b79
+  n_tables: 0
+  merged_cells: false
+scan_pages: []
+status: draft

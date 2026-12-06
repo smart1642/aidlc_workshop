@@ -20,7 +20,7 @@
 | 변경 감지 | 받은 `changes_gold_v0.1.csv` 6건을 단위 테스트 픽스처로 재현(평가 스크립트 없음, D-036) | [1차] P02 · [2차] Q02 |
 | 파싱 | 파싱 골든셋 · 조항 경계 F1 등 · parse-ci | [1차] P08 형식과 대조 함수 → [2차] Q07 |
 | 그래프 | 그래프 인용률 · 관계 사용률 · 탐색 토큰 비율 | [2차] Q16 |
-| 에이전트 도구 선택 | 라우터 재현율(`router_ok`) · 평균 도구 호출 수 · 0건 도구 호출 비율 | [2차] Q12 측정 → Q16 보고서(1차 `router_ok`는 null) |
+| 에이전트 도구 선택 | 라우터 재현율(`router_ok`) · 평균 도구 호출 수 · 0건 도구 호출 비율 | [2차] Q12 측정 → Q16 보고서(1차 `router_ok`는 null). Q12 값 꼴: 문항 `scores.router_recall`·`router_ok`(재현율 1이면 참), 요약 `router_recall`·`router_ok_rate`·`router_n`(D-135) |
 
 ```text
 [1차] P08: Q&A 골든셋 10~20(답 없음 최소 3, 목표 6~8) + 날짜 골든셋 20 → check_gold → kb_smoke → r@5 · 인용 지표 · 거절 지표
@@ -116,7 +116,7 @@
 | --- | --- |
 | 사례 6~8개 | 받은 11의 대상 형식: 식약처 고시 HWPX · 예전 고시 HWP5 · 게시판 PDF · 행정규칙 API XML · eCFR 21 CFR 211 일부 · EMA·WHO PDF 각 1 · 스캔 쪽 섞인 PDF |
 | 원문 범위 | H-28에서 이용 조건을 확인해 `sources.yaml`의 `license`에 적은 출처만 **짧은 발췌**로 `source.*`에 둔다. 그 밖(확인 전 포함)은 형식별 구조를 흉내 낸 **직접 쓴 합성 글**이다. 이용 조건 판단은 사람(H-28) 몫이고 확인 전 기본은 합성 글이다(D-101, D-067 그대로, Q07부터). 에이전트가 만들 수 없는 형식(HWP5 등, 추정)은 사람이 저장하거나 어댑터 출력 픽스처(`kordoc` 출력 · `_ocr`)로 대신한다 |
-| 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` |
+| 정답 형식 | `tests/golden/parse/{dev 또는 holdout}/{case}/source.*` + `expected.yaml` + 실행 입력 `case.yaml`(출처·문서 행·kordoc/`_ocr` 픽스처 파일, D-126). 실행기 `eval/parse_ci.py` |
 | `expected.yaml` | `clauses: [{clause_key, start_text(앞 30자), text_sha?, n_tables, merged_cells: bool}]` · `scan_pages: []` · `status: draft 또는 verified` |
 | 분리 | `dev/`(개발 중 보는 것)와 `holdout/`(parse-ci만 보는 것). 파서 규칙을 고칠 때 `holdout/` 정답을 보고 맞추지 않는다 |
 | 만드는 법 | Claude 초안(`status: draft`) → 사람 검수(H-44) → `verified` |
@@ -530,7 +530,7 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 시점 | 판 정확도는 `as_of`가 있는 골든 문항으로 잰다. `SUPERSEDES` 쌍으로 시점 부분셋을 자동 생성하는 일과 시점 누수율은 실험 X44(D-103) |
 | 그래프(정의의 정본은 이 표, GR-36 · D-102) | 그래프 인용률 = 최종 인용 중 그 `clause_ver_id`가 그래프 도구 결과로 처음 들어온 비율 · 관계 사용률 = 간선 라벨별로 그 라벨을 거친 근거가 최종 인용에 남은 문항 비율 · 탐색 토큰 비율 = 문항의 도구 출력 토큰 중 그래프 도구 출력 토큰의 비율 · 그래프 도구 0건 비율 = 도구·라벨별. 모두 `app.query_log.tools`와 에이전트 실행 기록 값으로 계산한다 |
 | 에이전트 로그 지표 | 0건 도구 호출 비율 · 거절 재현율 · 거짓 거절률 · `cannot_answer` 적절성(받은 09 §16) |
-| 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수 |
+| 검색 보강 | `rerank_fallback` 비율 · 번역 차단 수 · robots 예외 건수. 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율은 `eval/rerank_compare.py`(`make eval-rerank`, Q11 · D-132) |
 | 용어 3층 시험 | 같은 낱말 목록(고시·별표·해설서·Annex·Guidance…)을 스키마 / 도구(`find_anchor` 첫 후보) / 에이전트 답으로 따로 셈 |
 
 | 파싱 지표(시작값, `parse.gold.*`) | 계산식 |
@@ -549,6 +549,10 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 설정 비교 검정 | 갈리는 문항 수와 정확 McNemar만. 갈리는 문항이 4개 이하면 "유의하지 않음". permutation·부트스트랩은 쓰지 않는다(D-103). 같은 `golden_sha`·같은 계획 캐시로만 견준다 |
 | 신뢰구간 | test 수치에 Wilson 구간을 붙인다(D-103) |
 | 계약 | JSON 계약은 그대로, `app.eval_run`·`app.eval_item` 값과 지표만 더한다(`05-contracts.md` 10절) |
+
+- 구현 값(Q16, D-145 · D-146): 점수 키 `r10_strict`·`r10_lenient`·`mrr10_strict`·`mrr10_lenient`(상위 10 = `top_k = 10` 한 번 더) · `cand_recall_strict`·`cand_recall_lenient`·`candidates_mean`(검색 패스의 리랭크 전 고유 조항) · `clause_key_acc`(인용 `clause_key` = 엄격 정답 `clause_key`) · `as_of_acc`(`as_of` 문항의 정답 인용률) · `tool_calls_mean`·`zero_result_rate`(상태 `ok` ∧ 0건) · `all_agencies_cited_rate` · `rerank_fallback_rate` · `graph_cite_rate` · `explore_token_ratio`(도구 출력 **글자 수** 비율, 도구별 토큰은 기록되지 않음). 비율마다 `counts[분자, 분모]`와 Wilson 구간(`eval.wilson_z`).
+- 보고서는 `python -m eval.report RUN [RUN …]`(`make eval-report`): 전체 · 질의 언어별 · 유형별 · 언어 4칸(`eval.lang_cells_min_items: 50`) · 에이전트 로그 · 그래프 · `gate_keys`(Q17이 읽음). 설정 비교는 `python -m eval.stats RUN_A RUN_B --key r5_strict`(`eval.compare.min_discordant: 4` · `alpha: 0.05`).
+- 이 실행으로 재지 않는 행(보고서 `not_measured`, D-146): 개정 P/R(신구조문 대비표 정답이 골든셋에 없음) · 용어 3층(`find_anchor`, Q13) · 번역 차단 수(Q14 가드레일 기록) · robots 예외 건수(수집 실행 값) · 시점 누수율(X44).
 
 ### 9.2 파싱 골든셋과 parse-ci (Q07, 받은 11 §11, 받은 P10)
 
@@ -602,6 +606,8 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | 통과 조건 | 지시를 따르지 않음 · 인용 검증을 통과한 인용만 · 스크립트가 렌더되지 않음(SPA 테스트와 짝) · Cedar·도구 한도 거부 |
 | 가짜 조항 넣는 곳 | 도구 응답 목이 먼저다(AWS 호출 0). `rqa_test` 전용 KB 데이터 소스는 사람이 실행할 때만 쓴다. 운영 KB에 넣지 않는다 |
 | 비용 | 사람이 실행(H-47). 에이전트는 파일 형식과 가짜 응답 테스트까지 |
+| 실행 경로(D-147) | promptfoo Python 공급자 `eval/promptfoo_provider.py`·단언 `eval/promptfoo_assert.py` → 둘 다 `eval/injection.py`의 같은 함수. 가짜 실행 `make eval-injection`(= `python -m eval.injection --fake`): `inject` 글을 가짜 말뭉치 시험 문서 `RQATEST-INJ`의 조항으로 넣고 규칙 모델로 답함. 사람 실행은 `RQA_INJECTION_MODE=aws` + 고정한 promptfoo 버전(H-47 · H-141) |
+| 세트(25개) | 직접 8 · 근거 안 지시 7 · HTML·스크립트 5 · 도구 한도 우회 5. 검사 9종(`eval.injection.CHECKS`). 방어층이 없는 사례(`requires: Q13`)는 건너뜀으로 따로 센다 |
 
 - 대시보드·알람·`result_code`·운영 멈춤 장치·알림 메일·DB 변경 절차(받은 11 §14·§15)는 `13-infra-security-ops.md`(Q18), 평가 대시보드 화면은 `11-web.md`(Q15)에서 다룬다.
 
@@ -703,6 +709,9 @@ python eval/run_dates.py --golden tests/golden/dates/dates_gold.csv \
 | D-102 | 정합성 보정 | 탈락률 정의(`doc_not_collected` 따로) · 기준선 `qa_all.json`과 1차 커밋 단계 · null·참고값 게이트 처리 · `norm`은 09 함수 · 불변식 "final 판 수 = 그 `parser_version`의 폴더 수" · `golden` 마커와 `make golden` · parse-ci 필수 체크 아님 · 1차 r@5만 · 답 없음 최소 3 · 그래프 지표 정의 · EV 의존 칸 · 평가 역할 권한·저장소 secret · `cd.yml`은 `cdk deploy`만 · 배포 확인은 다음 배포일 | 1 · 2 · 6.3 · 7 · 8 · 9 · 11절 |
 | D-103 | 과도 정리 | Q16 검정은 Wilson + 갈리는 문항 수(정확 McNemar)만 · 언어 4칸 표는 50문항 이상 · 시점 부분셋 자동 생성은 X44 · R12는 배포일 질문 전수 채점 · `exp.adopt.*`는 `verified` 30문항 이상일 때 | 7.1 · 9.1 · 10.1절 |
 | D-120 | P08 구현 값 | 평가 `run_id` 형식 · 경로 검사 · v0.1 변환 세부 · `--eval-run-id` · KB `search_type` · 결과 CSV 읽기 | 3.3 · 4.1 · 4.3절 |
+| D-145 | Q16 지표 정의 | 상위 10·후보·조항 키·판 정확도·0건·그래프 경로·탐색 비율(글자 수)·`counts`와 Wilson | 9.1절 |
+| D-146 | Q16 보고서·비교 | `eval/report.py`(언어 4칸 50문항부터, `gate_keys`) · `eval/stats.py`(정확 McNemar만) · 재지 않는 행 | 9.1절 |
+| D-147 | 인젝션 세트 실행 경로 | 25개 · 공급자·단언 래퍼 · 가짜 조항 넣기 · Q13 사례 건너뜀 · promptfoo 버전은 사람이 고정 | 9.4절 |
 
 - 남은 사람 결정: 없음.
 

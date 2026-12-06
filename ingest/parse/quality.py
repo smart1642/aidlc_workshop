@@ -4,10 +4,12 @@
 | --- | --- | --- |
 | clause count | outside expected ± clause_count_tolerance | parse_below (still loaded) |
 | clause drop | below expected * clause_drop_ratio, or 0 | rules_mismatch, not loaded |
+| baseline | the Q07 fallback split (`method: baseline`, 07 15) | rules_mismatch, loaded (D-040) |
 | numbering | skipped or duplicated numbers | parse_below |
 | empty clause | body without characters | parse_below |
 | coverage | page word multiset of blocks vs the clauses covering that page | parse_below |
 | tables | a table whose rows have different widths | table_mismatch |
+| scan pages | scan pages without a Textract result (Q06: `ocr_pages` covers them) | parse_below |
 | keys / schemas | invalid or duplicate key, schema failure | parse_below, the version fails |
 
 Coverage words: NFKC, split on white space, punctuation and symbols removed. The block side
@@ -32,11 +34,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from rqa_common.enums import ReviewKind
+from rqa_common.schemas import schema_version_of
 
 from .blocks import read_table, strip_tags, table_shape
 from .split import SplitResult
 
-REPORT_SCHEMA_VERSION = "1.0"
+REPORT_SCHEMA_VERSION = schema_version_of("report.schema.json")
 _PLACEHOLDER_RE = re.compile(r"\[표 \d+\]")
 
 
@@ -162,6 +165,8 @@ def evaluate(
     expected_clauses: int | None,
     thresholds: Mapping[str, Any],
     scan_pages: Sequence[int] = (),
+    ocr_pages: Sequence[int] = (),
+    compared_table: Mapping[str, Any] | None = None,
     blocks_ok: bool = True,
     clauses_ok: bool = True,
     extra_problems: Iterable[tuple[str, str]] = (),
@@ -180,7 +185,9 @@ def evaluate(
 
     drop = float(t("parse.clause_drop_ratio", 0.5))
     tol = float(t("parse.clause_count_tolerance", 0.10))
-    if count == 0 or (expected_clauses and count < expected_clauses * drop):
+    if res.method == "baseline":  # 07 15: loaded, kept in review (D-040)
+        problems.append((ReviewKind.RULES_MISMATCH.value, "baseline"))
+    elif count == 0 or (expected_clauses and count < expected_clauses * drop):
         problems.append((ReviewKind.RULES_MISMATCH.value, "clause_drop"))
         loadable = False
     elif expected_clauses and abs(count - expected_clauses) > expected_clauses * tol:
@@ -208,7 +215,7 @@ def evaluate(
     tables = table_stats(res)
     if tables["row_col_mismatch"]:
         problems.append((ReviewKind.TABLE_MISMATCH.value, "row_col_mismatch"))
-    if scan_pages:
+    if set(scan_pages) - set(ocr_pages):  # scan pages Textract did not read (Q06)
         problems.append((ReviewKind.PARSE_BELOW.value, "scan_pages"))
     if not blocks_ok:
         problems.append((ReviewKind.PARSE_BELOW.value, "blocks_schema"))
@@ -231,6 +238,7 @@ def evaluate(
         "length": length_stats(res, piece_max),
         "tables": tables,
         "scan_pages": list(scan_pages),
+        **({"compared_table": dict(compared_table)} if compared_table else {}),
         "schema_ok": {"blocks": blocks_ok, "clauses": clauses_ok},
         "verdict": "review" if problems else "ok",
         "review_kinds": kinds,

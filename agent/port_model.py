@@ -4,7 +4,8 @@ The router is a Strands `Agent`, but every model call goes through `LLM.converse
 the Bedrock adapter in AWS, the fake or a replay file locally. So the port stays the only way
 to a model (counted, timed, recorded), and the router runs the same with the fake model.
 
-Before each call the budget is checked (router deadline, LLM calls minus the 2 kept for compose).
+Before each call the budget is checked (router deadline, LLM calls minus the ones kept for the
+later nodes: compose 2 + evaluate 2 since Q12, D-102).
 When it is used up the call is not made: the model "answers" with an empty end_turn, which ends
 the Strands loop cleanly; the flow then composes with what it has (1.2).
 """
@@ -18,7 +19,7 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 from strands.models.model import Model
 
-from agent.state import COMPOSE_RESERVED_LLM_CALLS, Budget
+from agent.state import ROUTER_RESERVED_LLM_CALLS, Budget
 from rqa_common.ports import LLM
 
 T = TypeVar("T", bound=BaseModel)
@@ -65,12 +66,14 @@ class PortModel(Model):
         node: str = "router",
         max_tokens: int = 4000,
         on_response: Callable[[dict[str, Any]], None] | None = None,
+        reserve: int = ROUTER_RESERVED_LLM_CALLS,
     ) -> None:
         self.llm = llm
         self.budget = budget
         self.node = node
         self.config: dict[str, Any] = {"max_tokens": max_tokens}
         self.on_response = on_response
+        self.reserve = reserve
         self.stopped_by_budget = False
 
     def update_config(self, **model_config: Any) -> None:
@@ -85,7 +88,7 @@ class PortModel(Model):
         raise NotImplementedError("structured output goes through LLM.structured (D-096)")
 
     def _allowed(self) -> bool:
-        return self.budget.router_open() and self.budget.llm_left(COMPOSE_RESERVED_LLM_CALLS)
+        return self.budget.router_open() and self.budget.llm_left(self.reserve)
 
     async def stream(
         self,
@@ -108,7 +111,7 @@ class PortModel(Model):
                 tools=[{"toolSpec": s} for s in tool_specs or []] or None,
                 max_tokens=int(self.config["max_tokens"]),
             )
-            self.budget.count_llm(response.get("usage"))
+            self.budget.count_llm(response.get("usage"), self.node)
             if self.on_response is not None:
                 self.on_response(response)
         for event in to_stream(response):

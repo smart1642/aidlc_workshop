@@ -28,6 +28,8 @@ PORT_NAMES: tuple[str, ...] = (
     "object_store",
     "registry",
     "sql",
+    "guardrail",
+    "memory",
 )
 
 
@@ -119,9 +121,72 @@ class Sql(Protocol):
     def batch(self, sql: str, param_sets: Sequence[Mapping[str, Any]], chunk: int = 500) -> int: ...
 
 
+GUARDS: tuple[str, ...] = ("input", "output")
+
+
+@dataclass(frozen=True)
+class GuardResult:
+    """One `ApplyGuardrail` answer, reduced to what the agent decides on (Q14, D-142).
+
+    - `intervened`: the guardrail changed or blocked the text (masking counts).
+    - `blocked_by`: policies that block (`prompt_attack` · `content` · `topic` · `word` · `pii`).
+      Masking (`ANONYMIZED`) and the grounding / relevance scores never appear here: the code
+      compares the scores with `guardrails.grounding_min` itself.
+    - `masked_text`: the text after masking, None when it is unchanged.
+    - `grounding` / `relevance`: contextual grounding scores in [0, 1], None when not checked.
+    """
+
+    intervened: bool = False
+    blocked_by: tuple[str, ...] = ()
+    masked_text: Optional[str] = None
+    grounding: Optional[float] = None
+    relevance: Optional[float] = None
+
+    def as_log(self) -> dict[str, Any]:
+        return {
+            "intervened": self.intervened,
+            "blocked_by": list(self.blocked_by),
+            "masked": self.masked_text is not None,
+            "grounding": self.grounding,
+            "relevance": self.relevance,
+        }
+
+
+@runtime_checkable
+class Guardrail(Protocol):
+    """[2nd phase, Q14] Guardrails G1 (`input`) and G2 (`output`) as standalone checks."""
+
+    def apply(
+        self,
+        guard: str,
+        text: str,
+        *,
+        grounding_source: Optional[str] = None,
+        query: Optional[str] = None,
+    ) -> GuardResult:
+        """`guard` is `input` or `output`. RqaError (THROTTLED, UNAVAILABLE ...) on failure."""
+        ...
+
+
+@runtime_checkable
+class Memory(Protocol):
+    """[2nd phase, Q14] Short-term conversation memory per (actor, session) (D-084, D-143).
+
+    A turn is `{"question": str, "meta": {...}}`: the question and structured values only, never
+    the answer text.
+    """
+
+    def recent(self, actor_id: str, session_id: str, k: int) -> list[dict[str, Any]]:
+        """Up to k turns of the session, newest first."""
+        ...
+
+    def append(self, actor_id: str, session_id: str, turn: Mapping[str, Any]) -> None: ...
+
+
 @dataclass(frozen=True)
 class Runtime:
-    """One adapter per port. `rerank` is None until the 2nd phase (Q11)."""
+    """One adapter per port. `rerank` is None until the 2nd phase (Q11); `guardrail` and
+    `memory` until Q14."""
 
     llm: Optional[LLM]
     vector_search: Optional[VectorSearch]
@@ -129,6 +194,8 @@ class Runtime:
     object_store: Optional[ObjectStore]
     registry: Optional[Registry]
     sql: Optional[Sql]
+    guardrail: Optional[Guardrail] = None
+    memory: Optional[Memory] = None
 
 
 AdapterFactory = Callable[[], Any]
@@ -160,6 +227,19 @@ register_adapter("registry", "dynamodb", _lazy("rqa_common.adapters.dynamodb", "
 register_adapter("llm", "bedrock", _lazy("rqa_common.adapters.bedrock", "BedrockLLM"))
 register_adapter(
     "vector_search", "bedrock_kb", _lazy("rqa_common.adapters.bedrock_kb", "BedrockKb")
+)
+# Q11: rerank in the rerank region (RQA_RERANK_REGION · RQA_RERANK_MODEL_ARN).
+register_adapter(
+    "rerank", "bedrock_rerank", _lazy("rqa_common.adapters.rerank_bedrock", "BedrockRerank")
+)
+# Q14: Guardrails G1 · G2 (RQA_GUARDRAIL_*) and AgentCore Memory (RQA_MEMORY_ID).
+register_adapter(
+    "guardrail",
+    "bedrock_guardrail",
+    _lazy("rqa_common.adapters.guardrail_bedrock", "BedrockGuardrail"),
+)
+register_adapter(
+    "memory", "agentcore_memory", _lazy("rqa_common.adapters.memory_agentcore", "AgentCoreMemory")
 )
 
 

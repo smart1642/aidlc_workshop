@@ -52,6 +52,8 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
 | `make check-gold GOLD=tests/unit/fixtures/qa_sample.jsonl` | 골든을 고친 뒤 | 정답 인용문이 원문(기본 픽스처, `SOURCE=aurora`면 Aurora)에 있는지 → `eval/out/check_gold_<run_id>.json` | `passed (…)`·`failed (…)` 목록, 탈락률 0.2 이하면 종료 코드 0 |
 | `make eval-qa GOLD=… FAKE=1` | 평가 코드를 고친 뒤 | 가짜 에이전트·규칙 채점으로 Q&A 평가(AWS·모델 호출 0) → `eval/out/<run_id>.json` | `r5_strict`·`cite_precision_*`·`refusal_recall`·`false_refusal`·분모 줄 |
 | `make eval-qa SPLIT=dev` → `YES=1` | 사람, WSL(H-90) | 실제 에이전트·채점. 먼저 호출 수만 보이고 멈춘다 | 위와 같음 + `judge_errors` 10% 이하 |
+| `make eval-rerank GOLD=tests/unit/fixtures/qa_sample.jsonl FAKE=1` | 검색 코드를 고친 뒤(Q11) | 가짜 KB·가짜 리랭커로 리랭크 앞뒤 r@5 비교(`FAIL_EVERY=3`이면 폴백 경로도). 요약 한 줄 + JSON(`OUT=`면 파일, 작업 폴더 안만) | `r@5 before … -> after …` · `rerank_fallback n/m = 비율` |
+| `make eval-rerank SPLIT=dev YES=1` | 사람, WSL(H-115) | 실제 KB·도쿄 Rerank(`YES=1` 없으면 호출 전에 멈춤). Runtime에 리랭크 어댑터가 있어야 함 | 위와 같음 + 실측 값을 `docs/worklog.md`에 |
 | `make eval-dates CSV=tests/unit/fixtures/results.csv GOLD=tests/unit/fixtures/dates_gold.csv` | 날짜 코드를 고친 뒤 | 결과 CSV와 날짜 골든을 칸별 대조(`RUN=<collect run_id>`면 레지스트리) | `O`·`X`·`-` 행별 표와 `date_acc` |
 
 - 저장까지(`app.eval_run`·S3): `uv run python -m eval.run_qa --split all --save all --yes`. 같은 `run_id`가 있으면 멈춘다.
@@ -96,6 +98,7 @@ uv run python eval/parse_report.py --parsed eval/out/parse/parsed --out eval/out
 | `make down-all` | 오래 안 쓸 때 | 반출 → `down` → `RqaData`·`RqaNetwork` 삭제 → `rqa/*` 시크릿 즉시 삭제. `profile=prodlike`면 거부, `SECURITY=1`이면 `RqaSecurity`도. 반출을 건너뛰려면 `NO_EXPORT=1`(데이터를 잃는다) | 데이터까지 전부 |
 | `make leftovers` | 삭제 뒤 | `project=rqa` 리소스·`rqa/*` 시크릿·보존 기간 없는 로그 그룹 조회(`FIX=1`이면 정리) | `FIX=1`일 때만 |
 | `make export` | `down-all` 전(자동으로 돈다)·백업이 필요할 때 | S3 `raw/`·`manifests/`·`parsed/`·`curated/`·`kg/`·`eval/` + 레지스트리 Scan + Aurora `meta`·`kg`·`review`·`app` 행 → `RQA_EXPORT_DIR`(기본 `~/rqa-export/export-YYYYMMDD-HHMMSS/`, 리포 밖만). 건수는 `manifest.json`. 원문이 들어 있으니 커밋·공유 금지 | 없음 |
+| `make export-full` | 데이터를 표로 받아 볼 때(Q18) | Aurora 테이블마다 `aurora/<표>.csv`·`.jsonl` + `registry.jsonl` + `manifest.json`을 데이터 버킷 `export/<id>/`에 쓴다(30일 뒤 자동 삭제, D-156). `down-all` 백업이 아니다 | 없음 |
 | `make restore` | `down-all` 뒤 다시 배포한 다음 | `RQA_EXPORT_DIR=~/rqa-export/<id> make restore` → 새 버킷·레지스트리·Aurora에 넣고 건수 대조(다르면 실패). 끝나면 KB 수집 1회(`StartIngestionJob`)와 `make user` | 없음 |
 | `make user` | 첫 배포·`down-all` 뒤(P06부터) | `RQA_USER_EMAIL`·`RQA_USER_GROUP`(기본 `admin`)로 Cognito 첫 사용자 | 없음 |
 

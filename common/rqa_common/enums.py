@@ -244,6 +244,8 @@ class ClauseMethod(_StrEnum):
     TABLE_ROWS = "table_rows"
     WHOLE = "whole"
     BASELINE = "baseline"
+    OUTLINE = "outline"  # 1.1 (Q06, D-074)
+    PARTS_ONLY = "parts_only"  # 1.1 (Q06, D-074)
 
 
 class KeyStability(_StrEnum):
@@ -259,6 +261,8 @@ class NumberSequence(_StrEnum):
     DIGITS = "digits"
     KO_LETTERS = "ko_letters"
     LOWER_LETTERS = "lower_letters"
+    UPPER_LETTERS = "upper_letters"  # clause_rules 1.1 (Q06 outline)
+    ROMAN = "roman"  # clause_rules 1.1 (Q06 outline): I, II, III ...
 
 
 class Lang(_StrEnum):
@@ -309,6 +313,12 @@ class EnvelopeStatus(_StrEnum):
 class ScoreSource(_StrEnum):
     KB = "kb"
     RERANK = "rerank"
+
+
+class SearchMatch(_StrEnum):
+    """`search_clauses.items[].match` (Q11, D-060): how a non-KB channel found the item."""
+
+    CODE = "code"
 
 
 class StepChangeType(_StrEnum):
@@ -398,6 +408,14 @@ class SameLabelPolicy(_StrEnum):
 
     AUTO_R2 = "auto_r2"
     REVIEW = "review"
+
+
+class Cycle(_StrEnum):
+    """`cycle` of sources.yaml (Q04, 06-collect-dates.md 14.1): how often a scheduled run looks."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
 
 
 class HashBasis(_StrEnum):

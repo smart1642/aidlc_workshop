@@ -130,3 +130,48 @@ def test_override_after_the_next_version_gives_an_empty_window() -> None:
 def test_clause_of_unknown_version_raises() -> None:
     with pytest.raises(InvalidError):
         W.clause_windows({}, [W.ClauseIn("MFDS/D/제1조", "2025-01-01")])
+
+
+def test_same_day_rn_versions_are_same_date_review() -> None:
+    wins = W.version_windows(
+        [
+            V("2025-01-01"),
+            V("2026-01-01", effective_at="2026-01-01"),
+            V("2026-01-01.r2", effective_at="2026-01-01"),
+        ]
+    )
+    assert wins["2026-01-01"].window_state == "same_date_review"
+    assert wins["2026-01-01.r2"].window_state == "same_date_review"
+    assert wins["2025-01-01"].window_state == "closed"
+    # the windows themselves are kept (invariants), only the state changes
+    assert wins["2026-01-01.r2"].valid_to == W.VALID_TO_OPEN
+    assert W.window_reviews(wins) == [("same_date_review", ["2026-01-01", "2026-01-01.r2"])]
+
+
+def test_date_order_against_version_order_is_conflict() -> None:
+    # issued later (version date 2026-02-01) but effective before the older version
+    wins = W.version_windows(
+        [
+            V("2024-01-01"),
+            V("2026-01-01", effective_at="2026-06-01"),
+            V("2026-02-01", effective_at="2026-03-01"),
+        ]
+    )
+    assert W.final_order(wins) == ["2024-01-01", "2026-02-01", "2026-01-01"]
+    assert wins["2026-01-01"].window_state == "conflict"
+    assert wins["2026-02-01"].window_state == "conflict"
+    assert wins["2024-01-01"].window_state == "closed"
+    assert W.window_reviews(wins) == [("conflict", ["2026-01-01", "2026-02-01"])]
+
+
+def test_ordered_versions_and_drafts_raise_no_review() -> None:
+    wins = W.version_windows(
+        [
+            V("2024-01-01"),
+            V("2025-01-01"),
+            V("2026-05-01", status="draft", published_at="2026-05-01"),
+        ]
+    )
+    assert W.window_reviews(wins) == []
+    assert wins["2026-05-01"].window_state == "draft"
+    assert W.mark_review_states({}) == {}

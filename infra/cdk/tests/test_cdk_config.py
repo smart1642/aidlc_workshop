@@ -93,6 +93,10 @@ def test_comma_lists_and_typed_strings() -> None:
         {"harness_timeout_seconds": "30"},
         {"harness_max_iterations": "0"},
         {"harness_max_iterations": "101"},
+        {"alarm_email": "not-an-address"},
+        {"alarm_email": "a@b.example,c@d.example"},
+        {"s3_export_expire_days": "0"},
+        {"s3_export_expire_days": "366"},
     ],
 )
 def test_bad_values_fail(raw: dict[str, Any]) -> None:
@@ -172,6 +176,16 @@ def test_from_node_reads_app_context() -> None:
     assert Ctx.from_node(app.node).env == "stg"
     with pytest.raises(ContextError, match="account"):
         Ctx.from_node(App().node)
+
+
+def test_q18_keys_default_and_read() -> None:
+    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT}
+    c = Ctx.from_mapping(base)
+    assert c.alarm_email == ""
+    assert c.s3_export_expire_days == 30
+    c = Ctx.from_mapping({**base, "alarm_email": " ops@example.com ", "s3_export_expire_days": "7"})
+    assert c.alarm_email == "ops@example.com"
+    assert c.s3_export_expire_days == 7
 
 
 def test_harness_is_off_until_turned_on() -> None:

@@ -6,7 +6,9 @@ The pg test runs the Aurora part on the local PostgreSQL of `make test-pg`: rows
 
 from __future__ import annotations
 
+import csv
 import importlib.util
+import io
 import json
 import re
 import sys
@@ -173,6 +175,76 @@ def test_unsafe_keys_and_table_names(tmp_path: Path) -> None:
         B.count_rows(FakeAurora(), "meta.clause; DROP TABLE x")
     when = datetime(2026, 12, 6, 1, 2, 3, tzinfo=timezone.utc)  # noqa: UP017
     assert B.new_export_id(when) == "export-20261206-010203"
+
+
+# --- Q18 full export into the data bucket (D-156) ------------------------------------------------
+
+
+def test_export_full_writes_csv_jsonl_registry_and_manifest(tmp_path: Path) -> None:
+    src = _source()
+    src.sql.tables["review.item"] = [
+        json.dumps({"id": "rv-1", "payload": {"a": [1, 2]}, "note": None, "ok": True}),
+        json.dumps({"id": "rv-2", "extra": "줄,바꿈\n"}),
+    ]
+    origin = {"bucket": "rqa-data-x", "table": "rqa-registry"}
+    manifest = B.export_full(src, EXPORT_ID, origin)
+    prefix = "export/" + EXPORT_ID + "/"
+    keys = list(src.store.list(prefix))
+    assert prefix + "manifest.json" in keys
+    assert prefix + "registry.jsonl" in keys
+    for table, _ in B.AURORA_TABLES:
+        assert prefix + "aurora/" + table + ".csv" in keys
+        assert prefix + "aurora/" + table + ".jsonl" in keys
+    assert manifest["kind"] == "full"
+    assert manifest["counts"] == {
+        "registry": 3,
+        "aurora": {t: len(src.sql.tables[t]) for t, _ in B.AURORA_TABLES},
+    }
+    assert manifest["columns"]["review.item"] == ["extra", "id", "note", "ok", "payload"]
+    stored = json.loads(src.store.get(prefix + "manifest.json"))
+    assert stored["export_id"] == EXPORT_ID
+    text = src.store.get(prefix + "aurora/review.item.csv").decode("utf-8")
+    rows = list(csv.reader(io.StringIO(text)))
+    assert rows[0] == ["extra", "id", "note", "ok", "payload"]
+    assert rows[1] == ["", "rv-1", "", "true", '{"a": [1, 2]}']
+    assert rows[2][0] == "줄,바꿈\n"  # quoted by csv, read back whole
+    nodes = src.store.get(prefix + "aurora/kg.node.csv").decode("utf-8").splitlines()
+    assert len(nodes) == 451  # header + 450 rows (3 pages)
+    # the jsonl lines are the local export's: a downloaded folder restores with restore_all
+    root = tmp_path / EXPORT_ID
+    for key in keys:
+        target = root / key[len(prefix) :]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(src.store.get(key))
+    manifest_local = json.loads((root / "manifest.json").read_text())
+    manifest_local["counts"]["s3"] = {}
+    (root / "manifest.json").write_text(json.dumps(manifest_local))
+    dst = B.Sources(FakeObjectStore(), FakeTable(), FakeAurora())
+    found = B.restore_all(dst, root)["found"]
+    assert found["registry"] == 3
+    assert found["aurora"]["kg.node"] == 450
+    assert dst.sql.tables["review.item"] == src.sql.tables["review.item"]
+
+
+def test_export_full_refuses_a_second_run_and_bad_ids() -> None:
+    src = _source()
+    B.export_full(src, EXPORT_ID, {})
+    with pytest.raises(InvalidError, match="already exists"):
+        B.export_full(src, EXPORT_ID, {})
+    with pytest.raises(InvalidError, match="bad export id"):
+        B.export_full(src, "export-../x", {})
+    with pytest.raises(InvalidError, match="bad export id"):
+        B.full_key("../raw", "manifest.json")
+
+
+def test_export_full_of_empty_tables_has_header_only() -> None:
+    src = B.Sources(FakeObjectStore(), FakeTable(), FakeAurora())
+    manifest = B.export_full(src, EXPORT_ID, {})
+    assert manifest["counts"]["registry"] == 0
+    assert set(manifest["counts"]["aurora"].values()) == {0}
+    key = "export/" + EXPORT_ID + "/aurora/meta.clause.csv"
+    assert src.store.get(key) == b"\n"  # no rows: an empty header line
+    assert B.rows_csv([]) == (b"\n", [])
 
 
 # --- pg: the real SQL on a local PostgreSQL -------------------------------------------------------

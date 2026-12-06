@@ -1,0 +1,7 @@
+# Parse golden case (agent-docs/design/12-eval.md 1.3, eval/parse_ci.py). Synthetic text (D-101).
+source: WHO
+doc_id: WHO-VIRTUAL-WATER
+origin: synthetic
+fetched_at: '2026-12-01T09:00:00+09:00'
+row:
+  expected_clauses: 6

@@ -22,6 +22,7 @@ from typing import Any
 
 from agent import prompts
 from agent.evidence import display_fields
+from agent.memory import previous_turn
 from agent.sanitize import answer_lang, evidence_block
 from agent.state import RequestState
 from rqa_common.codes import extract_codes
@@ -148,7 +149,7 @@ def _structured(
     result = llm.structured(
         node, messages, schema, system=system, max_tokens=cfg.max_tokens or 2000
     )
-    state.budget.count_llm(result.get("_usage") if isinstance(result, dict) else None)
+    state.budget.count_llm(result.get("_usage") if isinstance(result, dict) else None, node)
     if not isinstance(result, dict):
         return None
     stop = result.get(STOP_REASON)
@@ -169,13 +170,16 @@ def run_query(state: RequestState, llm: LLM, cfg: ModelCfg, attempts: int = 2) -
     prompt = prompts.load("query")
     state.prompt_versions["query"] = prompt.version
     agencies, types = allowed_values()
-    message = {
+    message: dict[str, Any] = {
         "question": state.request.question,
         "today": state.today,
         "request_as_of": state.request.as_of,
         "agencies": list(agencies),
         "doc_types": list(types),
     }
+    previous = previous_turn(state)
+    if previous is not None:  # Q14: Memory, only with a deictic question (09 11.2)
+        message["previous_turn"] = previous
     messages = [{"role": "user", "content": [{"text": json.dumps(message, ensure_ascii=False)}]}]
     schema = plan_model_schema()
     plan: dict[str, Any] | None = None

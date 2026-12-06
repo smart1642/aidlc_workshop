@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "doc_id": "MFDS-GMP-REG",
   "version_id": "2024-08-01",
   "parser_version": "parse-0.4.0+kordoc-4.25.0+rules-1a2b3c4d",

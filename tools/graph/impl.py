@@ -2,7 +2,8 @@
 
 Start = the clause valid on `as_of` (else the nearest older version), then SUPERSEDES towards the
 old side, depth 20 at most, oldest first. The SQL is the one of 08-graph.md 6 (named parameters
-only); Q10 (KG-06) moves the string to `kg/graph_sql.py`. `change_type` is computed, not stored:
+only), built in `kg/graph_sql.py` (KG-06); the depth limit is `revisionMaxDepth` of
+kg/kg_schema.yaml. `change_type` is computed, not stored:
 [1st phase] `first` / `modified` / `unchanged` from the edge's `same_text`.
 """
 
@@ -12,51 +13,13 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
-from rqa_common.config import thresholds
+from kg import graph_sql, tbox
 from rqa_common.errors import InvalidError
 from rqa_common.ids import ymd_int
 from tools.common import TOOL_SCHEMA_VERSION, ToolDeps, as_of_arg, date_text, int_value, offset_arg
 
-REVISION_CHAIN_SQL = """WITH RECURSIVE start AS (
-  SELECT 'Clause:' || mc.clause_ver_id AS id
-  FROM meta.clause mc
-  WHERE mc.clause_key = :clause_key
-    AND mc.doc_status = 'final'
-    AND mc.valid_from <= :as_of
-    AND (mc.window_state IN ('closed', 'open')
-         OR (NOT :strict AND mc.window_state = 'open_no_start'))
-  ORDER BY (mc.valid_to > :as_of) DESC,
-           CASE WHEN mc.valid_from = 10000101
-                THEN replace(left(mc.version_id, 10), '-', '')::int
-                ELSE mc.valid_from END DESC,
-           mc.version_id DESC
-  LIMIT 1
-),
-chain(id, depth, path) AS (
-  SELECT s.id, 0, ARRAY[s.id] FROM start s
-  UNION ALL
-  SELECT e.dst, c.depth + 1, c.path || e.dst
-  FROM chain c
-  JOIN kg.edge e ON e.src = c.id AND e.label = 'SUPERSEDES' AND e.in_source AND NOT e.draft
-  JOIN kg.node d ON d.id = e.dst AND d.label = 'Clause' AND d.doc_status = 'final' AND d.in_source
-  WHERE c.depth < :max_depth AND e.dst <> ALL (c.path)
-)
-SELECT n.props->>'clause_ver_id' AS clause_ver_id,
-       n.props->>'version_id'    AS version_id,
-       n.valid_from, n.valid_to, n.doc_status,
-       n.props->>'text_sha'      AS text_sha,
-       n.props->>'window_state'  AS window_state,
-       mc.version_label, to_char(mc.published_at, 'YYYY-MM-DD') AS published_at,
-       e.props->>'same_text'     AS same_text,
-       e.confidence              AS edge_confidence,
-       e.how AS pair_how, e.evidence AS pair_evidence,
-       e.props->>'skipped'       AS skipped,
-       c.depth
-FROM chain c
-JOIN kg.node n ON n.id = c.id AND n.doc_status = 'final' AND n.in_source
-JOIN meta.clause mc ON mc.clause_ver_id = n.props->>'clause_ver_id'
-LEFT JOIN kg.edge e ON e.src = c.id AND e.label = 'SUPERSEDES' AND e.in_source AND NOT e.draft
-ORDER BY c.depth DESC"""
+# The 08-graph.md 6 statement now lives in kg/graph_sql.py (KG-06); kept here as a name.
+REVISION_CHAIN_SQL = graph_sql.REVISION_CHAIN_SQL
 
 
 def pair_method(how: Any, evidence: Any) -> str:
@@ -113,11 +76,9 @@ def revision_chain(deps: ToolDeps, args: Mapping[str, Any]) -> dict[str, Any]:
     offset = offset_arg(args.get("offset"))
     today = deps.today()
     as_of, given = as_of_arg(args.get("as_of"), today)
-    max_depth = thresholds().get_int("tools.revision_max_depth")
-    rows = deps.sql.query(
-        REVISION_CHAIN_SQL,
-        {"clause_key": key, "as_of": ymd_int(as_of), "strict": given, "max_depth": max_depth},
-    )
+    max_depth = int(tbox.bundled().defaults["revisionMaxDepth"])
+    sql, params = graph_sql.revision_chain_sql(key, ymd_int(as_of) or 0, given, max_depth)
+    rows = deps.sql.query(sql, params)
     steps = [step_of(r, today) for r in rows]
     deepest = max((int_value(r["depth"]) for r in rows), default=0)
     hit_depth = bool(rows) and deepest >= max_depth and rows[0].get("same_text") is not None

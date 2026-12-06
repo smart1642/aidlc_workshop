@@ -340,7 +340,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 날짜 값 | `YYYY-MM-DD` 문자열. 현행 판의 `valid_to`는 `"9999-12-31"`, 시작일 모름 판의 `valid_from`은 `"1000-01-01"`(D-055 · D-043) |
 | 이어 읽기 | 1차 3종에 선택 입력 `offset`(기본 0)을 덧붙인다. `truncated`면 `next_offset`을 `offset`으로 다시 부른다. 음수는 `INVALID` |
 | 설명문 | 6항목 틀: [언제 쓰나] · [먼저 부를 것] · [답에 쓰는 필드] · [이어 읽기] · [0건·오류일 때] · [지어내지 않기](받은 09 §11-2) |
-| 1차 번역 질의 | 도구 입력은 그대로 두고 Runtime 쪽 래퍼가 `queries.ko` · `queries.en`으로 `search_clauses`를 두 번 불러 `clause_ver_id` 기준 RRF(k = 60)로 합친다. 도구 1회로 센다(받은 12 #11, D-062) |
+| 1차 번역 질의 | 도구 입력은 그대로 두고 Runtime 쪽 래퍼가 `queries.ko` · `queries.en`으로 `search_clauses`를 두 번 불러 `clause_ver_id` 기준 RRF(k = 60)로 합친다. 도구 1회로 센다(받은 12 #11, D-062). [2차] Q11부터는 래퍼가 한 번 부르고 다른 언어 질의를 `query_translated`로 넘겨 도구 안에서 합친다(D-132) |
 
 ### 8.2 1차 3종
 
@@ -381,7 +381,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | 10종 배치 | `rqa-tools-search`: `search_clauses` · `get_clause` + 위 3종 / `rqa-tools-graph`: `revision_chain` + 위 4종 |
 | Gateway 도구 이름 | `{타깃}___{도구}` 꼴, 예 `rqa-tools-search___search_clauses`. Cedar action은 `AgentCore::Action::"rqa-tools-search___search_clauses"` → 함수 이름을 바꾸지 않는다(받은 결정 권한-R3). 모델·프롬프트·로그에는 맨이름만 보인다 |
 | 한도 이중 방어 | Cedar P3 `depth > 2` · P4 `top_k > 10` · P5 `kb == "compare"`(dev·admin·기계 클라이언트 외) forbid와 같은 한도를 도구 Lambda가 한 번 더 본다. 역할 claim은 `rqa_role`(`user` · `reviewer` · `admin` · `dev`) |
-| 1차 3종에 더하는 것([2차] Q11) | `search_clauses` 선택 입력 `query_translated`(MINOR — 도구 안에서 두 번 Retrieve) · `score_source = rerank` · 선택 출력 `rerank_fallback`(boolean, 리랭크 실패 때 KB 점수 순으로 답함) · `items[].dup_of` · `items[].dup_members[]{clause_ver_id, agency}`(접힌 조항, D-082) · `items[].match`(값 `code`, 코드 조회 채널 정식형 — D-060) · `queries`에 번역 질의 |
+| 1차 3종에 더하는 것([2차] Q11) | `search_clauses` 선택 입력 `query_translated`(MINOR — 도구 안에서 두 번 Retrieve) · `score_source = rerank` · 선택 출력 `rerank_fallback`(boolean, 리랭크 실패 때 KB 점수 순으로 답함) · `items[].dup_of` · `items[].dup_members[]{clause_ver_id, agency}`(접힌 조항, D-082) · `items[].match`(값 `code`, 코드 조회 채널 정식형 — D-060) · `queries`에 번역 질의 · `applied_filter.agency_relaxed`. 계약 판 `search_clauses` 1.2 · `kb_metadata` 1.1(선택 `codes[]` · `dup_group`). `dup_of`는 칸만 있고 Q11은 채우지 않는다(D-131 · D-132) |
 | 1차 3종에 더하는 것([2차] Q08 뒤) | `revision_chain`의 `change_type` 6값 전부 · `change_class` · `summary` |
 | `kb` | 값 `compare`는 `1.0`부터 enum에 있다. R07 전까지는 [1차]·[2차] 모두 도구와 API가 역할과 무관하게 `INVALID`로 거절한다(D-059). Cedar P5는 [2차] Q13에 배포해 두고 시험만 한다 → [3차] R07에서 비교 KB와 함께 동작 |
 
@@ -525,18 +525,22 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q02 | S3 | 접두사 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(결정 뒤 90일 삭제) · 수집 쪽 검토 항목 파일 `staging/crawl/run_id={run_id}/review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15) | D-073 · D-019 |
 | Q02 | `sources.yaml` · 검토 | 칸 `defaults.same_label_policy`(`auto_r2` · `review`, 출처 행에서 덮어쓸 수 있음) · `robots_override` · `reason` · `size.drop_ratio` · `hash.mode: rows` · 출처 행 `hub{code_pattern, file_id_pattern}` · `match.attach_pattern` · `review.item.kind` `same_label_changed` · `hub_mapping_missing`. `sources.schema.json` 1.1(구현됨, 옛 사본 `contracts/examples/history/sources@1.0.*`) | D-072 · D-122 |
 | Q03 | `sources.yaml` · raw_meta | 칸 `fetch.wait_for` · `fetch.main_link` · `fetch.version`(문서 행 `fetch`에 선택 칸, `sources.schema.json` 1.1에 같이 덧붙임 — 1.1이 아직 배포 전이라 MINOR를 따로 올리지 않음) · 브라우저 화면에서 `match.link_pattern` · `match.attach_pattern` 쓰기 시작 · `collector.stage = playwright` 쓰기 시작(구현됨) | D-139 |
-| Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max` · 판·`LATEST` 속성 `last_checked_at` | D-102 |
+| Q04 | manifest · `sources.yaml` · 레지스트리 | `trigger = schedule` 쓰기 시작 · 칸 `cycle` · `rate_limit.per_run_max`(`sources.schema.json` 1.2에 함께, D-158) · 판·`LATEST` 속성 `last_checked_at` · 판 속성 `renorm_hash`·`renorm_version`(재정규화 해시 캐시) | D-102 · D-158 |
+| Q04 | S3 | `staging/crawl/run_id={run_id}/sources.json`(출처 목록 `[{source, n, run_id, targets_key}]`, Distributed Map `ItemReader`) · `ResultWriter` 파일 `staging/crawl/run_id={run_id}/{map run id}/manifest.json`·결과 파일(AWS 형식, 계약 아님) | D-157 |
 | Q05 | raw_meta · manifest | `collector.stage = harness` · `ai_assisted = true` 쓰기 시작(구현됨, 스키마 변경 없음, D-160) | — |
 | Q06 | blocks · report · S3 | `src.adapter = textract` · `blocks[].ocr_conf` · `report.scan_pages` 쓰기 시작 · S3 `_ocr/textract.json` · `review.item.kind` `ocr_low_conf`. `parser_version`에는 마디를 더하지 않는다(semver를 올린다 — D-039) | — |
 | Q06 | clauses | `method` 값 `outline` · `parts_only` 추가(MINOR) · `table_rows` · `webpage` 쓰기 시작 | D-074 |
-| Q07 | clauses | `method = baseline` 쓰기 시작 · `clauses[].rules_reviewed` | — |
-| Q08 | Aurora · 레지스트리 · S3 · tool_outputs | `meta.clause_change` 행(테이블은 1차 생성) · 판 `status` `REVISED` · `EDITORIAL` · 속성 `revision_counts` · S3 `staging/change/` · `revision_chain`의 `change_class` · `summary` · `change_type` 6값 · `review.item.kind` `change_low_conf` · 유사도 짝 `SUPERSEDES` `props.sim` | D-048 · D-103 |
+| Q06 | clauses · sources · report · clause_rules | MINOR `1.1`(옛 사본 `contracts/examples/history/{clauses,sources,report,clause_rules}@1.0.{json,schema.json}`): `report.compared_table{found, blocks, article_lines, diff_lines}` · `clause_rules` 선택 방식 `outline`·`parts_only`·`table_rows`·`webpage` · `sequences.upper_letters` · 방식 칸 `symbols`·`min_markers` · 최상위 `cleanup`·`compared_table` · `sources` `parse.method` 값 `outline`·`parts_only` | D-124 |
+| Q06 | S3 | `_ocr/scan.pdf`(스캔 쪽만) · `_ocr/out/{JobId}/{n}`(Textract `OutputConfig`) · `_ocr/textract.json` 내부 형식 `rqa-ocr-1`(계약 아님) · 파싱 Lambda 답 `status = needs_ocr` · 입력 칸 `ocr`·`ocr_job_id`·`ocr_failed` | D-124 · D-125 |
+| Q07 | clauses | `method = baseline` 쓰기 시작 · `clauses[].rules_reviewed`(Q06부터 문서 행 `reviewed_hash`가 있을 때) · 검토 사유 `baseline` · 파싱 요약 칸 `method` | D-126 |
+| Q08 | Aurora · 레지스트리 · S3 · tool_outputs | `meta.clause_change` 행(테이블은 1차 생성) · 판 `status` `REVISED` · `EDITORIAL` · 속성 `revision_counts` · S3 `staging/change/` · `revision_chain`의 `change_class` · `summary` · `change_type` 6값 · `review.item.kind` `change_low_conf` · 유사도 짝 `SUPERSEDES` `props.sim` · 덧붙임: 컬럼 `meta.clause_change.from_key`(마이그레이션 `0040`) · `revision_counts.unclassified` · 모델 노드 `compare`(SSM `/rqa/models/compare`) · `summary.json` `fingerprints`·`revisions`·`n_changes`·`compare_missing`·`compare_stale` | D-048 · D-103 · D-127~D-129 |
 | Q09 | manifest · 레지스트리 | `action = invalidate` · `trigger = reprocess` · `reason` · `version_id` · `force_reprocess` · `trust` 읽기 쓰기 시작 · `doc_status = invalid` 전환과 curated 삭제 · 무효화 뒤 다시 잇기·구간 닫기 · `result_code` `LOAD_HELD` · 속성 `notified_at` | D-042 · D-076 |
 | Q09 | 검토 | `review.item.kind` `guardrails`(적재 `Guardrails G3`, `rqa-ingest-guard`) | — |
 | Q10 | 그래프 | `kg.edge` 행 `ISSUED_BY` · `REPLACES` · `REFERENCES` · `ABOUT` · 판 → 판 `SUPERSEDES` · `kg.node` 라벨 `Agency` · `Topic` · `ExternalRef`(시점 없는 노드는 `valid_from = 0`) · `kg.judgement` 행 · `window_state` `conflict` · `same_date_review` · `REFERENCES` `props.dst_clause_key` · `review.item.kind` `about_rejected` | D-080 |
+| Q10 | `sources.yaml` | 문서 행 선택 칸 `replaces`(고유 `doc_id` 배열)를 스키마에 넣음 → `sources` 1.2. P05 행에 적었지만 스키마에 없던 것을 따라잡음(이력 `contracts/examples/history/sources@1.1.*`) | D-045 · D-153 ② |
 | Q10 | 값 목록 | `l3_status` 값 `human_verified` · `human_rejected`. `how`·간선 `source`의 값 `human`은 `08-graph.md`가 정본이다 | D-078 |
 | Q10 | S3 · SSM | `kg/staging/` · `kg/proposals/` · `kg/judgement/` · `kg/export/run_id={run_id}/` · `kg/presence.json` 선택 키(`edges_draft` · `degree_max` 등) · SSM 키 `/rqa/models/kg_propose` · `kg_verify` | D-077 · D-019 |
-| Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` | D-082 · D-060 |
+| Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` · `applied_filter.agency_relaxed` → `search_clauses` 1.2 / `kb_metadata` 1.1 선택 `codes[]` · `dup_group` | D-082 · D-060 · D-132 |
 | Q11 | KB · Aurora | 사이드카 `codes` · `dup_group`(이 둘만, D-075) · 컬럼 `meta.clause.codes text[]` + GIN 인덱스(D-060) | D-075 · D-060 |
 | Q12 | sse_events | `stage.node = evaluate` · `question_type = impact` · `abort.reason` `token_budget` · `llm_calls` 쓰기 시작. `stage.node`에 값을 더하지 않는다 | D-053 · D-058 |
 | Q12 | Aurora · ID · SSM | `rqa_logwriter`에 `review.item` INSERT GRANT 1건 · `run_id` 접두 `qa` · `review.item.kind` `impact` · `revision` · SSM `/rqa/models/evaluate` 읽기 시작(파라미터는 P06에 만들어 둠, `09-retrieval-agent.md` 모델 표) | D-053 |

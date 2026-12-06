@@ -5,6 +5,7 @@
 # P04 targets: engine-smoke (kordoc on the local Node, needs npm network) · build-images (people only).
 # P05 targets: export restore (people only, scripts/ops/backup.py through scripts/ops.sh).
 # P07 targets: web (SPA lint/test/build on Node from .nvmrc, CI job `web`) · web-local (fake API on 8080).
+# Q18 target: export-full (people only, Aurora + registry -> s3 export/<id>/, scripts/ops/backup.py).
 # Later cards add theirs.
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -22,7 +23,7 @@ SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 2
 
 .PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit web web-local
-LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore
+LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore export-full
 .PHONY: $(LIFECYCLE)
 
 help: ## Show the targets
@@ -113,6 +114,8 @@ export: ## (people) S3 data, registry, Aurora -> RQA_EXPORT_DIR (default ~/rqa-e
 	bash scripts/ops.sh $@
 restore: ## (people) RQA_EXPORT_DIR -> fresh deploy, then compare counts
 	bash scripts/ops.sh $@
+export-full: ## (people) Q18: Aurora CSV/JSONL + registry -> s3 export/<id>/ (30 days)
+	bash scripts/ops.sh $@
 
 policy: ## Repository policy check (scripts/check-policy.sh)
 	bash scripts/check-policy.sh
@@ -141,7 +144,7 @@ FAKE ?=
 YES ?=
 CSV ?=
 RUN ?=
-.PHONY: check-gold eval-qa eval-dates
+.PHONY: check-gold eval-qa eval-dates eval-rerank golden eval-report eval-injection
 
 check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=, SOURCE=fixture|aurora)
 	$(UV) run python tests/golden/check_gold.py --qa $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
@@ -150,6 +153,20 @@ check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=,
 eval-qa: ## Q&A evaluation -> eval/out/<run_id>.json (GOLD=, SPLIT=dev|test|all, FAKE=1, YES=1)
 	$(UV) run python -m eval.run_qa --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
 	  --split $(SPLIT) --fixture-dir $(FIXTURE_DIR) $(if $(FAKE),--fake --yes,) $(if $(YES),--yes,)
+
+eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, SPLIT=, OUT=, FAKE=1 [FAIL_EVERY=N] or YES=1 for AWS)
+	$(UV) run python -m eval.rerank_compare --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+	  --split $(SPLIT) $(if $(OUT),--out $(OUT),) $(if $(FAKE),--fake $(if $(FAIL_EVERY),--fail-every $(FAIL_EVERY),),--aws $(if $(YES),--yes,))
+
+golden: ## Parse golden set (tests/golden/parse, synthetic, no AWS) = the parse-ci workflow (Q07)
+	$(UV) run pytest -p no:cacheprovider tests/golden/parse
+
+eval-report: ## Q16 full metric report over stored runs (RUNS="<run_id> [<run_id>]", GOLD=, INJ=, OUT=, MD=)
+	$(UV) run python -m eval.report $(RUNS) --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+		$(if $(INJ),--injection $(INJ)) $(if $(OUT),--out $(OUT)) $(if $(MD),--md $(MD))
+
+eval-injection: ## Q16 injection set through the provider + checks (fake; OUT=). promptfoo itself: H-47
+	$(UV) run python -m eval.injection --fake $(if $(OUT),--out $(OUT))
 
 eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
 	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \

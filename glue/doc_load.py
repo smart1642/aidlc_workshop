@@ -61,6 +61,8 @@ class LoadLimits:
     batch_bytes: int = 1000000
     piece_max_tokens: int = 1500
     head_max_chars: int = 200
+    pair_sim_min: float = 0.3
+    pair_conf: float = 0.75
 
     @classmethod
     def from_thresholds(cls, t: Mapping[str, Any]) -> LoadLimits:
@@ -72,6 +74,8 @@ class LoadLimits:
             batch_bytes=int(t["load.batch_bytes"]),
             piece_max_tokens=int(t["curated.piece_max_tokens"]),
             head_max_chars=int(t["curated.head_sentence_max_chars"]),
+            pair_sim_min=float(t["kg.pair_sim_min"]),
+            pair_conf=float(t["kg.pair_conf"]),
         )
 
 
@@ -118,15 +122,31 @@ class DocWrite:
 
 
 def build_lists(
-    plan: Plan, run_id: str, stability: Mapping[str, str], limits: LoadLimits
+    plan: Plan,
+    run_id: str,
+    stability: Mapping[str, str],
+    limits: LoadLimits,
+    links: Sequence[A.PairLink] = (),
+    kb_held: Sequence[str] = (),
 ) -> DocLists:
-    """Step 4: every list of the document from its plan, plus the problems that hold it back."""
+    """Step 4: every list of the document from its plan, plus the problems that hold it back.
+    `links` are the Map B pairs of the document (Q08, glue/change_load.py). `kb_held` are the
+    clauses Guardrails G3 kept out of the KB (Q09): no curated file, still in meta.clause / kg."""
     rows = R.clause_rows(plan, run_id)
-    graph = A.build_graph(plan, run_id, stability)
-    files = C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
-    curated_ids = {f.clause_ver_id for f in files}
+    graph = A.build_graph(plan, run_id, stability, links, limits.pair_sim_min, limits.pair_conf)
+    every = C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
+    held = set(kb_held)
+    files = [f for f in every if f.clause_ver_id not in held]
+    curated_ids = {f.clause_ver_id for f in every}  # the invariant holds before G3 takes some out
     problems = invariants.all_problems(plan, rows, graph.nodes, graph.edges, curated_ids)
     return DocLists(plan, rows, graph, files, problems, A.minimum_check(graph))
+
+
+def kb_files(plan: Plan, limits: LoadLimits, kb_held: Sequence[str] = ()) -> list[C.CuratedFile]:
+    """The curated files of the plan without the clauses kept out of the KB (Q09 G3)."""
+    held = set(kb_held)
+    files = C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
+    return [f for f in files if f.clause_ver_id not in held]
 
 
 def diff_document(sql: Sql, lists: DocLists, limits: LoadLimits) -> DocDiff:

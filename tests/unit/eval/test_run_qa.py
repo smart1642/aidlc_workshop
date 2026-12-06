@@ -196,9 +196,18 @@ def test_fake_wiring_run_end_to_end(ws: Path) -> None:
     assert m["reference_only"] is True
     # clause texts kept for --replay
     first = result["items"][0]["actual"]
-    assert set(first["texts"]) <= set(first["top5"]) | {
-        c["clause_ver_id"] for c in first["citations"]
-    }
+    kept = set(first["top5"]) | set(first["top10"]) | set(first["candidates"])
+    assert set(first["texts"]) <= kept | {c["clause_ver_id"] for c in first["citations"]}
+    # Q16: ranked lists, candidates, tool log and graph paths are stored per item
+    assert first["top10"][:1] == first["top5"][:1]
+    assert first["rerank_calls"] == 0
+    assert {"tool", "by", "status", "n_items"} <= set(first["tool_calls"][0])
+    assert set(first["cited_paths"]) == {c["clause_ver_id"] for c in first["citations"]}
+    assert first["tool_chars"]["search_clauses"] > 0
+    assert result["report"]["gate_keys"]["r5_hits"] == m["r5_hits"]
+    assert run["summary"]["gate_keys"]["promptfoo_fail"] is None
+    assert m["r10_strict"] is not None
+    assert m["tool_calls_mean"] >= 1
     assert (ws / "out" / ("check_gold_" + RUN_A + ".json")).exists()
 
 
@@ -453,3 +462,29 @@ def test_ablation_compares_two_runs_per_language_cell(ws: Path) -> None:
 def test_replay_id_must_be_a_run_id(ws: Path) -> None:
     argv = ["--golden", "qa.jsonl", "--replay", "../../etc/passwd"]
     assert run_qa.main(argv, root=ws, out=io.StringIO()) == 2
+
+
+# --- router recall (Q12, 12-eval.md 6.1 router_ok) ------------------------------------------
+
+
+def test_fake_run_measures_router_recall(ws: Path) -> None:
+    code, result = _run(ws, None, "--fake")
+    assert code == 0
+    m = result["metrics"]
+    assert m["router_n"] >= 2  # the items with expected_tools that passed check_gold
+    assert m["router_recall"] is not None
+    assert 0.0 <= m["router_recall"] <= 1.0
+    rows = {row["q_id"]: row for row in result["items"]}
+    g01 = rows["G01"]
+    assert g01["actual"]["tools"][0] == "search_clauses"
+    assert g01["router_ok"] is True
+    assert g01["scores"]["router_recall"] == 1.0
+    no_expectation = [r for r in result["items"] if r["q_id"] not in ("G01", "G02", "G03")]
+    assert all(r["router_ok"] is None for r in no_expectation)
+
+
+def test_agent_without_a_tool_trace_scores_zero_router_recall(ws: Path) -> None:
+    _, result = _run(ws, ScriptedAgent("gold"))  # gives no `tools`: nothing was called
+    m = result["metrics"]
+    assert m["router_n"] >= 2
+    assert (m["router_recall"], m["router_ok_rate"]) == (0.0, 0.0)

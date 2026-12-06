@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
@@ -18,6 +19,9 @@ from aws_cdk.assertions import Template
 CDK_DIR = Path(__file__).resolve().parents[1]
 ACCOUNT = "111111111111"
 OTHER_ACCOUNT = "123456789012"
+
+# Every Synth writes a cloud assembly under the temp dir; removed at session end.
+_OUTDIRS: list[str] = []
 
 
 def load_app_module() -> Any:
@@ -40,7 +44,9 @@ class Synth:
     """One synthesized app: stacks by id, templates and assertion helpers."""
 
     def __init__(self, **context: Any) -> None:
-        self.app = App(context=base_context(**context), outdir=tempfile.mkdtemp(prefix="cdkout-"))
+        outdir = tempfile.mkdtemp(prefix="cdkout-")
+        _OUTDIRS.append(outdir)
+        self.app = App(context=base_context(**context), outdir=outdir)
         load_app_module().build(self.app)
         self.assembly = self.app.synth()
 
@@ -77,19 +83,41 @@ def _load_build_script() -> Any:
 @pytest.fixture(scope="session", autouse=True)
 def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     """Sources-only bundles (no dependency install) as the Lambda and Glue assets of the tests:
-    collect + manifest Lambdas and build/glue (no rqa_common wheel)."""
+    collect + manifest + compare + guard Lambdas and build/glue (no rqa_common wheel)."""
     from rqa_cdk.stacks import ingest
 
     script = _load_build_script()
     out = tmp_path_factory.mktemp("lambda")
     paths = {b.name: script.build(b, out, sources_only=True) for b in script.BUNDLES}
     glue = script.build_glue(tmp_path_factory.mktemp("glue") / "glue", sources_only=True)
-    saved = (ingest.COLLECT_BUNDLE, ingest.MANIFEST_BUNDLE, ingest.GLUE_BUNDLE)
+    saved = (
+        ingest.COLLECT_BUNDLE,
+        ingest.MANIFEST_BUNDLE,
+        ingest.COMPARE_BUNDLE,
+        ingest.GUARD_BUNDLE,
+        ingest.GLUE_BUNDLE,
+    )
     ingest.COLLECT_BUNDLE = paths["collect"]
     ingest.MANIFEST_BUNDLE = paths["manifest"]
+    ingest.COMPARE_BUNDLE = paths["compare"]
+    ingest.GUARD_BUNDLE = paths["guard"]
     ingest.GLUE_BUNDLE = glue
     yield paths["collect"]
-    ingest.COLLECT_BUNDLE, ingest.MANIFEST_BUNDLE, ingest.GLUE_BUNDLE = saved
+    (
+        ingest.COLLECT_BUNDLE,
+        ingest.MANIFEST_BUNDLE,
+        ingest.COMPARE_BUNDLE,
+        ingest.GUARD_BUNDLE,
+        ingest.GLUE_BUNDLE,
+    ) = saved
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _remove_synth_outdirs() -> Iterator[None]:
+    """Delete every synth output directory once the session ends."""
+    yield
+    while _OUTDIRS:
+        shutil.rmtree(_OUTDIRS.pop(), ignore_errors=True)
 
 
 @pytest.fixture(scope="session")

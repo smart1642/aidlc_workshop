@@ -11,6 +11,9 @@ event: stage
 data: {"type":"stage","node":"router","status":"skip"}
 
 event: stage
+data: {"type":"stage","node":"evaluate","status":"skip"}
+
+event: stage
 data: {"type":"stage","node":"compose","status":"skip"}
 
 event: stage

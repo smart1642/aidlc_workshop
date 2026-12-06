@@ -213,7 +213,7 @@
 | `expected_clauses` | int | 기대 조항 수(파싱 검사) | `57` | 1차 |
 | `reviewed_hash` | str | 규칙을 검토한 판의 `content_hash` | — | 2차 |
 | `robots_override` · `reason` | bool · str | robots 예외(9.2절). Q02 이후 사유와 함께 PR로만 | `true`, `"API 없음"` | 2차 |
-| `replaces` | list[str] | 이 문서가 대체하는 옛 문서의 `doc_id` 목록(선택). 사람이 PR로 넣는다. 폐지·대체 안내와 `REPLACES` 간선의 원천이다(D-045, 덧붙임 — `05-contracts.md` 10.2절) | `[OLD-DOC-ID]` | 1차(P05) |
+| `replaces` | list[str] | 이 문서가 대체하는 옛 문서의 `doc_id` 목록(선택). 사람이 PR로 넣는다. 폐지·대체 안내와 `REPLACES` 간선의 원천이다(D-045, 덧붙임 — `05-contracts.md` 10.2절). 스키마 칸은 Q10이 넣었다(`sources` 1.2, D-153 ②) | `[OLD-DOC-ID]` | 1차(P05) · 스키마 Q10 |
 | `sets` | list[str] | 실행 묶음 | `[s1]` | 1차 |
 | `trust` | enum | 출처 행 덮어쓰기(업로드 등) | — | 2차 |
 
@@ -359,7 +359,7 @@ python eval/sample_s1.py \
 | 6 | `StartIngest` | Task `arn:aws:states:::states:startExecution.sync:2` → `rqa-ingest`. 실행 이름 = `ingest_run_id` = 수집 `run_id`의 `collect-`를 `ingest-`로 바꾼 값(날짜·접미 그대로, 예 `collect-2026-12-04-2` → `ingest-2026-12-04-2`, D-102) | `{manifest_key, ingest_run_id}` → 적재 결과 | 2회 | 실패해도 수집 결과는 유지. 실행은 `Fail`(result_code는 적재 쪽 값) |
 
 - 요청 간격은 SF `Wait`가 지킨다. 한 출처의 문서는 한 줄로 서고(안쪽 Map 동시 수 1) 문서마다 `wait_s`초를 기다린 뒤 받는다. `wait_s = ceil(max(min_interval_s, Crawl-delay))`, 최대 60(시작값 `collect.crawl_delay_max_s`), `skip`이 붙은 항목은 0. `Wait`는 정수 초만 받으므로 기본 0.4초는 1초가 된다(추정). Lambda 컨테이너가 바뀌어도 간격이 유지되고, 대기하는 동안 Lambda 시간이 들지 않는다.
-- [1차] 규모(64건)라 Distributed Map을 쓰지 않는다. Q04에서 같은 상태 이름으로 Distributed Map + `ItemBatcher` + `ResultWriter`로 바꾼다(14.1절).
+- [1차] 규모(64건)라 Distributed Map을 쓰지 않는다. Q04에서 같은 상태 이름으로 Distributed Map + `ResultWriter`로 바꾼다(14.1절). Q04부터 `Discover`는 `Download` 자식 실행의 첫 상태 `DiscoverSource`가 된다(D-157).
 - "오류 없이 0건" 방지: `Finalize`가 결과 수 < `expected_count`면 `COLLECT_FAILED`가 아니라 부분 실패로 표시(`counts.partial = true`)하고 빠진 행의 결과 행을 만든다(6.4절, 받은 결정 수집-R9).
 
 ### 5.3 실행 결과 코드
@@ -452,7 +452,7 @@ python eval/sample_s1.py \
 | 빠진 행 | `Discover`가 `FAILED`인 출처의 행 = `ERROR`(`discover_failed`). SF Catch가 돌려준 행(레지스트리 기록 없음) = `ERROR`(`lambda_error`)를 여기서 기록(D-112). 그 밖에 결과가 없는 입력 행 = `NOT_FOUND`(`missing_result`) |
 | `dup_of` 행 | 첫 행의 결과 행을 `site_code`·`url`만 바꿔 복사한다. 매니페스트에는 문서를 한 번만 넣는다 |
 | 출력 | `{manifest_key, summary_key, n_items, counts, result_code}` |
-| 권한 | `manifests/*`·`staging/crawl/*` 쓰기 — `rqa-collect-lambda`(받은 03 §1은 SF ResultWriter가 쓴다고 했으나 Lambda가 쓴다, 받은 12 #8) |
+| 권한 | `manifests/*`·`staging/crawl/*` 쓰기 — `rqa-collect-lambda`(받은 03 §1은 SF ResultWriter가 쓴다고 했으나 Lambda가 쓴다, 받은 12 #8). [2차] Q04부터 `Download` Distributed Map의 `ResultWriter` 파일(`staging/crawl/run_id=…/{map run id}/`)은 SF 역할 `rqa-sfn-collect`가 쓰고, finalize는 입력 `map_result`(`ResultWriterDetails`)로 그 파일을 읽는다(D-157) |
 
 ### 6.5 실행 CLI `ingest/collect/cli.py`
 
@@ -548,6 +548,7 @@ python eval/sample_s1.py \
 | `NOT_FOUND` | `http_404`·`http_410` · `link_not_found` · `api_no_match` · `missing_result` |
 | `ERROR` | `http_{code}` · `read_timeout` · `dns` · `tls` · `api_ambiguous` · `lambda_error` · `discover_failed` · `registry_conflict` · [2차] `browser_error`·`browser_wait_timeout`·`browser_page_too_large`(Q03, 14.3절, D-139) · `ai_assist_failed`(Q05, 14.4절, D-160) |
 | `QUARANTINED` | `domain` · `signature` · `html_disguise` · `size` · `unreadable` · `encrypted` · `zip_bomb` |
+| `UNCHANGED` | [2차] Q04: `not_modified`(조건부 요청 304) · `not_due`(`cycle`이 안 됨) · `deferred`(`per_run_max` 넘음) (D-158) |
 
 ## 8. 파일 검사 · 사이드카 · 버전 키 [1차]
 
@@ -861,7 +862,10 @@ date_rules:
 
 - 주기가 안 됐거나 건수 상한을 넘어 이번에 받지 않은 문서도 결과 행은 만든다(입력 행 1개 = 결과 행 1개). 직전 실행의 값을 복사하고 `status = UNCHANGED`, `reason`은 `not_due`·`deferred`.
 - 출처 묶음을 Distributed Map 항목으로 넘기는 모양(`ItemBatcher`로 출처 1개 = 배치 1개가 되는지, 60초 간격인 FDA의 자식 실행이 Standard여야 하는지)은 확인 필요다. 안 되면 항목을 출처 단위로 만들고 `ItemBatcher`를 뺀다. 어느 쪽이든 "한 호스트에 동시 요청 1, 간격은 `Wait`"는 지킨다.
-- CDK assertions로 Scheduler가 꺼진 상태(`DISABLED`)로 합성되는지 검사한다.
+- **구현(Q04, D-157)**: 항목 = 출처 1개(`ItemBatcher` 없음, 위 대안), 자식 실행은 `STANDARD`. `ItemReader`는 `rqa-collect-targets`가 `targets.json` 옆에 쓰는 출처 목록 `sources.json`(`[{source, n, run_id, targets_key}]`)을 읽는다(`targets.json`은 문서 항목 객체라 출처 단위 항목이 되지 않음). 자식 실행 = `DiscoverSource` → `SourceQueue`(1차와 같은 순차 Map + `Wait`) → `SourceResults`라서 문서 항목 목록이 최상위 상태 페이로드(256KB)를 지나지 않는다. `ResultWriter`의 접두사는 `staging/crawl/run_id={run_id}`이고, finalize가 `manifest.json`의 `SUCCEEDED` 파일에서 출처별 결과를, `FAILED` 파일에서 잃은 출처를 읽는다(그 출처의 행은 `missing_result`, `counts.partial`, 요약 경고에 출처 이름). `ToleratedFailurePercentage`는 ASL 값이고 단위 테스트가 `collect.tolerated_failure_pct`와 같은지 검사한다.
+- **Scheduler 시작(Q04, D-157)**: Scheduler는 SF를 입력 `{trigger: schedule, scheduled_time: <aws.scheduler.scheduled-time>}`로 시작한다(실행 이름은 Scheduler가 정함). `Targets`가 `run_id` 없는 `schedule` 입력이면 아무것도 만들지 않고 `{handoff: {run_id: collect-YYYY-MM-DD(예정 시각의 서울 날짜), input}}`을 돌려주고, SF가 `aws-sdk:sfn:startExecution`으로 자기 자신을 그 이름으로 다시 시작한다. 같은 날 두 번째 시작은 이름이 거부되어(`Sfn.ExecutionAlreadyExistsException` → `AlreadyStarted` 성공 종료) 하루에 한 번만 돈다. 정기 실행의 입력은 `config/targets_public.csv` 전체(247행)다. Scheduler 시각 시작값은 `cron(0 3 * * ? *)` Asia/Seoul.
+- **운영 알림(Q04, D-157)**: `COLLECT_FAILED`(Targets·Download·Finalize 실패 포함)는 `AlertFailed`, `counts.partial`은 `AlertPartial`이 `rqa-ops`에 게시한다. 토픽은 이름 규칙 ARN으로 가리키고, 없으면(Q18 전) 게시 실패를 Catch해 건너뛴다.
+- CDK assertions로 Scheduler가 꺼진 상태(`DISABLED`)로 합성되는지 검사한다(`infra/cdk/tests/test_cdk_ingest.py`, 모든 프로필).
 - 증거: 247행 결과 CSV · 기관별 추출률 · `check_needed` 분포 · 걸린 시간 · 1회 실행 비용을 `docs/worklog.md`에(사람, H-43).
 
 ### 14.2 가짜 개정·차단 대응 전부와 허브 매칭 (Q02 · CL-12)
@@ -901,7 +905,7 @@ date_rules:
 | 허브 화면 | 실행당 주소마다 1번 읽는다(ICH는 34행이 주소 3개를 함께 쓴다). `raw/`에 저장하지 않는다(실행 사본 `staging/crawl/run_id={run_id}/hub/{sha256(url) 16자}.html`). robots·간격·도메인 검사는 1차와 같다 |
 | 문서 찾기 | 문서 코드(예 `Q2(R2)`) 또는 제목으로 링크를 고른다. 1건이면 그 주소를 `http` 경로로 받는다(6.3절 5b·5c 검사 포함). 0건·2건 이상이면 받지 않고 `BLOCKED`(`hub_mapping_missing`) + 검토 항목 — 주소를 지어내지 않는다 |
 | `hub_search`(식약처 게시판) | 검색 결과 → 글 1건 → 첨부. 첨부는 `match.attach_pattern`으로 고른다. 화면이 서버 렌더링이 아니면 Q03으로 넘긴다 |
-| 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 P05에 `contracts/sources.schema.json`에 덧붙인 선택 칸이고(D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
+| 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 `contracts/sources.schema.json`의 선택 칸이고(스키마에는 Q10이 넣음, sources 1.2, D-153 ②, D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
 | `hub` 칸 | 출처 행 `hub{code_pattern, file_id_pattern}`(Q02, `sources.schema.json` 1.1, D-122). `code_pattern`은 입력 제목에서 문서 코드를 찾는 규칙(그룹 `code`), 허브 링크 글·주소에서 단어 경계로 고른다. 코드가 없으면 접은 제목이 같은 링크. `file_id_pattern`은 첨부 주소의 기관 파일 ID(그룹 `id`) → `ATT#{id}`. 값은 화면을 본 사람이 PR로(H-29 · H-98). `hub` 칸이 없는 출처의 허브 행은 1차처럼 `manual_required` |
 
 - 증거: 규칙별 단위 테스트 · 같은 픽스처로 두 번 실행해 가짜 새 판 0 · `same_label_policy` 두 값의 분기 테스트(받은 P10 Q02). 허브 매칭으로 자동이 된 행 수는 사람이 다시 실행해 `docs/worklog.md`에 적는다.
@@ -951,7 +955,7 @@ date_rules:
 | 날짜 | Harness가 낸 날짜는 후보일 뿐이다. 날짜 칸은 다시 받은 원문에서 10절 모듈이 정한다 |
 | 신뢰 | 수집 페이지는 신뢰 불가 입력이다. 페이지 안 지시문을 따르지 않고 허용 도메인만 연다 |
 | 표시 | `ai_assisted = true` · `collector.stage = "harness"`. 손으로 넣은 파일(`manual`)과 구분해 보인다 |
-| 구현(D-160) | 보완 대상: 규칙 경로가 `link_not_found`·`link_rule_missing`·`http_404`·`http_410`·`browser_error`·`browser_wait_timeout`로 끝난 판 문서(http·browser 행), 한 번만. 다운로드가 기록 없이 `assist{status,reason,prompt}`를 돌려주면 SF `NeedsAssist` → `AskHarness`(결과 `$.harness`, 실패 `$.harness_error`) → 다시 `DownloadDocument`. 답 JSON `status·url·page_url·date·selector`(답 4000자 · 주소 2048자 상한, `collect.harness_*`). 지시문 `ingest/collect/prompts/harness.md`(`harness@1`). 모델은 `config/models.yaml` `harness`, 도구는 관리형 Browser 하나(`allowedTools: ["@browser"]`), CDK context `harness_timeout_seconds`(600, ≤900)·`harness_max_iterations`(30). feature `harness`가 꺼지면 두 상태·환경 변수 `RQA_COLLECT_HARNESS`·InvokeHarness 권한이 없다. 실행 요약 `harness{tried,ok,failed,blocked,rows}`·"AI 보완" 절 |
+| 구현(D-160) | 보완 대상: 규칙 경로가 `link_not_found`·`link_rule_missing`·`http_404`·`http_410`·`browser_error`·`browser_wait_timeout`로 끝난 판 문서(http·browser 행), 한 번만. 다운로드가 기록 없이 `assist{status,reason,prompt}`를 돌려주면 `Download` 자식 실행(Q04 Distributed Map `ItemProcessor` → `SourceQueue`) 안에서 `NeedsAssist` → `AskHarness`(결과 `$.harness`, 실패 `$.harness_error`) → 다시 `DownloadDocument`. 답 JSON `status·url·page_url·date·selector`(답 4000자 · 주소 2048자 상한, `collect.harness_*`). 지시문 `ingest/collect/prompts/harness.md`(`harness@1`). 모델은 `config/models.yaml` `harness`, 도구는 관리형 Browser 하나(`allowedTools: ["@browser"]`), CDK context `harness_timeout_seconds`(600, ≤900)·`harness_max_iterations`(30). feature `harness`가 꺼지면 두 상태·환경 변수 `RQA_COLLECT_HARNESS`·InvokeHarness 권한이 없다. 실행 요약 `harness{tried,ok,failed,blocked,rows}`·"AI 보완" 절 |
 | 증거 | 분기 단위 테스트 · `make synth` 통과 · 배포 시험 결과(포함·제외)를 `docs/worklog.md`에(H-170) |
 
 ### 14.5 사유 요약 (Q01 · CL-17)
@@ -986,7 +990,7 @@ date_rules:
 
 - 2차 알람은 Lambda `Errors`·SF 실패·Budgets만 만든다(Budgets는 `13-infra-security-ops.md`). 신선도·탐색 수·AI 보완 연속은 정기 실행이 있어야 뜻이 있으므로 Scheduler를 켜는 PR에서 만든다(D-103).
 
-- 지표(EMF, 네임스페이스 `RQA`, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 내는 곳은 `rqa-collect-finalize`. 알람·대시보드는 `RqaObservability`(→ `13-infra-security-ops.md` 8.2절), 알람은 운영 SNS `rqa-ops`로 간다.
+- 지표(EMF, 네임스페이스 `RQA`, 차원 `source`): `discovered, new, changed, unchanged, failed, quarantined, blocked, ai_assisted, download_ms, bytes, freshness_hours`. 내는 곳은 `rqa-collect-finalize`. Q18은 결과 행으로 셀 수 있는 앞 8개를 낸다(`failed` = ERROR + NOT_FOUND, `ingest/collect/metrics.py`). `download_ms`·`bytes`·`freshness_hours`는 Scheduler를 켜는 PR에서 알람과 함께(D-155). 알람·대시보드는 `RqaObservability`(→ `13-infra-security-ops.md` 8.2절), 알람은 운영 SNS `rqa-ops`로 간다.
 - 알람 1회 발생 시험(SF 실패 또는 Lambda 오류)이 Q18의 증거다(사람, H-50).
 - 패턴 승인 화면(Q19, 의존 Q15)은 `11-web.md`. 화면은 `date_rules` 초안·승인 상태·추출률을 보여 주고, 승인하면 사람이 올릴 패치 글·링크와 결정 기록을 만든다. 웹은 Git에 쓰지 않고 반영은 PR이다(D-090 · H-46).
 

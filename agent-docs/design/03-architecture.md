@@ -341,8 +341,9 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | 수집 Lambda 4개 `rqa-collect-*` | `ingest/collect/` + `config/` + `rqa_common` | 그룹 `collect` | Python 3.12 zip · arm64 | `ingest.collect.handlers.<이름>.handler` | zip | P02 |
 | 파싱 Lambda `rqa-parse-lambda` | `ingest/parse/` + `ingest/collect/`(날짜 입력용 본문 추출·`sources.yaml` 로더, D-114) + `config/` + `contracts/` + `rqa_common` | 그룹 `parse` + `package-lock.json`(kordoc) | 컨테이너 arm64(Python 3.12 + Node 24.22.2) | `ingest.parse.handler.handler` | 이미지 `ingest/parse/Dockerfile` | P04 |
 | 매니페스트 Lambda `rqa-manifest-lambda` | `ingest/manifest/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.manifest.handler.handler` | zip | P05 |
+| Map B Lambda `rqa-compare-lambda` | `ingest/compare/`(프롬프트 포함) + `glue/` + `kg/` + `config/` + `contracts/` + `rqa_common` | 그룹 `manifest` | Python 3.12 zip · arm64 | `ingest.compare.handler.handler` | zip | Q08 |
 | Glue `rqa-load`(2차 `rqa-glue-*` 3종) | `glue/` + `kg/` + `config/` + `rqa_common` 휠 | `common/constraints-glue.txt` | Glue Python Shell(3.9 가정) | `glue/load.py` | 스크립트 + 휠 + `glue`·`kg` zip을 S3 `glue-assets/`에(CDK 자산) | P05 · Q08 · Q10(`kg-propose`) |
-| Runtime `rqa_qa_runtime`(역할 `rqa-qa-runtime`, D-118) | `agent/` + `tools/` + `glue/`(근거 자르기 `glue.curated_build`) + `config/` + `contracts/` + `rqa_common`(`kg/`는 쓰지 않음, D-116) | 그룹 `agent` | 컨테이너 arm64(Python 3.12) | `agent/app.py`(`BedrockAgentCoreApp`) | 이미지 `agent/Dockerfile` | P06 |
+| Runtime `rqa_qa_runtime`(역할 `rqa-qa-runtime`, D-118) | `agent/` + `tools/` + `glue/`(근거 자르기 `glue.curated_build`) + `config/` + `contracts/` + `kg/`(Q10부터 도구가 `kg.graph_sql`·`kg.tbox`를 씀, D-153 ④ — D-116의 "`kg/`는 쓰지 않음"을 바꿈) + `rqa_common` | 그룹 `agent` | 컨테이너 arm64(Python 3.12) | `agent/app.py`(`BedrockAgentCoreApp`) | 이미지 `agent/Dockerfile` | P06 |
 | 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `kg/` + `config/` + `rqa_common`(D-102) | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/rqa_web/`의 FastAPI 앱(번들 루트 `/opt/rqa`, D-119) | 이미지 `web/api/Dockerfile` | P07 |
 | SPA | `web/spa/` | `package-lock.json` | Node 24.22.2로 빌드한 정적 파일 | — | `vite build` → `BucketDeployment` + `/config.json` | P07 |
 | 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` | `tools/` + `kg/` + `config/` + `rqa_common`(D-102) | 그룹 `tools` | Python 3.12 zip · arm64 | `tools.search.handler.handler` · `tools.graph.handler.handler` | zip | Q13 |
@@ -435,6 +436,8 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
 | `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
+| `RQA_GUARDRAIL_INPUT_ID` · `RQA_GUARDRAIL_INPUT_VERSION` · `RQA_GUARDRAIL_OUTPUT_ID` · `RQA_GUARDRAIL_OUTPUT_VERSION` | Guardrails G1·G2 ID와 버전(CDK 기능 `guardrails`). 없으면 가드 없이 돈다 | Runtime | [2차] Q14 |
+| `RQA_MEMORY_ID` · `RQA_MEMORY_CLIENT_IDS` | AgentCore Memory ID · Memory를 쓰는 토큰 `client_id`(쉼표 구분, SPA 클라이언트, D-084 · D-143) | Runtime | [2차] Q14 |
 | `RQA_TEST_PG_DSN` | 로컬·CI PostgreSQL 접속 문자열. 없으면 `pg` 테스트를 건너뛴다(`15-test-strategy.md`) | `pg` 테스트(`adapters/pg_local.py`) | [1차] P01 |
 | `RQA_USER_EMAIL` · `RQA_USER_GROUP` | 첫 사용자 이메일 · 그룹(기본 `admin`). 파일·로그에 남기지 않는다 | `make user`(사람) | [1차] P06 |
 | `RQA_EXPORT_DIR` | 반출 폴더(리포 밖, 기본 `~/rqa-export/{export_id}/`) | `make export`·`restore`(사람) | [1차] P05 |

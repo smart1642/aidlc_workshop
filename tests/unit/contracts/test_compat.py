@@ -140,7 +140,8 @@ def test_p06_bumps_have_1_0_copies() -> None:
     ):
         assert (hist / (name + "@1.0.schema.json")).is_file(), name
         assert (hist / (name + "@1.0.json")).is_file(), name
-        assert load_json(CONTRACTS / (name + ".schema.json"))["x-schema-version"] == "1.1"
+        # 1.1 from P06; search_clauses is 1.2 since Q11
+        assert load_json(CONTRACTS / (name + ".schema.json"))["x-schema-version"] in ("1.1", "1.2")
 
 
 def test_q02_sources_bump_has_a_1_0_copy() -> None:
@@ -148,5 +149,7 @@ def test_q02_sources_bump_has_a_1_0_copy() -> None:
     hist = CONTRACTS / "examples/history"
     assert (hist / "sources@1.0.schema.json").is_file()
     assert (hist / "sources@1.0.json").is_file()
-    assert load_json(CONTRACTS / "sources.schema.json")["x-schema-version"] == "1.1"
+    # Q10 (D-045): 1.2 adds the optional doc row key `replaces`, with a 1.1 copy
+    assert (hist / "sources@1.1.schema.json").is_file()
+    assert load_json(CONTRACTS / "sources.schema.json")["x-schema-version"] == "1.2"
     assert cc.check(CONTRACTS) == []

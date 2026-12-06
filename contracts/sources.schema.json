@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/sources.schema.json",
-  "x-schema-version": "1.1",
+  "x-schema-version": "1.2",
   "title": "config/sources.yaml",
-  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02 · Q03): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub · fetch.wait_for · fetch.main_link · fetch.version. 다른 2차 칸(cycle·per_run_max 등)은 그 작업이 MINOR로 덧붙인다",
+  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02 · Q03): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub · fetch.wait_for · fetch.main_link · fetch.version, 파싱 method outline · parts_only(Q06). 1.2(Q10 · Q04): 문서 행 replaces, cycle · rate_limit.per_run_max(1.2가 배포 전이라 Q04가 MINOR를 따로 올리지 않음, D-158). 다른 2차 칸은 그 작업이 MINOR로 덧붙인다",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -49,6 +49,9 @@
         },
         "same_label_policy": {
           "$ref": "#/$defs/same_label_policy"
+        },
+        "cycle": {
+          "$ref": "#/$defs/cycle"
         }
       },
       "description": "출처 행·문서 행이 같은 이름 칸을 덮는다(객체는 잎 단위, 목록은 통째로)"
@@ -162,6 +165,9 @@
           },
           "hub": {
             "$ref": "#/$defs/hub"
+          },
+          "cycle": {
+            "$ref": "#/$defs/cycle"
           }
         },
         "required": [
@@ -291,6 +297,16 @@
               "pattern": "^[a-z0-9_-]+$"
             }
           },
+          "replaces": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?$"
+            },
+            "description": "이 문서가 대체하는 옛 문서의 doc_id 목록(D-045). 사람이 PR로. REPLACES 간선의 원천(Q10, 08-graph.md 4)"
+          },
           "robots_override": {
             "type": "boolean",
             "description": "robots Disallow 예외(9.2). 다른 길이 없을 때만 reason과 함께 PR로(판단은 사람, H-28)"
@@ -370,6 +386,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 60
+        },
+        "per_run_max": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "실행당 최대 다운로드 건수(Q04, 06 14.1). 넘는 문서는 다음 실행으로(reason deferred)"
         }
       }
     },
@@ -502,8 +523,11 @@
             "webpage",
             "table_rows",
             "whole",
-            "baseline"
-          ]
+            "baseline",
+            "outline",
+            "parts_only"
+          ],
+          "description": "1.1: outline · parts_only 덧붙임(Q06, D-074)"
         },
         "header_patterns": {
           "type": "array",
@@ -725,6 +749,14 @@
         }
       },
       "description": "허브·검색 화면 매칭(06 14.2, Q02). 있으면 이 출처의 hub_match·hub_search 행을 자동으로 받는다. 칸 값은 화면을 본 사람이 PR로(H-29)"
+    },
+    "cycle": {
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "description": "수집 주기(Q04, 06 14.1). trigger=schedule 실행에서 DOC.last_checked_at과 비교해 안 된 문서는 받지 않는다(reason not_due). 없으면 매번"
     }
   }
 }

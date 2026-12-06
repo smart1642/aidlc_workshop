@@ -1,8 +1,8 @@
 """Shared pieces of the tool implementations (05-contracts.md 8.1, 09-retrieval-agent.md 2.2 · 3).
 
-- `ToolDeps`: the ports a tool needs (readonly `Sql`, `VectorSearch`) and the clock. The tools are
-  plain functions over these, so the in-process wrapper (P06), the Lambda handler and FastMCP
-  (Q13) call the same code.
+- `ToolDeps`: the ports a tool needs (readonly `Sql`, `VectorSearch`, Q11 `Rerank`) and the
+  clock. The tools are plain functions over these, so the in-process wrapper (P06), the Lambda
+  handler and FastMCP (Q13) call the same code.
 - `as_of_arg`: the `as_of` argument -> (date, given?). A wrong date is INVALID; a future date is
   accepted (versions not in force yet).
 - `common_where`: the forced filter of 2.2 as fixed SQL with named parameters. The LLM can never
@@ -21,9 +21,12 @@ from typing import Any
 from rqa_common.dates import today_kst
 from rqa_common.errors import InvalidError
 from rqa_common.ids import ymd_int, ymd_str
-from rqa_common.ports import Sql, VectorSearch
+from rqa_common.ports import Rerank, Sql, VectorSearch
 
 TOOL_SCHEMA_VERSION = "1.1"
+SEARCH_SCHEMA_VERSION = (
+    "1.2"  # search_clauses output since Q11 (rerank_fallback, match, dup_members)
+)
 FINAL = "final"
 DRAFT = "draft"
 TIME_QUERY_WINDOWS = ("closed", "open")
@@ -40,11 +43,13 @@ CLAUSE_COLUMNS = """mc.clause_ver_id, mc.clause_key, mc.doc_id, mc.version_id, m
 
 @dataclass
 class ToolDeps:
-    """Ports of the tools. `sql` reads with the readonly account (rqa/aurora-readonly)."""
+    """Ports of the tools. `sql` reads with the readonly account (rqa/aurora-readonly).
+    `rerank` (Q11) is optional: without it the rerank step passes the KB order through."""
 
     sql: Sql
     kb: VectorSearch | None = None
     today: Callable[[], date] = field(default=today_kst)
+    rerank: Rerank | None = None
 
 
 def as_of_arg(value: Any, today: date) -> tuple[date, bool]:
