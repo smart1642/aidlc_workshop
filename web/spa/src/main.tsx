@@ -14,7 +14,11 @@ async function tokenSource(): Promise<TokenSource> {
   // Dead code in production builds: import.meta.env.DEV is replaced by false (D-096).
   if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === "fake") {
     const { fakeTokenSource } = await import("./auth/fake");
-    return fakeTokenSource();
+    return fakeTokenSource(
+      fetch,
+      window.sessionStorage,
+      import.meta.env.VITE_FAKE_GROUPS || "user",
+    );
   }
   const config = await loadConfig();
   const { amplifyTokenSource } = await import("./auth/amplify");
