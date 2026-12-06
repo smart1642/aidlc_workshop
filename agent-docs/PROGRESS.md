@@ -9,16 +9,17 @@
 | 전제 | 1인 개인 프로젝트, **AI-DLC 없이** Claude Code(클라우드·로컬)로 개발하는 a 리포. AI-DLC 쪽은 비공개 b 리포 `smart1642/rqa-aidlc`(같은 출발점 `ed4c28f`에서 복제, D-105). 작업 흐름 `AGENTS.md` 6절(D-106), 코드·테스트 규칙 8절(D-107) |
 | 제품 | rqa — 외부 규제 문서 Q&A (D-015). 받은 설계 묶음 v10·골든셋 v0.1 원본은 `inputs/`(보존, D-104), 대상 CSV는 `config/`. 사람용 요약 `docs/overview.md` |
 | 순서 | 1차 P00~P09 → 2차 Q01~Q19 → 3차 R01~R19 → 실험 X01~X44(선택, `17-experiments.md`). 릴리즈 구분: 1차 끝 `v0.1.0` · 2차 끝 `v0.2.0` (D-098) |
-| 단계 | 1차 구현 중. P00 머지(PR #13). **P01 CDK 앱·기반 스택·1차 DDL 구현**(세션 브랜치 커밋, push·PR 전): 스택 3개·`AuroraDdl`·마이그레이션·`pg` 잡·수명 대상(D-110). 다음 카드 P02(수집) |
+| 단계 | 1차 구현 중. P00 머지(PR #13) · P01 머지(PR #14). **P02 수집 구현**(세션 브랜치 커밋, push·PR 전): `sources.yaml`·스키마·로더 · 표본·골든 64행 · 판정·해시 순수 함수 · 레지스트리·S3 기록 · Lambda 4개 · `rqa-collect` ASL · `RqaIngest` 수집 부분 · `manual_put.py` · 실행 CLI(D-112). 다음 카드 P03(날짜) |
 | 리포 분리 | b 리포 생성·`main`·`develop` push 완료(이 세션). 태그 `design-baseline-v1` push·b 기본 브랜치 변경은 세션 프록시가 막아 사람이(H-52 · H-53). a용 AWS 계정은 H-54 |
 | 스택 | 확정(D-021). P00이 만든 것: `pyproject.toml`·`uv.lock`·`Makefile`·CI `build-test`·`py39`. 핀은 `03-architecture.md` 2.3절(D-109). mypy 대상 3.10(D-109) |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` 0절 순서(H-52·53 → H-03·04·05 → H-06 → H-14), P01 PR 뒤 H-56(CI `pg` 첫 실행)·H-18(`pg` 필수 체크), 첫 배포 전 H-19~H-23, 첫 배포 S0 때 H-57~H-60 |
+| 사람 할 일 | `HANDOFF.md` 0절 순서(H-52·53 → H-03·04·05 → H-06 → H-14), H-18(`pg` 필수 체크), 첫 배포 전 H-19~H-23, 첫 배포 S0 때 H-57~H-60, P02 PR 뒤 H-62, P02 배포 전 H-24·H-25·H-61, 배포 뒤 H-63 → H-27·H-29 |
 
 ## 자동 검사 결과 (최신)
 
 | 기준 | 명령 | 결과 |
 | --- | --- | --- |
+| 2026-12-06 P02, 클라우드(같은 도구 + 로컬 PostgreSQL 16, Docker 없음, 네트워크 호출 0 — 수집 테스트는 소켓 차단) | `make check` · `make test-py39` · `make test-pg` · `sample_s1.py` 재현 | check: OK(테스트 683개 통과, 줄 커버리지 98.43%, 계약 124개, synth 스택 4개·경고 0, check-policy OK, Markdown 0 issue) · 3.9: 190 통과·4 건너뜀 · pg: 4 통과(88.81%) · `s1_sample.csv`·`golden_docs.csv` 바이트 일치, `cli plan` 64행 = 자동 34 / 수동 30 |
 | 2026-12-06 P01, 클라우드(같은 도구 + 로컬 PostgreSQL 16 · pgvector 0.6.0, Docker 없음) | `make check` · `make test-py39` · `make test-pg`(DSN 로컬) | check: OK(테스트 413개 통과, 줄 커버리지 99.30%, 계약 86개, synth 스택 3개·nag 경고 0, check-policy OK, Markdown 0 issue) · 3.9: 173 통과·2 건너뜀 · pg: 4 통과, `pg_local`·`migrate` 커버리지 88.81% |
 | 2026-12-06 P00, 클라우드(uv 0.11.32 · CPython 3.12.13 · 3.9.25 · Node 22.23.5) | `make check` · `make test-py39` · `make audit` | check: OK(테스트 261개 통과, 줄 커버리지 99.86%, 계약 86개, synth 건너뜀, check-policy OK, Markdown 0 issue) · 3.9: 163 통과·1 건너뜀(jsonschema 없는 계약 모듈) · 취약점 0·check_deps OK |
 | 2026-12-04 세션 브랜치, 클라우드(Node 24.22.3 · npm 12.2.1 · bun 1.4.4) | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | OK(33 파일) · 19 파일 0 issue |
@@ -35,6 +36,7 @@
 
 ## 최근 변경
 
+- P02(D-112): `config/sources.yaml`(15 출처)·`contracts/sources.schema.json`·`raw_meta.schema.json` · 매니페스트 `1.1`(첫 MINOR, history·`scripts/contract_compat.py`) · `eval/sample_s1.py`·`golden_docs.py`(바이트 재현) · `ingest/collect/`(core·store·robots·http·lawapi·targets·pipeline·handlers 4개·cli·manual_put) · `ingest/sfn/collect.asl.json` · `RqaIngest`(Lambda 4개·`rqa-collect`·역할 2개·SSM) · `make build-lambdas` · `rqa_common` S3·DynamoDB 어댑터 · `tests/live` 수동 스크립트 · `check-policy.sh` 8번. 기준선 보정: 06(스키마 버전·`api_not_configured`·`raw/` 대상·링크 규칙)·05 장부·03(zip 플랫폼·핀)·13(IAM).
 - P01(D-110): `infra/cdk/`(Ctx·계정 가드·이름·태그·cdk-nag 경고만 래퍼·`roles.py`)·스택 `RqaSecurity`·`RqaNetwork`·`RqaData` · `AuroraDdl`(Provider + 핸들러, 번들은 synth 때) · `db/migrations/` 0001~0006·0009 + 롤백 · `rqa_common.adapters.pg_local` · `make synth`·`test-pg`·수명 대상 9개(`scripts/ops.sh`) · CI `pg` · Dependabot npm `/infra/cdk` · `check-policy.sh` 7번. 기준선 보정: 핀 표·SG 이름·라우팅 테이블·layer `base` 필수·nag 3.x 래퍼·수명 대상 시점(`03`·`13`).
 - P00 바닥(D-109): uv 작업 공간·`Makefile`(sync·lint·fmt·typecheck·test·test-py39·contracts·synth·check·audit)·CI `build-test`·`py39`(setup-uv v9.0.0 SHA 고정)·Dependabot uv · `rqa_common` 11개 모듈(3.9 문법)·`config/thresholds.yaml` · 계약 스키마 11개 + 예제 21개 + `ids.json` · 폴더 골격 `.gitkeep` · `docs/worklog.md` · `check-policy.sh` 6번(픽스처) · `scripts/check_deps.py`. 기준선 보정: mypy 대상 3.10, P00 핀 표(`03-architecture.md` 2.1·2.3·2.4·7.3). 도구 입력 스키마 검사는 P06.
 - 리포 분리(D-105~D-107): AI-DLC 쪽을 비공개 `rqa-aidlc`(b)로 복제(`main`·`develop`), 이 리포(a)에서 `.claude/`·`aidlc/` 삭제, 설치 안내·옛 결정 기록은 `archive/`로. `DECISIONS.md` 새로 씀(맨 위 현재 전제, 설계 D-번호는 그대로, 대체된 D-001·004·006·013 제외). `AGENTS.md`(1·6·8절)·`CONTRIBUTING.md`·기준선의 진행 방식 문장·사람용 문서·스크립트(type `aidlc`·우회 변수 검사 삭제)를 새 흐름에 맞춤. 리전은 서울 유지(해외 IP로 법제처·식약처 연결 실패 확인).
@@ -44,4 +46,3 @@
 - 설계 기준선(D-018) 6단계 모두 머지: 1 요구사항·범위·판정 통합 · 2 아키텍처·데이터 모델·계약 · 3 수집·날짜·파싱·적재·KB · 4 그래프·검색·에이전트·전문가 검토 · 5 웹·평가·인프라·보안·운영 · 6 구현 계획·테스트 전략·추적표. 문서 16개 + 안내, 독립 검증·기계 검사(절 포인터·식별자) 거침. 사람이 정할 것·확인할 것은 루트 두 문서로 올림.
 - rqa 초기 세팅(D-015~D-017): 받은 묶음을 공개용으로 `docs/inputs/`(지금 `inputs/`, D-104)·`config/`에, `AGENTS.md` 7절·`memory/project.md`, gitleaks CI·계정 ID 검사.
 - AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성. 옛 초안 브랜치 삭제는 사람(H-05).
-- 전제 변경(D-013): 4인·v1·Kiro → 1인·v2·Claude Code. 협업 장치 삭제, 4인 안은 `archive/team-plan-aidlc-v1-kiro.md`.

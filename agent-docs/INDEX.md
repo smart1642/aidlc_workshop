@@ -33,8 +33,10 @@
 | --- | --- |
 | `scripts/check-policy.sh` | `.env`·비밀 패턴·사내 폴더·Action SHA 고정·write 권한·AWS 계정 ID(예시 2개만)·6번 픽스처(`tests/`·`*/tests/`·`contracts/examples/` 50KB, `.pdf`·`.hwp`·`.hwpx`는 `tests/golden/parse/`만, 예외 `FIXTURE_ALLOW`)·7번 CDK 로컬 파일(`cdk.context.json`·`cdk-outputs*.json`·`*.local.json`). `--staged`는 훅용 (D-009, D-017, D-110) |
 | `scripts/check_deps.py` | `make audit`의 라이선스·금지 패키지 검사(GPL·AGPL·PyMuPDF 실패, LGPL 허용, 예외 `ALLOW`) (D-109) |
+| `scripts/build_lambdas.py` | `make build-lambdas`: `BUNDLES`(P02는 `collect`) → `build/lambda/{이름}/`에 소스·`config/`·`contracts/` 복사 + 의존성(`aarch64-manylinux_2_28`). `--sources-only`는 테스트·CDK 테스트용 (D-112) |
+| `scripts/contract_compat.py` | 계약 MINOR 호환 검사(`contracts/history/` 옛 판 대 현재 판, 덧붙이기만) [P02] |
 | `scripts/ops.sh` | 배포 수명 대상 9개(사람만, 에이전트 실행 금지). 계정 가드(`CDK_CTX`의 `allowed_accounts` 대 `sts`) (D-093 · D-110) |
-| `Makefile` | `help`·`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`test-pg`·`contracts`·`synth`(스택 3개)·`policy`·`lint-md`·`check`·`audit` + 수명 대상 `outputs`·`env`·`deploy`·`pause`·`resume`·`down`·`down-all`·`leftovers`·`user` (D-025, D-109, D-110) |
+| `Makefile` | `help`·`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`test-pg`·`contracts`·`build-lambdas`(Lambda zip, synth가 먼저 부름)·`synth`(스택 4개)·`policy`·`lint-md`·`check`·`audit` + 수명 대상 `outputs`·`env`·`deploy`·`pause`·`resume`·`down`·`down-all`·`leftovers`·`user` (D-025, D-109, D-110) |
 | `pyproject.toml` · `uv.lock` · `.python-version` | uv 작업 공간 루트(멤버 `common`, `dev` 그룹 핀) · ruff·mypy(`python_version = "3.10"`)·pytest(마커 5개)·coverage(80%)·import-linter 설정 (D-021, D-109) |
 | `scripts/check-commit-msg.sh` | Conventional Commits 형식(type 12종), 끝 마침표, 72자 경고. `--text`는 PR 제목 (D-003) |
 | `scripts/check-branch.sh` | 브랜치 이름·PR 대상(`main` ← develop·hotfix, `develop` ← 작업·`claude/`·`dependabot/`·main) (D-002) |
@@ -65,24 +67,35 @@
 | `common/rqa_common/aurora.py` | Data API 래퍼(재개 재시도·`query_paged`·`batch`·`transaction`·`to_sql_params`) |
 | `common/rqa_common/adapters/pg_local.py` | `pg` 테스트용 `Sql`(psycopg, `:name` → `%(name)s`, `RQA_TEST_PG_DSN`) [P01, D-050] |
 | `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) · 예제(`{이름}[.{변형}].json`) (D-026 · D-027) |
-| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`만, 각 작업이 영역 키를 더함) |
+| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`, P02: `collect.*`) |
+| `config/sources.yaml` · `contracts/sources.schema.json` | 출처 15개·문서 행(링크 규칙·직접 URL·API 매개변수·`browser`) · 스키마(`additionalProperties: false`) [P02, D-112] |
+| `config/s1_sample.csv` · `golden_docs.csv` | 표본 50행·골든 문서 행(`eval/` 스크립트가 바이트 그대로 재현) [P02, D-036] |
 | `tests/unit/common/` · `contracts/` · `repo/` | `rqa_common` 테스트(py39 마커) · 스키마·예제·모델 대조 · 폴더 골격·입력 CSV 칸·worklog·정책·의존성 검사 |
 | `tests/unit/helpers.py` · `conftest.py` | 경로·예제 목록 도우미 · 공용 fixture(설정 캐시 비움) |
 | `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글 [P05] · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
 | `kg/` | 그래프 ID·TBox·SQL [P05 → Q10] (3.9 문법) |
 | `tools/search/` · `tools/graph/` | 도구 `impl.py` [P06] · 핸들러·MCP [Q13] |
 | `agent/` | Strands 에이전트 [P06 → Q12] |
-| `ingest/collect/` · `manifest/` · `parse/` · `compare/` · `sfn/` | 수집 Lambda [P02] · 매니페스트 검사 [P05] · 파싱 컨테이너 [P04] · Map B [Q08] · ASL [P02 · P05] |
+| `ingest/collect/config.py` · `core.py` · `targets.py` | `sources.yaml` 로더·입력 검사 · 판정·해시·reason 상수(순수 함수, CL-04~CL-08) · 입력 행 → 문서 항목(site_code로만 조인, 직접 URL 우선 D-029) [P02] |
+| `ingest/collect/robots.py` · `http.py` · `lawapi.py` | robots 판정·캐시 · HTTP 포트(재시도·크기 제한·오류 분류) · 법령 API(`base_url` 없으면 `api_not_configured`, 같은 ID 여러 판은 최신 공포) [P02] |
+| `ingest/collect/store.py` · `pipeline.py` | 레지스트리·S3 기록(`raw/`는 판 있는 행만, 격리 `raw/_quarantine/`, `raw_meta`·매니페스트 항목) · 출처별 발견·다운로드 흐름 [P02] |
+| `ingest/collect/handlers/` | Lambda 4개 `targets`·`discover`·`download`·`finalize`(요약 `summary.json`·`.md`, 빠진 행 `missing_result`·`lambda_error`) · `deps.py`(환경 변수 → 어댑터) [P02] |
+| `ingest/collect/cli.py` · `manual_put.py` | 사람용: `plan`(`--no-ingest`)·`start`(계정 가드·작업 폴더 검사) · 손으로 받은 파일 넣기(`staging/crawl/run_id=…/manual/`) [P02] |
+| `ingest/sfn/collect.asl.json` | `rqa-collect` ASL(Targets → 출처 Map → Download Map(`map_concurrency`) → Finalize → `rqa-ingest` 시작(`--no-ingest`면 건너뜀)) [P02] |
+| `ingest/manifest/` · `parse/` · `compare/` | 매니페스트 검사 [P05] · 파싱 컨테이너 [P04] · Map B [Q08] |
 | `glue/` | `rqa-load` 등 [P05] (3.9 문법) |
 | `web/api/` · `web/spa/` | FastAPI [P07] · SPA [P07] |
 | `infra/cdk/README.md` | 사람용: 배포 순서 3줄·S0 확인 명령·SSM 키·`AuroraDdl` 주의·`pause`/`down`/`down-all` 차이 |
-| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개 → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
+| `infra/cdk/app.py` · `cdk.json` · `package.json` | 앱 진입(Ctx → 계정 검사 → 스택 3개(+`ingest` 켜면 `RqaIngest`) → 태그 → cdk-nag) · 기본 context(계정 값 없음) · CDK CLI 핀 [P01, D-110] |
 | `infra/cdk/rqa_cdk/config.py` · `naming.py` · `tags.py` · `nag.py` | `Ctx`(context 검증·phase 프리셋·layers/features·계정 가드, 리전 문자열은 여기만) · 이름 규칙 · 태그 `project`·`env`·`layer` · cdk-nag 경고만 래퍼·`acknowledge` |
-| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data` · `roles.py`(IAM 역할 한 곳)·`aurora_ddl.py`(번들·Provider·커스텀 리소스) |
+| `infra/cdk/rqa_cdk/stacks/` · `constructs/` | `security`·`network`·`data`·`ingest`(P02: Lambda 4개·`rqa-collect`·SSM `collect_sfn_arn`, 번들 없으면 synth 실패) · `roles.py`(IAM 역할 한 곳, `rqa-collect-lambda`·`rqa-sfn-collect`)·`aurora_ddl.py`·`sfn_collect.py`(ASL 치환) |
 | `infra/cdk/rqa_cdk/ddl/` | `AuroraDdl` 핸들러(깨우기 5회·사용자 5개·적용) · `migrate.py`(파일 검사·장부 `meta.schema_migration`·적용·롤백) |
 | `infra/cdk/tests/` | 불변식(네트워크·암호화·removal·SSM 키)·IAM 와일드카드·계정 가드·태그·nag·12자리 계정 값 검사·핸들러/실행기(가짜 Data API, `cdk_fakes.py`) |
 | `db/migrations/` | `20261206_{0001~0006,0009}_*.sql` + 짝 `_rollback.sql`(받은 03 §3·§4 그대로) [P01] |
 | `tests/unit/db/` · `tests/pg.coveragerc` | 파일 짝·번호·받은 DDL 칼럼 대조·GRANT 규칙 · `pg` 마커 적용→롤백→재적용 · pg 잡 커버리지 설정 |
-| `eval/` · `local/` | 평가 [P02 · P05 · P08] · 로컬 구성 [R17] |
+| `eval/sample_s1.py` · `golden_docs.py` | 표본 50행·골든 문서 행 재현(시드 고정, `config/`와 바이트 일치) [P02, D-036] |
+| `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
+| `tests/live/test_collect_live.py` | 실사이트 수동 확인(`RQA_LIVE=1`, `live` 마커, 자동 실행 안 함) [P02] |
+| `eval/` 나머지 · `local/` | 평가 [P05 · P08] · 로컬 구성 [R17] |
 
 AI-DLC 런타임(`.claude/`·`aidlc/`)은 이 리포(a)에 없다(D-105). 비공개 리포 `rqa-aidlc`(b)와 git 태그 `design-baseline-v1`에 있다.
