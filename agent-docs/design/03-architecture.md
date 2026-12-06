@@ -232,7 +232,9 @@ P07에서 정한 핀(설치 시점 값, D-119): 멤버 `web/api`(그룹 `web`) �
 
 P02에서 정한 핀(설치 시점 값, D-112): 그룹 `collect` — `defusedxml==0.7.1` · `jsonschema==4.26.0` · `pdfplumber==0.11.11` · `pyyaml==6.0.4` · `urllib3==2.8.0`(boto3는 Lambda 런타임 것). `dev` 그룹 추가 — `moto[dynamodb,s3,stepfunctions]==5.2.6` · `boto3`.
 
-Dependabot(`.github/dependabot.yml`, 대상 `develop`): P00 `uv`(`/`) · P04 `docker`·`npm`(`/ingest/parse`) · P06 `docker`(`/agent`) · P07 `npm`(`/web/spa`)·`docker`(`/web/api`). `node`·`python` 이미지는 major·minor 올림을 무시한다(Node 고정 정책).
+Q03에서 정한 핀(설치 시점 값, D-139): 그룹 `browser` — `awslambdaric==4.2.3` · `jsonschema==4.26.0` · `playwright==1.65.3` · `pyyaml==6.0.4`, 컨테이너 베이스 `mcr.microsoft.com/playwright/python:v1.65.3-noble-arm64`(Ubuntu noble · Python 3.12 · Chromium, digest는 Dockerfile) · `ghcr.io/astral-sh/uv:0.11.32`(빌드 단계만). Playwright 이미지 버전과 `playwright` 핀은 같아야 한다(같은 PR에서 손으로, `tests/unit/ingest/test_browser_image.py`가 검사).
+
+Dependabot(`.github/dependabot.yml`, 대상 `develop`): P00 `uv`(`/`) · P04 `docker`·`npm`(`/ingest/parse`) · P06 `docker`(`/agent`) · P07 `npm`(`/web/spa`)·`docker`(`/web/api`) · Q03 `docker`(`/ingest/collect/browser`, Playwright 이미지는 digest만 — 버전은 `playwright` 핀과 함께 손으로). `node`·`python` 이미지는 major·minor 올림을 무시한다(Node 고정 정책).
 
 ### 2.4 쓰지 않는 것
 
@@ -273,6 +275,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 │                                # · prompts/(+ versions.lock) [1차 P06] · graph.py [2차 Q12] · Dockerfile
 ├─ ingest/
 │  ├─ collect/                   # 수집 Lambda 4개(handlers/) + manual_put.py [P02 → Q02 · Q03 · Q04 · Q05]
+│  │                             # · browser/(렌더·Playwright 어댑터·Dockerfile) [Q03]
 │  ├─ manifest/                  # 매니페스트 검사 Lambda [P05, 받은 07 §8-2]
 │  ├─ parse/                     # 파싱 컨테이너(Dockerfile: Python + Node + kordoc, package-lock.json) [P04 → Q06 · Q07]
 │  ├─ compare/                   # Map B [2차 Q08]
@@ -323,7 +326,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | --- | --- |
 | import 루트 | 리포 루트. `kg`·`tools`·`agent`·`ingest`·`glue`·`eval`은 `__init__.py`가 있는 루트 아래 패키지다(`python -m agent.app`, `from tools.search import impl`, `from kg import ids`). pytest `pythonpath = ["."]` |
 | uv 작업 공간 멤버 | 실제 패키지 셋만: `common`(`rqa-common`, `requires-python = ">=3.9"`, P00) · `infra/cdk`(`rqa-cdk`, P01) · `web/api`(P07). 루트는 `[tool.uv] package = false` |
-| 의존 그룹 | 루트 `[dependency-groups]`: `dev`(P00) · `collect`(P02) · `parse`(P04) · `manifest`·`glue`(P05) · `agent`(P06) · `eval`(P08) · `reason`(Q01) · `tools`(Q13). 배포 산출물마다 `uv export --only-group <그룹>`으로 의존성을 뽑는다(3.3절) |
+| 의존 그룹 | 루트 `[dependency-groups]`: `dev`(P00) · `collect`(P02) · `parse`(P04) · `manifest`·`glue`(P05) · `agent`(P06) · `eval`(P08) · `reason`(Q01) · `browser`(Q03) · `tools`(Q13). 배포 산출물마다 `uv export --only-group <그룹>`으로 의존성을 뽑는다(3.3절) |
 | `rqa_common` 의존성 | 본체는 `pydantic`만. 선택 extra `aws`(`boto3`) · `yaml`(`pyyaml`) · `pg`(`psycopg`). Lambda zip을 작게 유지한다 |
 | import 방향(D-026) | `rqa_common` ← `kg` ← `tools`·`glue`·`ingest` ← `agent` ← `eval`. `web/api`는 `rqa_common`(+ `tools`의 `impl`, 그 안에서 `kg`)만 import한다. 역방향 금지. `import-linter`의 `forbidden` 계약으로 `make lint`가 검사한다 |
 | 파일 읽기 | `config/*.yaml`·`kg/*.yaml`은 `rqa_common.config.bundle_path(rel)`로만 연다(4.2절). 상대 경로 `open()` 금지 |
@@ -343,7 +346,8 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | 웹 API `rqa-web-api` | `web/api/` + `tools/`(impl) + `kg/` + `config/` + `rqa_common`(D-102) | 멤버 `web/api` | 컨테이너 arm64 + LWA | `web/api/rqa_web/`의 FastAPI 앱(번들 루트 `/opt/rqa`, D-119) | 이미지 `web/api/Dockerfile` | P07 |
 | SPA | `web/spa/` | `package-lock.json` | Node 24.22.2로 빌드한 정적 파일 | — | `vite build` → `BucketDeployment` + `/config.json` | P07 |
 | 도구 Lambda `rqa-tools-search`·`rqa-tools-graph` | `tools/` + `kg/` + `config/` + `rqa_common`(D-102) | 그룹 `tools` | Python 3.12 zip · arm64 | `tools.search.handler.handler` · `tools.graph.handler.handler` | zip | Q13 |
-| 2차 추가 | 사유 요약 Lambda `rqa-collect-reason`(Q01, 수집 묶음 `build/lambda/collect`를 같이 씀 — D-121) · `rqa-collect-browser`(Playwright 이미지, Q03) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q01 · Q03 · Q08 |
+| 2차 추가 | 사유 요약 Lambda `rqa-collect-reason`(Q01, 수집 묶음 `build/lambda/collect`를 같이 씀 — D-121) · `rqa-compare-lambda`(Q08) | 그 작업에서 그룹 추가 | — | — | — | Q01 · Q08 |
+| 브라우저 Lambda `rqa-collect-browser` | `ingest/collect/`(`browser/`·`handlers/browser.py`) + `config/` + `contracts/` + `rqa_common` | 그룹 `browser` | 컨테이너 arm64(Playwright 이미지의 Python 3.12 + Chromium + 한글 폰트, `awslambdaric`) | `ingest.collect.handlers.browser.handler` | 이미지 `ingest/collect/browser/Dockerfile` | Q03 |
 
 번들 규칙:
 
@@ -426,6 +430,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_BUNDLE_ROOT` | 번들 루트(기본 `/var/task`) | 전부 | [1차] P00 |
 | `RQA_GIT_SHA` | 빌드한 커밋(zip은 CDK가 환경 변수로, 이미지는 빌드 인자로). 로그 칸 `git_sha` | 전부 | [1차] P02 |
 | `RQA_COLLECTOR_CONTACT` | User-Agent 연락처. CDK context `collector_contact`에서만 주입(커밋 금지, D-028) | 수집 | [1차] P02 |
+| `RQA_COLLECT_BROWSER` | `on`이면 browser 행을 `rqa-collect-browser`로(feature `playwright`, 기본 `off`). CDK가 수집 Lambda에 넣는다(`06-collect-dates.md` 14.3절, D-139) | 수집 | [2차] Q03 |
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
 | `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
@@ -625,7 +630,7 @@ pytest 설정: `--strict-markers --strict-config` · `pythonpath = ["."]` · `te
 | `pause` · `resume` · `down` · `down-all` · `user` | 위와 같음. 대상은 P01이 정의하고(D-110) 아직 없는 리소스(Scheduler Q04·SF P02·P05·웹 Lambda P07·Cognito P06)는 건너뛴다. 그 리소스를 만드는 작업이 동작을 확인한다. `down-all`은 `make export`가 생기기(P05) 전에는 `NO_EXPORT=1`이 있어야 돈다 | P01 → P02 · P05 · P06 · P07 |
 | `export` · `restore` | 위와 같음. 반출·복원은 최소형(전체형은 Q18) | P05 |
 | `build-lambdas` | 3.3절 zip 번들 | P02 |
-| `build-images` | arm64 이미지(파싱 P04 · 웹 API P07). 사람이 실행 | P04 |
+| `build-images` | arm64 이미지(파싱 P04 · 웹 API P07 · 브라우저 Q03). 사람이 실행 | P04 |
 | `engine-smoke` | `ingest/parse`에서 `npm ci` 뒤 kordoc 엔진을 로컬 Node로 띄워 합성 PDF 1건(네트워크는 npm만). CI `build-test`도 부름(D-114) | P04 |
 | `check-gold` · `eval-qa` · `eval-dates` | 인용문 대조 · 평가(사람이 실행) | P08 |
 | `web` | `web/spa`: `npm ci --ignore-scripts` → `src/types`가 계약에서 다시 만든 것과 같은지 → `eslint`(+ jsx-a11y)·`prettier --check` → `tsc` → `vitest --coverage`(줄 80%, axe) → `vite build` + `scripts/check-dist.mjs`. CI 잡 `web`이 부른다(D-119) | P07 |

@@ -111,6 +111,7 @@ infra/cdk/
 | `runtime_idle_seconds` · `runtime_max_lifetime_seconds` | int | `900` · `28800` | Runtime 세션(받은 결정 인프라-R9: 값 명시) | [1차] |
 | `cognito_domain_prefix` | str | `rqa-{env}-{account 뒤 4자}` | Hosted UI. context로 덮을 수 있다 | [1차] |
 | `collector_contact` | str | 없음 | 수집 User-Agent의 `{contact}`. 수집 Lambda 환경 변수로만 주입, 커밋 금지. 비면 이름·버전만(D-028, H-25) | [1차] |
+| `browser_memory_mb` | int | `2048` | `rqa-collect-browser` 메모리. `2048`·`3008`·`4096`만. Chromium이 모자라면 4096(`06-collect-dates.md` 14.3절, D-139, H-131) | [2차] Q03 |
 | `nag_level` | str | `warn` | cdk-nag. `warn`·`error`(prodlike) | [1차] |
 | `web_origin` | str | 없음 | Cognito 콜백 폴백(3.6절). 커스텀 리소스가 안 될 때만 | [1차] |
 | `alarm_email` | str | 없음 | 운영 SNS 구독. 값은 커밋 안 함 | [2차] |
@@ -249,7 +250,7 @@ Cognito(User Pool·그룹·앱 클라이언트·Pre-token Lambda)는 `RqaData`�
 | 리소스 | 이름 | 핵심 설정 | 단계 |
 | --- | --- | --- | --- |
 | 수집 Lambda 4개(Python zip, ARM64) | `rqa-collect-targets` · `-discover` · `-download` · `-finalize` | 역할 모두 `rqa-collect-lambda`. `collector_contact`는 환경 변수 `RQA_COLLECTOR_CONTACT`로(D-028). 핸들러 `ingest.collect.handlers.<이름>.handler`(`03-architecture.md` 3.3절) | [1차] P02 |
-| Playwright 컨테이너 Lambda | `rqa-collect-browser` | 같은 역할 | [2차] Q03 |
+| Playwright 컨테이너 Lambda | `rqa-collect-browser` | 같은 역할(`rqa-collect-lambda`, 역할에 덧붙인 권한 없음 — 렌더만 하고 쓰지 않는다). 이미지 `ingest/collect/browser/Dockerfile`(Playwright Chromium arm64 + 한글 폰트), 120초 · `/tmp` 1,024MB · 메모리 context `browser_memory_mb`. feature `playwright`가 켜지면 수집 Lambda에 `RQA_COLLECT_BROWSER=on`, 꺼지면 수집 SF에서 브라우저 상태를 잘라 낸다(`06-collect-dates.md` 14.3절, D-139) | [2차] Q03 |
 | 수집 SF | `rqa-collect` | 대상 목록 → 출처별 탐색 → 문서별 Map(1차 inline) → finalize(매니페스트·실행 요약) → 적재 SF `StartExecution.sync`. ASL `ingest/sfn/collect.asl.json` | [1차] P02 |
 | 매니페스트 검사 Lambda | `rqa-manifest-lambda` | 함수 이름 = 역할 이름(받은 07) | [1차] P05 |
 | 파싱 Lambda(컨테이너, Python 3.12 + Node 24.22.2 + kordoc, arm64) | `rqa-parse-lambda` | 함수 이름 = 역할 이름. 메모리·제한 시간·`/tmp`는 `07-parse-ingest-kb.md`. kordoc이 Node 24.22.2에서 안 돌면 멈추고 사람에게 묻는다(D-041) | [1차] P04 |
