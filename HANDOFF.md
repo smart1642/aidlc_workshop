@@ -122,6 +122,10 @@
 - [ ] **H-48 CI/CD 준비(Q17)** — GitHub OIDC 역할 2개(배포·평가, `sub` 고정) · 승인 환경 · 배포 역할 ARN은 환경 secret, 평가 역할 ARN은 저장소 secret · 저장소 보안 설정(권한 경계는 만들지 않음, D-103) → ✔ `cd.yml` 수동 실행이 승인 뒤 배포, 게이트 시작값(D-087)을 `docs/worklog.md`에
 - [ ] **H-49 배포 후 평가(Q17 뒤)** — `eval.yml` 수동 실행 `--target runtime` 1회 → ✔ 점수 미달이면 작업 실패로 표시
 - [ ] **H-50 운영 시험(Q18)** — 알람 1회 발생 · 반출·복원 1회 → ✔ 알람 메일 수신, 복원 확인 → Q19 뒤 `v0.2.0`
+- [ ] **H-114 리랭크 첫 배포(Q11, D-130)** — 기능 `rerank`가 켜진 `RqaAgent` 배포 뒤 도쿄 `bedrock-agent-runtime` `Rerank` 1회(요청 꼴·IAM 조건 `bedrock:Rerank` + 도쿄 모델 ARN). H-21의 도쿄 Rerank 접근이 먼저 → ✔ Runtime 로그에 `rerank_fallback` 경고 없이 `score_source: rerank`, 실패하면 오류 코드와 막힌 권한을 `docs/worklog.md`에
+- [ ] **H-115 리랭크 앞뒤 r@5 실측(Q11, D-132)** — `make eval-rerank SPLIT=dev YES=1`(WSL, 실제 KB·Rerank 호출) → ✔ `r5_before`·`r5_after`·후보 재현율·`rerank_fallback` 비율을 `docs/worklog.md`에. 리랭크가 r@5를 낮추면 `search.rerank.enabled: false`를 정할 거리로
+- [ ] **H-116 τ·리랭크 질의 언어 정하기(Q11, D-062 · D-132)** — H-115 결과로 `search.tau.rerank`(시작 0.3)와 `search.rerank.query`(`original`·`en`·`max`) 3안 비교 → ✔ 고른 값과 이유를 `docs/worklog.md`에(바꾸면 `thresholds.yaml`도)
+- [ ] **H-117 마이그레이션 0050 적용(Q11, D-130)** — 배포의 DDL 커스텀 리소스가 `0050_clause_codes`를 적용 → ✔ `meta.clause.codes` 칸과 `clause_codes_gin` 인덱스가 있음. 값은 적재(Glue)가 채우기 전까지 비어 있고 도구는 `number`로 찾는다
 
 ## 6. 3차·실험 (R01~R19 · X)
 

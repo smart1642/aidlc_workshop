@@ -25,4 +25,9 @@
 
 ## 기록
 
-아직 없다.
+## 2026-12-06 11:30 · S6
+
+- 배경: Q11 검색 품질 구현(D-130~D-132). 리랭크는 코드만 있고 실측 전
+- 작업: 시작값 변경과 추가, 가짜 데이터로 비교 경로 실행(`make eval-rerank GOLD=tests/unit/fixtures/qa_sample.jsonl FAKE=1 FAIL_EVERY=3`)
+- 결과: 가짜 KB·가짜 리랭커 기준 7문항 r@5 0.5714 → 0.5714, `rerank_fallback` 2/6 = 0.3333(경로 확인용 값, 실측 아님)
+- 후속: thresholds.yaml search.rerank.enabled = true(Q11 기능 켬, 리랭크 어댑터가 있을 때만 돈다) · 새 키 search.rerank_timeout_s = 2 · search.rerank.query = original · search.rerank.retries = 1 · search.rerank.doc_chars = 6000. 실측은 H-115 · H-116
