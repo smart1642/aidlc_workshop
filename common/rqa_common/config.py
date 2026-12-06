@@ -79,6 +79,12 @@ class Settings:
     collector_contact = _Env("RQA_COLLECTOR_CONTACT")
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
+    guardrail_input_id = _Env("RQA_GUARDRAIL_INPUT_ID")
+    guardrail_input_version = _Env("RQA_GUARDRAIL_INPUT_VERSION")
+    guardrail_output_id = _Env("RQA_GUARDRAIL_OUTPUT_ID")
+    guardrail_output_version = _Env("RQA_GUARDRAIL_OUTPUT_VERSION")
+    memory_id = _Env("RQA_MEMORY_ID")
+    memory_client_ids = _Env("RQA_MEMORY_CLIENT_IDS")
     test_pg_dsn = _Env("RQA_TEST_PG_DSN")
     auth_mode = _Env("RQA_AUTH_MODE")
 
