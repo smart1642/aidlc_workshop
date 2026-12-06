@@ -10,7 +10,9 @@ Ingest part (P05):
   not the CDK asset bucket) -> Glue Python Shell jobs (role `rqa-glue`, Python 3.9, 1 DPU or
   less, 1 concurrent run). Q08 splits the 1st-phase `rqa-load` into `rqa-glue-abox-load`
   (`--stage abox`, 45 min) and `rqa-glue-curated-build` (`--stage curated`, 15 min) on the same
-  script and bundle (07 16, 13 3.5, D-129).
+  script and bundle (07 16, 13 3.5, D-129). Q10 U3 adds `rqa-glue-kg-propose` (`--stage propose`,
+  30 min, `--doc_ids` empty by default = no model call, D-103) and grants the shared role the
+  `kg_propose` / `kg_verify` models (08 9 · 11, D-077).
 - feature `ingest_sfn`: `rqa-manifest-lambda` (zip, build/lambda/manifest), `rqa-parse-lambda`
   (container image from ingest/parse/Dockerfile, built by cdk-assets at deploy), Q08
   `rqa-compare-lambda` (Map B, zip, build/lambda/compare, role `rqa-parse-lambda` + compare
@@ -56,6 +58,11 @@ GLUE_JOBS: dict[str, tuple[str, int, str]] = {
         45,
         "abox-load: meta.clause, meta.clause_change, kg, review.item, registry (07 16)",
     ),
+    "propose": (
+        naming.name("glue", "kg-propose"),
+        30,
+        "kg-propose: ABOUT proposal + verification on the sample documents -> kg.judgement (08 9)",
+    ),
     "curated": (
         naming.name("glue", "curated-build"),
         15,
@@ -67,6 +74,11 @@ COMPARE_FUNCTION = naming.name("compare", "lambda")
 # (memory MB, timeout s) of Map B (07 16: one document per call, model calls inside)
 COMPARE_SIZE = (1024, 900)
 COMPARE_MODEL_NODES = ("compare",)
+# Q10 U3: models of rqa-glue-kg-propose (08 11, D-077)
+KG_MODEL_NODES = ("kg_propose", "kg_verify")
+# per-job default arguments beyond --stage; kg-propose runs on no document until people name the
+# sample documents (D-103): the state machine passes `--doc_ids` from its input, empty by default
+GLUE_JOB_ARGS: dict[str, dict[str, str]] = {"propose": {"--doc_ids": ""}}
 MANIFEST_FUNCTION = naming.name("manifest", "lambda")
 PARSE_FUNCTION = naming.name("parse", "lambda")
 # (memory MB, timeout s, ephemeral MB) of the parse container (03 3.3, 07 8.2 Lambda Task limits)
@@ -380,6 +392,11 @@ class IngestStack(Stack):
             cluster_arn=data.cluster.cluster_arn,
             etl_secret_arn=data.user_secrets["rqa_etl"].secret_arn,
         )
+        roles.add_glue_model_permissions(
+            role,
+            model_arns=invoke_arns(self, node_model_ids(KG_MODEL_NODES)),
+            model_nodes=KG_MODEL_NODES,
+        )
         acknowledge(
             role,
             "Object ARNs end in a prefix `/*` (parsed/, staging/, glue-assets/, curated/kb/, kg/) "
@@ -415,7 +432,7 @@ class IngestStack(Stack):
                 max_retries=0,
                 timeout=timeout,
                 execution_property=glue.CfnJob.ExecutionPropertyProperty(max_concurrent_runs=1),
-                default_arguments=dict(common_args, **{"--stage": stage}),
+                default_arguments={**common_args, "--stage": stage, **GLUE_JOB_ARGS.get(stage, {})},
             )
             job.node.add_dependency(deployment)
             acknowledge(
@@ -536,6 +553,7 @@ class IngestStack(Stack):
                 "RegistryTableName": data.registry.table_name,
                 "DataBucketName": data.bucket.bucket_name,
                 "CompareFunctionArn": compare_fn.function_arn,
+                "KgProposeJobName": GLUE_JOBS["propose"][0],
                 "AboxJobName": GLUE_JOBS["abox"][0],
                 "CuratedJobName": GLUE_JOBS["curated"][0],
                 "KbId": data.kb.kb_id,

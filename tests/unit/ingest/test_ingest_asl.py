@@ -19,6 +19,7 @@ SUBSTITUTIONS = {
     "RegistryTableName",
     "DataBucketName",
     "CompareFunctionArn",
+    "KgProposeJobName",
     "AboxJobName",
     "CuratedJobName",
     "KbId",
@@ -88,6 +89,7 @@ def test_state_order_follows_the_design() -> None:
         "MapA",
         "WriteMapAResults",
         "MapB",
+        "KgPropose",
         "AboxLoad",
         "CuratedBuild",
         "ReadSummary",
@@ -115,9 +117,10 @@ def test_every_task_has_a_timeout_and_a_catch() -> None:
         assert 0 < state["TimeoutSeconds"] <= 3600, name
         if name not in NO_CATCH:
             assert state.get("Catch"), name + " has no Catch"
-    assert ASL["TimeoutSeconds"] == 12600
+    assert ASL["TimeoutSeconds"] == 14400  # Q10: + kg-propose (30 min)
     # SDK steps + Map A + Map B (one Lambda wave) + abox-load + curated-build + KB wait + rest
     budget = 60 * 8 + 900 + 900 + 2700 + 900 + 30 * 120 + 600
+    budget += 1800  # kg-propose (Q10 U3)
     budget += 30 * 40 + 900  # one scan document: Textract wait + second Parse (Q06)
     assert budget < ASL["TimeoutSeconds"]
 
@@ -128,7 +131,11 @@ def test_run_ids_come_from_the_execution_name() -> None:
         "manifest_key.$": "$.manifest_key",
         "ingest_run_id.$": "$$.Execution.Name",
     }
-    for name, job in (("AboxLoad", "${AboxJobName}"), ("CuratedBuild", "${CuratedJobName}")):
+    for name, job in (
+        ("KgPropose", "${KgProposeJobName}"),
+        ("AboxLoad", "${AboxJobName}"),
+        ("CuratedBuild", "${CuratedJobName}"),
+    ):
         load = _state(name)
         assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
         assert load["Parameters"]["JobName"] == job
@@ -198,7 +205,7 @@ def test_map_b_feeds_the_compare_handler_then_the_two_glue_jobs() -> None:
     map_b = _state("MapB")
     assert map_b["ItemsPath"] == "$.manifest.groups"
     assert map_b["ResultPath"] is None  # the Lambda writes staging/change itself
-    assert map_b["Next"] == "AboxLoad"
+    assert map_b["Next"] == "KgPropose"
     assert map_b["Catch"][0]["Next"] == "ReleaseLockOnError"
     source = inspect.getsource(handler.run)
     for key in map_b["ItemSelector"]:
@@ -212,6 +219,19 @@ def test_map_b_feeds_the_compare_handler_then_the_two_glue_jobs() -> None:
     assert _state("CuratedBuild")["Next"] == "ReadSummary"
     assert _state("CuratedBuild")["ResultPath"] == "$.load"
     assert "Load" not in ASL["States"]
+
+
+def test_kg_propose_failure_does_not_stop_the_load() -> None:
+    """Q10 U3 (08 9): kg-propose between Map B and abox-load; its error goes to $.propose_error
+    and the load continues on the verdicts already stored (D-103: default `--doc_ids` empty)."""
+    propose = _state("KgPropose")
+    assert propose["Next"] == "AboxLoad"
+    assert propose["ResultPath"] == "$.propose"
+    assert propose["TimeoutSeconds"] == 1800
+    assert propose["Catch"] == [
+        {"ErrorEquals": ["States.ALL"], "ResultPath": "$.propose_error", "Next": "AboxLoad"}
+    ]
+    assert "--doc_ids" not in propose["Parameters"]["Arguments"]  # the job default decides
 
 
 def test_summary_fields_used_by_the_machine_exist() -> None:

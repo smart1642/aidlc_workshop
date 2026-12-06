@@ -29,6 +29,7 @@ SUBSTITUTIONS = (
     "RegistryTableName",
     "DataBucketName",
     "CompareFunctionArn",
+    "KgProposeJobName",
     "AboxJobName",
     "CuratedJobName",
     "KbId",

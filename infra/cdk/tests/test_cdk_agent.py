@@ -73,7 +73,17 @@ def test_ssm_models_and_runtime_arn(dev: Synth) -> None:
     assert {k: v for k, v in params.items() if k.startswith("/rqa/models/")} == expected
     assert set(expected) == {
         "/rqa/models/" + n
-        for n in ("query", "router", "compose", "grader", "evaluate", "reason", "compare")
+        for n in (
+            "query",
+            "router",
+            "compose",
+            "grader",
+            "evaluate",
+            "reason",
+            "compare",
+            "kg_propose",
+            "kg_verify",
+        )
     }
     assert "/rqa/infra/runtime_arn" in params
 

@@ -69,12 +69,19 @@ PARSE_WRITE_PREFIXES = ("parsed/*", "staging/review/*")
 COMPARE_READ_PREFIXES = ("staging/parse/*",)
 COMPARE_WRITE_PREFIXES = ("staging/change/*",)
 # rqa-load (07 9): reads parsed/, staging/ (results, review lines), glue-assets/, curated/kb/.
-GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*")
+# Q10: kg/staging/ holds the vocabulary queue that abox-load merges (08 6-2).
+GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*", "kg/staging/*")
 GLUE_WRITE_PREFIXES = ("curated/kb/*", "kg/*", "staging/load/*")
 # ListBucket prefixes: a GetObject / HeadObject of a missing key answers 404 (not 403) only with
 # ListBucket; the load lists curated/kb/ and staging/review/ (D-115) and, from Q08, the Map B
 # files in staging/change/.
-GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*", "staging/change/*")
+GLUE_LIST_PREFIXES = (
+    "curated/kb/*",
+    "staging/review/*",
+    "parsed/*",
+    "staging/change/*",
+    "kg/staging/*",
+)
 RDS_DATA_ACTIONS = (
     "rds-data:ExecuteStatement",
     "rds-data:BatchExecuteStatement",
@@ -425,6 +432,29 @@ def add_compare_permissions(
         )
     )
     role.add_to_policy(_log_statement(log_group))
+
+
+def add_glue_model_permissions(
+    role: iam.Role, *, model_arns: Sequence[str], model_nodes: Sequence[str]
+) -> None:
+    """Q10 U3: `rqa-glue-kg-propose` calls the `kg_propose` / `kg_verify` models through Bedrock
+    and reads their `/rqa/models/{node}` parameters (08 9 · 11, D-077). Same shape as the compare
+    grant; the other Glue jobs share the role but make no model call."""
+    stack = Stack.of(role)
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter"],
+            resources=[
+                stack.format_arn(
+                    service="ssm", resource="parameter", resource_name="rqa/models/" + node
+                )
+                for node in model_nodes
+            ],
+        )
+    )
 
 
 def glue_role(
