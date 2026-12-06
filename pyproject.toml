@@ -71,6 +71,8 @@ extend-exclude = ["inputs", "archive"]
 "kg/**/*.py" = "py39"
 "tests/unit/common/**/*.py" = "py39"
 "tests/unit/test_dates.py" = "py39"
+"tests/unit/test_kg_ids.py" = "py39"
+"tests/unit/glue/**/*.py" = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]
@@ -125,7 +127,7 @@ markers = [
 
 [tool.coverage.run]
 branch = false
-source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval"]
+source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval", "glue", "kg"]
 # pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
 omit = ["common/rqa_common/adapters/pg_local.py"]
 
