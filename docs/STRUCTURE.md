@@ -8,6 +8,7 @@
 | 하고 싶은 것 | 볼 문서 |
 | --- | --- |
 | 지금 할 일 · 정할 것 | [`HANDOFF.md`](../HANDOFF.md) · [`DECISIONS-NEEDED.md`](../DECISIONS-NEEDED.md) |
+| 배포·확인 순서(처음부터 `v0.2.0`까지) | [`guide/deploy-check.md`](guide/deploy-check.md) |
 | rqa가 무엇이고 어떻게 만드는지 | [`overview.md`](overview.md) |
 | 작업 순서 · 작업 카드 시작 문구 | [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md) 2절 · 9절 |
 | 브랜치·커밋·PR·머지·릴리즈 규칙 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
@@ -38,7 +39,7 @@ aidlc_workshop/
 │   ├── STRUCTURE.md               ← 이 지도
 │   ├── worklog.md                 ← 작업 로그 (덧붙이기만)
 │   ├── licenses.md                ← 의존성 라이선스 표
-│   └── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령
+│   └── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령 · 배포 확인 순서표
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)

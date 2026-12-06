@@ -2,16 +2,16 @@
 
 **rqa — 외부 규제 문서 Q&A.** 공개 규제 사이트의 문서를 모아 날짜·개정 이력을 정리하고, 근거 조항과 함께 답하는 1인 개인 프로젝트. AI-DLC 없이 Claude Code 세션으로 개발한다(D-105). AI-DLC로 개발하는 쪽은 비공개 리포 `rqa-aidlc`(b).
 
-> **다음에 할 일 → [`HANDOFF.md`](HANDOFF.md)** · 정할 것 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)(DN-73 1건) · 무엇을 만드나 → [`docs/overview.md`](docs/overview.md)
+> **다음에 할 일 → [배포 확인 순서표](docs/guide/deploy-check.md) · [`HANDOFF.md`](HANDOFF.md)** · 정할 것 → [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)(DN-73 · DN-74) · 무엇을 만드나 → [`docs/overview.md`](docs/overview.md)
 
 ## 지금 상태
 
 | 항목 | 상태 |
 | --- | --- |
 | 설계 | **끝.** 설계 기준선 18개 문서([`agent-docs/design/`](agent-docs/design/README.md)), 설계 결정 D-022~D-103 확정, 남은 결정 없음 |
-| 코드 | P00~P02 머지(바닥·CDK 기반·수집) · P03~P06 구현(날짜·결과 CSV·파싱·적재·KB·에이전트, `develop` 반영 전). 상세는 [`CHANGELOG.md`](CHANGELOG.md) |
+| 코드 | 1차 P00~P08 · 2차 Q01~Q19 전부 `develop`에 머지. AWS 배포는 아직 없음(배포 확인 S0~S9부터). 상세는 [`CHANGELOG.md`](CHANGELOG.md) |
 | 리포·도구 | 규칙·CI(`policy`·`pr-rules`·`build-test`·`py39`, gitleaks 포함). AI-DLC는 쓰지 않음(D-105) |
-| 다음 | P06 PR 확인 → P07 웹 ([`HANDOFF.md`](HANDOFF.md)) |
+| 다음 | 배포 확인 → `v0.2.0` ([배포 확인 순서표](docs/guide/deploy-check.md)) |
 
 ## 한눈에
 
@@ -37,9 +37,10 @@ make help                             # 대상 목록 (자세히: docs/guide/mak
 
 | 문서 | 내용 |
 | --- | --- |
-| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | **매번 보는 2개**: 확인할 것(H-번호) · 정할 것(DN-번호, 지금 없음) |
+| [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | **매번 보는 2개**: 확인할 것(H-번호) · 정할 것(DN-번호, 지금 DN-73 · DN-74) |
 | [`docs/overview.md`](docs/overview.md) | rqa 한눈에: 무엇을·어떻게·순서·내가 할 일·비용 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·PR·머지·릴리즈·CI 규칙 |
+| [`docs/guide/deploy-check.md`](docs/guide/deploy-check.md) | **배포 확인 순서표**: 처음부터 `v0.2.0`까지 위에서 아래로(H-번호 순서·명령·비용 주의) |
 | [`docs/guide/`](docs/guide/github-settings.md) | 따라하기: [GitHub 설정](docs/guide/github-settings.md) · [git 명령](docs/guide/git-commands.md) · [make 명령](docs/guide/make.md) |
 | [`docs/worklog.md`](docs/worklog.md) | 작업 로그: 측정값·시작값 변경·실험·배포 확인 수치(덧붙이기만) |
 | [`docs/licenses.md`](docs/licenses.md) | 의존성 라이선스 표(GPL·AGPL·PyMuPDF 금지, 예외와 이유) |

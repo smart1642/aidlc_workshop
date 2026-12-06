@@ -9,11 +9,12 @@
 | `CONTRIBUTING.md` | 브랜치·커밋·push·PR·머지·릴리즈·CI 규칙 — **원천** (D-002, D-003, D-005, D-013) |
 | `AGENTS.md` · `CLAUDE.md` | 에이전트 지침(작업 흐름 6절·코드 규칙 8절, D-106 · D-107) · import 한 줄 |
 | `README.md` | 사람용 시작점: 지금 상태·한눈에·명령·문서 목록 |
-| `HANDOFF.md` · `DECISIONS-NEEDED.md` | 사람 확인(`H-nn`, 작업 순) · 사람 결정(`DN-nn`, 지금 없음) |
+| `HANDOFF.md` · `DECISIONS-NEEDED.md` | 사람 확인(`H-nn`, 작업 순) · 사람 결정(`DN-nn`, 지금 DN-73 · DN-74) |
 | `docs/overview.md` | 사람용 rqa 요약(무엇을·구성·순서·내가 할 일·운영 비용·규칙). 기준선의 범위·순서·구성·운영 명령이 바뀌면 같은 PR에서 고침 (D-104) |
 | `docs/STRUCTURE.md` | 사람용 폴더·문서 지도 |
 | `SECURITY.md` · `CHANGELOG.md` | 비밀 노출 대응 (D-010) · Keep a Changelog "미배포" |
 | `docs/guide/github-settings.md` · `git-commands.md` · `make.md` | 머지 옵션(2절)·ruleset(3절, 필수 체크)·보안(4절)·확인(5절) · git 명령 · `make` 대상 따라하기 |
+| `docs/guide/deploy-check.md` | 사람용 배포 확인 순서표(처음부터 `v0.2.0`): 단계 0~7 · HANDOFF 열린 H 전부 배치(대조 검사 명령 포함) · phase 2 + 기능 7개 끈 채 시작 추천 · 건너뛸 수 있는 기능 표 · 릴리즈 절차. H 행이 바뀌면 같이 고침 (DN-74) |
 | `docs/worklog.md` | 작업 로그(D-024): `## YYYY-MM-DD HH:MM · S{n}` + 배경·작업·결과·후속, 덧붙이기만. 형식 검사 `tests/unit/repo/test_worklog.py` |
 | `inputs/README.md` | 받은 원본 폴더 안내: 정본 관계·경로 메모(0절)·파일별 상태(1절)·리포 정책과 다른 곳(2절)·바꾼 용어(3절)·읽는 순서(4절) (D-015 · D-016 · D-104) |
 | `inputs/design/` | rqa 설계 v10 00~13, 14(3차·실험), `DECISIONS_FOR_DONGRYUL.md`, `_brief.md`, `prompts/` P00~P10 — 받은 원본(고치지 않음), 우선순위 13 → 14 → 판단 0절 → 12 → 03·04·05. 안쪽 `docs/inputs/…` 경로 = `inputs/…` |
