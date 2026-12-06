@@ -7,3 +7,17 @@ aurora:
   # DatabaseResumingException retries: waits 2, 4, 8, 8, 8 s (cap 8 s, about 30 s in total).
   # The DataApi signature default stays 3; callers pass this value (03-architecture.md 5).
   resume_retries: 5
+
+collect:
+  # 06-collect-dates.md 5.2 · 6.3 · 7.1 · 9.2 (P02). Changing one: a line in docs/worklog.md.
+  crawl_delay_max_s: 60         # cap of wait_s (robots Crawl-delay, min_interval_s)
+  block_scan_bytes: 4096        # body head scanned for block_patterns
+  connect_timeout_s: 10         # TCP connect; sources.yaml rate_limit.connect_timeout_s wins
+  read_timeout_s: 30            # read timeout of one response
+  retry_max: 2                  # retries after a 5xx / read timeout
+  retry_backoff_s: [2, 4]       # wait before retry n (the larger of this and wait_s)
+  max_redirects: 5
+  robots_max_bytes: 512000      # robots.txt body read at most
+  hash_min_text_chars: 200      # below: content_hash = file_sha, hash_basis = file
+  failed_source_ratio: 0.5      # FAILED sources / sources >= this -> COLLECT_FAILED
+  html_sniff_bytes: 1024        # head scanned for <html / <!DOCTYPE
