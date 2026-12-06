@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from rqa_common.enums import (
     AbortReason,
+    ApiKind,
     BlockAdapter,
     BlockType,
     CannotAnswerReason,
@@ -27,9 +28,15 @@ from rqa_common.enums import (
     ClauseMethod,
     CollectStatus,
     DateBasis,
+    DateFieldName,
+    DatePick,
+    DateWhere,
+    DocRowStatus,
     DocStatus,
+    DocType,
     EnvelopeStatus,
     ErrorCode,
+    HashMode,
     Kind,
     Lang,
     ManifestAction,
@@ -37,6 +44,7 @@ from rqa_common.enums import (
     QuestionType,
     ReportVerdict,
     ScoreSource,
+    SourceFormat,
     StageNode,
     StageStatus,
     StepChangeType,
@@ -486,6 +494,141 @@ class RevisionChainResult(Contract):
     not_confirmed: bool
 
 
+# --- sources (config/sources.yaml, 06-collect-dates.md 3, D-022) ------------------------------
+# The schema forbids unknown keys (06 3.1); the loader validates with it before these models.
+
+Format = Annotated[str, EnumRef(SourceFormat)]
+
+
+class RateLimit(Contract):
+    min_interval_s: Optional[float] = None
+    max_concurrency: Optional[int] = None
+    connect_timeout_s: Optional[int] = None
+
+
+class Robots(Contract):
+    respect: Optional[Literal[True]] = None
+
+
+class HashCfg(Contract):
+    mode: Optional[Annotated[str, EnumRef(HashMode)]] = None
+    strip_patterns: Optional[list[str]] = None
+
+
+class ScanCfg(Contract):
+    min_chars_per_page: Optional[int] = None
+
+
+class UnzipCfg(Contract):
+    max_bytes: Optional[int] = None
+
+
+class MatchCfg(Contract):
+    link_pattern: Optional[str] = None
+
+
+class ParseCfg(Contract):
+    method: Optional[Annotated[str, EnumRef(ClauseMethod)]] = None
+    header_patterns: Optional[list[str]] = None
+    footer_patterns: Optional[list[str]] = None
+
+
+class ApiCfg(Contract):
+    secret: str
+    base_url: Optional[str] = None
+    kind: Optional[Annotated[str, EnumRef(ApiKind)]] = None
+
+
+class DateRule(Contract):
+    name: Annotated[str, EnumRef(DateFieldName)]
+    where: Annotated[str, EnumRef(DateWhere)]
+    selector: Optional[str] = None
+    label: Optional[str] = None
+    regex: Optional[str] = None
+    field: Optional[str] = None
+    format: Optional[str] = None
+    pick: Optional[Annotated[str, EnumRef(DatePick)]] = None
+    basis: Annotated[str, EnumRef(DateBasis)]
+
+
+class DateRules(Contract):
+    approved: bool
+    approved_by: Optional[int] = None
+    fields: list[DateRule]
+
+
+class FetchCfg(Contract):
+    browser: Optional[bool] = None
+
+
+class BackfillVersion(Contract):
+    url: str
+    label: Optional[str] = None
+
+
+class Backfill(Contract):
+    versions: list[BackfillVersion]
+
+
+class SourceDefaults(Contract):
+    user_agent: Optional[str] = None
+    rate_limit: Optional[RateLimit] = None
+    robots: Optional[Robots] = None
+    hash: Optional[HashCfg] = None
+    formats: Optional[list[Format]] = None
+    size: Optional[dict[str, list[int]]] = None
+    scan: Optional[ScanCfg] = None
+    unzip: Optional[UnzipCfg] = None
+    block_patterns: Optional[list[str]] = None
+
+
+class SourceRow(SourceDefaults):
+    source: str
+    name: str
+    stratum: str
+    site_code_pattern: Optional[str] = None
+    site_codes: Optional[list[str]] = None
+    allowed_domains: list[str]
+    trust: Annotated[str, EnumRef(Trust)]
+    license: str
+    attribution: str
+    api: Optional[ApiCfg] = None
+    match: Optional[MatchCfg] = None
+    date_rules: Optional[DateRules] = None
+    parse: Optional[ParseCfg] = None
+    kind_default: Optional[Annotated[str, EnumRef(Kind)]] = None
+
+
+class DocRow(Contract):
+    doc_id: str
+    source: str
+    title: Optional[str] = None
+    site_code: str
+    url: Optional[str] = None
+    kind: Optional[Annotated[str, EnumRef(Kind)]] = None
+    version_of: Optional[str] = None
+    issuer: Optional[str] = None
+    doc_type: Optional[Annotated[str, EnumRef(DocType)]] = None
+    doc_status: Optional[Annotated[str, EnumRef(DocRowStatus)]] = None
+    lang: Optional[Annotated[str, EnumRef(Lang)]] = None
+    formats: Optional[list[Format]] = None
+    api_params: Optional[dict[str, Union[str, int]]] = None
+    backfill: Optional[Backfill] = None
+    match: Optional[MatchCfg] = None
+    parse: Optional[ParseCfg] = None
+    hash: Optional[HashCfg] = None
+    fetch: Optional[FetchCfg] = None
+    expected_clauses: Optional[int] = None
+    sets: Optional[list[str]] = None
+
+
+class SourcesFile(Contract):
+    schema_version: SchemaVersion
+    defaults: SourceDefaults
+    sources: list[SourceRow]
+    docs: Optional[list[DocRow]] = None
+
+
 # --- registry of contract files -> models -------------------------------------------------------
 
 # Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
@@ -500,6 +643,7 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "tool_outputs/search_clauses.schema.json": SearchClausesResult,
     "tool_outputs/get_clause.schema.json": GetClauseResult,
     "tool_outputs/revision_chain.schema.json": RevisionChainResult,
+    "sources.schema.json": SourcesFile,
 }
 SSE_SCHEMA = "sse_events.schema.json"
 
