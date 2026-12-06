@@ -70,7 +70,7 @@ def test_ssm_models_and_runtime_arn(dev: Synth) -> None:
     expected = ssm_parameter_values()
     assert {k: v for k, v in params.items() if k.startswith("/rqa/models/")} == expected
     assert set(expected) == {
-        "/rqa/models/" + n for n in ("query", "router", "compose", "grader", "evaluate")
+        "/rqa/models/" + n for n in ("query", "router", "compose", "grader", "evaluate", "reason")
     }
     assert "/rqa/infra/runtime_arn" in params
 
@@ -132,7 +132,7 @@ def test_agent_layer_and_feature_switches(synth: Any) -> None:
         synth(layers="base,aurora,kb,ingest")  # phase 2: map_b needs ingest_guard
     s = synth(features="-runtime,-web_api")  # RqaWeb's API needs the Runtime (P07)
     assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
-    assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == 5
+    assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == 6
     with pytest.raises(ContextError, match="cognito"):
         synth(features="-cognito")
     with pytest.raises(ContextError, match="kb_main"):
