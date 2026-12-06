@@ -7,8 +7,9 @@
 #   infra/cdk) come with it.
 # - npm /infra/cdk: active from P01 (the pinned CDK CLI `aws-cdk`, package-lock.json).
 # - By hand: the pgvector service image digest of the CI job `pg` (Dependabot does not read service images).
-# - Later: docker / npm for /ingest/parse (P04), docker for /agent (P06), npm for /web/spa and docker for /web/api
-#   (P07) (03-architecture.md 2.3).
+# - docker + npm /ingest/parse: active from P04 (base image digests of ingest/parse/Dockerfile; the kordoc engine
+#   in package-lock.json). A kordoc update changes parser_version (+kordoc-{v}): merge it on purpose (07 7.1).
+# - Later: docker for /agent (P06), npm for /web/spa and docker for /web/api (P07) (03-architecture.md 2.3).
 # Security alerts, security updates and secret scanning are repository settings (docs/guide/github-settings.md).
 version: 2
 updates:
@@ -55,4 +56,34 @@ updates:
       prefix: "chore(deps)"
     groups:
       cdk-cli:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /ingest/parse
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      parse-images:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /ingest/parse
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      parse-engine:
         update-types: [minor, patch]
