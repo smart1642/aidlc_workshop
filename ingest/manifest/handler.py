@@ -10,7 +10,8 @@ parent's regulation, 06 6.4), groups them by doc_id (`fetched_at` ascending when
 manifest order) and returns
 
     {manifest_key, manifest_run_id, ingest_run_id, target_account, trigger, allow_shrink,
-     groups: [{doc_id, source, items, invalidated}], invalidations: [{pk, sk, doc_id, version_id, reason}],
+     groups: [{doc_id, source, items, invalidated}],
+     invalidations: [{pk, sk, doc_id, version_id, reason}],
      n, now_epoch, lock_expires_epoch}
 
 Q09 (07 17.2, D-042): an `action = invalidate` item names a version (`version_id` + `reason`);
@@ -32,7 +33,7 @@ import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from rqa_common import ports
 from rqa_common.config import thresholds
@@ -56,7 +57,7 @@ class Deps:
     store: ports.ObjectStore
     lock_ttl_s: int
     now: Callable[[], float] = field(default=time.time)
-    registry: Optional[ports.Registry] = None
+    registry: ports.Registry | None = None
 
 
 def from_env() -> Deps:
