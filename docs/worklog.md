@@ -25,6 +25,13 @@
 
 ## 기록
 
+## 2026-12-06 13:00 · S5
+
+- 배경: Q10 그래프 TBox·간선 4종 구현(D-151~D-153). 실제 적재·모델 호출 전
+- 작업: 시작값 추가·이동, 가짜 간선으로 표본 판정 경로 실행(`tests/unit/eval/test_kg_sample.py`: 가짜 `REFERENCES` 38개 → 층 3개 순환 추출)
+- 결과: 가짜 판정 17/20 → `more`, 10건 더 27/30 → `enable`, 해석 성공률 0과 1 사이(경로 확인용 값, 실측 아님). 시점 픽스처 11종 전부 TBox 게이트 0건(`tests/unit/glue/test_kg_gate_fixtures.py`)
+- 후속: thresholds.yaml 새 키 kg.presence_ttl_s = 300 · kg.about_max_topics = 3 · kg.about_max_calls = 400(kg-propose 한 실행의 모델 호출 상한, 실측 전 시작값) · kg.about_text_max_chars = 4000(compare.text_max_chars와 같게) · kg.gate.references_precision = 0.9 · kg.gate.about_precision = 0.8(08 13.2 시작값). tools.revision_max_depth는 지우고 kg/kg_schema.yaml defaults.revisionMaxDepth = 20으로 옮김(D-153 ③)
+
 ## 2026-12-06 12:00 · S7
 
 - 배경: Q12 Strands Graph 6노드 + 호출 예산 구현(D-133~D-135). 실제 모델 호출 전
