@@ -228,6 +228,7 @@ def test_kg_propose_failure_does_not_stop_the_load() -> None:
     assert propose["Next"] == "AboxLoad"
     assert propose["ResultPath"] == "$.propose"
     assert propose["TimeoutSeconds"] == 1800
+    assert propose["Retry"] == _state("AboxLoad")["Retry"]  # 07 16: one retry, like abox-load
     assert propose["Catch"] == [
         {"ErrorEquals": ["States.ALL"], "ResultPath": "$.propose_error", "Next": "AboxLoad"}
     ]

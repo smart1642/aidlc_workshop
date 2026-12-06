@@ -630,6 +630,17 @@
         "state.$": "$.JobRunState"
       },
       "ResultPath": "$.propose",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": [
