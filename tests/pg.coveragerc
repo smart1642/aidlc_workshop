@@ -8,6 +8,7 @@ include =
     */glue/abox_load.py
     */glue/clause_rows.py
     */glue/doc_load.py
+    */tools/graph/impl.py
 
 [report]
 fail_under = 80
