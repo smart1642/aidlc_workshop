@@ -8,6 +8,13 @@ kb_embedding:
   model_id: amazon.titan-embed-text-v2:0
   dimensions: 1024
 
+# Q11: the rerank model in the rerank region (CDK Ctx `rerank_region`). CDK builds its
+# foundation-model ARN for RQA_RERANK_MODEL_ARN and the Runtime role; not an SSM node. Model access
+# in that region is checked by a person (H-21, H-114).
+rerank:
+  provider: bedrock
+  model_id: cohere.rerank-v3-5:0
+
 # SSM /rqa/models/{node} is made from these values at every deploy (RqaAgent, D-100) and read by
 # rqa_common.models.get_model(node). `effort` and `max_tokens` are optional keys (09 1.2 · 7).
 nodes:

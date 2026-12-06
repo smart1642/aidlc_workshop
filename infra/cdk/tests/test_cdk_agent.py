@@ -171,3 +171,52 @@ def test_naming_constants() -> None:
     assert naming.USER_POOL == "rqa-users"
     assert naming.SPA_CLIENT == "rqa-spa"
     assert naming.RUNTIME_NAME.replace("_", "").isalnum()
+
+
+# --- Q11 rerank (D-130) -------------------------------------------------------------------------
+
+
+def _policy_statements(s: Synth) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for pol in s.resources("RqaAgent", "AWS::IAM::Policy").values():
+        if "QaRuntimeRole" in json.dumps(pol["Properties"].get("Roles")):
+            out.extend(pol["Properties"]["PolicyDocument"]["Statement"])
+    return out
+
+
+def test_rerank_feature_adds_region_condition_model_and_env(synth: Any) -> None:
+    s = synth(features="+rerank")
+    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert env["RQA_RERANK_REGION"] == "ap-northeast-1"
+    model_id = models.rerank_model_id()
+    assert "ap-northeast-1::foundation-model/" + model_id in json.dumps(env["RQA_RERANK_MODEL_ARN"])
+    stmts = _policy_statements(s)
+    rerank = [st for st in stmts if st["Action"] == "bedrock:Rerank"]
+    assert len(rerank) == 1
+    assert rerank[0]["Resource"] == "*"
+    assert rerank[0]["Condition"] == {"StringEquals": {"aws:RequestedRegion": "ap-northeast-1"}}
+    invoke = [st for st in stmts if st["Action"] == "bedrock:InvokeModel"]
+    assert any(model_id in json.dumps(st["Resource"]) for st in invoke)
+
+
+def test_rerank_is_off_in_phase_1_and_the_region_is_a_context_value(dev: Synth, synth: Any) -> None:
+    env = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert "RQA_RERANK_REGION" not in env
+    assert not any(st["Action"] == "bedrock:Rerank" for st in _policy_statements(dev))
+    s = synth(features="+rerank", rerank_region="us-west-2")
+    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert env["RQA_RERANK_REGION"] == "us-west-2"
+    with pytest.raises(ContextError, match="rerank_region"):
+        synth(features="+rerank", rerank_region="tokyo")
+    with pytest.raises(ContextError, match="runtime"):
+        synth(features="-runtime,-web_api,+rerank")
+
+
+def test_rerank_model_id_errors(tmp_path: Path) -> None:
+    bad = tmp_path / "m.yaml"
+    bad.write_text("nodes: {}\n", encoding="utf-8")
+    with pytest.raises(ContextError, match="rerank"):
+        models.rerank_model_id(bad)
+    bad.write_text("rerank: {model_id: bedrock/x}\n", encoding="utf-8")
+    with pytest.raises(ContextError, match="rerank"):
+        models.rerank_model_id(bad)

@@ -37,6 +37,7 @@ WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
 # (namespace condition) added here, and X-Ray, which the Runtime L2 adds to the role itself
 # together with its log group, metrics (namespace bedrock-agentcore) and workload token grants.
 QA_RUNTIME_STAR_ACTIONS = (
+    "bedrock:Rerank",  # Q11: Resource * only, condition aws:RequestedRegion = rerank_region (13 5)
     "ecr:GetAuthorizationToken",
     "cloudwatch:PutMetricData",
     "xray:PutTraceSegments",
@@ -580,6 +581,20 @@ def qa_runtime_role(
         )
     )
     return role
+
+
+def add_rerank(role: iam.Role, *, region: str, model_arn: str) -> None:
+    """Q11 (D-130): the in-process search tool reranks in the rerank region. `bedrock:Rerank`
+    takes Resource * only (region condition); InvokeModel is limited to the rerank model. Q13
+    moves both to `rqa-tool-lambda` with the tools."""
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:Rerank"],
+            resources=["*"],
+            conditions={"StringEquals": {"aws:RequestedRegion": region}},
+        )
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[model_arn]))
 
 
 def web_api_role(

@@ -149,6 +149,8 @@ def aws_wiring() -> Wiring:  # pragma: no cover - needs AWS (the Runtime contain
     logwriter = DataApi(
         s.aurora_cluster_arn, s.aurora_secret_arn, s.aurora_database, resume_retries=retries
     )
-    tools = LocalTools(ToolDeps(sql=readonly, kb=rt.vector_search, rerank=rt.rerank))
+    # Q11: rerank only where CDK passed the rerank model (feature `rerank`); else KB order
+    rerank = rt.rerank if s.environ.get("RQA_RERANK_MODEL_ARN") else None
+    tools = LocalTools(ToolDeps(sql=readonly, kb=rt.vector_search, rerank=rerank))
     deps = AgentDeps(llm=rt.llm, tools=tools, models=default_store())
     return Wiring(deps=deps, log_sql=logwriter, wake=readonly)
