@@ -194,11 +194,7 @@ class ObservabilityStack(Stack):
         board.add_widgets(
             cw.GraphWidget(
                 title="Lambda errors (rqa-*)",
-                left=[
-                    self._search(
-                        '{AWS/Lambda,FunctionName} MetricName="Errors" rqa-', "Errors"
-                    )
-                ],
+                left=[self._search('{AWS/Lambda,FunctionName} MetricName="Errors" rqa-', "Errors")],
                 width=12,
             ),
             cw.GraphWidget(
@@ -218,9 +214,7 @@ class ObservabilityStack(Stack):
             cw.GraphWidget(
                 title="Collect per source (EMF, CL-16)",
                 left=[
-                    self._search(
-                        "{" + NAMESPACE + ',source} MetricName="' + m + '"', m
-                    )
+                    self._search("{" + NAMESPACE + ',source} MetricName="' + m + '"', m)
                     for m in COLLECT_METRICS
                 ],
                 width=12,

@@ -117,3 +117,24 @@ def test_export_prefix_expires(dev: Synth, synth: Callable[..., Synth]) -> None:
     assert rule(dev)["Prefix"] == "export/"
     assert rule(dev)["ExpirationInDays"] == 30
     assert rule(synth(s3_export_expire_days=7))["ExpirationInDays"] == 7
+
+
+def test_state_machines_log_and_trace(dev: Synth) -> None:
+    machines = dev.resources("RqaIngest", "AWS::StepFunctions::StateMachine")
+    groups = {
+        k: v["Properties"]["LogGroupName"]
+        for k, v in dev.resources("RqaIngest", "AWS::Logs::LogGroup").items()
+    }
+    found = {}
+    for props in (m["Properties"] for m in machines.values()):
+        cfg = props["LoggingConfiguration"]
+        assert cfg["Level"] == "ALL"
+        assert cfg["IncludeExecutionData"] is False  # inputs can hold source text
+        assert props["TracingConfiguration"] == {"Enabled": True}
+        (dest,) = cfg["Destinations"]
+        ref = dest["CloudWatchLogsLogGroup"]["LogGroupArn"]["Fn::GetAtt"][0]
+        found[props["StateMachineName"]] = groups[ref]
+    assert found == {
+        "rqa-collect": "/aws/vendedlogs/states/rqa-collect",
+        "rqa-ingest": "/aws/vendedlogs/states/rqa-ingest",
+    }
