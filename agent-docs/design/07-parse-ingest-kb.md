@@ -497,7 +497,7 @@ num           = method별 번호(아래 표)
 
 - 조항 수가 `expected_clauses`의 절반 미만(또는 0)이면 `whole`·번호 사슬 일반 규칙으로 다시 파싱 → 결과 `method: baseline` → 검토 `rules_mismatch`. 두 배를 넘는 건 그대로 둔다(글은 다 있고 구조만 잃음).
 - 이때 §9 1단계의 "`rules_mismatch` 판은 싣지 않음"을 "`baseline` 결과는 싣고 검토에 남김"으로 바꾼다(D-040).
-- Q07 구현(D-126): 번호 사슬이 유효 키 2조 이상이면 그 결과, 아니면 `whole`. 검토 사유는 `baseline`. 나눌 글이 없으면 급감 그대로. 파싱 요약에 `method`. Glue `is_held`가 `method = baseline`을 싣는 쪽은 Q08 이후(그 전에는 `held[]`).
+- Q07 구현(D-126): 번호 사슬이 유효 키 2조 이상이면 그 결과, 아니면 `whole`. 검토 사유는 `baseline`. 나눌 글이 없으면 급감 그대로. 파싱 요약에 `method`. Glue `is_held`는 요약 `method = baseline`인 판을 빼지 않고 싣는다(`glue/load.py` `BASELINE_METHOD`, Q06·Q07·Q08 합친 뒤 반영). 검토 줄은 파싱이 남긴 그대로.
 - 구현 조각은 PI-18(대체 경로 + parse-ci 연결)이고 Q07에만 속한다. 골든셋 기준 계산은 EV-10(`12-eval.md`).
 
 | parse-ci 항목 | 규칙(받은 11 §11, `12-eval.md`가 정본) |

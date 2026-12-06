@@ -38,7 +38,14 @@ class World:
         self.items: list[dict[str, Any]] = []
 
     def version(
-        self, name: str, ver: str, *, previous: bool = False, status: str = "ok", kinds: Any = ()
+        self,
+        name: str,
+        ver: str,
+        *,
+        previous: bool = False,
+        status: str = "ok",
+        kinds: Any = (),
+        method: Optional[str] = None,
     ) -> dict[str, Any]:
         fx = load(name)
         v = version_doc(fx, ver)
@@ -95,6 +102,8 @@ class World:
             "status": status,
             "review_kinds": list(kinds),
         }
+        if method is not None:  # parse summary `method` (Q07, D-126)
+            summary["method"] = method
         if not previous:
             self.results.append([summary])
             self.items.append(
@@ -220,6 +229,31 @@ def test_held_failed_and_skipped_results() -> None:
         ("parse_below", "parse_failed", "KGT-FAILED")
     ]
     assert reviews[0]["payload"]["target"] == "KGT-FAILED#" + "f" * 64
+
+
+def test_baseline_fallback_is_loaded_not_held() -> None:
+    # Q07 (07 15, D-040): `rules_mismatch` + summary method baseline -> loaded, not in held[]
+    w = World()
+    base = w.version(
+        "insert_middle", "v1", status="review", kinds=["rules_mismatch"], method="baseline"
+    )
+    held = w.version("late_clause", "v1", kinds=["rules_mismatch"], method="numbered")
+    w.seal()
+    s = w.run()
+    assert s["n_held"] == 1
+    assert s["held"][0]["registry_sk"] == held["registry_sk"]
+    assert [d["sk"] for d in s["loaded"]] == [base["registry_sk"]]
+
+
+def test_is_held_rules() -> None:
+    drop = {"status": "ok", "review_kinds": ["rules_mismatch"]}
+    assert L.is_held(drop)
+    assert L.is_held(dict(drop, method="whole"))
+    assert not L.is_held(dict(drop, method="baseline"))
+    assert not L.is_held({"status": "failed", "review_kinds": ["rules_mismatch"]})
+    assert not L.is_held({"status": "review", "review_kinds": ["coverage"], "method": "baseline"})
+    assert L.is_loadable(dict(drop, method="baseline", doc_status="final"))
+    assert not L.is_loadable(drop)
 
 
 def test_staged_review_lines_go_in_the_document_transaction() -> None:

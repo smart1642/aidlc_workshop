@@ -49,6 +49,8 @@ from rqa_common.ports import ObjectStore, Registry, Sql
 STAGES = ("all", "abox", "curated")
 LOADABLE_STATUS = ("ok", "review")
 HELD_KIND = "rules_mismatch"
+# Q07 fallback split (07 15, D-040 · D-126): a `baseline` result is loaded, its review stays.
+BASELINE_METHOD = "baseline"
 TRANSACT_MAX = 100
 CLAUSE_RULES_FILE = "config/clause_rules.yaml"
 
@@ -224,7 +226,14 @@ def read_reviews(store: ObjectStore, run_id: str) -> dict[str, list[dict[str, An
 
 
 def is_held(r: Mapping[str, Any]) -> bool:
-    return r.get("status") in LOADABLE_STATUS and HELD_KIND in (r.get("review_kinds") or [])
+    """A clause-drop version (`rules_mismatch`) is held out of the load (D-040), unless the parse
+    summary says the fallback split produced it (`method = baseline`, 07 15): that one is loaded
+    and its `rules_mismatch` review line (written by the parse) stays."""
+    return (
+        r.get("status") in LOADABLE_STATUS
+        and HELD_KIND in (r.get("review_kinds") or [])
+        and r.get("method") != BASELINE_METHOD
+    )
 
 
 def is_loadable(r: Mapping[str, Any]) -> bool:
