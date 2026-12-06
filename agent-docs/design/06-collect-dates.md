@@ -889,12 +889,12 @@ date_rules:
 
 | `same_label_policy` | 동작 | 결과 행 |
 | --- | --- | --- |
-| `auto_r2`(Q02 기본) | 1차와 같다. `.rN` 판을 자동으로 만든다(8.3절) | `NEW`·`CHANGED` + `check_needed = same_date_review` |
+| `auto_r2`(Q02 기본, 코드 기본) | 1차와 같다. `.rN` 판을 자동으로 만든다(8.3절) | `NEW`·`CHANGED` + `check_needed = same_date_review` |
 | `review` | 새 판을 만들지 않는다. 새 본문을 `review/same_label/run_id={run_id}/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`에 보관하고(D-073, 결정 뒤 90일 삭제) 검토 항목 `same_label_changed`를 낸다. 승인되면 `.rN` 판 | `UNCHANGED`(`same_label_held`) + `check_needed = same_date_review` |
 
-- Q02는 두 방식을 모두 구현하고 분기 테스트를 둔다. 값은 `sources.yaml` `defaults.same_label_policy`(출처 행에서 덮어쓸 수 있음, Q02 덧붙임)이고 기본은 `auto_r2`다. 검토함(WB-12)이 생기는 Q15 PR에서 기본을 `review`로 바꾼다(D-072).
+- Q02는 두 방식을 모두 구현하고 분기 테스트를 둔다. 값은 `sources.yaml` `defaults.same_label_policy`(출처 행에서 덮어쓸 수 있음, Q02 덧붙임)이고 Q02 기본은 `auto_r2`였고, 검토함(WB-12)이 생긴 Q15에서 `config/sources.yaml` `defaults`를 `review`로 바꿨다(D-072 · D-169 ⑫). 코드의 값 없음 기본은 `auto_r2` 그대로다.
 - `review`에서 같은 본문이 다음 실행에 다시 오면 다시 보관하지 않는다(`DOC` 항목에 `pending_review{file_sha, content_hash, s3_key, run_id}` 덧붙임).
-- 수집 Lambda는 Aurora에 쓰지 않는다. 수집 쪽 검토 항목(`same_label_changed` · `hub_mapping_missing` · eCFR 현행본 · 폐지 후보)은 `review.item` 줄 형식(→ `04-data-model.md`)으로 `staging/crawl/run_id={run_id}/review.jsonl`에 쓰고 실행 요약에 목록으로 낸다. `review.item`에 싣는 것은 검토함이 생기는 Q15에서 잇는다.
+- 수집 Lambda는 Aurora에 쓰지 않는다. 수집 쪽 검토 항목(`same_label_changed` · `hub_mapping_missing` · eCFR 현행본 · 폐지 후보)은 `review.item` 줄 형식(→ `04-data-model.md`)으로 `staging/crawl/run_id={run_id}/review.jsonl`에 쓰고 실행 요약에 목록으로 낸다. `review.item`에 싣는 것은 Q15에서 이었다: 다음 적재(`glue/load.py`)가 `staging/crawl/` 아래 `review.jsonl`을 모두 읽어 멱등으로 넣는다(`run_id`는 수집 실행, 깨진 줄은 요약 `collect_review_bad`, D-170). `staging/` 수명 7일 안에 적재가 돌지 않으면 줄이 사라진다(H-190).
 - 승인 반영은 사람이 보관된 파일을 `manual_put.py`로 넣는 것이다(같은 함수 → `.rN` 판 → 매니페스트 → 적재. 사람이 넣는 것이 승인이므로 정책과 상관없이 `.rN`을 붙인다). 검토함 버튼으로 바로 실행하는 것은 [3차] R19.
 
 허브 매칭(1차에 `skip: manual_required`였던 `hub_match`·`hub_search` 행):

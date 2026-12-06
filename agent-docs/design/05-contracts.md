@@ -547,11 +547,14 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q13 | tool_outputs · Gateway | 도구 7종과 `contracts/tool_outputs/` 스키마 7개 · `tools/gateway_tools.json` 10종 · Gateway 타깃 2개 · `rqa_role` claim · 오류 코드 `FORBIDDEN` · `BUDGET`을 도구에서 쓰기 시작 · `describe_graph` 출력 칸 `run_id` · `generated_at` · Runtime에서 readonly 시크릿 읽기를 뺀다(받은 12 #13) | D-102 |
 | Q14 | sse_events | `cannot_answer_reason = guardrail` · `meta.as_of_source = memory` 쓰기 시작 | D-056 |
 | Q15 | 웹 API · Aurora | 웹 API 12행(9.2절의 Q15분) · `collect_result.history`(API JSON) · `review.decision` 행 | D-063 · D-066 |
-| Q15 | `contracts/` | 2차 웹 API 응답 스키마 `contracts/api/*.schema.json`(Q15 설계 단계에서 만든다, 파일마다 한 줄) | D-019 |
+| Q15 | `contracts/` | 2차 웹 API 응답 스키마 `contracts/api/*.schema.json` 12개(각 1.0, 예시 `contracts/examples/api/`, 검사 `web/api/tests/test_web_contracts.py`): `collect_results` · `documents` · `clause_at` · `clause_diff` · `reviews` · `review_decision` · `revisions` · `eval_runs` · `eval_run` · `eval_compare` · `admin_models` · `admin_sources` | D-019 · D-171 |
+| Q15 | 웹 API 응답 | 목록 공통 `items` · `next_cursor`(불투명 커서) · 검토 목록 선택 칸 `state` · `decision` · `payload` · `n_decisions` · 쿼리 `state`(`open`·`closed`·`all`) · 수집 결과 쿼리 `check=any` | D-169 |
+| Q15 | Aurora · S3 | 적재가 수집 검토 줄(`staging/crawl/run_id=…/review.jsonl`)을 `review.item`에 넣기 시작(`run_id`는 수집 실행) · 적재 요약 `n_collect_review` · `collect_review_bad` | D-170 |
 | Q16·Q17 | — | JSON 계약은 그대로. `app.eval_run` · `app.eval_item` 값, 지표, CI 잡만 더한다 | — |
 | Q18 | S3 | 접두사 `export/{export_id}/…`(30일 만료, context `s3_export_expire_days`) | D-089 |
 | Q18 | 웹 API | `POST /api/chat` 일일 상한(`web.daily_requests_per_sub`) 초과 시 429 `QUOTA_EXCEEDED_DAILY` 쓰기 시작 | D-057 · D-103 |
 | Q19 | 웹 API · Aurora | `GET /api/admin/sources/date-rules`(패턴 승인 보기, reviewer+) · `POST /api/admin/sources/{site_code}/date-rules/decision` · 테이블 `app.pattern_decision` + `rqa_app` INSERT GRANT 1건 | D-090 · D-102 |
+| Q19 | `contracts/` · Aurora | 응답 스키마 `contracts/api/admin_date_rules` · `admin_date_rules_decision`(1.0) · 마이그레이션 `0170`(테이블 + CHECK `decision` 3종 · `rule_hash` 16자 hex) | D-171 · D-172 |
 | R01 | `sources.yaml` · Aurora · 웹 API | 칸 `discovery` · 테이블 `meta.source_candidate` · `PUT /api/admin/source-candidates/{id}` | — |
 | R03 | S3 · Aurora | S3 Tables `crawl_history` · `parse_snapshot` · S3 `staging/athena/` · 적재 지문 `fingerprint`(저장 위치는 R03에서 정한다) | — |
 | R04 | 레지스트리 | 호스트 상태 `HOST#{host}`/`STATE`에 재시도 시각 속성(이름은 R04에서 정한다) | — |

@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/eval_compare.schema.json",
+  "x-schema-version": "1.0",
+  "title": "EvalCompareResponse",
+  "description": "GET /api/eval/compare?a=&b= (Q15 WB-13): 두 실행의 문항별 차이",
+  "type": "object",
+  "properties": {
+    "a": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "ts": {},
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "git_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {},
+        "prompt_ver": {},
+        "parser_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metrics": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "by_type": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "gate_keys": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "split": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lang": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fake": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "delta": {},
+        "cost": {}
+      },
+      "required": [
+        "run_id",
+        "kind",
+        "metrics",
+        "gate_keys"
+      ]
+    },
+    "b": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "ts": {},
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "git_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {},
+        "prompt_ver": {},
+        "parser_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metrics": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "by_type": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "gate_keys": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "split": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lang": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fake": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "delta": {},
+        "cost": {}
+      },
+      "required": [
+        "run_id",
+        "kind",
+        "metrics",
+        "gate_keys"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "fixed": {
+          "type": "integer"
+        },
+        "broken": {
+          "type": "integer"
+        },
+        "same": {
+          "type": "integer"
+        },
+        "only_a": {
+          "type": "integer"
+        },
+        "only_b": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fixed",
+        "broken",
+        "same",
+        "only_a",
+        "only_b"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "q_id": {
+            "type": "string"
+          },
+          "q_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "a_passed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "b_passed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "change": {
+            "enum": [
+              "fixed",
+              "broken",
+              "same",
+              "only_a",
+              "only_b"
+            ]
+          },
+          "scores": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "q_id",
+          "q_type",
+          "a_passed",
+          "b_passed",
+          "change",
+          "scores"
+        ]
+      }
+    }
+  },
+  "required": [
+    "a",
+    "b",
+    "counts",
+    "items"
+  ]
+}

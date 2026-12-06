@@ -105,13 +105,14 @@ GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*", 
 GLUE_WRITE_PREFIXES = ("curated/kb/*", "kg/*", "staging/load/*")
 # ListBucket prefixes: a GetObject / HeadObject of a missing key answers 404 (not 403) only with
 # ListBucket; the load lists curated/kb/ and staging/review/ (D-115) and, from Q08, the Map B
-# files in staging/change/.
+# files in staging/change/; from Q15 the collect review lines in staging/crawl/ (D-170).
 GLUE_LIST_PREFIXES = (
     "curated/kb/*",
     "staging/review/*",
     "parsed/*",
     "staging/change/*",
     "kg/staging/*",
+    "staging/crawl/*",
 )
 RDS_DATA_ACTIONS = (
     "rds-data:ExecuteStatement",

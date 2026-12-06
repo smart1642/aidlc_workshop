@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "run_id": "eval-qa-20261206T010000Z-def5678",
+      "ts": "2026-12-06 01:00:00",
+      "kind": "qa",
+      "git_sha": "def5678",
+      "profile": "aws",
+      "models": {
+        "compose": "m"
+      },
+      "prompt_ver": "compose@2",
+      "parser_version": null,
+      "metrics": null,
+      "by_type": null,
+      "gate_keys": null,
+      "status": null,
+      "split": null,
+      "lang": null,
+      "fake": null,
+      "delta": null,
+      "cost": null
+    },
+    {
+      "run_id": "eval-qa-20261205T010000Z-abc1234",
+      "ts": "2026-12-05 01:00:00",
+      "kind": "qa",
+      "git_sha": "abc1234",
+      "profile": "aws",
+      "models": {
+        "compose": "m"
+      },
+      "prompt_ver": {
+        "compose": "compose@2"
+      },
+      "parser_version": null,
+      "metrics": {
+        "r5_strict": 0.8
+      },
+      "by_type": {
+        "single": {
+          "n": 3
+        }
+      },
+      "gate_keys": {
+        "gold_cited_rate": 0.7,
+        "promptfoo_fail": 0
+      },
+      "status": "ok",
+      "split": "all",
+      "lang": null,
+      "fake": null,
+      "delta": null,
+      "cost": null
+    }
+  ],
+  "next_cursor": null
+}

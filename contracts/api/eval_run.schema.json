@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/eval_run.schema.json",
+  "x-schema-version": "1.0",
+  "title": "EvalRunResponse",
+  "description": "GET /api/eval/runs/{run_id} (Q15 WB-13): 실행 하나와 문항",
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "ts": {},
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "git_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {},
+        "prompt_ver": {},
+        "parser_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metrics": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "by_type": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "gate_keys": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "split": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lang": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fake": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "delta": {},
+        "cost": {}
+      },
+      "required": [
+        "run_id",
+        "kind",
+        "metrics",
+        "gate_keys"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "q_id": {
+            "type": "string"
+          },
+          "q_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "router_ok": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "all_agencies_cited": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "scores": {
+            "type": "object"
+          },
+          "expected": {},
+          "actual": {
+            "type": "object"
+          },
+          "trace": {},
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "q_id",
+          "passed",
+          "scores"
+        ]
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "다음 쪽 커서(불투명). null이면 끝(11-web.md 10)"
+    }
+  },
+  "required": [
+    "run",
+    "items",
+    "next_cursor"
+  ]
+}

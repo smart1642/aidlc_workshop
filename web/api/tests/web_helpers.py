@@ -25,7 +25,7 @@ RUN = "collect-2026-12-06"
 
 
 class GsiRegistry:
-    """Registry stand-in with GetItem and the GSI2 query of collect_result (no AWS)."""
+    """Registry stand-in with GetItem, a main-table query and the GSI2 query (no AWS)."""
 
     def __init__(self, items: list[dict[str, Any]] | None = None) -> None:
         self.items = {(i["PK"], i["SK"]): copy.deepcopy(i) for i in items or []}
@@ -39,6 +39,12 @@ class GsiRegistry:
     def query(
         self, pk: str, sk_prefix: str | None = None, *, index: str | None = None
     ) -> list[dict[str, Any]]:
+        if index is None:  # main table: PK = pk and begins_with(SK, sk_prefix)
+            return [
+                copy.deepcopy(i)
+                for (p, sk), i in sorted(self.items.items())
+                if p == pk and sk.startswith(sk_prefix or "")
+            ]
         assert index == "GSI2"
         return [copy.deepcopy(i) for i in self.items.values() if i.get("res_run_id") == pk]
 
@@ -72,10 +78,12 @@ class Env:
         runtime: RuntimeClient | None = None,
         registry: GsiRegistry | None = None,
         limits: dict[str, Any] | None = None,
+        sql: Any = None,
     ) -> None:
         self.keys = FakeKeys()
         self.runtime = runtime or FakeRuntime(SSE_DIR)
         self.registry = registry or GsiRegistry()
+        self.sql = sql if sql is not None else FixtureClauseSql()
         merged: dict[str, Any] = dict(thresholds())
         merged.update(limits or {})
         verifier = TokenVerifier(
@@ -85,7 +93,7 @@ class Env:
             verifier=lambda: verifier,
             runtime=lambda: self.runtime,
             registry=lambda: self.registry,
-            sql=lambda: FixtureClauseSql(),
+            sql=lambda: self.sql,
             limits=merged,  # type: ignore[arg-type]
             fake_keys=self.keys,
             git_sha="abc1234",
@@ -119,3 +127,24 @@ def event_types(text: str) -> list[str]:
             if line.startswith("event: "):
                 out.append(line[len("event: ") :])
     return out
+
+
+class RecordingSql:
+    """`Sql` stand-in: `answer(sql, params)` gives the rows of a query; writes are recorded."""
+
+    def __init__(self, answer: Any = None, rowcount: int = 1) -> None:
+        self.answer = answer or (lambda sql, params: [])
+        self.rowcount = rowcount
+        self.queries: list[tuple[str, dict[str, Any]]] = []
+        self.writes: list[tuple[str, dict[str, Any]]] = []
+
+    def query(self, sql: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+        self.queries.append((sql, dict(params or {})))
+        return [dict(r) for r in self.answer(sql, dict(params or {}))]
+
+    def execute(self, sql: str, params: dict[str, Any] | None = None) -> int:
+        self.writes.append((sql, dict(params or {})))
+        return self.rowcount
+
+    def batch(self, sql: str, param_sets: Any, chunk: int = 500) -> int:  # pragma: no cover
+        raise AssertionError("the web API never writes in batches")

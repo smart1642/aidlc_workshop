@@ -9,6 +9,7 @@
 - Runtime: `RQA_RUNTIME_PROFILE=fake` -> `FakeRuntime`, else `HttpRuntime` on `RQA_RUNTIME_ARN`.
 - registry / Aurora: built on first use (boto3 only then). Fake profile: an empty registry and
   the fixture clauses. AWS: `DynamoRegistry` and the Data API with `rqa/aurora-app`.
+- models (Q15 admin view): `ModelStore` over SSM `/rqa/models/*`; fake profile: the deploy values.
 """
 
 from __future__ import annotations
@@ -21,8 +22,10 @@ from typing import Any
 from rqa_common.adapters.fake import FakeRegistry
 from rqa_common.config import Settings, Thresholds, thresholds
 from rqa_common.errors import ConfigError
+from rqa_common.models import ModelStore
 from rqa_common.ports import Registry, Sql
 from rqa_web.auth import FakeKeys, JwksKeys, TokenVerifier, check_auth_mode, issuer_url
+from rqa_web.services.admin import FakeSsm
 from rqa_web.services.aurora import FixtureClauseSql
 from rqa_web.services.registry import CollectedAt
 from rqa_web.services.runtime import FakeRuntime, HttpRuntime, RuntimeClient, Timeouts
@@ -46,6 +49,7 @@ class WebDeps:
     registry: Callable[[], Registry]
     sql: Callable[[], Sql]
     limits: Thresholds
+    models: Callable[[], ModelStore] = field(default=lambda: ModelStore(ssm_client=FakeSsm()))
     fake_keys: FakeKeys | None = None
     git_sha: str = "unknown"
     collected: CollectedAt = field(init=False)
@@ -119,12 +123,16 @@ def build_deps(environ: Mapping[str, str]) -> WebDeps:
     def sql() -> Sql:
         return FixtureClauseSql() if fake_profile else _aws_sql(cfg)
 
+    def model_store() -> ModelStore:  # Q15 admin view: SSM /rqa/models/* (fake: deploy values)
+        return ModelStore(ssm_client=FakeSsm()) if fake_profile else ModelStore()
+
     return WebDeps(
         verifier=_cached(verifier),
         runtime=_cached(runtime),
         registry=_cached(registry),
         sql=_cached(sql),
         limits=limits,
+        models=_cached(model_store),
         fake_keys=keys,
         git_sha=cfg.get("git_sha") or "unknown",
     )
