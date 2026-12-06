@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from aws_cdk import ArnFormat, Stack
+from aws_cdk import ArnFormat, Duration, Stack
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_logs as logs
@@ -661,4 +661,190 @@ def webcfg_lambda_role(
         )
     )
     role.add_to_policy(_log_statement(log_group))
+    return role
+
+
+# --- Q17: GitHub OIDC roles (13 5.2 · 9.1, D-102 · D-103 · D-168) ---------------------------------
+# RqaSecurity holds them, before RqaData exists, so the resources are naming-rule ARNs (no props).
+CI_GITHUB_ROLE = naming.name("ci", "github")
+CD_GITHUB_ROLE = naming.name("cd", "github")
+GITHUB_OIDC_HOST = "token.actions.githubusercontent.com"
+GITHUB_AUDIENCE = "sts.amazonaws.com"
+OIDC_SESSION_SECONDS = 3600
+# Secrets the eval job reads (12-eval.md 4.1: check_gold and retrieval with readonly, results with
+# logwriter, the M2M client of `--target runtime`). `-??????` is the random suffix Secrets Manager
+# adds to every secret ARN.
+CI_SECRETS = (
+    naming.DB_USERS["rqa_readonly"],
+    naming.DB_USERS["rqa_logwriter"],
+    naming.CI_COGNITO_SECRET,
+)
+# CDK bootstrap roles `cdk deploy` assumes (default qualifier, 13 6.1: default bootstrap).
+CDK_QUALIFIER = "hnb659fds"
+CDK_BOOTSTRAP_ROLES = ("deploy-role", "file-publishing-role", "image-publishing-role")
+
+
+def github_principal(provider_arn: str, sub: str) -> iam.IPrincipal:
+    """Web identity of the GitHub OIDC provider: audience and the whole `sub` string must match
+    (StringEquals, no wildcard, 13 5.2)."""
+    return iam.WebIdentityPrincipal(
+        provider_arn,
+        {
+            "StringEquals": {
+                GITHUB_OIDC_HOST + ":aud": GITHUB_AUDIENCE,
+                GITHUB_OIDC_HOST + ":sub": sub,
+            }
+        },
+    )
+
+
+def github_sub_main(repo: str) -> str:
+    return "repo:" + repo + ":ref:refs/heads/main"
+
+
+def github_sub_environment(repo: str, environment: str) -> str:
+    return "repo:" + repo + ":environment:" + environment
+
+
+def _secret_arn(stack: Stack, secret_name: str) -> str:
+    return stack.format_arn(
+        service="secretsmanager",
+        resource="secret",
+        resource_name=secret_name + "-??????",
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+
+
+def _data_key_via(stack: Stack, services: Sequence[str], *actions: str) -> iam.PolicyStatement:
+    """KMS through the data key `alias/rqa-data` of RqaData, by alias (its ARN is unknown here)."""
+    return iam.PolicyStatement(
+        actions=list(actions),
+        resources=[stack.format_arn(service="kms", resource="key", resource_name="*")],
+        conditions={
+            "StringEquals": {
+                "kms:ViaService": [svc + "." + stack.region + ".amazonaws.com" for svc in services]
+            },
+            "ForAnyValue:StringEquals": {"kms:ResourceAliases": naming.DATA_KEY_ALIAS},
+        },
+    )
+
+
+def ci_github_role(
+    scope: Construct,
+    *,
+    provider_arn: str,
+    repo: str,
+    data_bucket: str,
+    model_arns: Sequence[str],
+    rerank_region: str | None = None,
+    rerank_model_arn: str | None = None,
+) -> iam.Role:
+    """`rqa-ci-github` (13 5.2): the manual eval job of `main` (no environment, so the `sub` is the
+    branch). It runs 12-eval.md 4.1 in the job: check_gold on Aurora + raw files, retrieval (KB,
+    Data API with readonly, rerank), the query node and the grader, results to Aurora (logwriter)
+    and S3 `eval/*`, and reads the job environment (SSM `/rqa/infra/*`, secret ARNs, D-166)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CiGithubRole",
+        role_name=CI_GITHUB_ROLE,
+        assumed_by=github_principal(provider_arn, github_sub_main(repo)),
+        max_session_duration=Duration.seconds(OIDC_SESSION_SECONDS),
+        description="GitHub Actions eval.yml (main only, 12-eval.md 9.3)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
+            resources=[_secret_arn(stack, name) for name in CI_SECRETS],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement"],
+            resources=[
+                stack.format_arn(
+                    service="rds",
+                    resource="cluster",
+                    resource_name=naming.AURORA_CLUSTER,
+                    arn_format=ArnFormat.COLON_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:Retrieve"],
+            resources=[stack.format_arn(service="bedrock", resource="knowledge-base/*")],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=list(model_arns))
+    )
+    if rerank_region and rerank_model_arn:
+        role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["bedrock:Rerank"],
+                resources=["*"],
+                conditions={"StringEquals": {"aws:RequestedRegion": rerank_region}},
+            )
+        )
+        role.add_to_policy(
+            iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[rerank_model_arn])
+        )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
+            resources=[
+                stack.format_arn(service="ssm", resource="parameter", resource_name=path)
+                for path in ("rqa/models/*", "rqa/infra", "rqa/infra/*")
+            ],
+        )
+    )
+    bucket_arn = "arn:" + stack.partition + ":s3:::" + data_bucket
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["s3:PutObject"], resources=[bucket_arn + "/eval/*"])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["s3:GetObject"], resources=[bucket_arn + "/raw/*"])
+    )
+    role.add_to_policy(
+        _data_key_via(stack, ["s3", "secretsmanager"], "kms:Decrypt", "kms:GenerateDataKey")
+    )
+    return role
+
+
+def bootstrap_role_arn(stack: Stack, kind: str) -> str:
+    """`cdk-{qualifier}-{kind}-{account}-{region}` of the default bootstrap."""
+    suffix = "-".join(("cdk", CDK_QUALIFIER, kind, stack.account, stack.region))
+    return stack.format_arn(service="iam", region="", resource="role", resource_name=suffix)
+
+
+def cd_github_role(scope: Construct, *, provider_arn: str, repo: str, environment: str) -> iam.Role:
+    """`rqa-cd-github` (13 5.2): the manual deploy job in the approval environment. It only
+    assumes the CDK bootstrap roles (deploy, file and image publishing; the SPA upload and the
+    CloudFront invalidation run inside `cdk deploy`) and reads `/rqa/infra/*` (D-102)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CdGithubRole",
+        role_name=CD_GITHUB_ROLE,
+        assumed_by=github_principal(provider_arn, github_sub_environment(repo, environment)),
+        max_session_duration=Duration.seconds(OIDC_SESSION_SECONDS),
+        description="GitHub Actions cd.yml (approval environment, 13 9.1)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["sts:AssumeRole", "sts:TagSession"],
+            resources=[bootstrap_role_arn(stack, kind) for kind in CDK_BOOTSTRAP_ROLES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["ssm:GetParametersByPath", "ssm:GetParameter"],
+            resources=[
+                stack.format_arn(service="ssm", resource="parameter", resource_name=path)
+                for path in ("rqa/infra", "rqa/infra/*")
+            ],
+        )
+    )
     return role

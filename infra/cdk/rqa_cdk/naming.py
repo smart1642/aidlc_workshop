@@ -60,6 +60,10 @@ SPA_CLIENT = name("spa")
 # Groups in rank order, highest first (11-web.md: admin > dev > reviewer > user).
 COGNITO_GROUPS = ("admin", "dev", "reviewer", "user")
 SPA_CALLBACK_LOCAL = "http://localhost:5173/"
+# Q17 (13 3.3 · 5.2): the eval job's M2M client, its secret and the resource server of its scope.
+CI_M2M_CLIENT = name("ci", "m2m")
+CI_COGNITO_SECRET = secret("ci-cognito")
+API_RESOURCE_SERVER = name("api")
 # AgentCore Runtime (P06, 13 3.4). The service takes [a-zA-Z][a-zA-Z0-9_]{0,47} only, so the
 # runtime itself is `rqa_qa_runtime`; its role keeps the hyphen name `rqa-qa-runtime` (D-118).
 RUNTIME_NAME = "rqa_qa_runtime"
