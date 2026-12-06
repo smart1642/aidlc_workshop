@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kg/schema/kg_schema.schema.json",
+  "x-schema-version": "1",
+  "title": "kg/kg_schema.yaml (08-graph.md 7.1, Q10 U1)",
+  "description": "TBox: node labels, edge rules, search caps and the closed value lists. Unknown keys are errors.",
+  "type": "object",
+  "required": ["version", "defaults", "nodes", "edges", "enums"],
+  "additionalProperties": false,
+  "$defs": {
+    "node_label": {"type": "string", "pattern": "^[A-Z][A-Za-z]+$"},
+    "edge_label": {"type": "string", "pattern": "^[A-Z][A-Z_]+$"},
+    "type_spec": {"type": "string", "pattern": "^(str|int|num|bool|date|list|enum\\([a-z_]+\\))\\??$"},
+    "props": {"type": "object", "additionalProperties": {"$ref": "#/$defs/type_spec"}},
+    "labels": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/node_label"}},
+    "names": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z_]+$"}},
+    "positive": {"type": "integer", "minimum": 1},
+    "time": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["validFrom", "validTo"],
+          "additionalProperties": false,
+          "properties": {
+            "validFrom": {"const": "valid_from"},
+            "validTo": {"const": "valid_to"},
+            "windowState": {"const": "window_state"}
+          }
+        }
+      ]
+    },
+    "node": {
+      "type": "object",
+      "required": ["idRule", "use", "props", "time", "enabled", "meaning"],
+      "additionalProperties": false,
+      "properties": {
+        "idRule": {"type": "string", "pattern": "^[A-Z][A-Za-z]+:.*\\{[a-z_]+\\}"},
+        "use": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["anchor", "transit", "terminal"]}},
+        "props": {"$ref": "#/$defs/props"},
+        "time": {"$ref": "#/$defs/time"},
+        "enabled": {"type": "boolean"},
+        "meaning": {"type": "string", "minLength": 1}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "how", "source", "confidence", "evidence", "asOf", "props", "gate", "enabled", "meaning"],
+      "additionalProperties": false,
+      "properties": {
+        "from": {"$ref": "#/$defs/labels"},
+        "to": {"$ref": "#/$defs/labels"},
+        "sameLabel": {"type": "boolean"},
+        "how": {"$ref": "#/$defs/names"},
+        "source": {"$ref": "#/$defs/names"},
+        "confidence": {
+          "type": "object",
+          "required": ["min", "max"],
+          "additionalProperties": false,
+          "properties": {
+            "min": {"type": "number", "minimum": 0, "maximum": 1},
+            "max": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "evidence": {"enum": ["required", "optional"]},
+        "asOf": {"enum": ["both", "src", "dst", "none"]},
+        "props": {"$ref": "#/$defs/props"},
+        "gate": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["metric", "threshold", "n"],
+              "additionalProperties": false,
+              "properties": {
+                "metric": {"enum": ["precision"]},
+                "threshold": {"type": "number", "minimum": 0, "maximum": 1},
+                "n": {"$ref": "#/$defs/positive"}
+              }
+            }
+          ]
+        },
+        "enabled": {"type": "boolean"},
+        "meaning": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "properties": {
+    "version": {"$ref": "#/$defs/positive"},
+    "defaults": {
+      "type": "object",
+      "required": ["hopLimit", "transitMaxDegree", "revisionMaxDepth", "neighborsMaxNodes", "neighborsMaxEdges"],
+      "additionalProperties": false,
+      "properties": {
+        "hopLimit": {"$ref": "#/$defs/positive"},
+        "transitMaxDegree": {"$ref": "#/$defs/positive"},
+        "revisionMaxDepth": {"$ref": "#/$defs/positive"},
+        "neighborsMaxNodes": {"$ref": "#/$defs/positive"},
+        "neighborsMaxEdges": {"$ref": "#/$defs/positive"}
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/node_label"},
+      "additionalProperties": {"$ref": "#/$defs/node"}
+    },
+    "edges": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/edge_label"},
+      "additionalProperties": {"$ref": "#/$defs/edge"}
+    },
+    "enums": {
+      "type": "object",
+      "required": ["window_state", "doc_status", "how", "source", "l3_status", "verdict", "use", "as_of"],
+      "additionalProperties": false,
+      "properties": {
+        "window_state": {"$ref": "#/$defs/names"},
+        "doc_status": {"$ref": "#/$defs/names"},
+        "how": {"$ref": "#/$defs/names"},
+        "source": {"$ref": "#/$defs/names"},
+        "l3_status": {"$ref": "#/$defs/names"},
+        "verdict": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z]+$"}},
+        "use": {"$ref": "#/$defs/names"},
+        "as_of": {"$ref": "#/$defs/names"}
+      }
+    }
+  }
+}
