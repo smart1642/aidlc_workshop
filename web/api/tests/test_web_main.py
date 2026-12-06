@@ -24,18 +24,39 @@ def test_health_needs_nothing_and_reports_the_git_sha() -> None:
     assert r.json() == {"ok": True, "version": "abc1234"}
 
 
-def test_docs_paths_and_six_contract_routes() -> None:
+PHASE1 = {
+    "/api/health",
+    "/api/auth/me",
+    "/api/chat",
+    "/api/chat/{session_id}/stop",
+    "/api/clauses",
+    "/api/collect/results.csv",
+}
+# 05-contracts.md 9.2 (Q15 and Q19). No /api/feedback (D-103), no PUT of models (R14, D-066).
+PHASE2 = {
+    "/api/documents",
+    "/api/clauses/diff",
+    "/api/revisions",
+    "/api/reviews",
+    "/api/reviews/{item_id}/decision",
+    "/api/eval/runs",
+    "/api/eval/runs/{run_id}",
+    "/api/eval/compare",
+    "/api/admin/models",
+    "/api/admin/models/{node}",
+    "/api/admin/sources",
+    "/api/admin/sources/date-rules",
+    "/api/admin/sources/{site_code}/date-rules/decision",
+    "/api/collect/results",
+}
+
+
+def test_docs_paths_and_contract_routes() -> None:
     client = Env().anonymous()
     assert client.get("/api/docs").status_code == 200
     paths = set(client.get("/api/openapi.json").json()["paths"])
-    assert paths == {
-        "/api/health",
-        "/api/auth/me",
-        "/api/chat",
-        "/api/chat/{session_id}/stop",
-        "/api/clauses",
-        "/api/collect/results.csv",
-    }
+    assert PHASE1 <= paths
+    assert paths - PHASE1 <= PHASE2
     assert client.get("/docs").status_code == 404
 
 
