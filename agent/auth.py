@@ -38,15 +38,20 @@ def _claims(token: str) -> dict[str, Any]:
     return data
 
 
-def identity(headers: Mapping[str, str] | None) -> tuple[str, str | None]:
-    """(`sub`, `client_id` or None) of the Bearer token (verified upstream by the Runtime)."""
+def bearer_token(headers: Mapping[str, str] | None) -> str:
+    """The Bearer token of the Authorization header (FORBIDDEN when there is none)."""
     value = ""
     for name, v in (headers or {}).items():
         if name.lower() == "authorization":
             value = v
     if not value.lower().startswith(BEARER):
         raise ForbiddenError("no bearer token", hint="unauthorized")
-    claims = _claims(value[len(BEARER) :].strip())
+    return value[len(BEARER) :].strip()
+
+
+def identity(headers: Mapping[str, str] | None) -> tuple[str, str | None]:
+    """(`sub`, `client_id` or None) of the Bearer token (verified upstream by the Runtime)."""
+    claims = _claims(bearer_token(headers))
     sub = claims.get("sub")
     if not isinstance(sub, str) or not sub:
         raise ForbiddenError("token has no sub", hint="unauthorized")

@@ -171,6 +171,10 @@ class DataStack(Stack):
             "AwsSolutions-COG3",
             "AwsSolutions-COG8",
         )
+        if self.ctx.feature("pretoken_lambda"):  # Q13 (H-42): rqa_role claim for Cedar
+            from rqa_cdk.constructs.pretoken import PreTokenTrigger
+
+            PreTokenTrigger(self, "PreToken", ctx=self.ctx, pool=pool, removal=removal)
         for rank, group in enumerate(naming.COGNITO_GROUPS):
             cognito.CfnUserPoolGroup(
                 self,

@@ -15,6 +15,7 @@ CDK_INTERNAL_ROLE_PREFIXES = (
     "AuroraDdlProviderframeworkonEventServiceRole",  # custom resource Provider framework
     "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05) and the SPA (P07)
     "CognitoCallbackProviderframeworkonEventServiceRole",  # Provider framework (P07)
+    "GatewayServiceRole",  # Gateway L2 (Q13): lambda:InvokeFunction on the two tool functions
     "QaMemoryServiceRole",  # agentcore.Memory L2 execution role for its built-in strategy (Q14)
     "AWS679f53fac002430cb0da5b7982bd2287",  # AwsCustomResource reading the M2M secret (Q17)
 )
@@ -29,6 +30,8 @@ RQA_ROLES = {
     roles.INGEST_SFN_ROLE,
     roles.KB_MAIN_ROLE,
     roles.QA_RUNTIME_ROLE,
+    roles.TOOL_LAMBDA_ROLE,
+    roles.PRETOKEN_LAMBDA_ROLE,
     roles.WEB_API_ROLE,
     roles.WEBCFG_LAMBDA_ROLE,
     roles.SCHEDULER_ROLE,

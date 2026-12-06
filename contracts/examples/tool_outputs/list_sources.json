@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "agency": "MFDS",
+  "sources": [
+    {
+      "source": "MFDS",
+      "doc_id": "MFDS-GMP-REG",
+      "title": "의약품 제조 및 품질관리에 관한 규정",
+      "latest_version_id": "2024-08-01",
+      "latest_valid_from": "2024-08-01",
+      "fetched_at": "2026-12-01T00:10:00Z",
+      "status": "final",
+      "replaced_by": null
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

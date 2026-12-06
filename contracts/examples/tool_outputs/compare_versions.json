@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "clause_key": null,
+  "doc_id": "MFDS-GMP-REG",
+  "from_ver": "2023-01-01",
+  "to_ver": "2024-08-01",
+  "changes": [
+    {
+      "clause_key": "MFDS/MFDS-GMP-REG/제5조",
+      "from_key": "MFDS/MFDS-GMP-REG/제5조",
+      "from_ver": "2023-01-01",
+      "to_ver": "2024-08-01",
+      "change_type": "modified",
+      "change_class": "substantive",
+      "match_method": "number",
+      "match_score": 1.0,
+      "summary": "보관 기간이 3년에서 5년으로 늘었다",
+      "evidence_from": "기록은 3년간 보관한다",
+      "evidence_to": "기록은 5년간 보관한다",
+      "diff": "기록은 [-3년간-] {+5년간+} 보관한다"
+    },
+    {
+      "clause_key": "MFDS/MFDS-GMP-REG/제9조",
+      "from_key": null,
+      "from_ver": "",
+      "to_ver": "2024-08-01",
+      "change_type": "added",
+      "change_class": "substantive",
+      "match_method": null,
+      "match_score": null,
+      "summary": null,
+      "evidence_from": null,
+      "evidence_to": "제조소는 연 1회 자체 점검을 한다",
+      "diff": null
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

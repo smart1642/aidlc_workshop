@@ -97,7 +97,10 @@ def test_kb_role_trust_and_permissions(dev: Synth) -> None:
 
 
 def test_kb_off_without_feature(synth) -> None:  # type: ignore[no-untyped-def]
-    s = synth(features="-kb_main,-ingest_sfn,-runtime,-web_api,-rerank,-guardrails,-memory")
+    s = synth(
+        features="-kb_main,-ingest_sfn,-runtime,-web_api,-rerank,-guardrails,-memory,"
+        "-tool_lambdas,-gateway,-policy"
+    )
     s.template("RqaData").resource_count_is("AWS::Bedrock::KnowledgeBase", 0)
     assert "/rqa/infra/kb_id" not in json.dumps(s.raw("RqaData"))
 

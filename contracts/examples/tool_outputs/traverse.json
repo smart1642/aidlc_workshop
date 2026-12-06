@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "anchor_id": "Agency:MFDS",
+  "as_of": "2026-12-06",
+  "routes": [
+    [
+      "ISSUED_BY:in:Regulation"
+    ]
+  ],
+  "paths": [
+    {
+      "route": 0,
+      "nodes": [
+        {
+          "id": "Agency:MFDS",
+          "label": "Agency",
+          "props": {
+            "code": "MFDS"
+          }
+        },
+        {
+          "id": "Regulation:MFDS-GMP-REG",
+          "label": "Regulation",
+          "props": {
+            "title": "의약품 제조 및 품질관리에 관한 규정"
+          },
+          "valid_from": "2023-01-01",
+          "valid_to": "9999-12-31",
+          "doc_status": "final"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e-9",
+          "label": "ISSUED_BY",
+          "src": "Regulation:MFDS-GMP-REG",
+          "dst": "Agency:MFDS",
+          "confidence": 0.95,
+          "evidence": "registry"
+        }
+      ]
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

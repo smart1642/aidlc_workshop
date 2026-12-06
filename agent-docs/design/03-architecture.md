@@ -420,7 +420,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_REGISTRY_TABLE` | `rqa-registry` | 수집·파싱·Glue·웹·도구 | [1차] |
 | `RQA_AURORA_CLUSTER_ARN` | 클러스터 ARN | Glue·웹·Runtime·도구 | [1차] |
 | `RQA_AURORA_SECRET_ARN` | 그 역할의 시크릿 1개 ARN | 위와 같음 | [1차] |
-| `RQA_AURORA_READONLY_SECRET_ARN` | 1차 Runtime만(받은 05 §5.3, 받은 12 #13) | Runtime | [1차] |
+| `RQA_AURORA_READONLY_SECRET_ARN` | 1차 Runtime만(받은 05 §5.3, 받은 12 #13). Q13부터 도구 Lambda로 옮김(Gateway 뒤 Runtime에는 없음, D-163 ⑩) | Runtime(1차) → 도구(Q13~) | [1차] |
 | `RQA_AURORA_DATABASE` | `rqa`(클러스터 기본 DB 이름) | Aurora 쓰는 곳 | [1차] |
 | `RQA_KB_ID` · `RQA_KB_DATA_SOURCE_ID` | KB 메인 ID · 데이터 소스 ID | Runtime(1차)·도구(2차) · 스크립트 | [1차] P05 |
 | `RQA_RUNTIME_ARN` | AgentCore Runtime ARN | 웹 · 평가 | [1차] P06 |
@@ -436,6 +436,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 | `RQA_AUTH_MODE` | `fake`는 `RQA_ENV=local`일 때만. 배포 Lambda에 이 변수가 없음을 CDK assertions가 검사 | 웹(로컬) | [1차] P07 |
 | `VITE_AUTH_MODE` | `fake`. vite 개발 서버에서만 읽는 SPA 변수(`.env.local`, 커밋 안 함). 로컬 전용 라우트 `GET /api/dev/token`(계약 밖)으로 토큰을 받는다. 운영 빌드에 남지 않는다(`11-web.md` 5절) | SPA(로컬) | [1차] P07 |
 | `RQA_RERANK_REGION` · `RQA_RERANK_MODEL_ARN` | 도쿄 리전 · Rerank 모델 ARN | 도구 | [2차] Q11 |
+| `RQA_GATEWAY_URL` | Gateway `rqa-gw` MCP URL(SSM `/rqa/infra/gateway_url`). 있으면 Runtime이 도구를 Gateway로 부른다(D-163 ⑩) | Runtime | [2차] Q13 |
 | `RQA_GUARDRAIL_INPUT_ID` · `RQA_GUARDRAIL_INPUT_VERSION` · `RQA_GUARDRAIL_OUTPUT_ID` · `RQA_GUARDRAIL_OUTPUT_VERSION` | Guardrails G1·G2 ID와 버전(CDK 기능 `guardrails`). 없으면 가드 없이 돈다 | Runtime | [2차] Q14 |
 | `RQA_MEMORY_ID` · `RQA_MEMORY_CLIENT_IDS` | AgentCore Memory ID · Memory를 쓰는 토큰 `client_id`(쉼표 구분, SPA 클라이언트, D-084 · D-143) | Runtime | [2차] Q14 |
 | `RQA_TEST_PG_DSN` | 로컬·CI PostgreSQL 접속 문자열. 없으면 `pg` 테스트를 건너뛴다(`15-test-strategy.md`) | `pg` 테스트(`adapters/pg_local.py`) | [1차] P01 |
@@ -448,7 +449,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 
 | 영역 | 키 | 값 | 순서 |
 | --- | --- | --- | --- |
-| `/rqa/infra/{키}` | 키 = 환경 변수 이름에서 `RQA_`를 떼고 소문자: `data_bucket` · `registry_table` · `aurora_cluster_arn` · `aurora_database` · `kb_id` · `kb_data_source_id` · `runtime_arn` · `cognito_user_pool_id` · `cognito_client_id` · `cognito_domain` · `web_url` · `collect_sfn_arn` · `ingest_sfn_arn` | 리소스 이름·ID·ARN(비밀 아님). CI·스크립트의 값 원천은 SSM(`CfnOutput`은 쓰지 않는다, D-102) | [1차] 그 리소스를 만드는 작업 |
+| `/rqa/infra/{키}` | 키 = 환경 변수 이름에서 `RQA_`를 떼고 소문자: `data_bucket` · `registry_table` · `aurora_cluster_arn` · `aurora_database` · `kb_id` · `kb_data_source_id` · `runtime_arn` · `cognito_user_pool_id` · `cognito_client_id` · `cognito_domain` · `web_url` · `collect_sfn_arn` · `ingest_sfn_arn` · `gateway_url`(Q13) | 리소스 이름·ID·ARN(비밀 아님). CI·스크립트의 값 원천은 SSM(`CfnOutput`은 쓰지 않는다, D-102) | [1차] 그 리소스를 만드는 작업 |
 | `/rqa/models/{node}` | `query` · `router` · `compose` · `grader` · `evaluate`(5개 P06에 함께 만듦, 읽기 시작 `grader` P08 · `evaluate` Q12) · `reason`(Q01, 받은 판단 B15) · `kg_propose` · `kg_verify`(Q10, D-077). 작업의 정본은 `09-retrieval-agent.md` 모델 표 | `{provider, model_id}` + 선택 키 `effort` · `max_tokens`. 정본은 `config/models.yaml`이고 배포 때마다 그 값으로 만든다(D-100) | [1차] P06 → 덧붙임 |
 
 ## 5. 공통 패키지 `rqa_common`

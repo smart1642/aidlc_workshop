@@ -286,3 +286,28 @@ def test_memory_is_for_the_spa_client_only(synth: Any) -> None:
     assert "CiM2mClient" not in ids
     allowed = _runtime(s)["AuthorizerConfiguration"]["CustomJWTAuthorizer"]["AllowedClients"]
     assert "CiM2mClient" in json.dumps(allowed)
+
+
+def _gateway_and_policies(s: Synth) -> tuple[dict[str, Any], list[str]]:
+    (gw,) = s.resources("RqaAgent", "AWS::BedrockAgentCore::Gateway").values()
+    statements = [
+        json.dumps(v["Properties"])
+        for v in s.resources("RqaAgent").values()
+        if "Policy" in v["Type"] and "BedrockAgentCore" in v["Type"]
+    ]
+    return dict(gw["Properties"]), statements
+
+
+def test_gateway_and_cedar_p2_accept_the_eval_client(dev: Synth, synth: Any) -> None:
+    # --target runtime: the Runtime calls the Gateway with the M2M token (Wiring.for_token)
+    gw, statements = _gateway_and_policies(dev)
+    allowed = json.dumps(gw["AuthorizerConfiguration"])
+    assert "SpaClient" in allowed
+    assert "CiM2mClient" in allowed
+    p2 = [st for st in statements if "client_id" in st and "permit" in st]
+    assert len(p2) == 1
+    assert "CiM2mClient" in p2[0]
+    off = synth(features="-oidc_ci", github_repo=None)
+    gw, statements = _gateway_and_policies(off)
+    assert "CiM2mClient" not in json.dumps(gw["AuthorizerConfiguration"])
+    assert not any("client_id" in st and "permit" in st for st in statements)

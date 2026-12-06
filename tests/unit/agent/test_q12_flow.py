@@ -25,6 +25,7 @@ from tests.unit.agent.conftest import (
     CV_OLD,
     ScriptLLM,
     end_turn,
+    first_phase_tools,
     fixed_wiring,
     make_request,
     new_state,
@@ -165,14 +166,14 @@ def test_graph_limit_without_an_end_becomes_an_internal_error(
     assert events[-1]["detail"] == "internal"
 
 
-def test_impact_stays_downgraded_until_compare_versions_exists() -> None:
+def test_impact_is_downgraded_without_compare_versions() -> None:
     q = "제5조 청정 구역 점검 변경의 영향은?"
     llm = ScriptLLM(
         query=[plan(q, question_type="impact")],
         router=[end_turn('{"used": []}')],
     )
     out: list[dict[str, Any]] = []
-    state = run(make_request(q), script_deps(llm), out.append)
+    state = run(make_request(q), script_deps(llm, first_phase_tools()), out.append)
     assert state.plan is not None
     assert state.plan["impact_downgraded"] is True
     assert state.question_type == "clause_search"
@@ -279,3 +280,23 @@ def test_record_then_replay_keeps_the_graph_run(tmp_path: Path) -> None:
     assert json.loads(out2)["citations"] == json.loads(out)["citations"]
     stages = [x for x in err2.splitlines() if x.startswith('{"type": "stage"')]
     assert stages == [x for x in err.splitlines() if x.startswith('{"type": "stage"')]
+
+
+def test_impact_question_answers_with_compare_versions_and_one_review_item() -> None:
+    """Q13 acceptance on the fake wiring: an impact question is no longer downgraded, the router
+    calls compare_versions (substantive change 2021 -> 2024) and review gets one `impact` row."""
+    wiring, sql, _ = fixed_wiring()
+    out: list[dict[str, Any]] = []
+    request = make_request("제12조의2 중대한 일탈 보고 기준 개정이 우리 공정에 주는 영향은?")
+    state = answer(request, wiring, out.append)
+    assert state.plan is not None
+    assert state.plan["question_type"] == "impact"
+    assert "impact_downgraded" not in state.plan
+    tools = [t.tool for t in state.tool_log]
+    assert "compare_versions" in tools
+    assert any(c["change_class"] == "substantive" for c in state.compare_results)
+    assert out[-1]["type"] == "final"
+    assert out[-1]["cannot_answer"] is False
+    assert len(state.review_ids) == 1
+    row = sql.reviews[state.review_ids[0]]
+    assert (row["kind"], row["impact"]) == ("impact", "high")
