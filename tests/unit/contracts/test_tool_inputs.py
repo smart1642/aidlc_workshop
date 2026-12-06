@@ -69,11 +69,44 @@ BASELINE: dict[str, dict[str, Any]] = {
     },
 }
 OUTPUT_LIMITS = {"search_clauses": (5, 6000), "get_clause": (1, 8000), "revision_chain": (20, 4000)}
+# Q13 (05-contracts.md 8.3): the 7 tools of the 2nd phase and their required inputs (1.0).
+Q13_REQUIRED = {
+    "get_revision_history": ["doc_id"],
+    "compare_versions": ["from_ver", "to_ver"],
+    "list_sources": [],
+    "describe_graph": [],
+    "find_anchor": ["text"],
+    "graph_neighbors": ["node_id"],
+    "traverse": ["from_label", "to_label", "anchor_id"],
+}
+Q13_INPUTS = {
+    "get_revision_history": {"doc_id", "from", "to"},
+    "compare_versions": {"clause_key", "doc_id", "from_ver", "to_ver"},
+    "list_sources": {"agency"},
+    "describe_graph": {"label"},
+    "find_anchor": {"text", "label"},
+    "graph_neighbors": {"node_id", "rel_types", "direction", "depth", "as_of"},
+    "traverse": {"from_label", "to_label", "anchor_id", "as_of"},
+}
 
 
-def test_first_phase_tool_names_are_fixed() -> None:
+def test_tool_names_are_fixed() -> None:
     assert set(BASELINE) <= set(TOOLS)
-    assert [t["name"] for t in SPEC["tools"]] == list(BASELINE)  # fixed order (prompt cache)
+    names = [t["name"] for t in SPEC["tools"]]
+    assert names == [*BASELINE, *Q13_REQUIRED]  # fixed order (prompt cache)
+
+
+@pytest.mark.parametrize("name", sorted(Q13_REQUIRED))
+def test_q13_inputs_follow_the_contract(name: str) -> None:
+    schema = TOOLS[name]["inputSchema"]
+    assert sorted(schema.get("required", [])) == sorted(Q13_REQUIRED[name])
+    assert Q13_INPUTS[name] <= set(schema["properties"])  # the 05 8.3 inputs (+ offset)
+
+
+def test_graph_neighbors_depth_is_two_at_most() -> None:
+    validator = jsonschema.Draft202012Validator(TOOLS["graph_neighbors"]["inputSchema"])
+    assert validator.is_valid({"node_id": "Agency:MFDS", "depth": 2})
+    assert not validator.is_valid({"node_id": "Agency:MFDS", "depth": 3})
 
 
 @pytest.mark.parametrize("name", sorted(TOOLS))

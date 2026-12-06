@@ -8,6 +8,9 @@
 - `common_where`: the forced filter of 2.2 as fixed SQL with named parameters. The LLM can never
   switch it off: only the values `doc_status`, `as_of`, `agency`, `doc_id` come from arguments.
 - `clause_out`: a `meta.clause` row -> contract fields (dates as strings with the sentinels).
+- `props_of`: a jsonb value read through psycopg (dict) or the Data API (JSON text).
+Q13 adds two optional ports: `registry` (DynamoDB, `list_sources` · `get_revision_history`) and
+`presence` (the `kg/presence.json` dict through `kg.presence.PresenceCache`, the graph tools).
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from typing import Any
 from rqa_common.dates import today_kst
 from rqa_common.errors import InvalidError
 from rqa_common.ids import ymd_int, ymd_str
-from rqa_common.ports import Rerank, Sql, VectorSearch
+from rqa_common.ports import Registry, Rerank, Sql, VectorSearch
 
 TOOL_SCHEMA_VERSION = "1.1"
 SEARCH_SCHEMA_VERSION = (
@@ -50,6 +53,8 @@ class ToolDeps:
     kb: VectorSearch | None = None
     today: Callable[[], date] = field(default=today_kst)
     rerank: Rerank | None = None
+    registry: Registry | None = None  # Q13: registry reads of the search tools (optional)
+    presence: Callable[[], dict[str, Any] | None] | None = None  # Q13: kg/presence.json
 
 
 def as_of_arg(value: Any, today: date) -> tuple[date, bool]:
@@ -137,6 +142,17 @@ def json_list(value: Any) -> list[str]:
     if isinstance(value, str):
         value = json.loads(value)
     return [str(v) for v in value]
+
+
+def props_of(value: Any) -> dict[str, Any]:
+    """jsonb read through psycopg (dict) or the Data API (JSON text); None -> {}."""
+    if value is None:
+        return {}
+    if isinstance(value, str):
+        value = json.loads(value)
+    if not isinstance(value, Mapping):
+        raise InvalidError("bad jsonb object value")
+    return dict(value)
 
 
 def int_value(value: Any) -> int:

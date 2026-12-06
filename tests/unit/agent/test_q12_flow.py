@@ -25,6 +25,7 @@ from tests.unit.agent.conftest import (
     CV_OLD,
     ScriptLLM,
     end_turn,
+    first_phase_tools,
     fixed_wiring,
     make_request,
     new_state,
@@ -165,14 +166,14 @@ def test_graph_limit_without_an_end_becomes_an_internal_error(
     assert events[-1]["detail"] == "internal"
 
 
-def test_impact_stays_downgraded_until_compare_versions_exists() -> None:
+def test_impact_is_downgraded_without_compare_versions() -> None:
     q = "제5조 청정 구역 점검 변경의 영향은?"
     llm = ScriptLLM(
         query=[plan(q, question_type="impact")],
         router=[end_turn('{"used": []}')],
     )
     out: list[dict[str, Any]] = []
-    state = run(make_request(q), script_deps(llm), out.append)
+    state = run(make_request(q), script_deps(llm, first_phase_tools()), out.append)
     assert state.plan is not None
     assert state.plan["impact_downgraded"] is True
     assert state.question_type == "clause_search"

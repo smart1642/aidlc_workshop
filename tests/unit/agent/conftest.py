@@ -17,6 +17,7 @@ from agent.tools_local import LocalTools
 from agent.wiring import Wiring, fake_wiring
 from rqa_common.models import StaticModels
 from tools.common import ToolDeps
+from tools.spec import FIRST_PHASE_TOOLS as FIRST_PHASE
 
 TODAY = dt.date(2026, 3, 1)
 SESSION_ID = "11111111-1111-4111-8111-111111111111"
@@ -51,6 +52,22 @@ def corpus_tools() -> tuple[LocalTools, CorpusSql, CorpusKb]:
     corpus = load_corpus()
     sql, kb = CorpusSql(corpus), CorpusKb(corpus)
     return LocalTools(ToolDeps(sql=sql, kb=kb, today=lambda: TODAY)), sql, kb
+
+
+class FirstPhaseTools(LocalTools):
+    """The tool set before Q13 (3 tools): keeps the impact downgrade path covered."""
+
+    def names(self) -> list[str]:
+        return [n for n in super().names() if n in FIRST_PHASE]
+
+    def model_specs(self) -> list[dict[str, Any]]:
+        return [s for s in super().model_specs() if s["name"] in FIRST_PHASE]
+
+
+def first_phase_tools() -> FirstPhaseTools:
+    corpus = load_corpus()
+    deps = ToolDeps(sql=CorpusSql(corpus), kb=CorpusKb(corpus), today=lambda: TODAY)
+    return FirstPhaseTools(deps)
 
 
 def text_of(messages: list[dict[str, Any]]) -> str:

@@ -24,11 +24,13 @@ from tests.unit.agent.conftest import (
     ScriptLLM,
     corpus_tools,
     end_turn,
+    first_phase_tools,
     new_state,
     plan,
     returned,
     tool_use,
 )
+from tools.spec import ALL_TOOLS
 
 # --- sanitize ---------------------------------------------------------------------------------
 
@@ -312,7 +314,9 @@ def test_lock_matches_the_files_in_the_repository() -> None:
 
 def test_local_tools_names_specs_read() -> None:
     tools, _, _ = corpus_tools()
-    assert tools.names() == ["search_clauses", "get_clause", "revision_chain"]
+    assert tools.names() == list(ALL_TOOLS)
+    assert first_phase_tools().names() == ["search_clauses", "get_clause", "revision_chain"]
+    assert len(first_phase_tools().model_specs()) == 3
     assert all("json" in s["inputSchema"] for s in tools.model_specs())
     assert tools.read(CV_NEW)["clause_ver_id"] == CV_NEW
     with pytest.raises(NotFoundError):
