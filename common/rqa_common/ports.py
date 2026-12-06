@@ -84,6 +84,15 @@ class ObjectStore(Protocol):
     def delete(self, key: str) -> None: ...
 
 
+class TransactionCanceled(Exception):
+    """A Registry.transact that DynamoDB cancelled. `reasons[i]` is the code for ops[i]
+    (`None` = that op was fine, `ConditionalCheckFailed`, `TransactionConflict`, ...)."""
+
+    def __init__(self, reasons: Sequence[Optional[str]]) -> None:
+        super().__init__("transaction cancelled: " + ", ".join(str(r) for r in reasons))
+        self.reasons: list[Optional[str]] = list(reasons)
+
+
 @runtime_checkable
 class Registry(Protocol):
     def get(self, pk: str, sk: str) -> Optional[dict[str, Any]]: ...
@@ -93,7 +102,9 @@ class Registry(Protocol):
     ) -> list[dict[str, Any]]: ...
 
     def transact(self, ops: list[dict[str, Any]]) -> None:
-        """`ops` in boto3 TransactItems shape ({"Put": {...}} / {"Delete": {...}} ...)."""
+        """`ops` in boto3 TransactItems shape ({"Put": {...}} / {"Delete": {...}} ...) with plain
+        Python values (no type descriptors) and no TableName. A cancelled transaction raises
+        TransactionCanceled."""
         ...
 
 
@@ -129,6 +140,22 @@ def register_adapter(port: str, name: str, factory: AdapterFactory) -> None:
     if port not in PORT_NAMES:
         raise ConfigError("unknown port: " + repr(port))
     _FACTORIES[(port, name)] = factory
+
+
+def _lazy(module: str, attr: str) -> AdapterFactory:
+    """Factory that imports the adapter module only when a profile asks for it (boto3 is lazy)."""
+
+    def build() -> Any:
+        import importlib
+
+        return getattr(importlib.import_module(module), attr)()
+
+    return build
+
+
+# AWS adapters added by P02 (03-architecture.md 5). Later cards add theirs the same way.
+register_adapter("object_store", "s3", _lazy("rqa_common.adapters.s3", "S3ObjectStore"))
+register_adapter("registry", "dynamodb", _lazy("rqa_common.adapters.dynamodb", "DynamoRegistry"))
 
 
 def registered_adapters() -> dict[str, list[str]]:
