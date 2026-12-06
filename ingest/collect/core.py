@@ -63,6 +63,10 @@ class R:
     HOST_SKIPPED = "host_skipped"
     HUB_MAPPING_MISSING = "hub_mapping_missing"
     KNOWN_ATTACHMENT = "known_attachment"
+    # [2차] Q04 (14.1): UNCHANGED without a download
+    NOT_MODIFIED = "not_modified"  # 304 to a conditional request
+    NOT_DUE = "not_due"  # the source's `cycle` has not come round (scheduled runs)
+    DEFERRED = "deferred"  # over rate_limit.per_run_max: the next run fetches it
 
 
 # --- formats (3.5) -----------------------------------------------------------------------------

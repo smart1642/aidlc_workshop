@@ -19,7 +19,7 @@ from rqa_common.config import Thresholds
 from rqa_common.enums import CheckNeeded, CollectorStage, CollectStatus, Kind, SameLabelPolicy
 from rqa_common.logging import RqaLogger, get_logger, mask_url
 
-from . import VERSION, core, guards, robots
+from . import VERSION, conditional, core, guards, robots
 from .config import SourcesConfig
 from .core import VERSIONED_KINDS, Prior, R
 from .http import DomainError, Fetcher, TransportError
@@ -221,9 +221,15 @@ def early_result(
 # --- fetching (6.3 steps 3~5c) ------------------------------------------------------------------
 
 
-def _get(ctx: Context, url: str, allowed: list[str], wait_s: float) -> Any:
+def _get(
+    ctx: Context,
+    url: str,
+    allowed: list[str],
+    wait_s: float,
+    headers: Mapping[str, str] | None = None,
+) -> Any:
     try:
-        resp = _fetcher(ctx).get_with_retry(url, allowed, wait_s=wait_s)
+        resp = _fetcher(ctx).get_with_retry(url, allowed, wait_s=wait_s, extra_headers=headers)
     except DomainError as e:
         raise Early(
             CollectStatus.QUARANTINED.value,
@@ -240,6 +246,8 @@ def _get(ctx: Context, url: str, allowed: list[str], wait_s: float) -> Any:
         from .http import FAIL_REASON
 
         raise Early(status, FAIL_REASON.get(e.kind, R.CONNECT_TIMEOUT)) from None
+    if headers and resp.status == 304:  # Q04: the caller turns it into UNCHANGED(not_modified)
+        return resp
     outcome = core.http_outcome(resp.status)
     if outcome.status is not None:
         raise Early(outcome.status, outcome.reason or "", source_url=resp.url)
@@ -277,12 +285,16 @@ def fetch_http(
     """6.3 steps 3~5b. `on_link` sees the body link before it is requested (may raise Early)."""
     allowed = list(cfg["allowed_domains"])
     wait_s = float(item.get("wait_s") or 0)
-    resp = _get(ctx, item["url"], allowed, wait_s)
+    pattern = item.get("link_pattern")
+    linked_step = item["kind"] in VERSIONED_KINDS and bool(pattern)
+    cond = conditional.validators(ctx.store, item, ctx.trigger)  # Q04 (14.1)
+    headers = None if linked_step or cond is None else cond.for_url(item["url"])
+    resp = _get(ctx, item["url"], allowed, wait_s, headers)
+    _not_modified(resp, headers, cond)
     _blocked(ctx, cfg, resp.url, resp.body)
     page_url = page_data = link_url = None
     direct = bool(item.get("direct_url"))
-    pattern = item.get("link_pattern")
-    if item["kind"] in VERSIONED_KINDS and pattern:
+    if linked_step:
         html = core.decode_html(resp.body, resp.header("content-type"))
         link = core.find_link(html, resp.url, pattern)
         if link is None:
@@ -300,7 +312,9 @@ def fetch_http(
             on_link(link)
         ctx.sleep(wait_s)
         page_url, page_data, link_url = resp.url, resp.body, link
-        resp = _get(ctx, link, allowed, wait_s)
+        headers = cond.for_url(link) if cond is not None else None
+        resp = _get(ctx, link, allowed, wait_s, headers)
+        _not_modified(resp, headers, cond)
         _blocked(ctx, cfg, resp.url, resp.body)
         direct = True
     return Body(
@@ -320,6 +334,21 @@ def fetch_http(
         direct=direct,
         link_url=link_url,
     )
+
+
+def _not_modified(
+    resp: Any, headers: Mapping[str, str] | None, cond: conditional.Conditional | None
+) -> None:
+    """304 to a conditional request (Q04, 14.1): UNCHANGED(not_modified) linked to the version
+    of the stored validators (regulation) or to nothing (a page without versions)."""
+    if headers and cond is not None and resp.status == 304:
+        raise Early(
+            CollectStatus.UNCHANGED.value,
+            R.NOT_MODIFIED,
+            codes=tuple(str(c) for c in (cond.linked or {}).get("check_codes") or ()),
+            source_url=resp.url,
+            linked=cond.linked,
+        )
 
 
 # --- hub matching (14.2) -------------------------------------------------------------------------
