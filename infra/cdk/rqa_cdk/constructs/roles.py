@@ -6,7 +6,9 @@ test in infra/cdk/tests/test_iam.py checks every role made here. P01: `rqa-ddl-l
 custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa-sfn-collect`
 (state machine `rqa-collect`). P05: `rqa-manifest-lambda`, `rqa-parse-lambda`, `rqa-glue`,
 `rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). P06: `rqa-qa-runtime` (AgentCore Runtime). P07:
-`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Later cards add theirs.
+`rqa-web-api` (FastAPI Lambda) and `rqa-webcfg-lambda` (CognitoCallback). Q05: `rqa-collect-runtime`
+(Harness rqa_collect_harness: model + AgentCore Browser, no data access) and InvokeHarness on
+`rqa-sfn-collect`. Later cards add theirs.
 """
 
 from __future__ import annotations
@@ -32,6 +34,8 @@ GLUE_ROLE = naming.name("glue")
 INGEST_SFN_ROLE = naming.name("sfn", "ingest")
 KB_MAIN_ROLE = naming.name("kb", "main")
 QA_RUNTIME_ROLE = naming.name("qa", "runtime")
+# Q05 (06 14.4, 13 3.4): the Harness's execution role. Candidates only: no S3, DynamoDB, secret.
+COLLECT_RUNTIME_ROLE = naming.name("collect", "runtime")
 WEB_API_ROLE = naming.name("web", "api")
 WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
 # Actions AWS only grants on Resource "*" (13 5): the ECR login token and CloudWatch metrics
@@ -46,6 +50,31 @@ QA_RUNTIME_STAR_ACTIONS = (
     "xray:GetSamplingTargets",
 )
 METRIC_NAMESPACE = "RQA"  # rqa_common.logging EMF namespace
+# Resource "*" actions of `rqa-collect-runtime` (AgentCore harness security guide, public network):
+# X-Ray, the ECR Public token + service bearer token of the managed image pull and PutMetricData
+# (namespace condition bedrock-agentcore).
+COLLECT_RUNTIME_STAR_ACTIONS = (
+    "xray:PutTraceSegments",
+    "xray:PutTelemetryRecords",
+    "xray:GetSamplingRules",
+    "xray:GetSamplingTargets",
+    "ecr-public:GetAuthorizationToken",
+    "sts:GetServiceBearerToken",
+    "cloudwatch:PutMetricData",
+)
+AGENTCORE_METRIC_NAMESPACE = "bedrock-agentcore"
+# AgentCore Browser session actions on the AWS managed browser (live view is not granted).
+BROWSER_ACTIONS = (
+    "bedrock-agentcore:StartBrowserSession",
+    "bedrock-agentcore:StopBrowserSession",
+    "bedrock-agentcore:GetBrowserSession",
+    "bedrock-agentcore:ListBrowserSessions",
+    "bedrock-agentcore:UpdateBrowserStream",
+    "bedrock-agentcore:ConnectBrowserAutomationStream",
+)
+# The two actions InvokeHarness needs on the harness ARN (the harness runs on AgentCore Runtime).
+# InvokeAgentRuntimeCommand is never granted (it runs commands without the model).
+INVOKE_HARNESS_ACTIONS = ("bedrock-agentcore:InvokeHarness", "bedrock-agentcore:InvokeAgentRuntime")
 # Item-level actions a TransactWriteItems call needs (there is no TransactWriteItems IAM action).
 REGISTRY_ACTIONS = (
     "dynamodb:GetItem",
@@ -243,9 +272,14 @@ def collect_reason_role(
 
 
 def collect_sfn_role(
-    scope: Construct, *, function_arns: Sequence[str], ingest_state_machine: str
+    scope: Construct,
+    *,
+    function_arns: Sequence[str],
+    ingest_state_machine: str,
+    harness_arn: str | None = None,
 ) -> iam.Role:
-    """`rqa-sfn-collect`: invoke the 4 collect Lambdas, run `rqa-ingest` with .sync:2 (13 5.2)."""
+    """`rqa-sfn-collect`: invoke the collect Lambdas, run `rqa-ingest` with .sync:2 (13 5.2) and,
+    with a Harness (Q05, 06 14.4), InvokeHarness + InvokeAgentRuntime on that one harness."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -288,6 +322,120 @@ def collect_sfn_role(
                     resource_name="StepFunctionsGetEventsForStepFunctionsExecutionRule",
                 )
             ],
+        )
+    )
+    if harness_arn:
+        role.add_to_policy(
+            iam.PolicyStatement(actions=list(INVOKE_HARNESS_ACTIONS), resources=[harness_arn])
+        )
+    return role
+
+
+def collect_runtime_role(
+    scope: Construct, *, model_arns: Sequence[str], harness_name: str
+) -> iam.Role:
+    """`rqa-collect-runtime` (Q05, 06 14.4, 13 3.4): the Harness rqa_collect_harness. The model,
+    the AWS managed AgentCore Browser, its own logs / traces / metrics, the managed image pull and
+    its workload identity. No S3, DynamoDB, secret or KMS: the Harness only proposes candidates
+    (writes 0, received decision 수집-R11). Statements follow the AgentCore harness security guide
+    (sample execution role policy, public network); memory and code interpreter are not used."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "CollectRuntimeRole",
+        role_name=COLLECT_RUNTIME_ROLE,
+        assumed_by=iam.PrincipalWithConditions(
+            iam.ServicePrincipal("bedrock-agentcore.amazonaws.com"),
+            {
+                "StringEquals": {"aws:SourceAccount": stack.account},
+                "ArnLike": {
+                    "aws:SourceArn": stack.format_arn(
+                        service="bedrock-agentcore", resource="*", resource_name=None
+                    )
+                },
+            },
+        ),
+        description="Harness rqa_collect_harness (06-collect-dates.md 14.4)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+            resources=list(model_arns),
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=list(BROWSER_ACTIONS),
+            resources=[
+                stack.format_arn(
+                    service="bedrock-agentcore",
+                    account="aws",
+                    resource="browser",
+                    resource_name="*",
+                    arn_format=ArnFormat.SLASH_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    runtime_logs = stack.format_arn(
+        service="logs",
+        resource="log-group",
+        resource_name="/aws/bedrock-agentcore/runtimes/*",
+        arn_format=ArnFormat.COLON_RESOURCE_NAME,
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:CreateLogGroup", "logs:DescribeLogStreams"], resources=[runtime_logs]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:CreateLogStream", "logs:PutLogEvents"],
+            resources=[runtime_logs + ":log-stream:*"],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:DescribeLogGroups"],
+            resources=[
+                stack.format_arn(
+                    service="logs",
+                    resource="log-group",
+                    resource_name="*",
+                    arn_format=ArnFormat.COLON_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    directory = stack.format_arn(
+        service="bedrock-agentcore",
+        resource="workload-identity-directory",
+        resource_name="default",
+        arn_format=ArnFormat.SLASH_RESOURCE_NAME,
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[
+                "bedrock-agentcore:GetWorkloadAccessToken",
+                "bedrock-agentcore:GetWorkloadAccessTokenForJWT",
+            ],
+            resources=[
+                directory,
+                directory + "/workload-identity/harness_" + harness_name + "-*",
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[a for a in COLLECT_RUNTIME_STAR_ACTIONS if a != "cloudwatch:PutMetricData"],
+            resources=["*"],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["cloudwatch:PutMetricData"],
+            resources=["*"],
+            conditions={"StringEquals": {"cloudwatch:namespace": AGENTCORE_METRIC_NAMESPACE}},
         )
     )
     return role
