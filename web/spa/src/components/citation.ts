@@ -20,12 +20,20 @@ export function dayBefore(ymd: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** "현행" only when `valid_to` is the open end and the version is `final` (11-web.md 2.2 · 9 #2). */
+export function isCurrent(
+  validTo: string | null | undefined,
+  docStatus: string | null | undefined,
+) {
+  return (validTo ?? OPEN_END) === OPEN_END && docStatus === "final";
+}
+
 export function cardFields(c: Citation): CardFields {
   const path = c.section_path ?? [];
   const title = path.length > 0 ? (path[0] ?? "") : c.clause_key;
   const number = path.length > 0 ? (path[path.length - 1] ?? "") : "";
   const validTo = c.valid_to ?? OPEN_END;
-  const current = validTo === OPEN_END && c.doc_status === "final";
+  const current = isCurrent(validTo, c.doc_status);
   const badges: string[] = [];
   if (c.effective_override) badges.push("이 조항만 " + c.effective_override + " 시행(부칙)");
   if (c.version_basis && c.version_basis !== "effective") badges.push("발행일 기준");

@@ -1,20 +1,53 @@
-// Routes `/` (OAuth callback lands here) · `/chat` · `/collect` (11-web.md 7). All phase-1
-// screens are user+ (11-web.md 5).
+// Routes `/` (OAuth callback lands here) · phase-1 `/chat` · `/collect` (11-web.md 7) and the
+// phase-2 screens (11-web.md 9). Every route sits behind `RequireRole` with the screen's minimum
+// role (WB-09); the menu shows only the screens the role may open. The API checks the role
+// again (`require_role()`), so the guard only hides screens.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
 import type { Endpoints } from "./api/endpoints";
-import { AuthProvider, RequireAuth, RequireRole, useAuth } from "./auth/AuthProvider";
+import { AuthProvider, hasRole, RequireAuth, RequireRole, useAuth } from "./auth/AuthProvider";
 import type { TokenSource } from "./auth/tokens";
-import { TEXT } from "./messages";
+import { SCREENS, TEXT } from "./messages";
+import { AdminPage } from "./pages/AdminPage";
 import { ChatPage } from "./pages/ChatPage";
 import { CollectCsvPage } from "./pages/CollectCsvPage";
+import { CollectResultsPage } from "./pages/CollectResultsPage";
+import { DiffPage } from "./pages/DiffPage";
+import { DocumentsPage } from "./pages/DocumentsPage";
+import { EvalPage } from "./pages/EvalPage";
+import { ReviewsPage } from "./pages/ReviewsPage";
+import { RevisionsPage } from "./pages/RevisionsPage";
+
+type ScreenName = keyof typeof SCREENS;
+
+const PAGES: Record<ScreenName, () => ReactNode> = {
+  chat: () => <ChatPage />,
+  csv: () => <CollectCsvPage />,
+  results: () => <CollectResultsPage />,
+  documents: () => <DocumentsPage />,
+  diff: () => <DiffPage />,
+  revisions: () => <RevisionsPage />,
+  eval: () => <EvalPage />,
+  reviews: () => <ReviewsPage />,
+  admin: () => <AdminPage />,
+};
+
+const NAMES = Object.keys(SCREENS) as ScreenName[];
 
 function Header() {
   const { state, signOut } = useAuth();
+  const role = state.status === "done" ? state.me.rqa_role : "";
   return (
     <header className="top">
       <nav aria-label="화면">
-        <NavLink to="/chat">채팅</NavLink> <NavLink to="/collect">결과 CSV</NavLink>
+        <ul className="menu">
+          {NAMES.filter((name) => hasRole(role, SCREENS[name].min)).map((name) => (
+            <li key={name}>
+              <NavLink to={SCREENS[name].path}>{SCREENS[name].label}</NavLink>
+            </li>
+          ))}
+        </ul>
       </nav>
       {state.status === "done" && (
         <span className="who">
@@ -35,22 +68,13 @@ export function AppRoutes() {
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/chat" replace />} />
-          <Route
-            path="/chat"
-            element={
-              <RequireRole min="user">
-                <ChatPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/collect"
-            element={
-              <RequireRole min="user">
-                <CollectCsvPage />
-              </RequireRole>
-            }
-          />
+          {NAMES.map((name) => (
+            <Route
+              key={name}
+              path={SCREENS[name].path}
+              element={<RequireRole min={SCREENS[name].min}>{PAGES[name]()}</RequireRole>}
+            />
+          ))}
           <Route path="*" element={<Navigate to="/chat" replace />} />
         </Routes>
       </main>
