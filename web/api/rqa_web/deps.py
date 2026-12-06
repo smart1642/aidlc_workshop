@@ -61,6 +61,10 @@ class WebDeps:
     def total_s(self) -> float:
         return float(self.limits["web.runtime_total_timeout_s"])
 
+    def daily_limit(self) -> int:
+        """Q18: `POST /api/chat` per `sub` per Seoul day (D-057)."""
+        return int(self.limits["web.daily_requests_per_sub"])
+
 
 def timeouts(limits: Thresholds) -> Timeouts:
     return Timeouts(
