@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
@@ -36,11 +37,29 @@ def base_context(**overrides: Any) -> dict[str, Any]:
     return {k: v for k, v in context.items() if v is not None}
 
 
+# Cloud assembly folders of the synths of one session: removed at the end of the session (each is
+# tens of MB; left behind, thousands of test runs filled the disk).
+_OUTDIRS: list[str] = []
+
+
+def _outdir() -> str:
+    path = tempfile.mkdtemp(prefix="cdkout-")
+    _OUTDIRS.append(path)
+    return path
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _remove_cdk_outdirs() -> Iterator[None]:
+    yield
+    while _OUTDIRS:
+        shutil.rmtree(_OUTDIRS.pop(), ignore_errors=True)
+
+
 class Synth:
     """One synthesized app: stacks by id, templates and assertion helpers."""
 
     def __init__(self, **context: Any) -> None:
-        self.app = App(context=base_context(**context), outdir=tempfile.mkdtemp(prefix="cdkout-"))
+        self.app = App(context=base_context(**context), outdir=_outdir())
         load_app_module().build(self.app)
         self.assembly = self.app.synth()
 
