@@ -12,6 +12,8 @@ from rqa_common import ids
 from rqa_common.errors import InvalidError
 
 PRESENCE_KEY = "kg/presence.json"
+# Q10 (05-contracts.md 10.2, 08-graph.md 9 · 11.3): name queue, ABOUT files, export.
+VOCAB_QUEUE_KEY = "kg/staging/vocab_queue.jsonl"
 STAGING_KINDS = ("parse", "review", "change", "crawl", "load")
 METADATA_SUFFIX = ".metadata.json"
 
@@ -94,6 +96,21 @@ def staging_prefix(kind: str, run_id: str) -> str:
     if kind not in STAGING_KINDS:
         raise InvalidError("invalid staging kind: " + repr(kind), hint=", ".join(STAGING_KINDS))
     return "staging/" + kind + "/run_id=" + _run_id(run_id) + "/"
+
+
+def kg_proposals_key(run_id: str) -> str:
+    """`kg/proposals/run_id={run_id}/about.jsonl` (kg-propose proposals)."""
+    return "kg/proposals/run_id=" + _run_id(run_id) + "/about.jsonl"
+
+
+def kg_judgement_key(run_id: str) -> str:
+    """`kg/judgement/run_id={run_id}.jsonl` (copy of the kg.judgement rows of a run)."""
+    return "kg/judgement/run_id=" + _run_id(run_id) + ".jsonl"
+
+
+def kg_export_prefix(run_id: str) -> str:
+    """`kg/export/run_id={run_id}/` (nodes.jsonl · edges.jsonl · judgement.jsonl)."""
+    return "kg/export/run_id=" + _run_id(run_id) + "/"
 
 
 def curated_key(doc_id: str, clause_ver_id: str, piece_no: int, n_pieces: int) -> str:

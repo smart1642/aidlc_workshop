@@ -106,3 +106,17 @@ def test_curated_key_doc_mismatch_and_meta_key() -> None:
         s3keys.curated_key("OTHER-DOC", "FDA/21CFR211/211.100(a)@2026-03-01", 1, 1)
     with pytest.raises(InvalidError):
         s3keys.curated_meta_key("raw/FDA/21CFR211/x.txt")
+
+
+def test_q10_kg_keys() -> None:
+    assert s3keys.VOCAB_QUEUE_KEY == "kg/staging/vocab_queue.jsonl"
+    assert s3keys.kg_proposals_key("ingest-2026-12-06") == (
+        "kg/proposals/run_id=ingest-2026-12-06/about.jsonl"
+    )
+    assert (
+        s3keys.kg_judgement_key("ingest-2026-12-06")
+        == "kg/judgement/run_id=ingest-2026-12-06.jsonl"
+    )
+    assert s3keys.kg_export_prefix("ingest-2026-12-06-2") == "kg/export/run_id=ingest-2026-12-06-2/"
+    with pytest.raises(InvalidError):
+        s3keys.kg_judgement_key("../x")

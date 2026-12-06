@@ -40,13 +40,15 @@ from glue import abox_load as A
 from glue import change_load as CH
 from glue import curated_build as C
 from glue import doc_load as D
+from glue import kg_load as KL
+from glue import kg_propose as KP
 from glue import windows as W
 from glue.model import DocFacts, Plan, VersionDoc, plan_document
 from rqa_common import config, lifecycle, s3keys
 from rqa_common.errors import ConfigError, InvalidError, NotFoundError, RqaError
-from rqa_common.ports import ObjectStore, Registry, Sql
+from rqa_common.ports import LLM, ObjectStore, Registry, Sql
 
-STAGES = ("all", "abox", "curated")
+STAGES = ("all", "abox", "curated", "propose")
 LOADABLE_STATUS = ("ok", "review")
 HELD_KIND = "rules_mismatch"
 # Q07 fallback split (07 15, D-040 · D-126): a `baseline` result is loaded, its review stays.
@@ -70,6 +72,8 @@ class Args:
     kb_prefix: str = C.KB_PREFIX
     dry_run: bool = False
     stage: str = "all"
+    export: bool = False  # Q10 (08 11.3): kg/export/run_id={run}/ snapshot after abox
+    doc_ids: tuple[str, ...] = ()  # Q10 U3: sample documents of `--stage propose`
 
 
 @dataclass
@@ -80,6 +84,9 @@ class Deps:
     limits: D.LoadLimits
     stability: Mapping[str, str]
     now: Callable[[], datetime] = field(default=lambda: datetime.now(timezone.utc))
+    kg: Optional[KL.KgContext] = None  # Q10 rows, gate and presence (None: 1st-phase rows only)
+    llm: Optional[LLM] = None  # `--stage propose` only
+    propose_model: Callable[[str], str] = field(default=lambda node: node)
 
 
 @dataclass
@@ -131,6 +138,8 @@ def parse_args(argv: Sequence[str]) -> Args:
     p.add_argument("--kb_prefix", default=C.KB_PREFIX)
     p.add_argument("--dry_run", default="false")
     p.add_argument("--stage", default="all")
+    p.add_argument("--export", default="false")
+    p.add_argument("--doc_ids", default="")
     ns, _ = p.parse_known_args(list(argv))
     if ns.kb_prefix != C.KB_PREFIX:
         raise InvalidError("--kb_prefix must be " + C.KB_PREFIX + " (the KB data source prefix)")
@@ -149,6 +158,8 @@ def parse_args(argv: Sequence[str]) -> Args:
         kb_prefix=ns.kb_prefix,
         dry_run=_truthy(ns.dry_run),
         stage=ns.stage,
+        export=_truthy(ns.export),
+        doc_ids=KP.parse_doc_ids(ns.doc_ids),
     )
 
 
@@ -454,6 +465,28 @@ def _fail(state: RunState, doc_id: str, reason: str) -> None:
     state.summary["failed_docs"].append({"doc_id": doc_id, "reason": reason[:500]})
 
 
+def kg_step(
+    ctx: KL.KgContext,
+    sql: Sql,
+    state: RunState,
+    plan: Plan,
+    lists: D.DocLists,
+    reviews: list[dict[str, Any]],
+    run_id: str,
+) -> None:
+    """Q10 rows + TBox gate of one document (glue/kg_load.py); violations hold it back."""
+    extra = KL.extend(ctx, plan, lists, sql, run_id)
+    lists.tbox.extend(extra.violations)
+    reviews.extend(extra.reviews)
+    s = state.summary
+    s.setdefault("kg_warnings", []).extend(extra.warnings)
+    s.setdefault("kg_skipped", []).extend(extra.skipped)
+    s.setdefault("vocab_queue", []).extend(extra.queue)
+    counts = s.setdefault("kg_edges", {})
+    for label, n in extra.counts.items():
+        counts[label] = counts.get(label, 0) + n
+
+
 def abox_document(
     args: Args,
     deps: Deps,
@@ -471,6 +504,8 @@ def abox_document(
     links = CH.links(plan, staged, CH.stored_rows(deps.sql, doc_id))
     lists = D.build_lists(plan, run_id, deps.stability, deps.limits, links)
     reviews = state.reviews.pop(doc_id, [])
+    if deps.kg is not None:
+        kg_step(deps.kg, deps.sql, state, plan, lists, reviews, run_id)
     if lists.problems:
         _fail(state, doc_id, "invariants: " + "; ".join(lists.problems))
         state.reviews.setdefault(doc_id, []).extend(reviews)
@@ -680,7 +715,22 @@ def finish_abox(args: Args, deps: Deps, state: RunState) -> None:
     if leftover:
         with deps.sql.transaction() as tx:
             state.summary["n_review"] += D.insert_reviews(tx, leftover, deps.limits.batch_rows)
-    _put_json(deps.store, s3keys.PRESENCE_KEY, A.presence(deps.sql, args.run_id, deps.now()))
+    if deps.kg is None:
+        _put_json(deps.store, s3keys.PRESENCE_KEY, A.presence(deps.sql, args.run_id, deps.now()))
+        return
+    _put_json(deps.store, s3keys.PRESENCE_KEY, KL.presence(deps.sql, args.run_id, deps.now()))
+    queue = state.summary.get("vocab_queue") or []
+    if queue:
+        try:
+            old = deps.store.get(s3keys.VOCAB_QUEUE_KEY)
+        except NotFoundError:
+            old = b""
+        body = KL.merge_queue(old, queue)
+        deps.store.put(s3keys.VOCAB_QUEUE_KEY, body, content_type="application/x-ndjson")
+    if args.export:
+        prefix = s3keys.kg_export_prefix(args.run_id)
+        for name, body in KL.export_rows(deps.sql).items():
+            deps.store.put(prefix + name + ".jsonl", body, content_type="application/x-ndjson")
 
 
 def finish(args: Args, deps: Deps, state: RunState) -> dict[str, Any]:
@@ -696,6 +746,8 @@ def run(args: Args, deps: Deps) -> dict[str, Any]:
     run)."""
     if args.stage == "curated":
         return run_curated(args, deps)
+    if args.stage == "propose":
+        return run_propose(args, deps)
     state = RunState(summary=empty_summary(), reviews=read_reviews(deps.store, args.run_id))
     state.changes = CH.read_changes(deps.store, args.run_id)
     groups, items = group_results(args, deps, state)
@@ -722,6 +774,31 @@ def run(args: Args, deps: Deps) -> dict[str, Any]:
         _put_json(deps.store, abox_key(args.run_id), out)
         return out
     return finish(args, deps, state)
+
+
+def run_propose(args: Args, deps: Deps) -> dict[str, Any]:
+    """kg-propose (Q10 U3): ABOUT verdicts of the `--doc_ids` documents of this run."""
+    if not args.doc_ids:
+        out = {"run_id": args.run_id, "doc_ids": [], "skipped": "no --doc_ids"}
+        _put_json(deps.store, KP.summary_key(args.run_id), out)
+        return out
+    if deps.kg is None or deps.llm is None:
+        raise ConfigError("--stage propose needs the kg context and an LLM")
+    state = RunState(summary=empty_summary())
+    groups, items = group_results(args, deps, state)
+    plans = []
+    for doc_id in sorted(set(args.doc_ids) & set(groups)):
+        di = doc_input(deps.store, deps.registry, groups[doc_id], items.get(doc_id))
+        plans.append(plan_document(di.doc, di.versions))
+    pdeps = KP.ProposeDeps(
+        store=deps.store,
+        sql=deps.sql,
+        llm=deps.llm,
+        tbox=deps.kg.tbox,
+        limits=KP.ProposeLimits.from_thresholds(config.thresholds()),
+        model=deps.propose_model,
+    )
+    return KP.run(args.run_id, args.doc_ids, plans, pdeps)
 
 
 def run_curated(args: Args, deps: Deps) -> dict[str, Any]:
@@ -755,12 +832,20 @@ def build_deps(args: Args) -> Deps:  # pragma: no cover - real AWS clients (Glue
     sql = DataApi(
         args.cluster_arn, args.secret_arn, resume_retries=t.get_int("aurora.resume_retries")
     )
+    llm = None
+    if args.stage == "propose" and args.doc_ids:
+        from rqa_common.adapters.bedrock import BedrockLLM
+
+        llm = BedrockLLM()
     return Deps(
         store=S3ObjectStore(bucket=args.data_bucket),
         registry=DynamoRegistry(table=args.registry_table),
         sql=sql,
         limits=D.LoadLimits.from_thresholds(t),
         stability=key_stability_rules(),
+        kg=None if args.stage == "curated" else KL.KgContext.from_bundle(),
+        llm=llm,
+        propose_model=KP.model_id,
     )
 
 
