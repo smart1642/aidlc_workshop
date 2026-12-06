@@ -218,6 +218,19 @@ def test_cli_tool_and_bad_usage() -> None:
     assert json.loads(err)["hint"] == "question"
 
 
+def test_cli_tool_flags_like_the_p09_checklist() -> None:
+    key = "MFDS/MFDS-GMP-REG/제12조의2"
+    code, out, _ = _cli("tool", "revision_chain", "--clause-key", key, "--fake")
+    assert code == 0
+    assert len(json.loads(out)["result"]["steps"]) == 2
+    code, out, _ = _cli(
+        "tool", "search_clauses", "--query", "zzzz 없는 말", "--top-k", "3", "--fake"
+    )
+    assert code == 0
+    assert json.loads(out)["result"]["items"] == []
+    assert _cli("tool", "search_clauses", "--args", "[1]", "--fake")[0] == 2
+
+
 def test_cli_out_of_scope_exit_code_zero() -> None:
     code, out, _ = _cli("ask", "오늘 날씨 어때?", "--fake")
     assert code == 0

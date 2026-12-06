@@ -1,7 +1,8 @@
 """Local runs (09-retrieval-agent.md 1.1 "로컬 실행").
 
     python -m agent.cli ask "질문" [--as-of YYYY-MM-DD] [--fake] [--record FILE | --replay FILE]
-    python -m agent.cli tool <name> --args '{...}' [--fake]
+    python -m agent.cli tool <name> [--args '{...}'] [--query Q] [--clause-key K]
+        [--clause-ver-id V] [--as-of YYYY-MM-DD] [--top-k N] [--fake]
 
 `ask` prints the stage / meta events to stderr (one JSON per line) and the end event JSON to
 stdout (`final` also passes contracts/compose_output.schema.json). Without `--fake` or `--replay`
@@ -77,6 +78,18 @@ def _tool(args: argparse.Namespace, out: TextIO) -> int:
     except ValueError:
         out.write(json.dumps({"error": "--args is not JSON"}) + "\n")
         return 2
+    if not isinstance(tool_args, dict):
+        out.write(json.dumps({"error": "--args must be a JSON object"}) + "\n")
+        return 2
+    for key, value in (
+        ("query", args.query),
+        ("clause_key", args.clause_key),
+        ("clause_ver_id", args.clause_ver_id),
+        ("as_of", args.tool_as_of),
+        ("top_k", args.top_k),
+    ):
+        if value is not None:
+            tool_args[key] = value
     wiring = _wiring(args)
     env = call_tool(args.name, tool_args, wiring.deps.tools.deps, for_llm=False)
     out.write(json.dumps(env, ensure_ascii=False, indent=2) + "\n")
@@ -92,6 +105,11 @@ def build_parser() -> argparse.ArgumentParser:
     tool = sub.add_parser("tool", help="call one tool alone")
     tool.add_argument("name")
     tool.add_argument("--args", default="{}")
+    tool.add_argument("--query")
+    tool.add_argument("--clause-key", dest="clause_key")
+    tool.add_argument("--clause-ver-id", dest="clause_ver_id")
+    tool.add_argument("--as-of", dest="tool_as_of")
+    tool.add_argument("--top-k", dest="top_k", type=int)
     for p in (ask, tool):
         p.add_argument("--fake", action="store_true", help="fake corpus and rule-based model")
         p.add_argument("--replay", help="replay a --record file")
