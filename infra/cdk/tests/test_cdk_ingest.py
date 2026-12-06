@@ -143,7 +143,7 @@ def test_collect_sfn_role(dev: Synth) -> None:
 
 
 def test_feature_off_or_layer_off(synth) -> None:  # type: ignore[no-untyped-def]
-    s = synth(features="-collect_sfn,-ingest_sfn,-glue_load")
+    s = synth(phase="1", features="-collect_sfn,-ingest_sfn,-glue_load")
     s.template("RqaIngest").resource_count_is("AWS::Lambda::Function", 0)
     assert "RqaIngest" not in synth(layers="base,aurora").stack_ids()
 

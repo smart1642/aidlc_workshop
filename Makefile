@@ -17,9 +17,9 @@ TEST_MARKERS ?= not live and not aws and not golden and not pg
 PY39 ?= 3.9
 PY39_PYTEST ?= pytest==8.4.2
 PY39_DIR := build/py39
-# make synth (P01): fake account and phase (03-architecture.md 7.3).
+# make synth (P01): fake account and phase (03-architecture.md 7.3). PHASE 2 from Q01 (14 3.3).
 SYNTH_ACCOUNT ?= 111111111111
-PHASE ?= 1
+PHASE ?= 2
 
 .PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit web web-local
 LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore

@@ -126,7 +126,10 @@ def test_cognito_domain_prefix_override_and_checks(synth: Any) -> None:
 
 
 def test_agent_layer_and_feature_switches(synth: Any) -> None:
-    assert "RqaAgent" not in synth(layers="base,aurora,kb,ingest").stack_ids()
+    # phase 1 shapes: phase 2 features of the agent layer (ingest_guard) would be missing
+    assert "RqaAgent" not in synth(phase="1", layers="base,aurora,kb,ingest").stack_ids()
+    with pytest.raises(ContextError, match="ingest_guard"):
+        synth(layers="base,aurora,kb,ingest")  # phase 2: map_b needs ingest_guard
     s = synth(features="-runtime,-web_api")  # RqaWeb's API needs the Runtime (P07)
     assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
     assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == 5

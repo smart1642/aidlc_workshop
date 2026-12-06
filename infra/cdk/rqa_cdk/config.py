@@ -23,6 +23,8 @@ from aws_cdk import aws_logs as logs
 from constructs import Node
 
 REGION_DEFAULT = "ap-northeast-2"
+# Phase 1 during P00~P09; the first Q card (Q01) raised the default to 2 (14-delivery-plan.md 3.3).
+PHASE_DEFAULT = 2
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -250,7 +252,7 @@ class Ctx:
     region: str = REGION_DEFAULT
     env: str = "dev"
     profile: str = "dev"
-    phase: int = 1
+    phase: int = PHASE_DEFAULT
     layers: frozenset[str] = PHASE_LAYERS[1]
     features: frozenset[str] = PHASE_FEATURES[1]
     vector: str = "aurora"
@@ -284,7 +286,7 @@ class Ctx:
         region = _text(raw, "region", REGION_DEFAULT)
         if not REGION_RE.match(region):
             raise ContextError("context `region` is not a region name: " + repr(region))
-        phase = _int(raw, "phase", 1)
+        phase = _int(raw, "phase", PHASE_DEFAULT)
         if phase not in PHASE_LAYERS:
             raise ContextError("context `phase` must be 1 or 2")
         layers = resolve_layers(phase, _list(raw, "layers"))
