@@ -219,6 +219,37 @@ def test_propose_stage_writes_judgements_and_files() -> None:
     assert json.loads(w2.store.get(KP.summary_key(RUN)))["llm_calls"] == out["llm_calls"]
 
 
+def test_propose_stage_skips_clauses_guardrails_g3_held(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[AB.Text] = []
+    real = AL.texts
+
+    def spy(plan: Any) -> list[AB.Text]:
+        out = real(plan)
+        seen.extend(out)
+        return out
+
+    monkeypatch.setattr(AL, "texts", spy)
+
+    def propose(w: World) -> dict[str, Any]:
+        llm = FakeLLM()
+        llm.script("default", {"clause_ver_id": "x", "topics": []})
+        return run(w, ctx(), stage="propose", doc_ids=("KGT-INSERT",), deps={"llm": llm})
+
+    free = propose(world())
+    assert free["texts"] == 4
+    assert free["guard_held"] == 0
+    held = seen[0].clause_ver_id
+    w = world()
+    line = {"kind": "guardrails", "doc_id": "KGT-INSERT", "clause_ver_id": held}
+    w.store.put(
+        s3keys.staging_prefix("review", RUN) + "guard.jsonl",
+        (json.dumps(line) + "\n").encode("utf-8"),
+    )
+    out = propose(w)
+    assert out["texts"] == 3  # the held text never reaches a model
+    assert out["guard_held"] == 1
+
+
 def test_propose_stage_without_doc_ids_or_llm() -> None:
     w = world()
     out = run(w, ctx(), stage="propose")

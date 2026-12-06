@@ -53,6 +53,8 @@
 
 ### Changed
 
+- 그래프 관계 제안(kg-propose, Q10)이 적재 Guardrails G3(Q09)가 KB에서 뺀 조항을 모델에 보내지 않음 — 같은 실행의 `guardrails` 검토 줄을 읽어 거르고, 요약에 `guard_held` 건수.
+
 - Q10 — 적재 상태 기계에 Map B와 abox-load 사이 `KgPropose` 단계(실패해도 적재는 계속, 전체 상한 4시간), `kg.edge` 재적재가 `draft`·`l3_status`를 고침(사람 답이 있는 간선은 그대로), 에이전트 이미지에 `kg/` 포함, 개정 사슬 깊이는 `kg/kg_schema.yaml`에서 읽음 (D-153)
 - CDK `phase` 기본 1 → 2(`cdk.json`·`Makefile`·`Ctx`). 1차 모양으로 배포하려면 `-c phase=1` (D-123)
 - P08 — KB 어댑터의 검색 유형을 인스턴스 값(`BedrockKb.search_type`, 기본 HYBRID)으로. 평가 `run_id` 형식 `eval-{qa|dates|parse}-{시각}-{sha7}`을 `04-data-model.md` 7절에 덧붙임(D-120)
