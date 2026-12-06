@@ -55,6 +55,7 @@ from rqa_common.enums import (
     Trigger,
     Trust,
     VersionBasis,
+    WindowState,
 )
 from rqa_common.errors import InvalidError
 
@@ -785,6 +786,34 @@ class ClauseRulesFile(Contract):
     methods: ClauseRulesMethods
 
 
+# --- kb_metadata (curated/kb/... .txt.metadata.json, 04-data-model.md 6, P05) -----------------
+
+
+class KbMetadataAttributes(Contract):
+    agency: str
+    doc_type: Annotated[str, EnumRef(DocType)]
+    doc_id: str
+    version: str
+    valid_from: int
+    valid_to: int
+    doc_status: str
+    published_at: Optional[int] = None
+    version_basis: Annotated[str, EnumRef(VersionBasis)]
+    window_state: Annotated[str, EnumRef(WindowState)]
+    language: Annotated[str, EnumRef(Lang)]
+    clause_key: str
+    clause_ver_id: str
+    piece_no: int
+    file_sha: str
+    trust: Annotated[str, EnumRef(Trust)]
+
+
+class KbMetadata(Contract):
+    """Bedrock KB sidecar. No `schema_version` in the file (the KB fixes the shape)."""
+
+    metadataAttributes: KbMetadataAttributes  # name fixed by Bedrock KB
+
+
 # --- registry of contract files -> models -------------------------------------------------------
 
 # Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
@@ -802,7 +831,10 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "sources.schema.json": SourcesFile,
     "raw_meta.schema.json": RawMeta,
     "clause_rules.schema.json": ClauseRulesFile,
+    "kb_metadata.schema.json": KbMetadata,
 }
+# Contract files whose objects carry no `schema_version` (05-contracts.md 1: the KB fixes it).
+NO_SCHEMA_VERSION_FIELD = frozenset({"kb_metadata.schema.json"})
 SSE_SCHEMA = "sse_events.schema.json"
 
 
