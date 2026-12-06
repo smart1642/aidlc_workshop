@@ -1,0 +1,73 @@
+"""glue/load.py end to end on a real PostgreSQL (marker pg): the same results twice change
+nothing the second time, and a late middle version re-links the chain (07 9, D-044)."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from rqa_common import s3keys
+from tests.unit.glue.test_load import RUN, World
+
+pytestmark = pytest.mark.pg
+
+
+def run_on(db: Any, w: World, run_id: str = RUN) -> dict[str, Any]:
+    from glue import load as L
+    from tests.unit.glue.test_load import MANIFEST
+
+    deps = w.deps()
+    deps.sql = db
+    if run_id != RUN:
+        key = s3keys.staging_prefix("parse", RUN) + "results.json"
+        w.store.put(s3keys.staging_prefix("parse", run_id) + "results.json", w.store.get(key))
+    return L.run(L.Args(run_id=run_id, manifest_key=MANIFEST), deps)
+
+
+def test_same_results_twice_write_nothing_new(db: Any) -> None:
+    w = World()
+    for ver in ("v1", "v2", "v3"):
+        w.version("insert_middle", ver)
+    w.version("draft", "v1")
+    w.version("draft", "v2")
+    w.seal()
+    first = run_on(db, w)
+    assert first["failed_docs"] == []
+    assert first["n_clauses_upserted"] == 8
+    second = run_on(db, w, "ingest-2026-12-11")
+    assert second["failed_docs"] == []
+    for key in ("n_clauses_upserted", "kb_changed", "n_closed_nodes", "n_closed_edges"):
+        assert second[key] == 0, key
+    assert second["n_nodes"] == first["n_nodes"]
+    assert second["n_edges"] == first["n_edges"]
+    assert second["loaded"] == first["loaded"]
+    presence = json.loads(w.store.get(s3keys.PRESENCE_KEY))
+    assert presence["nodes"]["Clause"] == 7
+    assert presence["run_id"] == "ingest-2026-12-11"
+
+
+def test_late_middle_version_relinks_through_the_registry(db: Any) -> None:
+    w = World()
+    w.version("insert_middle", "v1")
+    w.version("insert_middle", "v3")
+    w.seal()
+    run_on(db, w)
+    later = World()
+    later.store, later.registry = w.store, w.registry
+    later.version("insert_middle", "v1", previous=True)
+    later.version("insert_middle", "v3", previous=True)
+    later.version("insert_middle", "v2")
+    later.seal()
+    s = run_on(db, later, "ingest-2026-12-11")
+    assert s["n_closed_edges"] == 2  # the two v3 -> v1 SUPERSEDES
+    assert s["n_clauses_invalidated"] == 0
+    rows = db.query(
+        "SELECT props->>'from_ver' AS f, props->>'to_ver' AS t FROM kg.edge"
+        " WHERE label = 'SUPERSEDES' AND in_source ORDER BY 2, 1"
+    )
+    assert {(r["t"], r["f"]) for r in rows} == {
+        ("2025-01-01", "2024-01-01"),
+        ("2026-01-01", "2025-01-01"),
+    }

@@ -74,6 +74,9 @@ def test_examples_carry_the_current_version() -> None:
 @pytest.mark.parametrize("name", SCHEMA_FILES)
 def test_schema_version_accepts_1x_only(name: str) -> None:
     schema = _schema(name)
+    if name in schemas.NO_SCHEMA_VERSION_FIELD:
+        assert "schema_version" not in schema["properties"]
+        return
     # SSE: only `meta` carries schema_version (received 04); the other events inherit it.
     nodes = (
         [b for b in schema["oneOf"] if "schema_version" in b["properties"]]

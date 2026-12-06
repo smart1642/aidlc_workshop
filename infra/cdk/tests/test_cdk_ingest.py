@@ -25,7 +25,9 @@ FUNCTIONS = [
 def _functions(s: Synth) -> dict[str, dict[str, Any]]:
     out = {}
     for res in s.resources("RqaIngest", "AWS::Lambda::Function").values():
-        out[res["Properties"]["FunctionName"]] = res["Properties"]
+        name = res["Properties"].get("FunctionName", "")  # BucketDeployment's handler has none
+        if name.startswith("rqa-collect-"):
+            out[name] = res["Properties"]
     return out
 
 
@@ -75,9 +77,10 @@ def test_contact_comes_from_context_only(synth) -> None:  # type: ignore[no-unty
 
 def test_state_machine_definition(synth) -> None:  # type: ignore[no-untyped-def]
     s = synth(map_concurrency="3")
-    (sm,) = s.resources("RqaIngest", "AWS::StepFunctions::StateMachine").values()
-    props = sm["Properties"]
-    assert props["StateMachineName"] == "rqa-collect"
+    machines = s.resources("RqaIngest", "AWS::StepFunctions::StateMachine").values()
+    (props,) = [
+        m["Properties"] for m in machines if m["Properties"]["StateMachineName"] == "rqa-collect"
+    ]
     subs = props["DefinitionSubstitutions"]
     assert set(subs) == {
         "TargetsFunctionArn",
@@ -98,7 +101,7 @@ def test_ssm_collect_sfn_arn(dev: Synth) -> None:
     names = [
         r["Properties"]["Name"] for r in dev.resources("RqaIngest", "AWS::SSM::Parameter").values()
     ]
-    assert names == ["/rqa/infra/collect_sfn_arn"]
+    assert sorted(names) == ["/rqa/infra/collect_sfn_arn", "/rqa/infra/ingest_sfn_arn"]
 
 
 def test_collect_lambda_role(dev: Synth) -> None:
@@ -140,7 +143,7 @@ def test_collect_sfn_role(dev: Synth) -> None:
 
 
 def test_feature_off_or_layer_off(synth) -> None:  # type: ignore[no-untyped-def]
-    s = synth(features="-collect_sfn")
+    s = synth(features="-collect_sfn,-ingest_sfn,-glue_load")
     s.template("RqaIngest").resource_count_is("AWS::Lambda::Function", 0)
     assert "RqaIngest" not in synth(layers="base,aurora").stack_ids()
 

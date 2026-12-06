@@ -283,7 +283,7 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 │                                # · examples/history/ [처음 MINOR를 올리는 PR, D-103]
 ├─ config/                       # 있음(D-015): targets_public.csv · s1_sample.csv · targets_notes.md
 │                                # + thresholds.yaml[P00] · sources.yaml · s1_must.csv · golden_docs.csv · agency_groups.yaml[P02]
-│                                # · clause_rules.yaml[P04] · models.yaml[P06]
+│                                # · clause_rules.yaml[P04] · models.yaml[P05 kb_embedding → P06 노드, D-115]
 │                                # · runtime.{local,hybrid-kb,aws}.yaml [1차 aws P06 / 3차 local·hybrid-kb R17]
 ├─ infra/cdk/                    # CDK 앱 [P01 Security·Network·Data → P02 Ingest → P05 KB·적재 → P06 Agent → P07 Web → Q18 Observability]
 ├─ db/migrations/                # {YYYYMMDD}_{NNNN}_{이름}.sql + _rollback.sql [P01에 1차 테이블, 뒤 작업은 테이블·컬럼·인덱스 덧붙이기]
@@ -294,13 +294,13 @@ aidlc_workshop/                  # 받은 문서의 rqa/ 자리(D-015)
 │  │                             # [qa·dates·parse 형식 P08 / parse CI Q07. 원문은 발췌·합성 규칙(D-101)]
 │  └─ live/                      # 실사이트·실AWS, 수동만 [P02부터]
 ├─ eval/                         # 골든셋 실행기 · prompts/grader.md · baselines/ · convert_v01.py [P08] · sample_s1.py[P02]
-│                                # · kb_smoke.py[P05] · invariants.py[P08] · out/(커밋 안 함) · promptfoo-injection.yaml[2차 Q16]
+│                                # · kb_smoke.py · smoke_queries.yaml[P05] · invariants.py[P08] · out/(커밋 안 함) · promptfoo-injection.yaml[2차 Q16]
 ├─ local/                        # llm-proxy · pipeline(로컬 SF 대체) [3차 R17]
 ├─ build/                        # make build-lambdas 산출물(커밋 안 함) [P02]
 ├─ docs/                         # 있음. 사람용: overview.md · STRUCTURE.md · guide/ · worklog.md[P00]
 ├─ inputs/                       # 있음. 받은 설계 묶음·골든셋 원본(보존, 고치지 않음, D-104)
 ├─ agent-docs/                   # 있음. 에이전트용: PROGRESS · DECISIONS · INDEX · design/(이 기준선)
-├─ archive/ · scripts/ · .githooks/ · .github/ · .vscode/    # 있음. 리포 운영
+├─ archive/ · scripts/ · .githooks/ · .github/ · .vscode/    # 있음. 리포 운영(scripts/ops/backup.py 반출·복원 [P05])
 ├─ Makefile · pyproject.toml(작업 공간 루트) · uv.lock · .python-version · .env.example  # [P00]
 ├─ .dockerignore                                                      # [P04]
 └─ compose.yaml · compose.gpu.yaml(이후)                               # [3차 R17]

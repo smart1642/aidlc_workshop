@@ -35,6 +35,8 @@ collect = [
   "pyyaml==6.0.4",
   "urllib3==2.8.0",
 ]
+# Manifest Lambda (P05, ingest/manifest): reads the manifest and thresholds only.
+manifest = ["pyyaml==6.0.4"]
 # Parse Lambda (P04, ingest/parse): container image (ingest/parse/Dockerfile) installs this group.
 # kordoc is the Python SDK (MIT, no dependencies) of the Node engine pinned in
 # ingest/parse/package.json; pdfplumber is the PDF helper (D-039: Python deps belong to the semver).
@@ -71,6 +73,7 @@ extend-exclude = ["inputs", "archive"]
 "kg/**/*.py" = "py39"
 "tests/unit/common/**/*.py" = "py39"
 "tests/unit/test_dates.py" = "py39"
+"tests/unit/glue/**/*.py" = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]
@@ -88,7 +91,7 @@ keep-runtime-typing = true
 [tool.ruff.lint.isort]
 known-first-party = ["rqa_common", "rqa_cdk", "kg", "tools", "agent", "ingest", "glue", "eval"]
 
-# --- mypy (strict: rqa_common and rqa_cdk, 03-architecture.md 2.1, D-110) ---------------------
+# --- mypy (strict: rqa_common, rqa_cdk, glue, kg; 03-architecture.md 2.1, D-110) -------
 # mypy 2.x cannot target 3.9 (lowest is 3.10). 3.9 syntax is enforced by ruff's per-file target
 # and the 3.9 runtime tests (make test-py39) instead (D-109).
 [tool.mypy]
@@ -96,7 +99,7 @@ python_version = "3.10"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "common:infra/cdk"
-packages = ["rqa_common", "rqa_cdk"]
+packages = ["rqa_common", "rqa_cdk", "glue", "kg"]
 
 [[tool.mypy.overrides]]
 module = ["boto3", "boto3.*", "botocore", "botocore.*"]
@@ -125,7 +128,7 @@ markers = [
 
 [tool.coverage.run]
 branch = false
-source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval"]
+source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval", "glue", "kg"]
 # pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
 omit = ["common/rqa_common/adapters/pg_local.py"]
 

@@ -94,6 +94,52 @@ def test_fake_registry_rejects() -> None:
     with pytest.raises(InvalidError):
         reg.transact([{"Delete": {"Key": {"PK": "P", "SK": "S"}}}, {"Update": {}}])
     assert reg.get("P", "S") is not None  # nothing applied when one op fails
+    with pytest.raises(InvalidError):
+        reg.transact([{"ConditionCheck": {}}])
+
+
+def test_fake_registry_update_set_and_remove() -> None:
+    reg = FakeRegistry()
+    reg.put({"PK": "P", "SK": "S", "a": 1, "gone": True})
+    reg.transact(
+        [
+            {
+                "Update": {
+                    "Key": {"PK": "P", "SK": "S"},
+                    "UpdateExpression": "SET a = :a, #s = :s REMOVE gone",
+                    "ExpressionAttributeNames": {"#s": "status"},
+                    "ExpressionAttributeValues": {":a": 2, ":s": "LOADED"},
+                }
+            },
+            {
+                "Update": {
+                    "Key": {"PK": "P", "SK": "NEW"},
+                    "UpdateExpression": "SET b = :b",
+                    "ExpressionAttributeValues": {":b": [1]},
+                }
+            },
+        ]
+    )
+    assert reg.get("P", "S") == {"PK": "P", "SK": "S", "a": 2, "status": "LOADED"}
+    assert reg.get("P", "NEW") == {"PK": "P", "SK": "NEW", "b": [1]}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"UpdateExpression": "SET a = :missing"},
+        {"UpdateExpression": "ADD n :one", "ExpressionAttributeValues": {":one": 1}},
+        {"UpdateExpression": ""},
+        {"UpdateExpression": "SET a = :a", "ConditionExpression": "attribute_exists(PK)"},
+        {"UpdateExpression": "SET PK = :p", "ExpressionAttributeValues": {":p": "Q"}},
+    ],
+)
+def test_fake_registry_update_rejects(body: dict[str, Any]) -> None:
+    reg = FakeRegistry()
+    reg.put({"PK": "P", "SK": "S"})
+    with pytest.raises(InvalidError):
+        reg.transact([{"Update": {"Key": {"PK": "P", "SK": "S"}, **body}}])
+    assert reg.get("P", "S") == {"PK": "P", "SK": "S"}
 
 
 def test_fake_sql_passes_contract_and_rejects_unscripted() -> None:

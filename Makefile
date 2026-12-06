@@ -3,7 +3,8 @@
 # P01 targets: test-pg + the deploy lifecycle (people only, scripts/ops.sh; agents never run them).
 # P02 targets: build-lambdas (synth depends on it).
 # P04 targets: engine-smoke (kordoc on the local Node, needs npm network) · build-images (people only).
-# Later cards add: export restore (P05) · ...
+# P05 targets: export restore (people only, scripts/ops/backup.py through scripts/ops.sh).
+# Later cards add theirs.
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
@@ -20,7 +21,7 @@ SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 1
 
 .PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit
-LIFECYCLE := outputs env deploy pause resume down down-all leftovers user
+LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore
 .PHONY: $(LIFECYCLE)
 
 help: ## Show the targets
@@ -38,7 +39,7 @@ fmt: ## Format and auto-fix (ruff format + ruff check --fix)
 	$(UV) run ruff format .
 	$(UV) run ruff check --fix .
 
-typecheck: ## mypy --strict on common/rqa_common and infra/cdk/rqa_cdk
+typecheck: ## mypy --strict on common/rqa_common, infra/cdk/rqa_cdk, glue and kg
 	$(UV) run mypy
 
 test: ## Unit tests without live/aws/golden/pg, line coverage 80% or more
@@ -51,7 +52,7 @@ test-py39: ## rqa_common wheel in a Python 3.9 venv + tests marked py39
 	$(UV) pip install --quiet --python $(PY39_DIR)/venv/bin/python \
 	  -c common/constraints-glue.txt $(PY39_DIR)/dist/rqa_common-*.whl pyyaml $(PY39_PYTEST)
 	$(PY39_DIR)/venv/bin/python -m pytest -m py39 -p no:cacheprovider \
-	  -o addopts="--strict-markers -ra" tests/unit
+	  -o addopts="--strict-markers -ra" tests/unit kg/tests
 
 test-pg: ## pg tests (migrations apply/rollback/apply, pg_local) on RQA_TEST_PG_DSN, coverage 80%
 	@test -n "$${RQA_TEST_PG_DSN:-}" || { echo "test-pg: RQA_TEST_PG_DSN 필요 (docs/guide/make.md)"; exit 2; }
@@ -95,6 +96,10 @@ down-all: ## (people) long break: export, down, Data, Network, rqa/* secrets (SE
 leftovers: ## (people) list what is left after deletes (FIX=1 cleans)
 	bash scripts/ops.sh $@
 user: ## (people) first Cognito user from RQA_USER_EMAIL / RQA_USER_GROUP
+	bash scripts/ops.sh $@
+export: ## (people) S3 data, registry, Aurora -> RQA_EXPORT_DIR (default ~/rqa-export/<id>)
+	bash scripts/ops.sh $@
+restore: ## (people) RQA_EXPORT_DIR -> fresh deploy, then compare counts
 	bash scripts/ops.sh $@
 
 policy: ## Repository policy check (scripts/check-policy.sh)

@@ -10,6 +10,8 @@
 #   pause      stop what runs (Scheduler · web concurrency 0 · running SF); deletes nothing
 #   resume     web concurrency back (SCHEDULER=on also turns the Scheduler on)
 #   down       delete RqaObservability · RqaWeb · RqaIngest · RqaAgent (repair / reinstall)
+#   export     S3 data prefixes, registry, Aurora -> RQA_EXPORT_DIR outside the repo (13 6.7)
+#   restore    RQA_EXPORT_DIR -> the freshly deployed bucket, registry and Aurora; counts compared
 #   down-all   export -> down -> RqaData · RqaNetwork -> force-delete rqa/* secrets (SECURITY=1: also
 #              RqaSecurity). Refused for profile=prodlike.
 #   leftovers  list what is left (project=rqa resources, rqa/* secrets, log groups without
@@ -197,13 +199,21 @@ cmd_down() {
   say "down done; RqaSecurity · RqaNetwork · RqaData stay"
 }
 
+cmd_export() {
+  $PY scripts/ops/backup.py export
+}
+
+cmd_restore() {
+  [ -n "${RQA_EXPORT_DIR:-}" ] || die "set RQA_EXPORT_DIR to the export folder to restore"
+  $PY scripts/ops/backup.py restore
+}
+
 cmd_down_all() {
   [ "$(ctx_value profile)" = prodlike ] && die "down-all is refused for profile=prodlike"
-  if grep -q '^export:' Makefile; then
-    make export
-  else
-    [ "${NO_EXPORT:-0}" = 1 ] || die "make export does not exist yet (P05); NO_EXPORT=1 to delete without it"
+  if [ "${NO_EXPORT:-0}" = 1 ]; then
     say "no export (NO_EXPORT=1): registry, Aurora and S3 data will be gone"
+  else
+    cmd_export
   fi
   cmd_down
   destroy RqaData
@@ -262,8 +272,8 @@ cmd_user() {
 
 target=${1:-}
 case "$target" in
-  outputs|env|deploy|pause|resume|down|down-all|leftovers|user) ;;
-  *) die "usage: scripts/ops.sh outputs|env|deploy|pause|resume|down|down-all|leftovers|user" ;;
+  outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|restore) ;;
+  *) die "usage: scripts/ops.sh outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|restore" ;;
 esac
 guard
 "cmd_${target//-/_}"

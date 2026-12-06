@@ -1,0 +1,12 @@
+{
+  "doc": {"source": "EMA", "doc_id": "KGT-RENUM", "title": "Fake chapter on production", "doc_type": "guideline", "lang": "en", "issuer": "EMA"},
+  "method": "numbered",
+  "versions": {
+    "v1": {"version_id": "2024-03-01", "version_basis": "effective", "effective_at": "2024-03-01",
+           "clauses": [{"loc": "1.1", "text": "Fake rule on cleaning."}, {"loc": "1.2", "text": "Fake rule on labels."}]},
+    "v2": {"version_id": "2026-03-01", "version_basis": "effective", "effective_at": "2026-03-01",
+           "clauses": [{"loc": "1.1", "text": "Fake new rule on gowning."}, {"loc": "1.2", "text": "Fake rule on cleaning."},
+                       {"loc": "1.3", "text": "Fake rule on labels."}]}
+  },
+  "runs": [["v1", "v2"]]
+}

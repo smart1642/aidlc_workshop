@@ -361,14 +361,14 @@ SSM 인프라 키(`/rqa/infra/{키}`, 키 = 환경 변수 이름에서 `RQA_`를
 | `rqa-sfn-collect` | states | 수집 Lambda `InvokeFunction`, 적재 SF `states:StartExecution` + 그 실행의 `DescribeExecution`·`StopExecution`, `events:PutTargets/PutRule/DescribeRule`(`.sync` 관리 규칙 1개). 1차는 inline Map이라 S3·KMS 없음(쓰기는 Lambda, D-112) | 자기 Distributed Map 실행 권한과 `ResultWriter`용 `s3` `manifests/*`·`staging/crawl/*`·KMS(Q04), `bedrock-agentcore:InvokeHarness`·`InvokeAgentRuntime`(Q05), `sns:Publish`(운영, Q18), Athena·S3 Tables(R03) |
 | `rqa-sfn-ingest` | states | 검사·파싱 Lambda `InvokeFunction`, `glue:StartJobRun/GetJobRun/GetJobRuns/BatchStopJobRun`(`rqa-load`), `bedrock:StartIngestionJob/GetIngestionJob`(KB 메인), `s3` `manifests/*`·`staging/*`, `s3:ListBucket`(prefix 조건), `dynamodb:PutItem/DeleteItem/UpdateItem`(조건부 잠금·레지스트리 마무리), KMS | `textract` 2개 + `parsed/*/_ocr/*` 쓰기(Q06), Glue 3종(Q08), `sns:Publish`·`events:PutEvents`(Q09), 자기 Distributed Map 실행 권한(Q04·Q06) |
 | `rqa-collect-lambda` | lambda | `s3` `raw/*`(+`_quarantine/`)·`staging/crawl/*`·`manifests/*` 읽기·쓰기, `manifests/input/*` 읽기, `s3:ListBucket`(접두 `staging/crawl/*` 조건 — 없는 robots 사본의 HeadObject가 404를 받게), 레지스트리 `dynamodb:GetItem/Query/PutItem/UpdateItem/ConditionCheckItem`(테이블 + 인덱스. `TransactWriteItems`는 IAM 액션이 아니고 항목 작업 권한으로 검사된다, D-112), 시크릿 `rqa/law-api`, KMS(`kms:ViaService` s3·dynamodb·secretsmanager) | `s3:PutObject` `review/*`(같은 판 표기 새 본문 보관 `review/same_label/…`, Q02 — D-073). Playwright도 같은 역할 |
-| `rqa-parse-lambda` | lambda | `s3:GetObject` `raw/*`·`parsed/*`, `s3:PutObject` `parsed/*`·`staging/review/*`(DeleteObject 없음), `dynamodb:GetItem/Query`, KMS | `bedrock:InvokeModel`(Haiku, Map B)·`staging/change/*` 쓰기(Q08), `bedrock:ApplyGuardrail`(Guardrails G3, Q09) |
+| `rqa-parse-lambda` | lambda | `s3:GetObject` `raw/*`·`parsed/*`, `s3:PutObject` `parsed/*`·`staging/review/*`(DeleteObject 없음), `s3:ListBucket`(prefix 조건 `parsed/`·`staging/review/`, D-115), `dynamodb:GetItem/Query`, KMS | `bedrock:InvokeModel`(Haiku, Map B)·`staging/change/*` 쓰기(Q08), `bedrock:ApplyGuardrail`(Guardrails G3, Q09) |
 | `rqa-manifest-lambda` | lambda | `s3:GetObject` `manifests/*`, `kms:Decrypt` | — |
-| `rqa-glue` | glue | `s3:GetObject` `parsed/*`·`staging/*`·`glue-assets/*`·`curated/kb/*`, `s3:ListBucket`(prefix 조건 `curated/kb/`), `s3:Put/DeleteObject` `curated/kb/*`, `s3:PutObject` `kg/*`·`staging/load/*`(`plan.json`, D-102), `dynamodb:GetItem/Query/UpdateItem`, `rds-data` + 시크릿 `rqa/aurora-etl`, KMS, 로그 3개 액션(`/aws-glue/*`). `AWSGlueServiceRole` 안 붙임 | `bedrock:InvokeModel`(Haiku·Sonnet, kg-propose·kg-verify, Q10 — D-077) |
-| `rqa-kb-main` | bedrock(`aws:SourceArn`=KB ARN) | `s3:GetObject/ListBucket` `curated/kb/*`, `bedrock:InvokeModel`(Titan V2), `rds-data` + 시크릿 `rqa/aurora-kb`, KMS | — |
+| `rqa-glue` | glue | `s3:GetObject` `parsed/*`·`staging/*`·`glue-assets/*`·`curated/kb/*`, `s3:ListBucket`(prefix 조건 `curated/kb/`·`staging/review/`·`parsed/`, D-115), `s3:Put/DeleteObject` `curated/kb/*`, `s3:PutObject` `kg/*`·`staging/load/*`(`plan.json`, D-102), `dynamodb:GetItem/Query/UpdateItem`, `rds-data` + 시크릿 `rqa/aurora-etl`, KMS, 로그 3개 액션(`/aws-glue/*`). `AWSGlueServiceRole` 안 붙임 | `bedrock:InvokeModel`(Haiku·Sonnet, kg-propose·kg-verify, Q10 — D-077) |
+| `rqa-kb-main` | bedrock(`aws:SourceAccount` + `aws:SourceArn` 이 계정 `knowledge-base/*` — KB 자기 ARN은 순환이라, D-115) | `s3:GetObject/ListBucket` `curated/kb/*`, `bedrock:InvokeModel`(Titan V2), `rds-data` + `rds:DescribeDBClusters`(클러스터 1개) + 시크릿 `rqa/aurora-kb`, KMS | — |
 | `rqa-ddl-lambda` | lambda | 마스터 시크릿·DB 사용자 시크릿 5개 `GetSecretValue`, `rds-data:ExecuteStatement/BatchExecuteStatement/BeginTransaction/CommitTransaction/RollbackTransaction`(클러스터 1개), KMS. 배포 때만 돈다 | — |
 | `rqa-webcfg-lambda` | lambda | `cognito-idp:DescribeUserPoolClient`·`UpdateUserPoolClient`(User Pool 1개) | — |
 
-- Glue 스크립트는 데이터 버킷 `glue-assets/`에 둔다(CDK 자산 버킷이 아니라). 그래야 `rqa-glue`가 부트스트랩 버킷 권한을 갖지 않는다.
+- Glue 스크립트는 데이터 버킷 `glue-assets/`에 둔다(CDK 자산 버킷이 아니라). 그래야 `rqa-glue`가 부트스트랩 버킷 권한을 갖지 않는다. P05는 `BucketDeployment`로 `glue-assets/load/`에 `load.py`·`rqa_glue.zip`(`glue/`·`kg/`·`config/`)·`rqa_common` 휠을 올린다(D-115).
 
 ### 5.2 2차에 더하는 역할 6개와 3차·추가
 
@@ -559,6 +559,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 - 반출 위치: 리포 밖 로컬 폴더 `RQA_EXPORT_DIR`(기본 `~/rqa-export/{export_id}/`). 수집 원문이 들어 있으므로 리포에 넣지 않는다(7.4절).
 - 끝 검사: 행 수·객체 수를 `manifest.json`에 적고 복원 뒤 같은지 대조한다.
 - 스크립트 위치는 `scripts/ops/`(Python + boto3). 단위 테스트는 가짜 클라이언트로, 실행은 사람만.
+- P05 구현(D-115): `scripts/ops/backup.py`를 `scripts/ops.sh`가 계정 검사 뒤 부른다. Aurora는 클러스터 관리형 마스터 시크릿으로 `to_jsonb(행)`을 테이블별 JSONL로 내보내고, 복원은 `jsonb_populate_record` INSERT(`ON CONFLICT DO NOTHING`)라 타입이 그대로다. 반출 폴더가 리포 안이면 거부한다. `down-all`은 `NO_EXPORT=1`이 없으면 늘 반출부터 한다.
 - Q18 전체형: Aurora → S3 `export/{export_id}/…`(CSV·Parquet, 30일 만료 — D-089) + 로컬 재현(R18)과 맞춘 형식.
 
 ## 7. 보안·공개 리포

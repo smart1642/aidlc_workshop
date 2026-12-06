@@ -1,0 +1,76 @@
+"""A recording `Sql` for glue/load.py unit tests (Python 3.9 syntax).
+
+It answers only what the load asks: stored fingerprints / IDs (scripted, empty by default), the
+reconcile counts (from the graph rows it was sent), the presence counts and the close counts.
+Real SQL semantics are tested on PostgreSQL (test_doc_load_pg.py, test_load_pg.py).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from typing import Any, Optional
+
+from glue import abox_load as A
+from glue import clause_rows as R
+from glue import doc_load as D
+
+
+class MemSql:
+    def __init__(self) -> None:
+        self.batches: list[tuple[str, list[dict[str, Any]]]] = []
+        self.executes: list[tuple[str, dict[str, Any]]] = []
+        self.stored: dict[str, list[dict[str, Any]]] = {}  # doc_id -> fingerprint rows
+        self.stored_ids: dict[str, dict[str, list[str]]] = {}  # doc_id -> {node|edge: ids}
+        self.close_rowcount = 0
+        self.transactions = 0
+        self.fail_on: Optional[str] = None
+
+    def _graph(self, statement: str) -> list[dict[str, Any]]:
+        return [p for sql, ps in self.batches if sql == statement for p in ps]
+
+    def query(self, sql: str, params: Optional[Mapping[str, Any]] = None) -> list[dict[str, Any]]:
+        p = dict(params or {})
+        if sql == R.FINGERPRINT_SQL:
+            return list(self.stored.get(p["doc_id"], []))
+        for kind in ("node", "edge"):
+            if sql == A.STORED_IDS_SQL[kind]:
+                ids = self.stored_ids.get(p["scope"]["doc_id"], {}).get(kind, [])
+                return [{"id": i} for i in ids]
+            if sql == A.COUNT_RUN_SQL[kind]:
+                rows = self._graph(A.NODE_UPSERT_SQL if kind == "node" else A.EDGE_UPSERT_SQL)
+                seen: dict[str, str] = {}
+                for r in rows:
+                    if (
+                        r["props"].get("doc_id") == p["scope"]["doc_id"]
+                        and r["run_id"] == p["run_id"]
+                    ):
+                        seen[r["id"]] = r["label"]
+                counts: dict[str, int] = {}
+                for label in seen.values():
+                    counts[label] = counts.get(label, 0) + 1
+                return [{"label": k, "n": v} for k, v in sorted(counts.items())]
+        if sql in A.PRESENCE_SQL.values():
+            return []
+        raise AssertionError("unexpected query: " + sql[:60])
+
+    def execute(self, sql: str, params: Optional[Mapping[str, Any]] = None) -> int:
+        self.executes.append((sql, dict(params or {})))
+        return self.close_rowcount
+
+    def batch(self, sql: str, param_sets: Sequence[Mapping[str, Any]], chunk: int = 500) -> int:
+        if self.fail_on and self.fail_on in sql:
+            raise RuntimeError("scripted failure")
+        self.batches.append((sql, [dict(p) for p in param_sets]))
+        return len(param_sets)
+
+    @contextmanager
+    def transaction(self) -> Iterator[MemSql]:
+        self.transactions += 1
+        yield self
+
+    def rows(self, statement: str) -> list[dict[str, Any]]:
+        return self._graph(statement)
+
+    def reviews(self) -> list[dict[str, Any]]:
+        return self._graph(D.REVIEW_INSERT_SQL)

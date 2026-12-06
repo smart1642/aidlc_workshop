@@ -1,0 +1,16 @@
+{
+  "doc": {"source": "MFDS", "doc_id": "KGT-INSERT", "title": "가상 관리 고시", "doc_type": "regulation", "lang": "ko", "issuer": "MFDS"},
+  "method": "law_kr",
+  "versions": {
+    "v1": {"version_id": "2024-01-01", "version_basis": "effective", "effective_at": "2024-01-01", "published_at": "2023-12-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "이 고시는 가상의 관리 기준을 정한다."},
+                       {"loc": "제2조", "title": "정의", "text": "관리란 가상의 절차를 말한다."}]},
+    "v2": {"version_id": "2025-01-01", "version_basis": "effective", "effective_at": "2025-01-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "이 고시는 가상의 관리 기준을 정한다."},
+                       {"loc": "제2조", "title": "정의", "text": "관리란 가상의 절차와 기록을 말한다."}]},
+    "v3": {"version_id": "2026-01-01", "version_basis": "effective", "effective_at": "2026-01-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "이 고시는 가상의 관리 기준과 절차를 정한다."},
+                       {"loc": "제2조", "title": "정의", "text": "관리란 가상의 절차와 기록을 말한다."}]}
+  },
+  "runs": [["v1", "v3"], ["v1", "v2", "v3"]]
+}

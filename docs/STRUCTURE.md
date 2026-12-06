@@ -42,20 +42,22 @@ aidlc_workshop/
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)
-├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml · 조항 규칙 clause_rules.yaml (코드가 읽는 데이터)
+├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml · 조항 규칙 clause_rules.yaml · 모델 ID models.yaml (코드가 읽는 데이터)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
-├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기)
+├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기) · scripts/ops/ 반출·복원 (P05)
 ├── .github/                       ← CI · Dependabot · PR 양식
 ├── Makefile · pyproject.toml · uv.lock · .python-version · .env.example   ← 빌드·검사 (P00)
 ├── common/                        ← 공통 패키지 rqa_common (P00 골격 · P03 날짜 식별·결과 CSV)
 ├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
 ├── tests/                         ← unit/(P00부터) · fixtures/ · golden/ · live/(수동)
-├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01) · RqaIngest 수집 (P02), 배포 순서는 infra/cdk/README.md
+├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01) · RqaIngest 수집 (P02) · KB · 적재 SF · Glue (P05), 배포 순서는 infra/cdk/README.md
 ├── db/migrations/                 ← Aurora DDL + 짝 _rollback.sql (P01)
-├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02)
+├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02) · rqa-ingest ASL (P05)
+├── ingest/manifest/               ← 매니페스트 검사 Lambda (P05)
 ├── ingest/parse/                  ← 파싱: 어댑터 · 조항 분할 · 품질 보고 · 로컬 CLI · 컨테이너 정의 (P04)
-├── eval/                          ← 표본·골든 재현 스크립트 (P02) · 파싱 보고 표 parse_report.py (P04), 평가는 P05·P08
-└── (빈 코드 폴더)                 ← P00이 골격만: ingest/의 나머지 · glue/ · kg/ · tools/ · agent/ · web/
+├── glue/ · kg/                    ← Glue rqa-load(구간 · meta.clause · 그래프 · curated · 레지스트리 확정) · 그래프 ID · presence 스키마 (P05)
+├── eval/                          ← 표본·골든 재현 스크립트 (P02) · 파싱 보고 표 parse_report.py (P04) · KB 스모크 kb_smoke.py (P05), 평가는 P08
+└── (빈 코드 폴더)                 ← P00이 골격만: ingest/compare · tools/ · agent/ · web/
                                       local/ (정본: 03-architecture.md 3절)
 ```
 

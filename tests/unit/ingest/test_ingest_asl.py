@@ -1,0 +1,242 @@
+"""Static checks of ingest/sfn/ingest.asl.json (07-parse-ingest-kb.md 8.2): no AWS call."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+
+from tests.unit.helpers import REPO_ROOT
+
+ASL_PATH = REPO_ROOT / "ingest/sfn/ingest.asl.json"
+ASL: dict[str, Any] = json.loads(ASL_PATH.read_text(encoding="utf-8"))
+SUBSTITUTIONS = {
+    "ManifestFunctionArn",
+    "ParseFunctionArn",
+    "RegistryTableName",
+    "DataBucketName",
+    "GlueJobName",
+    "KbId",
+    "KbDataSourceId",
+}
+NO_CATCH = {"WriteRunMeta", "WriteLatestIngest"}  # 8.2: "—" (retries only)
+
+
+def _inner(state: dict[str, Any]) -> dict[str, Any] | None:
+    return state.get("ItemProcessor") or state.get("Iterator")
+
+
+def _scopes(machine: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    yield machine
+    for state in machine["States"].values():
+        inner = _inner(state)
+        if inner:
+            yield from _scopes(inner)
+
+
+def _all_states(machine: dict[str, Any] = ASL) -> Iterator[tuple[str, dict[str, Any]]]:
+    for scope in _scopes(machine):
+        yield from scope["States"].items()
+
+
+def _next(state: dict[str, Any]) -> list[str]:
+    out = [state["Next"]] if "Next" in state else []
+    out += [c["Next"] for c in state.get("Catch", [])]
+    out += [c["Next"] for c in state.get("Choices", [])]
+    out += [state["Default"]] if "Default" in state else []
+    return out
+
+
+def _state(*path: str) -> dict[str, Any]:
+    machine = ASL
+    for name in path[:-1]:
+        inner = _inner(machine["States"][name])
+        assert inner is not None
+        machine = inner
+    return dict(machine["States"][path[-1]])
+
+
+@pytest.mark.parametrize("scope", list(_scopes(ASL)), ids=lambda s: s["StartAt"])
+def test_every_scope_is_closed_and_reachable(scope: dict[str, Any]) -> None:
+    states = scope["States"]
+    seen, todo = set(), [scope["StartAt"]]
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        state = states[name]
+        targets = _next(state)
+        assert all(t in states for t in targets), name
+        ends = state.get("End") or state["Type"] in ("Succeed", "Fail")
+        assert targets or ends, name + " has no way out"
+        todo += targets
+    assert seen == set(states)
+
+
+def test_state_order_follows_the_design() -> None:
+    names = list(ASL["States"])
+    order = [
+        "ValidateManifest",
+        "CheckAccount",
+        "AcquireLock",
+        "MapA",
+        "WriteMapAResults",
+        "Load",
+        "HasKbChanges",
+        "StartIngestion",
+        "WaitIngestion",
+        "MarkIngested",
+        "ReleaseLock",
+        "WriteRunMeta",
+    ]
+    assert [n for n in names if n in order] == order
+
+
+def test_substitutions_only_and_no_literals() -> None:
+    text = ASL_PATH.read_text(encoding="utf-8")
+    assert set(re.findall(r"\$\{(\w+)\}", text)) == SUBSTITUTIONS
+    assert not re.search(r"\d{12}", text)
+    assert "arn:aws:lambda" not in text
+
+
+def test_every_task_has_a_timeout_and_a_catch() -> None:
+    for name, state in _all_states():
+        if state["Type"] != "Task":
+            continue
+        assert 0 < state["TimeoutSeconds"] <= 3600, name
+        if name not in NO_CATCH:
+            assert state.get("Catch"), name + " has no Catch"
+    assert ASL["TimeoutSeconds"] == 12600
+    budget = 60 * 8 + 900 + 3600 + 30 * 120 + 600
+    assert budget < ASL["TimeoutSeconds"]
+
+
+def test_run_ids_come_from_the_execution_name() -> None:
+    validate = _state("ValidateManifest")
+    assert validate["Parameters"] == {
+        "manifest_key.$": "$.manifest_key",
+        "ingest_run_id.$": "$$.Execution.Name",
+    }
+    load = _state("Load")
+    assert load["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
+    assert load["Parameters"]["Arguments"] == {
+        "--run_id.$": "$$.Execution.Name",
+        "--manifest_key.$": "$.manifest.manifest_key",
+    }
+    write = _state("WriteMapAResults")["Parameters"]
+    assert write["Key.$"].startswith("States.Format('staging/parse/run_id={}/results.json'")
+    assert write["Body.$"] == "States.JsonToString($.mapA)"
+
+
+def test_account_check_and_lock() -> None:
+    assert _state("HasTargetAccount")["Choices"][0]["StringEquals"] == ""
+    match = _state("AccountMatches")["Choices"][0]
+    assert match["StringEqualsPath"] == "$.manifest.target_account"
+    assert _state("AccountMismatch")["Next"] == "ReleaseLockOnError"
+    lock = _state("AcquireLock")
+    params = lock["Parameters"]
+    assert params["Item"]["PK"] == {"S": "LOCK#INGEST"}
+    assert params["ConditionExpression"] == "attribute_not_exists(PK) OR expires_at < :now"
+    assert "lock_expires_epoch" in params["Item"]["expires_at"]["N.$"]
+    assert lock["Catch"][0] == {
+        "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"],
+        "ResultPath": "$.error",
+        "Next": "Locked",
+    }
+    assert _state("Locked") == {
+        "Type": "Fail",
+        "Error": "LOCKED",
+        "Cause": "another ingest run holds LOCK#INGEST",
+    }
+    for name in ("ReleaseLock", "ReleaseLockOnError"):
+        assert _state(name)["Parameters"]["ConditionExpression"] == "run_id = :me"
+
+
+def test_map_a_feeds_the_parse_handler_and_marks_failures() -> None:
+    import inspect
+
+    from ingest.parse import handler
+
+    map_a = _state("MapA")
+    assert map_a["ItemsPath"] == "$.manifest.groups"
+    queue = _state("MapA", "DocQueue")
+    assert queue["MaxConcurrency"] == 1  # the same doc_id in order
+    source = inspect.getsource(handler.run)
+    for key in queue["ItemSelector"]:
+        assert 'event["' + key.removesuffix(".$") + '"]' in source or (
+            'event.get("' + key.removesuffix(".$") + '"' in source
+        )
+    choice = _state("MapA", "DocQueue", "ParseFailed")
+    assert choice["Choices"][0]["Next"] == "MarkFailed"
+    on_error = _state("MapA", "DocQueue", "MarkFailedOnError")["Parameters"]
+    assert on_error["Key"]["SK"]["S.$"].startswith("States.Format('VER#{}#{}'")
+    assert on_error["ExpressionAttributeValues"] == {":failed": {"S": "FAILED"}}
+    failed = _state("MapA", "DocQueue", "FailedSummary")["Parameters"]
+    assert failed["status"] == "failed"
+    assert {"doc_id.$", "file_sha.$"} <= set(failed)
+
+
+def test_summary_fields_used_by_the_machine_exist() -> None:
+    from glue import load as L
+
+    summary = L.empty_summary()
+    text = ASL_PATH.read_text(encoding="utf-8")
+    for field in re.findall(r"\$\.load_summary\.summary\.(\w+)", text):
+        assert field in summary, field
+    assert _state("HasKbChanges")["Choices"][0]["Variable"] == "$.load_summary.summary.kb_changed"
+    mark = _state("MarkIngested")
+    assert mark["ItemsPath"] == "$.load_summary.summary.loaded"
+    assert mark["MaxConcurrency"] == 10
+    assert _state("MarkIngested", "MarkVersion")["Parameters"]["UpdateExpression"] == (
+        "SET ingested_at = :t"
+    )
+
+
+def test_kb_ingestion_wait_and_outputs() -> None:
+    start = _state("StartIngestion")
+    assert start["Retry"][0]["ErrorEquals"] == ["BedrockAgent.ConflictException"]
+    assert (start["Retry"][0]["IntervalSeconds"], start["Retry"][0]["MaxAttempts"]) == (60, 3)
+    assert _state("WaitIngestion")["Seconds"] == 30
+    done = _state("IngestionDone")["Choices"]
+    assert done[0] == {
+        "Variable": "$.ingestion_job.status",
+        "StringEquals": "COMPLETE",
+        "Next": "KbStats",
+    }
+    assert done[2]["NumericGreaterThanEquals"] == 119  # 120 checks in all
+    assert set(_state("KbStats")["Parameters"]) == {
+        "ingestion_job_id.$",
+        "scanned.$",
+        "indexed_new.$",
+        "indexed_modified.$",
+        "deleted.$",
+        "failed.$",
+    }
+    out = _state("Done")["Parameters"]
+    assert out["result_code"] == "OK"
+    assert _state("LoadFailed")["Error"] == "LOAD_FAILED"
+
+
+def test_run_meta_items() -> None:
+    meta = _state("WriteRunMeta")["Parameters"]["Item"]
+    assert meta["SK"] == {"S": "META"}
+    assert set(meta["counts"]["M"]) == {
+        "items",
+        "loaded",
+        "held",
+        "failed",
+        "clauses",
+        "nodes",
+        "edges",
+        "kb_files",
+        "review",
+    }
+    latest = _state("WriteLatestIngest")["Parameters"]["Item"]
+    assert latest["SK"] == {"S": "LATEST_INGEST"}
+    assert set(latest) == {"PK", "SK", "run_id", "started_at", "manifest_run_id"}
+    failed = _state("WriteRunMetaFailed")["Parameters"]["Item"]
+    assert failed["result_code"] == {"S": "LOAD_FAILED"}

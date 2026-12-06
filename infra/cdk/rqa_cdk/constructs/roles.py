@@ -4,7 +4,8 @@ Rules: one service principal + aws:SourceAccount in the trust policy, actions li
 (no `*` in an action), resources named (no bare `*`; ARN tails `/*` and `:*` are fine). The synth
 test in infra/cdk/tests/test_iam.py checks every role made here. P01: `rqa-ddl-lambda` (AuroraDdl
 custom resource handler). P02: `rqa-collect-lambda` (4 collect Lambdas) and `rqa-sfn-collect`
-(state machine `rqa-collect`). Later cards add theirs.
+(state machine `rqa-collect`). P05: `rqa-manifest-lambda`, `rqa-parse-lambda`, `rqa-glue`,
+`rqa-sfn-ingest` and `rqa-kb-main` (13 5.1). Later cards add theirs.
 """
 
 from __future__ import annotations
@@ -23,6 +24,11 @@ from rqa_cdk import naming
 DDL_LAMBDA_ROLE = naming.name("ddl", "lambda")
 COLLECT_LAMBDA_ROLE = naming.name("collect", "lambda")
 COLLECT_SFN_ROLE = naming.name("sfn", "collect")
+MANIFEST_LAMBDA_ROLE = naming.name("manifest", "lambda")
+PARSE_LAMBDA_ROLE = naming.name("parse", "lambda")
+GLUE_ROLE = naming.name("glue")
+INGEST_SFN_ROLE = naming.name("sfn", "ingest")
+KB_MAIN_ROLE = naming.name("kb", "main")
 # Item-level actions a TransactWriteItems call needs (there is no TransactWriteItems IAM action).
 REGISTRY_ACTIONS = (
     "dynamodb:GetItem",
@@ -33,6 +39,15 @@ REGISTRY_ACTIONS = (
 )
 # S3 prefixes the collect Lambdas write (13 5.2); manifests/input/* is read through manifests/*.
 COLLECT_PREFIXES = ("raw/*", "staging/crawl/*", "manifests/*")
+# Prefixes the parse Lambda reads / writes (07 3: parsed/ is immutable, no DeleteObject).
+PARSE_READ_PREFIXES = ("raw/*", "parsed/*")
+PARSE_WRITE_PREFIXES = ("parsed/*", "staging/review/*")
+# rqa-load (07 9): reads parsed/, staging/ (results, review lines), glue-assets/, curated/kb/.
+GLUE_READ_PREFIXES = ("parsed/*", "staging/*", "glue-assets/*", "curated/kb/*")
+GLUE_WRITE_PREFIXES = ("curated/kb/*", "kg/*", "staging/load/*")
+# ListBucket prefixes: a GetObject / HeadObject of a missing key answers 404 (not 403) only with
+# ListBucket; the load lists curated/kb/ and staging/review/ (D-115).
+GLUE_LIST_PREFIXES = ("curated/kb/*", "staging/review/*", "parsed/*")
 RDS_DATA_ACTIONS = (
     "rds-data:ExecuteStatement",
     "rds-data:BatchExecuteStatement",
@@ -202,4 +217,273 @@ def collect_sfn_role(
             ],
         )
     )
+    return role
+
+
+def _kms_via(
+    stack: Stack, key: kms.IKey, services: Sequence[str], *actions: str
+) -> iam.PolicyStatement:
+    return iam.PolicyStatement(
+        actions=list(actions),
+        resources=[key.key_arn],
+        conditions={
+            "StringEquals": {
+                "kms:ViaService": [svc + "." + stack.region + ".amazonaws.com" for svc in services]
+            }
+        },
+    )
+
+
+def _list_bucket(bucket: s3.IBucket, prefixes: Sequence[str]) -> iam.PolicyStatement:
+    return iam.PolicyStatement(
+        actions=["s3:ListBucket"],
+        resources=[bucket.bucket_arn],
+        conditions={"StringLike": {"s3:prefix": list(prefixes)}},
+    )
+
+
+def manifest_lambda_role(
+    scope: Construct, *, bucket: s3.IBucket, key: kms.IKey, log_group: logs.ILogGroup
+) -> iam.Role:
+    """`rqa-manifest-lambda`: read manifests/ (13 5.1)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "ManifestLambdaRole",
+        role_name=MANIFEST_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-manifest-lambda: ValidateManifest of rqa-ingest (07 8.2)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"], resources=[bucket.arn_for_objects("manifests/*")]
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["s3"], "kms:Decrypt"))
+    role.add_to_policy(_log_statement(log_group))
+    return role
+
+
+def parse_lambda_role(
+    scope: Construct,
+    *,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+    log_group: logs.ILogGroup,
+) -> iam.Role:
+    """`rqa-parse-lambda`: raw/ + parsed/ read, parsed/ + staging/review/ write (no delete),
+    registry GetItem / Query (13 5.1)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "ParseLambdaRole",
+        role_name=PARSE_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-parse-lambda (07 3)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"],
+            resources=[bucket.arn_for_objects(p) for p in PARSE_READ_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in PARSE_WRITE_PREFIXES],
+        )
+    )
+    role.add_to_policy(_list_bucket(bucket, PARSE_WRITE_PREFIXES))  # exists() of parsed/ keys
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["dynamodb:GetItem", "dynamodb:Query"], resources=[table_arn])
+    )
+    role.add_to_policy(
+        _kms_via(stack, key, ["s3", "dynamodb"], "kms:Decrypt", "kms:GenerateDataKey")
+    )
+    role.add_to_policy(_log_statement(log_group))
+    return role
+
+
+def glue_role(
+    scope: Construct,
+    *,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+    cluster_arn: str,
+    etl_secret_arn: str,
+) -> iam.Role:
+    """`rqa-glue` (Glue `rqa-load`, 07 9 · 13 5.1). No AWSGlueServiceRole."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "GlueRole",
+        role_name=GLUE_ROLE,
+        assumed_by=_service(stack, "glue.amazonaws.com"),
+        description="Glue job rqa-load (07 9)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"],
+            resources=[bucket.arn_for_objects(p) for p in GLUE_READ_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in GLUE_WRITE_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:DeleteObject"], resources=[bucket.arn_for_objects("curated/kb/*")]
+        )
+    )
+    role.add_to_policy(_list_bucket(bucket, GLUE_LIST_PREFIXES))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem"],
+            resources=[table_arn],
+        )
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=list(RDS_DATA_ACTIONS), resources=[cluster_arn]))
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["secretsmanager:GetSecretValue"], resources=[etl_secret_arn])
+    )
+    role.add_to_policy(
+        _kms_via(
+            stack, key, ["s3", "dynamodb", "secretsmanager"], "kms:Decrypt", "kms:GenerateDataKey"
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+            resources=[
+                stack.format_arn(
+                    service="logs",
+                    resource="log-group",
+                    resource_name="/aws-glue/*",
+                    arn_format=ArnFormat.COLON_RESOURCE_NAME,
+                )
+            ],
+        )
+    )
+    return role
+
+
+def ingest_sfn_role(
+    scope: Construct,
+    *,
+    function_arns: Sequence[str],
+    glue_job_name: str,
+    kb_arn: str,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+) -> iam.Role:
+    """`rqa-sfn-ingest`: the 2 Lambdas, Glue `rqa-load` .sync, KB ingestion, manifests/ +
+    staging/, the lock and registry finishing items (13 5.1)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "IngestSfnRole",
+        role_name=INGEST_SFN_ROLE,
+        assumed_by=_service(stack, "states.amazonaws.com"),
+        description="state machine rqa-ingest (07 8)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["lambda:InvokeFunction"],
+            resources=[a for arn in function_arns for a in (arn, arn + ":*")],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=[
+                "glue:StartJobRun",
+                "glue:GetJobRun",
+                "glue:GetJobRuns",
+                "glue:BatchStopJobRun",
+            ],
+            resources=[
+                stack.format_arn(service="glue", resource="job", resource_name=glue_job_name)
+            ],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["bedrock:StartIngestionJob", "bedrock:GetIngestionJob"], resources=[kb_arn]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject", "s3:PutObject"],
+            resources=[bucket.arn_for_objects(p) for p in ("manifests/*", "staging/*")],
+        )
+    )
+    role.add_to_policy(_list_bucket(bucket, ("manifests/*", "staging/*")))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:UpdateItem"],
+            resources=[table_arn],
+        )
+    )
+    role.add_to_policy(
+        _kms_via(stack, key, ["s3", "dynamodb"], "kms:Decrypt", "kms:GenerateDataKey")
+    )
+    return role
+
+
+def kb_main_role(
+    scope: Construct,
+    *,
+    bucket: s3.IBucket,
+    key: kms.IKey,
+    cluster_arn: str,
+    kb_secret_arn: str,
+    embedding_model_arn: str,
+) -> iam.Role:
+    """`rqa-kb-main`: the KB service role (bedrock, aws:SourceAccount + aws:SourceArn of a
+    knowledge base in this account; the KB's own ARN would be a cycle) (13 5.1)."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "KbMainRole",
+        role_name=KB_MAIN_ROLE,
+        assumed_by=iam.PrincipalWithConditions(
+            iam.ServicePrincipal("bedrock.amazonaws.com"),
+            {
+                "StringEquals": {"aws:SourceAccount": stack.account},
+                "ArnLike": {
+                    "aws:SourceArn": stack.format_arn(
+                        service="bedrock", resource="knowledge-base", resource_name="*"
+                    )
+                },
+            },
+        ),
+        description="Bedrock KB rqa-kb-main (07 12)",
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"], resources=[bucket.arn_for_objects("curated/kb/*")]
+        )
+    )
+    role.add_to_policy(_list_bucket(bucket, ("curated/kb/*",)))
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[embedding_model_arn])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement"],
+            resources=[cluster_arn],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["rds:DescribeDBClusters"], resources=[cluster_arn])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["secretsmanager:GetSecretValue"], resources=[kb_secret_arn])
+    )
+    role.add_to_policy(_kms_via(stack, key, ["s3", "secretsmanager"], "kms:Decrypt"))
     return role
