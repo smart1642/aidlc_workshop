@@ -15,6 +15,7 @@ ignores:
   - "**/node_modules/**"
   - ".venv/**"
   - "build/**"
+  - "infra/cdk/cdk.out/**" # synth output: Lambda assets carry third-party licence files (P02)
   - ".pytest_cache/**"
   - ".ruff_cache/**"
   - ".mypy_cache/**"
