@@ -5,7 +5,8 @@ Runtime container image (agent/Dockerfile, arm64, built by cdk-assets at deploy)
 Cognito User Pool of RqaData and the SPA client, Authorization header passed to the code, idle /
 max lifetime from context) -> SSM `/rqa/models/{node}` from config/models.yaml (D-100) and
 `/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2 (gateway, policy,
-tool Lambdas, memory, guardrails) is added by Q13 · Q14.
+tool Lambdas, memory, guardrails) is added by Q13 · Q14; Q17 adds the CI M2M client to the JWT
+inbound and the rerank values to `/rqa/infra/*`.
 """
 
 from __future__ import annotations
@@ -84,6 +85,15 @@ class AgentStack(Stack):
                 "RQA_RERANK_REGION": ctx.rerank_region,
                 "RQA_RERANK_MODEL_ARN": rerank_arn,
             }
+            # Q17 (D-166): the eval job reranks its retrieval pass the same way (eval.ci_env)
+            for var, value in rerank_env.items():
+                ssm.StringParameter(
+                    self,
+                    "Param-" + var[len("RQA_") :].lower(),
+                    parameter_name=naming.ssm_infra(var),
+                    string_value=value,
+                    description="rqa infra value (03-architecture.md 4.4)",
+                )
         acknowledge(
             role,
             "X-Ray, the ECR login token, Rerank (region condition) and PutMetricData (namespace "
@@ -101,8 +111,9 @@ class AgentStack(Stack):
             execution_role=role,
             network_configuration=agentcore.RuntimeNetworkConfiguration.using_public_network(),
             protocol_configuration=agentcore.ProtocolType.HTTP,
+            # Q17: the eval job's M2M client too (Memory skips it, D-084 · D-168)
             authorizer_configuration=agentcore.RuntimeAuthorizerConfiguration.using_cognito(
-                data.user_pool, [data.spa_client]
+                data.user_pool, [c for c in (data.spa_client, data.ci_client) if c is not None]
             ),
             request_header_configuration=agentcore.RequestHeaderConfiguration(
                 allowlisted_headers=[AUTH_HEADER]
