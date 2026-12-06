@@ -3,7 +3,11 @@
 Collect part (P02, feature `collect_sfn`): 4 collect Lambdas (Python 3.12 zip, arm64, role
 `rqa-collect-lambda`) on the bundle that `make build-lambdas` puts in build/lambda/collect ->
 state machine `rqa-collect` (role `rqa-sfn-collect`) -> SSM `/rqa/infra/collect_sfn_arn`. The
-User-Agent contact comes only from context `collector_contact` (D-028).
+User-Agent contact comes only from context `collector_contact` (D-028). Q01 adds
+`rqa-collect-reason`; Q03 (feature `playwright`, 06 14.3) adds the container Lambda
+`rqa-collect-browser` (Chromium + Korean fonts, ingest/collect/browser/Dockerfile, built by
+cdk-assets at deploy, role `rqa-collect-lambda`, memory from context `browser_memory_mb`), the
+browser states of the state machine and `RQA_COLLECT_BROWSER=on` on the collect Lambdas.
 
 Ingest part (P05):
 - feature `glue_load`: build/glue (`make build-lambdas`) -> data bucket `glue-assets/` (13 5.1:
@@ -24,6 +28,7 @@ from typing import Any
 from aws_cdk import Duration, RemovalPolicy, Size, Stack
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_glue as glue
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3_deployment as s3deploy
@@ -61,6 +66,11 @@ COLLECT_FUNCTIONS: dict[str, tuple[int, int]] = {
 # Q01 (06 14.5): reason summary, own role; shorter than the state machine task timeout (150 s)
 REASON_FUNCTION = "reason"
 REASON_SIZE = (1024, 120)
+# Q03 (06 14.3): browser container; timeout under the RenderPage task timeout (150 s)
+BROWSER_FUNCTION = "browser"
+BROWSER_DOCKERFILE = "ingest/collect/browser/Dockerfile"
+BROWSER_TIMEOUT_S = 120
+BROWSER_EPHEMERAL_MB = 1024
 
 
 def check_bundle(path: Path) -> Path:
@@ -126,6 +136,15 @@ class IngestStack(Stack):
             )
             for name in COLLECT_FUNCTIONS
         }
+        browser = ctx.feature("playwright")
+        if browser:
+            groups[BROWSER_FUNCTION] = logs.LogGroup(
+                self,
+                "Logs-" + BROWSER_FUNCTION,
+                log_group_name="/aws/lambda/" + naming.name("collect", BROWSER_FUNCTION),
+                retention=ctx.log_retention,
+                removal_policy=removal,
+            )
         role = roles.collect_lambda_role(
             self,
             bucket=data.bucket,
@@ -145,6 +164,8 @@ class IngestStack(Stack):
         }
         if ctx.collector_contact:
             env["RQA_COLLECTOR_CONTACT"] = ctx.collector_contact
+        if browser:
+            env["RQA_COLLECT_BROWSER"] = "on"  # targets: browser rows go to rqa-collect-browser
         for name, (memory, timeout) in COLLECT_FUNCTIONS.items():
             fn = lambda_.Function(
                 self,
@@ -174,6 +195,8 @@ class IngestStack(Stack):
             "AwsSolutions-IAM5",
         )
         self.functions[REASON_FUNCTION] = self._reason(ctx, data, code, env, removal)
+        if browser:
+            self.functions[BROWSER_FUNCTION] = self._browser(ctx, role, env, groups)
         sfn_role = roles.collect_sfn_role(
             self,
             function_arns=[f.function_arn for f in self.functions.values()],
@@ -181,7 +204,7 @@ class IngestStack(Stack):
         )
         acknowledge(
             sfn_role,
-            "Lambda version tails `:*` of the 5 collect functions and `rqa-ingest:*` executions.",
+            "Lambda version tails `:*` of the collect functions and `rqa-ingest:*` executions.",
             "AwsSolutions-IAM5",
         )
         machine = CollectStateMachine(
@@ -268,6 +291,37 @@ class IngestStack(Stack):
             "AwsSolutions-L1",
         )
         return fn
+
+    def _browser(
+        self,
+        ctx: Ctx,
+        role: iam.IRole,
+        env: dict[str, str],
+        groups: dict[str, logs.LogGroup],
+    ) -> lambda_.Function:
+        """`rqa-collect-browser` (Q03, 06 14.3): renders, writes nothing; same role (13 3.5)."""
+        return lambda_.DockerImageFunction(
+            self,
+            "Collect-" + BROWSER_FUNCTION,
+            function_name=naming.name("collect", BROWSER_FUNCTION),
+            code=lambda_.DockerImageCode.from_image_asset(
+                str(REPO_ROOT),
+                file=BROWSER_DOCKERFILE,
+                platform=ecr_assets.Platform.LINUX_ARM64,
+            ),
+            architecture=lambda_.Architecture.ARM_64,
+            role=role,
+            memory_size=ctx.browser_memory_mb,
+            timeout=Duration.seconds(BROWSER_TIMEOUT_S),
+            ephemeral_storage_size=Size.mebibytes(BROWSER_EPHEMERAL_MB),
+            log_group=groups[BROWSER_FUNCTION],
+            environment={
+                k: v
+                for k, v in env.items()
+                if k in ("RQA_ENV", "RQA_LOG_LEVEL", "RQA_COLLECTOR_CONTACT")
+            },
+            description="rqa collect browser: Playwright render (06-collect-dates.md 14.3)",
+        )
 
     def _log_group(self, ctx: Ctx, construct_id: str, name: str) -> logs.LogGroup:
         return logs.LogGroup(
