@@ -149,5 +149,7 @@ def test_q02_sources_bump_has_a_1_0_copy() -> None:
     hist = CONTRACTS / "examples/history"
     assert (hist / "sources@1.0.schema.json").is_file()
     assert (hist / "sources@1.0.json").is_file()
-    assert load_json(CONTRACTS / "sources.schema.json")["x-schema-version"] == "1.1"
+    # Q10 (D-045): 1.2 adds the optional doc row key `replaces`, with a 1.1 copy
+    assert (hist / "sources@1.1.schema.json").is_file()
+    assert load_json(CONTRACTS / "sources.schema.json")["x-schema-version"] == "1.2"
     assert cc.check(CONTRACTS) == []

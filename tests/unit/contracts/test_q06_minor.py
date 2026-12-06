@@ -41,7 +41,8 @@ def test_old_1_0_files_still_pass() -> None:
         old = load_json(CONTRACTS / "examples/history" / (name + "@1.0.json"))
         schema = load_json(CONTRACTS / (name + ".schema.json"))
         assert Draft202012Validator(schema).is_valid(old), name
-        assert schemas.schema_version_of(name + ".schema.json") == "1.1"
+        # sources is 1.2 since Q10 (doc row `replaces`)
+        assert schemas.schema_version_of(name + ".schema.json") in ("1.1", "1.2")
 
 
 def test_report_compared_table_is_optional_and_typed() -> None:

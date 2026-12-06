@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/sources.schema.json",
-  "x-schema-version": "1.1",
+  "x-schema-version": "1.2",
   "title": "config/sources.yaml",
-  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub, 파싱 method outline · parts_only(Q06). 다른 2차 칸(cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
+  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub, 파싱 method outline · parts_only(Q06). 1.2(Q10): 문서 행 replaces. 다른 2차 칸(cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -290,6 +290,16 @@
               "type": "string",
               "pattern": "^[a-z0-9_-]+$"
             }
+          },
+          "replaces": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?$"
+            },
+            "description": "이 문서가 대체하는 옛 문서의 doc_id 목록(D-045). 사람이 PR로. REPLACES 간선의 원천(Q10, 08-graph.md 4)"
           },
           "robots_override": {
             "type": "boolean",
