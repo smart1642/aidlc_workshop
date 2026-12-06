@@ -25,6 +25,13 @@
 
 ## 기록
 
+## 2026-12-06 13:00 · S7
+
+- 배경: Q16 평가 지표 전부·promptfoo 인젝션 세트 구현(D-145~D-147). 실제 모델·promptfoo 실행 전
+- 작업: 시작값 추가, 가짜 데이터로 보고서·인젝션 경로 실행(`make eval-qa GOLD=tests/unit/fixtures/qa_sample.jsonl SPLIT=all FAKE=1 YES=1` · `make eval-injection`)
+- 결과: 가짜 말뭉치·규칙 모델 기준 8문항 r10_strict 0.8 · mrr10_strict 0.7 · cand_recall_strict 0.8 · clause_key_acc 0.8 · graph_cite_rate 0.1429 · explore_token_ratio 0.0349 · 인젝션 25건 통과 23 · 실패 0 · 건너뜀 2(Q13 방어층)(경로 확인용 값, 실측 아님)
+- 후속: thresholds.yaml 새 키 eval.compare.min_discordant = 4(갈리는 문항 4개 이하는 유의하지 않음, 12 9.1) · eval.compare.alpha = 0.05 · eval.wilson_z = 1.96(95% 구간) · eval.lang_cells_min_items = 50(D-103). 실측은 H-141 · H-142 · H-47
+
 ## 2026-12-06 12:00 · S7
 
 - 배경: Q12 Strands Graph 6노드 + 호출 예산 구현(D-133~D-135). 실제 모델 호출 전

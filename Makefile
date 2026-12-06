@@ -141,7 +141,7 @@ FAKE ?=
 YES ?=
 CSV ?=
 RUN ?=
-.PHONY: check-gold eval-qa eval-dates eval-rerank golden
+.PHONY: check-gold eval-qa eval-dates eval-rerank golden eval-report eval-injection
 
 check-gold: ## Golden quotes in the source text: passed / failed / stale (GOLD=, SOURCE=fixture|aurora)
 	$(UV) run python tests/golden/check_gold.py --qa $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
@@ -157,6 +157,13 @@ eval-rerank: ## Q11 r@5 before/after rerank + rerank_fallback ratio (GOLD=, SPLI
 
 golden: ## Parse golden set (tests/golden/parse, synthetic, no AWS) = the parse-ci workflow (Q07)
 	$(UV) run pytest -p no:cacheprovider tests/golden/parse
+
+eval-report: ## Q16 full metric report over stored runs (RUNS="<run_id> [<run_id>]", GOLD=, INJ=, OUT=, MD=)
+	$(UV) run python -m eval.report $(RUNS) --golden $(or $(GOLD),tests/golden/qa/qa_gold.jsonl) \
+		$(if $(INJ),--injection $(INJ)) $(if $(OUT),--out $(OUT)) $(if $(MD),--md $(MD))
+
+eval-injection: ## Q16 injection set through the provider + checks (fake; OUT=). promptfoo itself: H-47
+	$(UV) run python -m eval.injection --fake $(if $(OUT),--out $(OUT))
 
 eval-dates: ## Date golden vs results: row table (CSV= or RUN=<collect run_id>, GOLD=)
 	$(UV) run python -m eval.run_dates --golden $(or $(GOLD),tests/golden/dates/dates_gold.csv) \

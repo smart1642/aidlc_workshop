@@ -59,7 +59,7 @@ aidlc_workshop/
 ├── glue/ · kg/                    ← Glue 적재(구간 · meta.clause · 그래프 · curated · 레지스트리 확정, P05) — Q08부터 abox-load · curated-build 두 작업 + clause_change · 그래프 ID · presence 스키마
 ├── tools/ · agent/                ← 도구 3개 · 에이전트 흐름 · 인용 검증 · Runtime 진입점 · 로컬 CLI · 컨테이너 정의 (P06)
 ├── web/api/ · web/spa/             ← 웹 API(FastAPI · 인증 · SSE 중계 · 컨테이너 정의) · 웹 화면(채팅 · 인용 카드 · 결과 CSV) (P07)
-├── eval/                          ← 표본·골든 재현 (P02) · 파싱 보고 표 (P04) · KB 스모크 (P05) · 평가 run_qa·run_dates·check_gold·judge·invariants (P08) · 파싱 골든 실행 parse_ci (Q07)
+├── eval/                          ← 표본·골든 재현 (P02) · 파싱 보고 표 (P04) · KB 스모크 (P05) · 평가 run_qa·run_dates·check_gold·judge·invariants (P08) · 파싱 골든 실행 parse_ci (Q07) · 지표 전부 보고서·비교·인젝션 세트 (Q16)
 └── (빈 코드 폴더)                 ← P00이 골격만: local/ (정본: 03-architecture.md 3절)
 ```
 
