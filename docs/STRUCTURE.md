@@ -45,7 +45,7 @@ aidlc_workshop/
 ├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml · 조항 규칙 clause_rules.yaml · 모델 ID models.yaml (코드가 읽는 데이터)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기) · scripts/ops/ 반출·복원 (P05)
-├── .github/                       ← CI · parse-ci(Q07) · Dependabot · PR 양식
+├── .github/                       ← CI · parse-ci(Q07) · 수동 배포 cd.yml·평가 eval.yml (Q17) · Dependabot · PR 양식
 ├── Makefile · pyproject.toml · uv.lock · .python-version · .env.example   ← 빌드·검사 (P00)
 ├── common/                        ← 공통 패키지 rqa_common (P00 골격 · P03 날짜 식별·결과 CSV)
 ├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
@@ -60,7 +60,7 @@ aidlc_workshop/
 ├── glue/ · kg/                    ← Glue 적재(구간 · meta.clause · 그래프 · curated · 레지스트리 확정, P05) — Q08부터 abox-load · curated-build 두 작업 + clause_change · 그래프 ID · presence 스키마 · 적재 게이트 · 무효화 · 개정 알림 (Q09) · Q10 YAML TBox 4종 · 그래프 SQL · TBox 게이트 · 간선 4종 · kg-propose 작업
 ├── tools/ · agent/                ← 도구 3개 · 에이전트 흐름 · 인용 검증 · Runtime 진입점 · 로컬 CLI · 컨테이너 정의 (P06)
 ├── web/api/ · web/spa/             ← 웹 API(FastAPI · 인증 · SSE 중계 · 컨테이너 정의) · 웹 화면(채팅 · 인용 카드 · 결과 CSV) (P07)
-├── eval/                          ← 표본·골든 재현 (P02) · 파싱 보고 표 (P04) · KB 스모크 (P05) · 평가 run_qa·run_dates·check_gold·judge·invariants (P08) · 파싱 골든 실행 parse_ci (Q07) · 지표 전부 보고서·비교·인젝션 세트 (Q16) · 알림 메일 형식 검사 (Q09) · 그래프 표본 판정 kg_sample (Q10)
+├── eval/                          ← 표본·골든 재현 (P02) · 파싱 보고 표 (P04) · KB 스모크 (P05) · 평가 run_qa·run_dates·check_gold·judge·invariants (P08) · 파싱 골든 실행 parse_ci (Q07) · 지표 전부 보고서·비교·인젝션 세트 (Q16) · 알림 메일 형식 검사 (Q09) · 그래프 표본 판정 kg_sample (Q10) · 평가 게이트·Runtime 대상·CI 환경 (Q17)
 └── (빈 코드 폴더)                 ← P00이 골격만: local/ (정본: 03-architecture.md 3절)
 ```
 

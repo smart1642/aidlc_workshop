@@ -486,7 +486,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | 도구 Lambda 리소스 정책 | 주체 `bedrock-agentcore.amazonaws.com` + `aws:SourceArn` = Gateway ARN |
 | 역할 claim | [1차] FastAPI가 `cognito:groups`를 직접 확인한다. [2차] Q13에서 Pre-token Lambda가 문자열 `rqa_role`(`user` · `reviewer` · `admin` · `dev`)을 넣고, 기계 클라이언트는 `client_id`로 가른다. Cedar가 `cognito:groups`를 바로 비교할 수 있으면 Lambda 생략(확인 필요) |
 | Cedar P1 | `rqa_role`이 있는 사용자 → 읽기 도구 10종 permit |
-| Cedar P2 | 등록된 기계 클라이언트(`client_id`) permit |
+| Cedar P2 | 등록된 기계 클라이언트(`client_id`) permit. Q17: 기능 `oidc_ci`가 켜지면 평가 M2M 클라이언트 `rqa-ci-m2m`을 등록하고 Gateway JWT 허용 클라이언트에도 넣는다(`--target runtime`에서 Runtime이 그 토큰으로 Gateway를 부름, D-168) |
 | Cedar P3 | `graph_neighbors`의 `context.input.depth > 2` forbid |
 | Cedar P4 | `search_clauses`의 `context.input.top_k > 10` forbid |
 | Cedar P5 | `search_clauses`의 `kb == "compare"`는 dev·admin·기계 클라이언트 외 forbid. R07 전에는 허용된 호출도 도구가 `INVALID`로 거부한다(D-059) |

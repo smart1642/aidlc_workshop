@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from aws_cdk import App, Stack
 from aws_cdk import aws_s3 as s3
-from conftest import ACCOUNT, CDK_DIR, OTHER_ACCOUNT, Synth
+from conftest import ACCOUNT, CDK_DIR, GITHUB_REPO, OTHER_ACCOUNT, Synth
 
 from rqa_cdk.config import Ctx
 from rqa_cdk.constructs.aurora_ddl import RQA_COMMON_FILES, build_bundle
@@ -27,7 +27,15 @@ def _app_with_open_bucket(level: str) -> tuple[App, object]:
     stack = Stack(app, "S")
     s3.Bucket(stack, "B")  # no SSL policy, no access logs: AwsSolutions findings
     plugin = apply_nag(
-        app, Ctx.from_mapping({"account": ACCOUNT, "allowed_accounts": ACCOUNT, "nag_level": level})
+        app,
+        Ctx.from_mapping(
+            {
+                "account": ACCOUNT,
+                "allowed_accounts": ACCOUNT,
+                "github_repo": GITHUB_REPO,
+                "nag_level": level,
+            }
+        ),
     )
     return app, plugin
 

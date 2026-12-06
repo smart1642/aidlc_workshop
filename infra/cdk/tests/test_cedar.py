@@ -137,3 +137,28 @@ def test_policies_validate_against_the_schema() -> None:
 def test_a_broken_policy_fails_validation() -> None:
     broken = TEXT.replace("context.input.depth > 2", 'context.input.depth > "2"')
     assert not cedarpy.validate_policies(broken, json.dumps(_schema())).validation_passed
+
+
+# --- Q17: the eval job's M2M client `rqa-ci-m2m` (D-168) -----------------------------------------
+
+
+def test_eval_client_reads_every_tool_within_limits() -> None:
+    for full in cedar.tool_actions():
+        tool = full.split("___", 1)[1]
+        assert _allowed("m2m", tool, {}), tool
+
+
+def test_m2m_is_refused_when_not_registered() -> None:
+    plain = "\n".join(cedar.policies(GW).values())  # oidc_ci off: no machine client
+    full = next(a for a in cedar.tool_actions() if a.endswith("___search_clauses"))
+    for who in ("m2m", "other_client"):
+        request = {
+            "principal": 'AgentCore::OAuthUser::"' + who + '"',
+            "action": 'AgentCore::Action::"' + full + '"',
+            "resource": 'AgentCore::Gateway::"' + GW + '"',
+            "context": {"input": {"query": "일탈"}},
+        }
+        result = cedarpy.is_authorized(request, plain, ENTITIES)
+        assert result.decision == cedarpy.Decision.Deny, who
+    # a registered user still reads with the same policy set
+    assert _allowed("user", "search_clauses", {"query": "일탈"})

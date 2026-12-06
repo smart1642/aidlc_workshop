@@ -4,7 +4,9 @@
 #   1. No committed .env file (only .env.example).
 #   2. No secret-looking value (cloud keys, API keys, private keys, tokens) in tracked files.
 #   3. No tracked file under an internal-only folder (internal/, private/, 사내/).
-#   4. GitHub Actions pinned to a full commit SHA; no workflow asks for write permissions.
+#   4. GitHub Actions pinned to a full commit SHA. Write permission only as `id-token: write` at job level
+#      (indented, not the top `permissions:`) in cd.yml and eval.yml (OIDC, Q17, 13-infra-security-ops.md 7.1
+#      #7); no `write-all`; no `pull_request_target` or `workflow_run` trigger.
 #   5. No real AWS account id in an ARN or an account field; only the documented examples 111111111111 and
 #      123456789012 are allowed (inputs/design/13_personal_overrides.md 2).
 #   6. Fixture size and format (agent-docs/design/15-test-strategy.md 8 #11): files under tests/, */tests/ and
@@ -102,7 +104,18 @@ while IFS= read -r f; do
     case "$ref" in ./*) continue ;; esac
     printf '%s' "$ref" | grep -Eq '@[0-9a-f]{40}$' || report action "$f ($ref is not pinned to a commit SHA)"
   done < <(grep -E '^\s*-?\s*uses:' "$f")
-  if grep -Eq '^\s*[a-z-]+:\s*write\s*$|^\s*permissions:\s*write-all' "$f"; then report perms "$f (write permission)"; fi
+  base=${f##*/}
+  while IFS= read -r line; do
+    key=${line%%:*}; indent=${key%%[! ]*}; key=${key#"$indent"}
+    if [ "$key" = id-token ] && [ "${#indent}" -ge 6 ] && { [ "$base" = cd.yml ] || [ "$base" = eval.yml ]; }; then
+      continue
+    fi
+    report perms "$f ($key: write; only job-level id-token: write in cd.yml / eval.yml)"
+  done < <(grep -E '^ *[a-z-]+: *write *(#.*)?$' "$f")
+  if grep -Eq 'write-all' "$f"; then report perms "$f (write-all)"; fi
+  if grep -Eq '^\s*-?\s*(pull_request_target|workflow_run)\b' "$f"; then
+    report perms "$f (pull_request_target / workflow_run trigger)"
+  fi
 done <<< "$files"
 
 # 6. fixtures: size and format

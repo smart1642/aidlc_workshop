@@ -1,0 +1,76 @@
+name: eval
+
+# Manual evaluation gate of `main` (12-eval.md 9.3, 13-infra-security-ops.md 9.1, EV-11,
+# D-087 · D-088 · D-102 · D-166 · D-167). Never on merge. No environment: the job assumes
+# `rqa-ci-github` by OIDC with sub = repo:<owner>/<repo>:ref:refs/heads/main (13 5.2).
+# Run it after a deploy (cd.yml, H-49); a failed gate = a failed job = release on hold.
+# Agents write this file but never run it (it calls the deployed Runtime, Bedrock and Aurora).
+#
+# Repository secret (never in this file, the log is public): AWS_EVAL_ROLE_ARN (rqa-ci-github).
+# Every other value comes from SSM /rqa/infra/* (eval.ci_env, masked before it is written).
+#
+# Steps: job environment -> run_qa --target runtime --split all --save all (check_gold on Aurora,
+# retrieval pass, Runtime answers with the M2M token, grading; results to Aurora and S3 eval/)
+# -> injection set (deterministic defense layers, no model call, D-167; the model-behavior
+# promptfoo run stays a person's, H-47 · H-141) -> gate against eval/baselines/qa_all.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One evaluation at a time (one budget per run).
+concurrency:
+  group: rqa-eval
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write # OIDC for rqa-ci-github only
+    env:
+      AWS_REGION: ap-northeast-2
+      CI_OUT: eval/out/ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: true
+      - name: Sync
+        run: make sync
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_EVAL_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+      - name: Job environment (SSM /rqa/infra, secret ARNs)
+        run: |
+          uv run --locked python -m eval.ci_env --region "$AWS_REGION" --out "$GITHUB_ENV" \
+            --secret RQA_AURORA_READONLY_SECRET_ARN=rqa/aurora-readonly \
+            --secret RQA_AURORA_SECRET_ARN=rqa/aurora-logwriter \
+            --secret RQA_CI_COGNITO_SECRET_ARN=rqa/ci-cognito
+      - name: Q&A golden set against the Runtime
+        run: |
+          mkdir -p "$CI_OUT"
+          uv run --locked python -m eval.run_qa --target runtime --split all --save all --yes
+          # eval/out also holds check_gold_<run_id>.json; the stored run is <run_id>.json
+          run=$(ls -t eval/out/*.json | grep -v '/check_gold_' | head -n 1)
+          echo "RQA_GATE_RUN=$run" >> "$GITHUB_ENV"
+      - name: Injection set (defense layers)
+        # Failed cases are counted by the gate, so a failure here does not stop the job.
+        run: uv run --locked python -m eval.injection --fake --out "$CI_OUT/injection.json" || [ $? -eq 1 ]
+      - name: Gate
+        run: |
+          uv run --locked python -m eval.gate --run "$RQA_GATE_RUN" \
+            --injection "$CI_OUT/injection.json" --out "$CI_OUT/gate.json" | tee "$CI_OUT/gate.txt"
+          status=${PIPESTATUS[0]}
+          { echo '## Evaluation gate'; echo '```'; cat "$CI_OUT/gate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

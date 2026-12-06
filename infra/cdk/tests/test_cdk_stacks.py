@@ -215,10 +215,13 @@ def test_secrets_five_users_law_api_and_managed_master(dev: Synth) -> None:
         "rqa/aurora-kb",
         "rqa/aurora-logwriter",
         "rqa/aurora-readonly",
+        "rqa/ci-cognito",  # Q17 (phase 2): CDK puts the M2M client values, no generator
         "rqa/law-api",
     ]
     for s in secrets:
         assert "KmsKeyId" in s["Properties"]
+        if s["Properties"]["Name"] == "rqa/ci-cognito":
+            continue
         generator = s["Properties"]["GenerateSecretString"]
         if s["Properties"]["Name"].startswith("rqa/aurora-"):
             assert generator["ExcludePunctuation"] is True

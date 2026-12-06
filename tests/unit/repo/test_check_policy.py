@@ -1,4 +1,5 @@
-"""scripts/check-policy.sh checks 6 (fixture size and format, 15-test-strategy 8 #11) and 7 (CDK).
+"""scripts/check-policy.sh checks 4 (workflows), 6 (fixture size and format,
+15-test-strategy 8 #11), 7 (CDK) and 8 (sources).
 
 Runs the real script inside a throw-away git repository (no network).
 """
@@ -132,3 +133,38 @@ def test_sources_rules_ignore_comments_and_other_files(tmp_path: Path) -> None:
     }
     result = _run(_repo(tmp_path, files))
     assert result.returncode == 0, result.stdout
+
+
+# --- 4. workflow permissions and triggers (Q17, 13-infra-security-ops.md 7.1 #7) ---
+SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+JOB_OIDC = (
+    "on:\n  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n  run:\n"
+    "    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n"
+    "      id-token: write # OIDC\n    steps:\n      - uses: actions/checkout@" + SHA + "\n"
+)
+
+
+@pytest.mark.parametrize("name", ["cd.yml", "eval.yml"])
+def test_job_level_id_token_write_passes_in_cd_and_eval(tmp_path: Path, name: str) -> None:
+    root = _repo(tmp_path, {".github/workflows/" + name: JOB_OIDC.encode()})
+    result = _run(root)
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("ci.yml", JOB_OIDC),  # id-token only in cd.yml / eval.yml
+        ("cd.yml", JOB_OIDC.replace("      id-token: write", "      contents: write")),
+        ("cd.yml", "permissions:\n  id-token: write\n"),  # top level, not a job
+        ("eval.yml", "permissions: write-all\n"),
+        ("cd.yml", JOB_OIDC.replace("  workflow_dispatch:", "  pull_request_target:")),
+        ("eval.yml", JOB_OIDC.replace("  workflow_dispatch:", "  workflow_run:")),
+        ("cd.yml", JOB_OIDC.replace("@" + SHA, "@v7")),
+    ],
+)
+def test_bad_workflow_permissions_fail(tmp_path: Path, name: str, text: str) -> None:
+    root = _repo(tmp_path, {".github/workflows/" + name: text.encode()})
+    result = _run(root)
+    assert result.returncode != 0
+    assert ".github/workflows/" + name in result.stdout

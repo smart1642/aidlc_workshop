@@ -17,6 +17,7 @@ CDK_INTERNAL_ROLE_PREFIXES = (
     "CognitoCallbackProviderframeworkonEventServiceRole",  # Provider framework (P07)
     "GatewayServiceRole",  # Gateway L2 (Q13): lambda:InvokeFunction on the two tool functions
     "QaMemoryServiceRole",  # agentcore.Memory L2 execution role for its built-in strategy (Q14)
+    "AWS679f53fac002430cb0da5b7982bd2287",  # AwsCustomResource reading the M2M secret (Q17)
 )
 RQA_ROLES = {
     roles.DDL_LAMBDA_ROLE,
@@ -34,6 +35,8 @@ RQA_ROLES = {
     roles.WEB_API_ROLE,
     roles.WEBCFG_LAMBDA_ROLE,
     roles.SCHEDULER_ROLE,
+    roles.CI_GITHUB_ROLE,  # Q17 (phase 2 feature oidc_ci)
+    roles.CD_GITHUB_ROLE,
 }
 # Actions that only accept Resource "*" (13 5). P06: X-Ray, the ECR login token and
 # PutMetricData (namespace condition) of `rqa-qa-runtime`.

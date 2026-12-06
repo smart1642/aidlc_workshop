@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from conftest import ACCOUNT, Synth
+from conftest import ACCOUNT, GITHUB_REPO, Synth
 
 from rqa_cdk import naming
 from rqa_cdk.config import Ctx
@@ -13,7 +13,9 @@ LAYER = {"RqaSecurity": "common", "RqaNetwork": "common", "RqaData": "data"}
 
 
 def test_name_rules() -> None:
-    c = Ctx.from_mapping({"account": ACCOUNT, "allowed_accounts": ACCOUNT})
+    c = Ctx.from_mapping(
+        {"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO}
+    )
     assert naming.name("aurora", "ddl") == "rqa-aurora-ddl"
     assert naming.bucket(c, "data") == "rqa-data-" + ACCOUNT
     assert naming.secret("aurora-etl") == "rqa/aurora-etl"

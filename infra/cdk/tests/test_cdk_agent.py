@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from aws_cdk import App, Stack
-from conftest import ACCOUNT, Synth
+from conftest import ACCOUNT, GITHUB_REPO, Synth
 
 from rqa_cdk import models, naming
 from rqa_cdk.config import ContextError, Ctx
@@ -119,8 +119,12 @@ def test_cognito_in_data(dev: Synth) -> None:
     assert pool["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"] is True
     assert pool["MfaConfiguration"] == "OPTIONAL"
     assert pool["EnabledMfas"] == ["SOFTWARE_TOKEN_MFA"]
-    client = _one(dev, "RqaData", "AWS::Cognito::UserPoolClient")
-    assert client["ClientName"] == "rqa-spa"
+    clients = {
+        c["Properties"]["ClientName"]: dict(c["Properties"])
+        for c in dev.resources("RqaData", "AWS::Cognito::UserPoolClient").values()
+    }
+    assert set(clients) == {"rqa-spa", "rqa-ci-m2m"}  # + the eval M2M client (Q17, phase 2)
+    client = clients["rqa-spa"]
     assert client["GenerateSecret"] is False
     assert client["AllowedOAuthFlows"] == ["code"]
     assert client["CallbackURLs"] == ["http://localhost:5173/"]
@@ -141,7 +145,7 @@ def test_cognito_in_data(dev: Synth) -> None:
 def test_cognito_domain_prefix_override_and_checks(synth: Any) -> None:
     s = synth(cognito_domain_prefix="rqa-test-login")
     assert _one(s, "RqaData", "AWS::Cognito::UserPoolDomain")["Domain"] == "rqa-test-login"
-    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT}
+    base = {"account": ACCOUNT, "allowed_accounts": ACCOUNT, "github_repo": GITHUB_REPO}
     for bad in ("Rqa-Upper", "my-cognito-x", "-x", "a" * 64):
         with pytest.raises(ContextError, match="cognito_domain_prefix"):
             Ctx.from_mapping({**base, "cognito_domain_prefix": bad})
@@ -383,7 +387,8 @@ def test_cedar_policies_on_the_engine(dev: Synth) -> None:
         p["Properties"]["Name"]: p["Properties"]
         for p in dev.resources("RqaAgent", "AWS::BedrockAgentCore::Policy").values()
     }
-    assert sorted(pols) == ["rqa_gw_p1", "rqa_gw_p3", "rqa_gw_p4", "rqa_gw_p5"]  # no M2M yet
+    # P2: the eval M2M client of Q17 (feature oidc_ci, on in phase 2, D-168)
+    assert sorted(pols) == ["rqa_gw_p1", "rqa_gw_p2", "rqa_gw_p3", "rqa_gw_p4", "rqa_gw_p5"]
     assert all(p["ValidationMode"] == "FAIL_ON_ANY_FINDINGS" for p in pols.values())
     p3 = json.dumps(pols["rqa_gw_p3"]["Definition"])
     assert "graph_neighbors" in p3

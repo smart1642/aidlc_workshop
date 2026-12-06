@@ -1,7 +1,7 @@
 """Q&A evaluation run (agent-docs/design/12-eval.md 4.1 · 4.2 · 6, EV-02 · EV-03 · EV-05).
 
     uv run python -m eval.run_qa --golden tests/golden/qa/qa_gold.jsonl --split dev|test|all \
-        [--target local] [--run-id RUN] [--lang ko|en] [--no-grade] [--profile aws] \
+        [--target local|runtime] [--run-id RUN] [--lang ko|en] [--no-grade] [--profile aws] \
         [--save local|all] [--baseline FILE] [--replay RUN] [--fake] [--yes] \
         [--fixture-dir DIR] [--top30] [--search-type HYBRID|SEMANTIC]
 
@@ -20,7 +20,9 @@ scores (facts) -> ⑤ LLM grading (`eval.judge`, skipped by `--no-grade`) -> ⑥
   a new run with `replay_of`.
 - `--top30` also stores the top 30 per item; `--search-type SEMANTIC` switches the KB adapter
   (GR-17: compare two runs with `python -m eval.ablation`).
-- `--target runtime` (Cognito M2M to the deployed Runtime) is Q17.
+- `--target runtime` (Q17, a person or `eval.yml`): answers from the deployed Runtime with the CI
+  client's Cognito M2M token (`eval.runtime_target`); retrieval, clause texts and grading stay in
+  this process as with `--target local`. Not with `--fake`.
 
 Exit: 0 done · 1 the run failed (judge errors over `eval.judge_error_max`, check_gold over its
 limit) · 2 bad usage / configuration.
@@ -603,10 +605,27 @@ def _aws_parts(cfg: RunConfig, save_all: bool) -> tuple[QaAgent, TextSource, Any
     if rt.object_store is None:  # pragma: no cover
         raise ConfigError("the runtime profile has no object_store adapter")
     source = AuroraSource(wiring.deps.tools.deps.sql, rt.object_store)  # pragma: no cover
-    agent = LocalAgent(wiring)  # pragma: no cover
+    agent: QaAgent = LocalAgent(wiring)  # pragma: no cover
+    if cfg.target == "runtime":  # pragma: no cover - Q17: answers from the deployed Runtime
+        from eval.runtime_target import RuntimeAgent, runtime_parts
+
+        agent = RuntimeAgent(wiring, runtime_parts(_secret_reader()))
     sql = wiring.log_sql if save_all else None  # pragma: no cover
     s3 = rt.object_store if save_all else None  # pragma: no cover
     return agent, source, rt.llm, sql, s3  # pragma: no cover
+
+
+def _secret_reader() -> Callable[[str], str]:  # pragma: no cover - AWS only
+    import boto3
+
+    from rqa_common.config import settings
+
+    client = boto3.client("secretsmanager", region_name=settings().get("region"))
+
+    def read(secret_id: str) -> str:
+        return str(client.get_secret_value(SecretId=secret_id)["SecretString"])
+
+    return read
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -654,8 +673,8 @@ def main(
     try:
         if cfg.run_id and not ids.EVAL_RUN_ID_RE.match(cfg.run_id):
             raise InvalidError("--run-id must look like eval-qa-YYYYMMDDTHHMMSSZ-<sha7>")
-        if args.target == "runtime":
-            raise ConfigError("--target runtime is Q17 (Cognito M2M); use --target local")
+        if args.target == "runtime" and (args.fake or agent is not None):
+            raise ConfigError("--target runtime calls the deployed Runtime: no --fake")
         if args.replay and not ids.EVAL_RUN_ID_RE.match(args.replay):
             raise InvalidError("--replay takes an eval run_id")
         if args.replay:

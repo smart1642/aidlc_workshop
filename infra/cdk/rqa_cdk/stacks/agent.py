@@ -17,7 +17,9 @@ Q11 rerank (on the tool Lambdas behind the Gateway), Q14 Guardrails G1 · G2 (fe
 `guardrails`) and Memory (feature `memory`) in `constructs/guard_memory.py`, Q09 Guardrails G3
 `rqa-ingest-guard` (feature `ingest_guard`, used by RqaIngest), Q05 the Harness
 `rqa_collect_harness` of the collect AI assist (layer + feature `harness`, off until a person
-deploys it once, H-42; RqaIngest reads `harness_arn`).
+deploys it once, H-42; RqaIngest reads `harness_arn`). Q17: the CI M2M client `rqa-ci-m2m` is
+allowed by the Runtime and the Gateway (Cedar P2; Memory skips it) and the rerank values go to
+`/rqa/infra/*` for the eval job.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from typing import Any
 
 from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_bedrockagentcore as agentcore
+from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
@@ -162,9 +165,11 @@ class AgentStack(Stack):
         if ctx.feature("gateway"):
             self._gateway(ctx, data)
         if ctx.feature("policy"):
-            self._policies()
+            self._policies(data)
         if ctx.feature("runtime"):
             self._runtime(ctx, data)
+        if ctx.feature("rerank"):
+            self._rerank_infra(ctx)
         if ctx.feature("harness"):
             self._harness(ctx)
 
@@ -291,7 +296,7 @@ class AgentStack(Stack):
             description="rqa read tools (09-retrieval-agent.md 10)",
             protocol_configuration=agentcore.GatewayProtocol.mcp(),
             authorizer_configuration=agentcore.GatewayAuthorizer.using_cognito(
-                user_pool=data.user_pool, allowed_clients=[data.spa_client]
+                user_pool=data.user_pool, allowed_clients=self._jwt_clients(data)
             ),
             policy_engine_configuration=engine,
         )
@@ -324,10 +329,35 @@ class AgentStack(Stack):
             description="rqa infra value (03-architecture.md 4.4)",
         )
 
-    def _policies(self) -> None:
+    @staticmethod
+    def _jwt_clients(data: DataStack) -> list[cognito.IUserPoolClient]:
+        """The SPA client, plus the eval job's M2M client `rqa-ci-m2m` when feature oidc_ci made
+        it (Q17, D-168): `run_qa --target runtime` calls the Runtime with the M2M token and the
+        Runtime calls the Gateway with that same token (`Wiring.for_token`)."""
+        return [c for c in (data.spa_client, data.ci_client) if c is not None]
+
+    def _rerank_infra(self, ctx: Ctx) -> None:
+        """Q17 (D-166): the eval job reranks its in-process retrieval pass the same way as the
+        tools (eval.ci_env reads these), wherever the tools run (Runtime or tool Lambdas)."""
+        values = {
+            "RQA_RERANK_REGION": ctx.rerank_region,
+            "RQA_RERANK_MODEL_ARN": rerank_model_arn(self, ctx.rerank_region),
+        }
+        for var, value in values.items():
+            ssm.StringParameter(
+                self,
+                "Param-" + var[len("RQA_") :].lower(),
+                parameter_name=naming.ssm_infra(var),
+                string_value=value,
+                description="rqa infra value (03-architecture.md 4.4)",
+            )
+
+    def _policies(self, data: DataStack) -> None:
         if self.policy_engine is None or self.gateway is None:
             raise ContextError("feature policy needs feature gateway")
-        for key, statement in cedar.policies(self.gateway.gateway_arn).items():
+        # Q17: P2 permits the eval M2M client (and P5 lets it through) when it exists
+        machine = [data.ci_client.user_pool_client_id] if data.ci_client is not None else []
+        for key, statement in cedar.policies(self.gateway.gateway_arn, machine).items():
             agentcore.Policy(
                 self,
                 "Policy-" + key,
@@ -394,8 +424,9 @@ class AgentStack(Stack):
             execution_role=role,
             network_configuration=agentcore.RuntimeNetworkConfiguration.using_public_network(),
             protocol_configuration=agentcore.ProtocolType.HTTP,
+            # Q17: the eval job's M2M client too (Memory skips it, D-084 · D-168)
             authorizer_configuration=agentcore.RuntimeAuthorizerConfiguration.using_cognito(
-                data.user_pool, [data.spa_client]
+                data.user_pool, self._jwt_clients(data)
             ),
             request_header_configuration=agentcore.RequestHeaderConfiguration(
                 allowlisted_headers=[AUTH_HEADER]

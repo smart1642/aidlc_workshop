@@ -21,6 +21,8 @@ PY39_DIR := build/py39
 # make synth (P01): fake account and phase (03-architecture.md 7.3). PHASE 2 from Q01 (14 3.3).
 SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 2
+# Fake repository for the GitHub OIDC roles (feature oidc_ci, phase 2, Q17); a real one is -c only.
+SYNTH_GITHUB_REPO ?= example-owner/rqa
 
 .PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit web web-local
 LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore export-full
@@ -78,7 +80,8 @@ build-images: ## arm64 container images, tag :local (people only; RIE smoke in d
 
 synth: build-lambdas ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
 	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \
-	  -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)
+	  -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE) \
+	  -c github_repo=$(SYNTH_GITHUB_REPO)
 	@ls infra/cdk/cdk.out/*.template.json | sed 's|.*/|synth: |'
 
 web: ## SPA: npm ci, contract types up to date, eslint+prettier, tsc, vitest (lines 80%), build + dist checks
