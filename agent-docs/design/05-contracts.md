@@ -536,6 +536,7 @@ FastAPI와 SPA가 만드는 오류는 새 코드를 만들지 않고 8종으로 
 | Q09 | manifest · 레지스트리 | `action = invalidate` · `trigger = reprocess` · `reason` · `version_id` · `force_reprocess` · `trust` 읽기 쓰기 시작 · `doc_status = invalid` 전환과 curated 삭제 · 무효화 뒤 다시 잇기·구간 닫기 · `result_code` `LOAD_HELD` · 속성 `notified_at` | D-042 · D-076 |
 | Q09 | 검토 | `review.item.kind` `guardrails`(적재 `Guardrails G3`, `rqa-ingest-guard`) | — |
 | Q10 | 그래프 | `kg.edge` 행 `ISSUED_BY` · `REPLACES` · `REFERENCES` · `ABOUT` · 판 → 판 `SUPERSEDES` · `kg.node` 라벨 `Agency` · `Topic` · `ExternalRef`(시점 없는 노드는 `valid_from = 0`) · `kg.judgement` 행 · `window_state` `conflict` · `same_date_review` · `REFERENCES` `props.dst_clause_key` · `review.item.kind` `about_rejected` | D-080 |
+| Q10 | `sources.yaml` | 문서 행 선택 칸 `replaces`(고유 `doc_id` 배열)를 스키마에 넣음 → `sources` 1.2. P05 행에 적었지만 스키마에 없던 것을 따라잡음(이력 `contracts/examples/history/sources@1.1.*`) | D-045 · D-153 ② |
 | Q10 | 값 목록 | `l3_status` 값 `human_verified` · `human_rejected`. `how`·간선 `source`의 값 `human`은 `08-graph.md`가 정본이다 | D-078 |
 | Q10 | S3 · SSM | `kg/staging/` · `kg/proposals/` · `kg/judgement/` · `kg/export/run_id={run_id}/` · `kg/presence.json` 선택 키(`edges_draft` · `degree_max` 등) · SSM 키 `/rqa/models/kg_propose` · `kg_verify` | D-077 · D-019 |
 | Q11 | tool_outputs · 도구 입력 | `search_clauses` 선택 입력 `query_translated` · 출력 `score_source = rerank` · `rerank_fallback` · `items[].dup_of` · `dup_members[]` · `match` · `applied_filter.agency_relaxed` → `search_clauses` 1.2 / `kb_metadata` 1.1 선택 `codes[]` · `dup_group` | D-082 · D-060 · D-132 |

@@ -61,7 +61,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 - 1차·2차는 만드는 순서다. 노드 이름(`query`·`router`·`compose`·`verify`)과 SSM 키는 1차와 2차에 같고, 2차는 노드와 계층을 끼워 넣기만 한다(받은 09 §1).
 - 원칙: 시점·상태 필터, 재검색, 종료, 도구 예산, 인용 검증은 코드가 정한다. LLM은 판단 재료(검색어·도구 선택·문장)만 낸다(받은 P06).
 - 계약(도구 이름·인자·출력 칸·SSE·오류 코드)의 정본은 `05-contracts.md`다. 이 문서는 그 값을 만드는 규칙을 적고, 같은 표를 되풀이하지 않는다.
-- 숫자 상한·문턱은 모두 시작값이고 `config/thresholds.yaml` 한 곳에 둔다(읽기 `rqa_common.config.thresholds()`). 예외는 그래프 탐색 상한(`hopLimit`·`revisionMaxDepth` 등)으로 `kg/kg_schema.yaml`의 `defaults`에 두고 1차는 `tools/graph/impl.py` 상수다(D-102, `08-graph.md`). 바꾸면 값과 이유를 `docs/worklog.md`에 한 줄 남긴다.
+- 숫자 상한·문턱은 모두 시작값이고 `config/thresholds.yaml` 한 곳에 둔다(읽기 `rqa_common.config.thresholds()`). 예외는 그래프 탐색 상한(`hopLimit`·`revisionMaxDepth` 등)으로 `kg/kg_schema.yaml`의 `defaults`에 둔다. 1차는 `tools/graph/impl.py`가 따로 들고 있었고 Q10부터 `defaults`에서 읽는다(D-102 · D-153 ③, `08-graph.md`). 바꾸면 값과 이유를 `docs/worklog.md`에 한 줄 남긴다.
 
 ## 1. 1차 흐름과 상한
 
