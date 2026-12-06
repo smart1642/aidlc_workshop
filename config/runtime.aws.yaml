@@ -3,3 +3,5 @@
 ports:
   object_store: s3
   registry: dynamodb
+  llm: bedrock             # P06 (Runtime only)
+  vector_search: bedrock_kb  # P06 (Runtime only; RQA_KB_ID)

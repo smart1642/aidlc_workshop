@@ -126,7 +126,13 @@ def test_profile_aws_builds_both_adapters(aws: Any, monkeypatch: pytest.MonkeyPa
     assert isinstance(rt.object_store, S3ObjectStore)
     assert isinstance(rt.registry, DynamoRegistry)
     assert rt.registry.table == TABLE
-    assert rt.llm is None
+    # P06 adds llm / vector_search; building them needs no KB ID, region or AWS call.
+    from rqa_common.adapters.bedrock import BedrockLLM
+    from rqa_common.adapters.bedrock_kb import BedrockKb
+
+    assert isinstance(rt.llm, BedrockLLM)
+    assert isinstance(rt.vector_search, BedrockKb)
+    assert rt.sql is None
 
 
 def test_missing_names_and_value_conversion(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -156,6 +156,11 @@ def _lazy(module: str, attr: str) -> AdapterFactory:
 # AWS adapters added by P02 (03-architecture.md 5). Later cards add theirs the same way.
 register_adapter("object_store", "s3", _lazy("rqa_common.adapters.s3", "S3ObjectStore"))
 register_adapter("registry", "dynamodb", _lazy("rqa_common.adapters.dynamodb", "DynamoRegistry"))
+# P06: the agent's model and KB search.
+register_adapter("llm", "bedrock", _lazy("rqa_common.adapters.bedrock", "BedrockLLM"))
+register_adapter(
+    "vector_search", "bedrock_kb", _lazy("rqa_common.adapters.bedrock_kb", "BedrockKb")
+)
 
 
 def registered_adapters() -> dict[str, list[str]]:
