@@ -21,3 +21,19 @@ collect:
   hash_min_text_chars: 200      # below: content_hash = file_sha, hash_basis = file
   failed_source_ratio: 0.5      # FAILED sources / sources >= this -> COLLECT_FAILED
   html_sniff_bytes: 1024        # head scanned for <html / <!DOCTYPE
+
+dates:
+  # 06-collect-dates.md 10.1 · 10.2 · 10.4 · 10.5 (P03). Changing one: a line in docs/worklog.md.
+  text_head_chars: 6000         # body head passed to identify_dates
+  text_tail_chars: 3000         # body tail (empty when the body is shorter than head + tail)
+  min_year: 1950                # dates before 1950-01-01 are not read (before_min_year)
+  conflict_days: 7              # same-rank dates further apart than this -> date_conflict
+  label_window_chars: 120       # date_rules page rule: first date within this after the label
+  low_confidence: 0.8           # below: yellow mark on screen, "possibly" in answers
+  confidence:                   # start value per date_basis (10.2)
+    api_field: 0.95
+    text_effective: 0.95
+    page_field: 0.9
+    text: 0.8
+    file_name: 0.7
+    collection: 0.3
