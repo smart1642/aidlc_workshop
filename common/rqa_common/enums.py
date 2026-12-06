@@ -411,7 +411,7 @@ class SameLabelPolicy(_StrEnum):
 
 
 class Cycle(_StrEnum):
-    """`cycle` of sources.yaml (Q04, 06-collect-dates.md 14.1): how often a scheduled run fetches."""
+    """`cycle` of sources.yaml (Q04, 06-collect-dates.md 14.1): how often a scheduled run looks."""
 
     DAILY = "daily"
     WEEKLY = "weekly"
