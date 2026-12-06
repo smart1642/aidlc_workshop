@@ -1,4 +1,16 @@
-// The phase-1 web API (11-web.md 3, 05-contracts.md 9.1).
+// The web API: phase 1 (11-web.md 3, 05-contracts.md 9.1) and phase 2 (11-web.md 10, 9.2).
+import type { AdminModels } from "../types/api_admin_models";
+import type { AdminSources } from "../types/api_admin_sources";
+import type { ClauseAt } from "../types/api_clause_at";
+import type { ClauseDiff } from "../types/api_clause_diff";
+import type { CollectResults } from "../types/api_collect_results";
+import type { Documents } from "../types/api_documents";
+import type { EvalCompare } from "../types/api_eval_compare";
+import type { EvalRun } from "../types/api_eval_run";
+import type { EvalRuns } from "../types/api_eval_runs";
+import type { ReviewDecision } from "../types/api_review_decision";
+import type { Reviews } from "../types/api_reviews";
+import type { Revisions } from "../types/api_revisions";
 import type { GetClauseOutput } from "../types/get_clause";
 import { ApiError, QUERY_ID_HEADER, type ApiClient } from "./client";
 
@@ -26,6 +38,25 @@ export type ResultCsv =
   | { kind: "none" }
   | { kind: "file"; blob: Blob; filename: string; runId: string; rowCount: number };
 
+/** Query values; empty, null and undefined are left out. */
+export type Params = Record<string, string | number | boolean | null | undefined>;
+
+export function withQuery(path: string, params: Params = {}): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "" || value === false) continue;
+    search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? path + "?" + text : path;
+}
+
+export interface DecisionRequest {
+  decision: "approve" | "reject" | "memo";
+  memo?: string;
+  pr_url?: string;
+}
+
 const FILENAME_RE = /filename="?([A-Za-z0-9._-]+)"?/;
 
 export function filenameOf(disposition: string | null, runId: string): string {
@@ -34,6 +65,11 @@ export function filenameOf(disposition: string | null, runId: string): string {
 }
 
 export function createEndpoints(client: ApiClient) {
+  async function getJson<T>(path: string, params?: Params): Promise<T> {
+    const response = await client.request(withQuery(path, params));
+    return (await response.json()) as T;
+  }
+
   return {
     async me(): Promise<Me> {
       const response = await client.request("/api/auth/me");
@@ -72,6 +108,59 @@ export function createEndpoints(client: ApiClient) {
         runId,
         rowCount: Number.isFinite(rows) ? rows : 0,
       };
+    },
+
+    // Phase 2 (Q15). Lists take `limit` · `cursor` (11-web.md 10 "목록 응답").
+    collectResults(params: Params = {}): Promise<CollectResults> {
+      return getJson("/api/collect/results", params);
+    },
+
+    documents(params: Params = {}): Promise<Documents> {
+      return getJson("/api/documents", params);
+    },
+
+    clauseAt(key: string, asOf?: string): Promise<ClauseAt> {
+      return getJson("/api/clauses", { key, as_of: asOf });
+    },
+
+    clauseDiff(key: string, from: string, to: string): Promise<ClauseDiff> {
+      return getJson("/api/clauses/diff", { key, from, to });
+    },
+
+    reviews(params: Params = {}): Promise<Reviews> {
+      return getJson("/api/reviews", params);
+    },
+
+    async decide(itemId: string, body: DecisionRequest): Promise<ReviewDecision> {
+      const response = await client.request(
+        "/api/reviews/" + encodeURIComponent(itemId) + "/decision",
+        { method: "POST", body },
+      );
+      return (await response.json()) as ReviewDecision;
+    },
+
+    revisions(params: Params = {}): Promise<Revisions> {
+      return getJson("/api/revisions", params);
+    },
+
+    evalRuns(params: Params = {}): Promise<EvalRuns> {
+      return getJson("/api/eval/runs", params);
+    },
+
+    evalRun(runId: string, params: Params = {}): Promise<EvalRun> {
+      return getJson("/api/eval/runs/" + encodeURIComponent(runId), params);
+    },
+
+    evalCompare(a: string, b: string): Promise<EvalCompare> {
+      return getJson("/api/eval/compare", { a, b });
+    },
+
+    adminModels(): Promise<AdminModels> {
+      return getJson("/api/admin/models");
+    },
+
+    adminSources(): Promise<AdminSources> {
+      return getJson("/api/admin/sources");
     },
   };
 }
