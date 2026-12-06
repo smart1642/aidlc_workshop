@@ -48,7 +48,7 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     if account and str(account) != deps.account_id():
         raise ForbiddenError("target_account does not match the caller account")
     rows = _rows(event, deps)
-    t = build_targets(deps.cfg, rows)
+    t = build_targets(deps.cfg, rows, browser=deps.browser)
     key = targets_key(run_id)
     started = iso(deps.now())
     for item in t.items:

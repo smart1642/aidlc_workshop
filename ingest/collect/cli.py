@@ -69,12 +69,17 @@ def check_account(caller: Callable[[], str], env: Mapping[str, str] | None = Non
 
 
 def plan(
-    inputs: Sequence[Path], run_id: str, out: Path, *, start_ingest: bool = True
+    inputs: Sequence[Path],
+    run_id: str,
+    out: Path,
+    *,
+    start_ingest: bool = True,
+    browser: bool = False,
 ) -> dict[str, Any]:
     ids.check("run_id", run_id)
     targets = read_rows(bundle_path(TARGETS).read_bytes())
     rows = union_rows(targets, *(read_rows(inside(p).read_bytes()) for p in inputs))
-    counts = plan_counts(build_targets(load_sources(), rows))
+    counts = plan_counts(build_targets(load_sources(), rows, browser=browser))
     folder = inside(out)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / (run_id + ".csv")).write_bytes(rows_csv(rows))
@@ -136,13 +141,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="start_ingest=false (before rqa-ingest exists, P05)",
     )
+    p.add_argument(
+        "--browser",
+        action="store_true",
+        help="count browser rows as automatic (feature playwright deployed, Q03)",
+    )
     s = sub.add_parser("start", help="PEOPLE ONLY: upload and start rqa-collect")
     s.add_argument("--plan", type=Path, required=True)
     args = ap.parse_args(argv)
     try:
         if args.cmd == "plan":
             out = args.out or Path("build/collect") / args.run_id
-            result = plan(args.input, args.run_id, out, start_ingest=not args.no_ingest)
+            result = plan(
+                args.input,
+                args.run_id,
+                out,
+                start_ingest=not args.no_ingest,
+                browser=args.browser,
+            )
         else:
             result = start(args.plan)
     except (RqaError, OSError, KeyError) as e:

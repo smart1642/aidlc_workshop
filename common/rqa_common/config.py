@@ -77,6 +77,7 @@ class Settings:
     log_level = _Env("RQA_LOG_LEVEL", "INFO")
     git_sha = _Env("RQA_GIT_SHA")
     collector_contact = _Env("RQA_COLLECTOR_CONTACT")
+    collect_browser = _Env("RQA_COLLECT_BROWSER", "off")  # "on": feature playwright (Q03)
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
     test_pg_dsn = _Env("RQA_TEST_PG_DSN")
