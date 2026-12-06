@@ -479,6 +479,7 @@ def load_document(
     s["n_closed_nodes"] += wrote.n_closed_nodes
     s["n_closed_edges"] += wrote.n_closed_edges
     s["n_clauses_invalidated"] += wrote.n_invalidated
+    s["n_review"] += wrote.n_review
     s["loaded"].extend({"pk": di.pk, "sk": sk} for sk in di.this_run)
     if guard_reason:
         s.setdefault("no_close", []).append({"doc_id": doc_id, "reason": guard_reason})
@@ -503,6 +504,7 @@ def empty_summary() -> dict[str, Any]:
         "n_closed_nodes": 0,
         "n_closed_edges": 0,
         "n_clauses_invalidated": 0,
+        "n_review": 0,
         "header_version": C.HEADER_VERSION,
     }
 
@@ -553,7 +555,7 @@ def run(args: Args, deps: Deps) -> dict[str, Any]:
     leftover = [ln for lines in state.reviews.values() for ln in lines]
     if leftover:
         with deps.sql.transaction() as tx:
-            D.insert_reviews(tx, leftover, deps.limits.batch_rows)
+            state.summary["n_review"] += D.insert_reviews(tx, leftover, deps.limits.batch_rows)
     _put_json(deps.store, s3keys.PRESENCE_KEY, A.presence(deps.sql, args.run_id, deps.now()))
     key = s3keys.staging_prefix("load", args.run_id) + "summary.json"
     _put_json(deps.store, key, state.summary)
