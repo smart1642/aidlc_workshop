@@ -246,6 +246,21 @@ class ClauseMethod(_StrEnum):
     BASELINE = "baseline"
 
 
+class KeyStability(_StrEnum):
+    """clause_rules.yaml `key_stability` (D-048, P04)."""
+
+    STABLE = "stable"
+    POSITIONAL = "positional"
+
+
+class NumberSequence(_StrEnum):
+    """clause_rules.yaml style `sequence`: how the next number token is found (P04)."""
+
+    DIGITS = "digits"
+    KO_LETTERS = "ko_letters"
+    LOWER_LETTERS = "lower_letters"
+
+
 class Lang(_StrEnum):
     KO = "ko"
     EN = "en"
