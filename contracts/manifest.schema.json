@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/manifest.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "trigger",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z]+-\\d{4}-\\d{2}-\\d{2}(-\\d+)?$"
+    },
+    "trigger": {
+      "enum": [
+        "schedule",
+        "manual",
+        "backfill",
+        "reprocess",
+        "upload",
+        "email"
+      ]
+    },
+    "target_account": {
+      "type": "string",
+      "description": "적재-R19: 적재 SF가 sts:GetCallerIdentity와 비교. 원문 예에는 없음 → 1.0에 선택 필드로 둠"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "제안"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "doc_id",
+          "action",
+          "s3_key",
+          "file_sha"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "doc_id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "s3_key": {
+            "type": "string"
+          },
+          "meta_key": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "file_sha": {
+            "type": "string"
+          },
+          "content_hash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prev_content_hash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change_type": {
+            "enum": [
+              "NEW",
+              "CHANGED",
+              "UNCHANGED"
+            ],
+            "description": "UNCHANGED는 force_reprocess일 때만(제안)"
+          },
+          "version_id_provisional": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version_basis_provisional": {
+            "enum": [
+              "effective",
+              "issue",
+              "label",
+              "collection",
+              null
+            ]
+          },
+          "action": {
+            "enum": [
+              "ingest",
+              "invalidate"
+            ]
+          },
+          "doc_status": {
+            "enum": [
+              "draft",
+              "final",
+              "superseded",
+              "withdrawn",
+              "invalid"
+            ]
+          },
+          "needs_ocr": {
+            "type": "boolean"
+          },
+          "ai_assisted": {
+            "type": "boolean"
+          },
+          "force_reprocess": {
+            "type": "boolean",
+            "description": "수집-R7 reprocess"
+          },
+          "version_id": {
+            "type": "string",
+            "description": "제안: action=invalidate 대상 판"
+          },
+          "reason": {
+            "type": "string",
+            "description": "제안: invalidate·reprocess 사유 → 레지스트리 reason"
+          },
+          "kind": {
+            "enum": [
+              "regulation",
+              "list_page",
+              "not_a_regulation",
+              "version_of"
+            ],
+            "description": "제안: 적재 대상 판정(regulation만 적재, 적재-R19)"
+          },
+          "trust": {
+            "enum": [
+              "api_official",
+              "web_official",
+              "untrusted"
+            ],
+            "description": "제안: Map A Guardrails 단계(2차)가 읽음"
+          },
+          "status": {
+            "type": "string",
+            "description": "제안(06 문서 예): 수집 판정 값 그대로. 적재는 읽기만"
+          }
+        }
+      }
+    }
+  }
+}

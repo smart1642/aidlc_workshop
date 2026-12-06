@@ -9,9 +9,9 @@
 | 항목 | 상태 |
 | --- | --- |
 | 설계 | **끝.** 설계 기준선 18개 문서([`agent-docs/design/`](agent-docs/design/README.md)), 설계 결정 D-022~D-103 확정, 남은 결정 없음 |
-| 코드 | 아직 없음. 첫 작업 P00에서 만든다 |
-| 리포·도구 | 규칙·CI(`policy`·`pr-rules`, gitleaks 포함) 끝. AI-DLC는 쓰지 않음(D-105) |
-| 다음 | 내 PC 준비 → Claude Code 세션에 P00 계획 요청 ([`HANDOFF.md`](HANDOFF.md) 0절) |
+| 코드 | P00 바닥: 빌드·검사(`make check`)·공통 패키지 `rqa_common` 골격·계약 파일 `contracts/`·폴더 골격. 기능 코드는 P01부터 |
+| 리포·도구 | 규칙·CI(`policy`·`pr-rules`·`build-test`·`py39`, gitleaks 포함). AI-DLC는 쓰지 않음(D-105) |
+| 다음 | P00 PR 확인(H-55) → 새 CI 잡을 필수 체크에(H-18) → P01 ([`HANDOFF.md`](HANDOFF.md)) |
 
 ## 한눈에
 
@@ -28,8 +28,9 @@
 
 ```bash
 git config core.hooksPath .githooks   # clone마다 한 번: 커밋 전 검사 훅
-bash scripts/check-policy.sh          # 비밀·.env·계정 ID·Action SHA 고정
-bash scripts/lint-md.sh               # Markdown 검사 (Node 필요, --fix로 자동 수정)
+make sync                             # 의존성 설치 (uv.lock 그대로)
+make check                            # push 전: lint·타입·테스트·계약·정책·Markdown
+make help                             # 대상 목록 (자세히: docs/guide/make.md)
 ```
 
 ## 문서
@@ -39,7 +40,8 @@ bash scripts/lint-md.sh               # Markdown 검사 (Node 필요, --fix로 �
 | [`HANDOFF.md`](HANDOFF.md) · [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md) | **매번 보는 2개**: 확인할 것(H-번호) · 정할 것(DN-번호, 지금 없음) |
 | [`docs/overview.md`](docs/overview.md) | rqa 한눈에: 무엇을·어떻게·순서·내가 할 일·비용 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 브랜치·커밋·PR·머지·릴리즈·CI 규칙 |
-| [`docs/guide/`](docs/guide/github-settings.md) | 따라하기: [GitHub 설정](docs/guide/github-settings.md) · [git 명령](docs/guide/git-commands.md) |
+| [`docs/guide/`](docs/guide/github-settings.md) | 따라하기: [GitHub 설정](docs/guide/github-settings.md) · [git 명령](docs/guide/git-commands.md) · [make 명령](docs/guide/make.md) |
+| [`docs/worklog.md`](docs/worklog.md) | 작업 로그: 측정값·시작값 변경·실험·배포 확인 수치(덧붙이기만) |
 | [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 바뀐 것 |
 | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | 폴더·문서 지도 |
 | [`agent-docs/design/`](agent-docs/design/README.md) · [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) | 설계 기준선(에이전트용, 자세함) · 정해진 것(D-번호) |

@@ -32,7 +32,8 @@ Settings → Rules → Rulesets → **New branch ruleset**. 두 개를 만든다
 | Require a pull request before merging | 켬 — Required approvals **0**, Allowed merge methods **Merge** | 끔 (문서·작은 수정은 직접 push, [`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3) |
 | Require status checks to pass | 켬: `policy`, `pr-rules` (CI가 한 번 돈 뒤 목록에 나타남) | 끔 |
 
-- 필수 체크는 작업이 진행되며 늘린다(H-18): P00 뒤 `build-test`·`py39` → P01 뒤 `pg` → P07 뒤 `web`. `parse-ci`(Q07)는 경로 조건 워크플로라 넣지 않는다.
+- 필수 체크는 작업이 진행되며 늘린다(H-18): P00 뒤 `build-test`·`py39`(지금 `ci.yml`에 있음, P00 PR에서 한 번 돈 뒤 목록에 나타남) → P01 뒤 `pg` → P07 뒤 `web`. `parse-ci`(Q07)는 경로 조건 워크플로라 넣지 않는다.
+- `protect-main`의 필수 체크는 P00 머지 뒤 `policy`, `pr-rules`, `build-test`, `py39` 4개다.
 
 ## 4. 보안·Actions
 

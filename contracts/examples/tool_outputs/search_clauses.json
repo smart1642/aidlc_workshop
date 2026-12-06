@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2026-12-10",
+  "applied_filter": {
+    "valid_on": 20261210,
+    "doc_status": [
+      "final"
+    ],
+    "agency": [
+      "FDA"
+    ]
+  },
+  "queries": [
+    "batch record review"
+  ],
+  "items": [
+    {
+      "clause_ver_id": "FDA/21CFR211/211.100(a)@2026-03-01",
+      "clause_key": "FDA/21CFR211/211.100(a)",
+      "doc_id": "21CFR211",
+      "agency": "FDA",
+      "piece_nos": [
+        1
+      ],
+      "excerpt": "Each batch record shall be reviewed by the quality unit before release (example text).",
+      "score": 0.73,
+      "score_source": "kb",
+      "version_id": "2026-03-01",
+      "version_label": null,
+      "valid_from": "2026-03-01",
+      "valid_to": "9999-12-31",
+      "published_at": null,
+      "version_basis": "effective",
+      "window_state": "open",
+      "source_url": "https://example.org/fda/21cfr211",
+      "trust": "api_official",
+      "dup_of": null
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

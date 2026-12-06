@@ -46,6 +46,7 @@
 
 - [ ] **H-16 P00 계획 승인·구현 지시** — 계획을 읽고 승인 → 구현 지시(스택은 확인만, 버전 핀 확정) → ✔ `make check`가 통과하는 P00 PR이 열림
 - [ ] **H-17 작업마다** — 계획 승인 → 구현 지시 → PR 확인 → 머지 지시([`AGENTS.md`](AGENTS.md) 6절) → ✔ CI 초록, diff 전체를 한 번 읽음, 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것) 확인. 실행·배포는 내가
+- [ ] **H-55 P00 CI 첫 실행** — P00 PR에서 새 잡 `build-test`·`py39`가 처음 돈다(setup-uv v9.0.0·uv 0.11.32·`make audit`의 PyPI·OSV 접속은 이 세션에서 GitHub Actions로 돌려 보지 못함) → ✔ 두 잡 초록. 빨가면 로그를 에이전트에게 주기
 - [ ] **H-18 새 CI 잡을 필수 체크에** — P00 뒤 `build-test`·`py39`, P01 뒤 `pg`, P07 뒤 `web` → ✔ ruleset 필수 체크와 `ci.yml` 잡 이름이 같음
 - [ ] **H-19 AWS 계정 준비(P01 뒤, 첫 배포 전)** — 루트 MFA · 플랜 확인 · Budgets 월 20·50·100 USD 알람(실제 + 예측, 크레딧·환불 제외) → ✔ 알람 3개 있음, 프리 플랜이면 유료 전환 여부 확인
 - [ ] **H-20 로그인(첫 배포 전)** — IAM Identity Center · `aws configure sso --profile rqa` → ✔ `aws sts get-caller-identity`가 계정을 반환(계정 값은 리포에 쓰지 않음)

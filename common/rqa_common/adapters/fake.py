@@ -1,0 +1,266 @@
+"""In-memory fakes for every port (03-architecture.md 5, D-027).
+
+- LLM / VectorSearch / Rerank / Sql: scripted (register answers, every call is recorded).
+- ObjectStore: a full in-memory implementation.
+- Registry: get / put / query and Put / Delete in transact only. The meaning of DynamoDB
+  condition expressions is checked by moto tests, not here.
+The fakes pass the same port contract tests as the real adapters (tests/unit/common).
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from collections import defaultdict, deque
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from re import Pattern
+from typing import Any, Optional
+
+from rqa_common.errors import InvalidError, NotFoundError, UnavailableError
+from rqa_common.ports import Runtime
+
+
+@dataclass
+class Call:
+    """One recorded call of a scripted fake."""
+
+    method: str
+    args: dict[str, Any] = field(default_factory=dict)
+
+
+class FakeLLM:
+    """Scripted LLM: answers are queued per node; `default` answers any node with no queue."""
+
+    def __init__(self) -> None:
+        self._answers: dict[str, deque[dict[str, Any]]] = defaultdict(deque)
+        self.calls: list[Call] = []
+
+    def script(self, node: str, *answers: dict[str, Any]) -> FakeLLM:
+        self._answers[node].extend(copy.deepcopy(list(answers)))
+        return self
+
+    def _next(self, node: str) -> dict[str, Any]:
+        for key in (node, "default"):
+            queue = self._answers.get(key)
+            if queue:
+                return queue.popleft()
+        raise UnavailableError("fake LLM has no scripted answer for node " + repr(node))
+
+    def converse(
+        self,
+        node: str,
+        messages: list[dict[str, Any]],
+        *,
+        system: Optional[str] = None,
+        tools: Optional[list[dict[str, Any]]] = None,
+        response_schema: Optional[dict[str, Any]] = None,
+        max_tokens: int = 2048,
+    ) -> dict[str, Any]:
+        self.calls.append(
+            Call(
+                "converse",
+                {
+                    "node": node,
+                    "messages": messages,
+                    "system": system,
+                    "tools": tools,
+                    "response_schema": response_schema,
+                    "max_tokens": max_tokens,
+                },
+            )
+        )
+        return self._next(node)
+
+    def structured(
+        self,
+        node: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any],
+        *,
+        system: Optional[str] = None,
+        max_tokens: int = 2048,
+    ) -> dict[str, Any]:
+        self.calls.append(
+            Call(
+                "structured",
+                {
+                    "node": node,
+                    "messages": messages,
+                    "schema": schema,
+                    "system": system,
+                    "max_tokens": max_tokens,
+                },
+            )
+        )
+        return self._next(node)
+
+
+class FakeVectorSearch:
+    """Scripted retrieval: register hits for a query (or `None` for any query)."""
+
+    def __init__(self) -> None:
+        self._hits: dict[Optional[str], list[dict[str, Any]]] = {}
+        self.calls: list[Call] = []
+
+    def script(self, query: Optional[str], hits: Sequence[dict[str, Any]]) -> FakeVectorSearch:
+        self._hits[query] = copy.deepcopy(list(hits))
+        return self
+
+    def retrieve(self, query: str, *, filters: dict[str, Any], k: int = 30) -> list[dict[str, Any]]:
+        if k < 1:
+            raise InvalidError("k must be at least 1")
+        self.calls.append(Call("retrieve", {"query": query, "filters": filters, "k": k}))
+        hits = self._hits.get(query, self._hits.get(None, []))
+        return copy.deepcopy(hits[:k])
+
+
+class FakeRerank:
+    """Orders candidates by their `score` (highest first) and keeps k."""
+
+    def __init__(self) -> None:
+        self.calls: list[Call] = []
+
+    def top(self, query: str, candidates: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
+        if k < 1:
+            raise InvalidError("k must be at least 1")
+        self.calls.append(Call("top", {"query": query, "n": len(candidates), "k": k}))
+        ranked = sorted(candidates, key=lambda c: float(c.get("score", 0.0)), reverse=True)
+        return copy.deepcopy(ranked[:k])
+
+
+class FakeObjectStore:
+    """Full in-memory object store."""
+
+    def __init__(self) -> None:
+        self._objects: dict[str, tuple[bytes, Optional[str]]] = {}
+
+    @staticmethod
+    def _check(key: str) -> None:
+        if not key or key.startswith("/"):
+            raise InvalidError("invalid object key: " + repr(key))
+
+    def get(self, key: str) -> bytes:
+        self._check(key)
+        try:
+            return self._objects[key][0]
+        except KeyError:
+            raise NotFoundError("no object " + key) from None
+
+    def put(self, key: str, data: bytes, *, content_type: Optional[str] = None) -> None:
+        self._check(key)
+        if not isinstance(data, (bytes, bytearray)):
+            raise InvalidError("object data must be bytes")
+        self._objects[key] = (bytes(data), content_type)
+
+    def list(self, prefix: str) -> Iterator[str]:
+        return iter(sorted(k for k in self._objects if k.startswith(prefix)))
+
+    def exists(self, key: str) -> bool:
+        self._check(key)
+        return key in self._objects
+
+    def delete(self, key: str) -> None:
+        """Deleting a missing key is not an error (S3 behaves the same)."""
+        self._check(key)
+        self._objects.pop(key, None)
+
+    def content_type(self, key: str) -> Optional[str]:
+        self.get(key)
+        return self._objects[key][1]
+
+
+class FakeRegistry:
+    """Items keyed by (PK, SK). transact supports Put and Delete only."""
+
+    def __init__(self) -> None:
+        self._items: dict[tuple[str, str], dict[str, Any]] = {}
+
+    @staticmethod
+    def _key(item: Mapping[str, Any]) -> tuple[str, str]:
+        pk, sk = item.get("PK"), item.get("SK")
+        if not isinstance(pk, str) or not isinstance(sk, str) or not pk or not sk:
+            raise InvalidError("registry items need string PK and SK")
+        return pk, sk
+
+    def get(self, pk: str, sk: str) -> Optional[dict[str, Any]]:
+        item = self._items.get((pk, sk))
+        return copy.deepcopy(item) if item is not None else None
+
+    def put(self, item: Mapping[str, Any]) -> None:
+        self._items[self._key(item)] = copy.deepcopy(dict(item))
+
+    def query(
+        self, pk: str, sk_prefix: Optional[str] = None, *, index: Optional[str] = None
+    ) -> list[dict[str, Any]]:
+        if index is not None:
+            raise InvalidError("the fake registry has no secondary index; use moto")
+        rows = [
+            copy.deepcopy(item)
+            for (item_pk, item_sk), item in sorted(self._items.items())
+            if item_pk == pk and (sk_prefix is None or item_sk.startswith(sk_prefix))
+        ]
+        return rows
+
+    def transact(self, ops: list[dict[str, Any]]) -> None:
+        staged = dict(self._items)
+        for op in ops:
+            if set(op) == {"Put"}:
+                item = op["Put"].get("Item", {})
+                staged[self._key(item)] = copy.deepcopy(dict(item))
+            elif set(op) == {"Delete"}:
+                staged.pop(self._key(op["Delete"].get("Key", {})), None)
+            else:
+                raise InvalidError(
+                    "the fake registry supports Put and Delete only: " + ",".join(op)
+                )
+        self._items = staged
+
+
+class FakeSql:
+    """Scripted SQL: register rows / row counts for a regex; the first match answers."""
+
+    def __init__(self) -> None:
+        self._queries: list[tuple[Pattern[str], list[dict[str, Any]]]] = []
+        self._executes: list[tuple[Pattern[str], int]] = []
+        self.calls: list[Call] = []
+
+    def on_query(self, pattern: str, rows: Sequence[dict[str, Any]]) -> FakeSql:
+        self._queries.append((re.compile(pattern, re.IGNORECASE | re.DOTALL), list(rows)))
+        return self
+
+    def on_execute(self, pattern: str, rowcount: int) -> FakeSql:
+        self._executes.append((re.compile(pattern, re.IGNORECASE | re.DOTALL), rowcount))
+        return self
+
+    def query(self, sql: str, params: Optional[Mapping[str, Any]] = None) -> list[dict[str, Any]]:
+        self.calls.append(Call("query", {"sql": sql, "params": dict(params or {})}))
+        for pattern, rows in self._queries:
+            if pattern.search(sql):
+                return copy.deepcopy(rows)
+        raise UnavailableError("fake SQL has no scripted rows for this query")
+
+    def execute(self, sql: str, params: Optional[Mapping[str, Any]] = None) -> int:
+        self.calls.append(Call("execute", {"sql": sql, "params": dict(params or {})}))
+        for pattern, rowcount in self._executes:
+            if pattern.search(sql):
+                return rowcount
+        raise UnavailableError("fake SQL has no scripted row count for this statement")
+
+    def batch(self, sql: str, param_sets: Sequence[Mapping[str, Any]], chunk: int = 500) -> int:
+        if chunk < 1:
+            raise InvalidError("chunk must be at least 1")
+        self.calls.append(Call("batch", {"sql": sql, "n": len(param_sets), "chunk": chunk}))
+        return len(param_sets)
+
+
+def fake_runtime() -> Runtime:
+    """A runtime made of fresh fakes (profile `fake`)."""
+    return Runtime(
+        llm=FakeLLM(),
+        vector_search=FakeVectorSearch(),
+        rerank=FakeRerank(),
+        object_store=FakeObjectStore(),
+        registry=FakeRegistry(),
+        sql=FakeSql(),
+    )

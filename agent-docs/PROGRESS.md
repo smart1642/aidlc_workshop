@@ -9,16 +9,17 @@
 | 전제 | 1인 개인 프로젝트, **AI-DLC 없이** Claude Code(클라우드·로컬)로 개발하는 a 리포. AI-DLC 쪽은 비공개 b 리포 `smart1642/rqa-aidlc`(같은 출발점 `ed4c28f`에서 복제, D-105). 작업 흐름 `AGENTS.md` 6절(D-106), 코드·테스트 규칙 8절(D-107) |
 | 제품 | rqa — 외부 규제 문서 Q&A (D-015). 받은 설계 묶음 v10·골든셋 v0.1 원본은 `inputs/`(보존, D-104), 대상 CSV는 `config/`. 사람용 요약 `docs/overview.md` |
 | 순서 | 1차 P00~P09 → 2차 Q01~Q19 → 3차 R01~R19 → 실험 X01~X44(선택, `17-experiments.md`). 릴리즈 구분: 1차 끝 `v0.1.0` · 2차 끝 `v0.2.0` (D-098) |
-| 단계 | 설계 기준선 끝 + 재검토·결정 확정(`agent-docs/design/` 00~17, D-018 · D-019). 설계 결정 D-022~D-103 확정, 남은 사람 결정 없음. 리포 분리(D-105) 반영. 다음은 사람이 Claude Code 세션에서 P00 계획 요청(`HANDOFF.md` H-12). 리포 설정(ruleset·보안)은 사람 몫 |
+| 단계 | 1차 구현 중. **P00 바닥 구현**(세션 브랜치 커밋, PR 전): 빌드·검사·`rqa_common` 골격·`contracts/`·폴더 골격. 상시 승인(D-108)으로 카드 순서대로 진행. 다음 카드 P01(CDK 앱·기반 스택·1차 DDL) |
 | 리포 분리 | b 리포 생성·`main`·`develop` push 완료(이 세션). 태그 `design-baseline-v1` push·b 기본 브랜치 변경은 세션 프록시가 막아 사람이(H-52 · H-53). a용 AWS 계정은 H-54 |
-| 스택 | 확정(D-021: Python·uv·CDK(Python)·서울 서버리스, 값은 `agent-docs/design/03-architecture.md` 2절). 스택 파일·빌드·테스트 CI는 P00 PR에서 만든다(아직 없음) |
+| 스택 | 확정(D-021). P00이 만든 것: `pyproject.toml`·`uv.lock`·`Makefile`·CI `build-test`·`py39`. 핀은 `03-architecture.md` 2.3절(D-109). mypy 대상 3.10(D-109) |
 | 릴리즈 | 없음 |
-| 사람 할 일 | `HANDOFF.md` 0절 순서(H-52·53 → H-03·04·05 → H-06 → H-14 → H-12), 그 뒤 H-16~H-54는 그 시점에 |
+| 사람 할 일 | `HANDOFF.md` 0절 순서(H-52·53 → H-03·04·05 → H-06 → H-14), P00 PR 뒤 H-55(CI 첫 실행)·H-18(필수 체크), 그 뒤 H-19~는 그 시점에 |
 
 ## 자동 검사 결과 (최신)
 
 | 기준 | 명령 | 결과 |
 | --- | --- | --- |
+| 2026-12-06 P00, 클라우드(uv 0.11.32 · CPython 3.12.13 · 3.9.25 · Node 22.23.5) | `make check` · `make test-py39` · `make audit` | check: OK(테스트 261개 통과, 줄 커버리지 99.86%, 계약 86개, synth 건너뜀, check-policy OK, Markdown 0 issue) · 3.9: 163 통과·1 건너뜀(jsonschema 없는 계약 모듈) · 취약점 0·check_deps OK |
 | 2026-12-04 세션 브랜치, 클라우드(Node 24.22.3 · npm 12.2.1 · bun 1.4.4) | `bash scripts/check-policy.sh` · `bash scripts/lint-md.sh` | OK(33 파일) · 19 파일 0 issue |
 | 같음, 임시 clone | 스크립트 자체 시험 + AI-DLC 2.11.3 시험 설치 | 아래 |
 | 2026-12-04 rqa 초기 세팅, 클라우드 | `check-policy` · `lint-md` · gitleaks v8.30.1 `dir`·`git` · `aidlc --doctor` | OK(447 파일) · 20 파일 0 issue · no leaks(작업 트리, 기록 9커밋) · 0 problems(경고 2: 훅 미실행·aidlc/ 미커밋, 예상) |
@@ -33,6 +34,7 @@
 
 ## 최근 변경
 
+- P00 바닥(D-109): uv 작업 공간·`Makefile`(sync·lint·fmt·typecheck·test·test-py39·contracts·synth·check·audit)·CI `build-test`·`py39`(setup-uv v9.0.0 SHA 고정)·Dependabot uv · `rqa_common` 11개 모듈(3.9 문법)·`config/thresholds.yaml` · 계약 스키마 11개 + 예제 21개 + `ids.json` · 폴더 골격 `.gitkeep` · `docs/worklog.md` · `check-policy.sh` 6번(픽스처) · `scripts/check_deps.py`. 기준선 보정: mypy 대상 3.10, P00 핀 표(`03-architecture.md` 2.1·2.3·2.4·7.3). 도구 입력 스키마 검사는 P06.
 - 리포 분리(D-105~D-107): AI-DLC 쪽을 비공개 `rqa-aidlc`(b)로 복제(`main`·`develop`), 이 리포(a)에서 `.claude/`·`aidlc/` 삭제, 설치 안내·옛 결정 기록은 `archive/`로. `DECISIONS.md` 새로 씀(맨 위 현재 전제, 설계 D-번호는 그대로, 대체된 D-001·004·006·013 제외). `AGENTS.md`(1·6·8절)·`CONTRIBUTING.md`·기준선의 진행 방식 문장·사람용 문서·스크립트(type `aidlc`·우회 변수 검사 삭제)를 새 흐름에 맞춤. 리전은 서울 유지(해외 IP로 법제처·식약처 연결 실패 확인).
 - 문서 정리(D-104): 받은 원본을 `docs/inputs/` → 루트 `inputs/`로 옮김(내용 그대로) · 사람용 문서를 설계 기준선에 맞춰 다시 씀(README·HANDOFF·DECISIONS-NEEDED·CONTRIBUTING·SECURITY·`docs/guide/` 3개·`docs/STRUCTURE.md`, 새 `docs/overview.md`) · 인덱스(INDEX·STRUCTURE·README·`inputs/README.md`)와 `AGENTS.md` 4절(문서 종류에 받은 원본) 정리. 리포 설정 상태를 GitHub API로 다시 봄: ruleset 없음·rebase 허용·auto-merge 꺼짐(H-03 그대로), 옛 초안 브랜치는 지워졌고 세션 브랜치 2개가 남음(H-05).
 - 설계 기준선 2차 재검토(D-099~D-103): 6개 영역을 다시 읽어 문서 사이 모순·오류·빈칸 약 200건을 판정해 고침(정본 쪽으로 맞춤, D-102). 남은 사람 결정 3건 닫음 — DN-14 → D-099(폐지 규정도 과거 시점 질의에 답함, 사람 선택) · DN-71 → D-100(일과 뒤 `make pause`, Cognito User Pool은 `RqaData`) · DN-72 → D-101(이용 조건 확인된 출처만 발췌). 과도한 장치 정리(D-103: 권한 경계·prodlike·2차 알람·Q16 통계·`app.feedback`·`RqaAccess`·ABOUT 전체 실행 등).

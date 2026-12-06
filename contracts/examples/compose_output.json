@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "question_type": "clause_search",
+  "answer": "청정 구역은 정기적으로 점검하고 기록을 보관해야 합니다 [1].",
+  "citations": [
+    {
+      "n": 1,
+      "clause_ver_id": "MFDS/MFDS-GMP-REG/제12조의2@2024-08-01",
+      "clause_key": "MFDS/MFDS-GMP-REG/제12조의2",
+      "version_id": "2024-08-01",
+      "valid_from": "2024-08-01",
+      "published_at": "2024-07-15",
+      "version_basis": "effective",
+      "source_url": "https://example.org/mfds/gmp-reg",
+      "trust": "web_official",
+      "quote": "청정 구역을 정기적으로 점검하고"
+    }
+  ],
+  "confidence": 0.7,
+  "cannot_answer": false,
+  "cannot_answer_reason": null,
+  "prompt_version": "compose@1"
+}

@@ -1,0 +1,9 @@
+# Start values (03-architecture.md 4.2). Keys: {area}.{name} or {area}.{group}.{name}.
+# Read with rqa_common.config.thresholds(); an unknown key raises ConfigError.
+# Each work card adds the keys of its own area (03-architecture.md 4.2 list of areas).
+# Changing a value: write the value and the reason as one line in docs/worklog.md (D-024).
+
+aurora:
+  # DatabaseResumingException retries: waits 2, 4, 8, 8, 8 s (cap 8 s, about 30 s in total).
+  # The DataApi signature default stays 3; callers pass this value (03-architecture.md 5).
+  resume_retries: 5

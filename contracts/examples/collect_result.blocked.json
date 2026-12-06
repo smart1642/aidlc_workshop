@@ -1,0 +1,20 @@
+{
+  "site_code": "PUB-OTH-AU-001",
+  "url": "https://example.org/au/guide",
+  "kind": "regulation",
+  "version_name": "",
+  "enacted_date": "",
+  "effective_date": "",
+  "revised_date": "",
+  "date_basis": "",
+  "date_snippet": "",
+  "confidence": "",
+  "is_current": false,
+  "status": "BLOCKED",
+  "reason_summary": "",
+  "reason_quote": "",
+  "source_url": "",
+  "check_needed": "crawl_suspect",
+  "ref_enfc": "",
+  "diff_vs_ref": ""
+}

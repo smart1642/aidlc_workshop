@@ -1,0 +1,22 @@
+# rqa_common: the one shared package (agent-docs/design/03-architecture.md 5). Python 3.9 syntax
+# because Glue Python Shell runs it (2.5). The body depends on pydantic only; boto3 / PyYAML /
+# psycopg are optional extras so Lambda zips stay small (3.2).
+[project]
+name = "rqa-common"
+version = "0.1.0"
+description = "Shared envelope, errors, enums, IDs, S3 keys, contract models, config and ports for rqa"
+requires-python = ">=3.9"
+dependencies = ["pydantic>=2.10,<3"]
+
+[project.optional-dependencies]
+aws = ["boto3>=1.35"]
+yaml = ["pyyaml>=6.0"]
+pg = ["psycopg>=3.2"]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "rqa_common"
+module-root = ""

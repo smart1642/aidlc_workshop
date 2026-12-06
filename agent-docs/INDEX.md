@@ -13,12 +13,13 @@
 | `docs/overview.md` | 사람용 rqa 요약(무엇을·구성·순서·내가 할 일·운영 비용·규칙). 기준선의 범위·순서·구성·운영 명령이 바뀌면 같은 PR에서 고침 (D-104) |
 | `docs/STRUCTURE.md` | 사람용 폴더·문서 지도 |
 | `SECURITY.md` · `CHANGELOG.md` | 비밀 노출 대응 (D-010) · Keep a Changelog "미배포" |
-| `docs/guide/github-settings.md` · `git-commands.md` | 머지 옵션(2절)·ruleset(3절)·보안(4절)·확인(5절) · 명령 |
+| `docs/guide/github-settings.md` · `git-commands.md` · `make.md` | 머지 옵션(2절)·ruleset(3절, 필수 체크)·보안(4절)·확인(5절) · git 명령 · `make` 대상 따라하기 |
+| `docs/worklog.md` | 작업 로그(D-024): `## YYYY-MM-DD HH:MM · S{n}` + 배경·작업·결과·후속, 덧붙이기만. 형식 검사 `tests/unit/repo/test_worklog.py` |
 | `inputs/README.md` | 받은 원본 폴더 안내: 정본 관계·경로 메모(0절)·파일별 상태(1절)·리포 정책과 다른 곳(2절)·바꾼 용어(3절)·읽는 순서(4절) (D-015 · D-016 · D-104) |
 | `inputs/design/` | rqa 설계 v10 00~13, 14(3차·실험), `DECISIONS_FOR_DONGRYUL.md`, `_brief.md`, `prompts/` P00~P10 — 받은 원본(고치지 않음), 우선순위 13 → 14 → 판단 0절 → 12 → 03·04·05. 안쪽 `docs/inputs/…` 경로 = `inputs/…` |
 | `inputs/{reference,setup,golden/v0.1,aidlc-v1,kickoff}/` | 아키텍처 HTML·비용 · AWS 설정 · 골든셋(`build_golden.py`로 재생성 가능) · v1 입력(참고) · 첫 세션 초안(대체됨) |
 | `config/` | `targets_public.csv` 247행 · `s1_sample.csv` 50행 · `targets_notes.md` (설계 13 §3) |
-| `agent-docs/PROGRESS.md` · `DECISIONS.md` | 상태 · 결정 기록(D-001~D-018 · D-104 리포 운영, D-019~D-021 설계 방침·스택, D-022~D-103 설계 결정 — 주제별·작업별 색인) |
+| `agent-docs/PROGRESS.md` · `DECISIONS.md` | 상태 · 결정 기록(D-001~D-018 · D-104 리포 운영, D-019~D-021 설계 방침·스택, D-022~D-103 설계 결정, D-105~D-108 현재 전제, D-109~ 구현 결정 — 주제별·작업별 색인) |
 | `agent-docs/design/README.md` · `NN-*.md` | **rqa 설계 기준선**(D-018 · D-019): 받은 묶음을 이 리포 전제로 정리 + GraphRAG·에이전트 전문가 검토 + 재검토·결정 확정. 설계·구현 일의 첫 입력. 문서 목록·위상·읽는 순서는 README |
 | `agent-docs/design/00-conventions.md` | 번호·이름·순서·문서 틀 규칙의 정본(D-020): 장부 `D`·`DN`·`H`·`RISK`, 작업 `P·Q·R·X`, 구현 조각 `CL·PI·KG·AG·WB·EV`, 받은 번호 접두, 폐지한 ID 대응 |
 | `agent-docs/design/14-delivery-plan.md` · `17-experiments.md` | 작업 카드·의존·작업 시작 문구 · 실험 X01~X44 판단과 3차 순서(D-098) |
@@ -30,18 +31,49 @@
 
 | 경로 | 역할 |
 | --- | --- |
-| `scripts/check-policy.sh` | `.env`·비밀 패턴·사내 폴더·Action SHA 고정·write 권한·AWS 계정 ID(예시 2개만). `--staged`는 훅용 (D-009, D-017) |
+| `scripts/check-policy.sh` | `.env`·비밀 패턴·사내 폴더·Action SHA 고정·write 권한·AWS 계정 ID(예시 2개만)·6번 픽스처(`tests/`·`*/tests/`·`contracts/examples/` 50KB, `.pdf`·`.hwp`·`.hwpx`는 `tests/golden/parse/`만, 예외 `FIXTURE_ALLOW`). `--staged`는 훅용 (D-009, D-017) |
+| `scripts/check_deps.py` | `make audit`의 라이선스·금지 패키지 검사(GPL·AGPL·PyMuPDF 실패, LGPL 허용, 예외 `ALLOW`) (D-109) |
+| `Makefile` | `help`·`sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`(P01 전 건너뜀)·`policy`·`lint-md`·`check`·`audit` (D-025, D-109) |
+| `pyproject.toml` · `uv.lock` · `.python-version` | uv 작업 공간 루트(멤버 `common`, `dev` 그룹 핀) · ruff·mypy(`python_version = "3.10"`)·pytest(마커 5개)·coverage(80%)·import-linter 설정 (D-021, D-109) |
 | `scripts/check-commit-msg.sh` | Conventional Commits 형식(type 12종), 끝 마침표, 72자 경고. `--text`는 PR 제목 (D-003) |
 | `scripts/check-branch.sh` | 브랜치 이름·PR 대상(`main` ← develop·hotfix, `develop` ← 작업·`claude/`·`dependabot/`·main) (D-002) |
 | `scripts/lint-md.sh` | `markdownlint-cli2@0.24.2` via npx, 설정 `.markdownlint-cli2.yaml`(`inputs/*/**` 제외) |
 | `.githooks/pre-commit` · `commit-msg` | 위 두 스크립트 호출 |
-| `.github/workflows/ci.yml` | `policy`(+gitleaks v8.30.1 `go install`, `fetch-depth: 0`)·`pr-rules`. PR(develop·main 대상)·develop push·수동 (D-007, D-017) |
-| `.github/dependabot.yml` · `pull_request_template.md` | github-actions만 (D-008) · PR 칸 |
+| `.github/workflows/ci.yml` | `policy`(+gitleaks v8.30.1 `go install`, `fetch-depth: 0`)·`pr-rules`·`build-test`(`make sync`·`check`·`audit`, setup-uv v9.0.0·uv 0.11.32)·`py39`(`make test-py39`). PR(develop·main 대상)·develop push·수동 (D-007, D-017, D-025) |
+| `.github/dependabot.yml` · `pull_request_template.md` | github-actions · uv(`/`, `chore(deps)`) (D-008) · PR 칸 |
 | `.vscode/extensions.json` | 추천 확장: Claude Code, EditorConfig, markdownlint |
 | `.nvmrc` | 24.22.2 (Markdown 검사용, D-011) |
+| `.env.example` · `.editorconfig` | 로컬 설정 예(값은 가짜, `.env`는 커밋 금지) · Python 4칸·Makefile 탭 |
 
 ## 3. 코드
 
-아직 없음. 스택은 확정(D-021)이고 소스 폴더·매니페스트는 P00 작업에서 만든다(기준선: `agent-docs/design/03-architecture.md`의 P00 산출물 표, 받은 설계의 폴더 정본: `inputs/design/02_repo_and_conventions.md`).
+정본 트리는 `agent-docs/design/03-architecture.md` 3.1절. P00이 바닥을 만들었고 나머지 폴더는 `.gitkeep`만 있다(`[작업]` = 내용을 처음 채우는 작업).
+
+| 경로 | 역할 |
+| --- | --- |
+| `common/pyproject.toml` · `constraints-glue.txt` | 패키지 `rqa-common`(3.9 이상, 추가 묶음 `yaml`·`aws`·`pg`) · 3.9 핀(`make test-py39`·Glue 공용) |
+| `common/rqa_common/envelope.py` | 응답 봉투 `ok`·`err`·`wrap`(요청 ID, 원문 예외는 로그만) (D-026) |
+| `common/rqa_common/errors.py` | 오류 코드 8종 예외 · `RETRYABLE` · `from_boto` |
+| `common/rqa_common/enums.py` | 계약 값 목록(str Enum) · `values()` |
+| `common/rqa_common/ids.py` | ID 정규식·검사·`clause_key`·`clause_ver_id`·`safe_name`·`text_sha`·`file_sha`·날짜 정수 (D-095, 기준 벡터 `contracts/examples/ids.json`) |
+| `common/rqa_common/s3keys.py` | S3 키 빌더(받은 03 §1 글자 그대로) |
+| `common/rqa_common/schemas.py` | 계약 Pydantic 모델(읽기 관대, D-074) · `CONTRACT_MODELS` · `parse`·`parse_sse_event` |
+| `common/rqa_common/config.py` | `settings()`(환경 변수 `RQA_*`, 없으면 `ConfigError`. SSM `/rqa/infra/{키}` = 변수 이름에서 `RQA_`를 뗀 소문자) · `thresholds()` · `bundle_path()` · `bundle_root()` |
+| `common/rqa_common/logging.py` | JSON 한 줄 로그·EMF 지표·`log_context`(`query_id`·`trace_id` 전파 자리, D-026)·`mask_url` |
+| `common/rqa_common/ports.py` · `adapters/fake.py` | 포트 Protocol 6개·`runtime(profile)`·`register_adapter` · 가짜 어댑터 (D-027) |
+| `common/rqa_common/aurora.py` | Data API 래퍼(재개 재시도·`query_paged`·`batch`·`transaction`·`to_sql_params`) |
+| `contracts/*.schema.json` · `tool_outputs/` · `examples/` | 1차 JSON Schema 11개(받은 04, `schema_version` 패턴 `^1\.[0-9]+$`) · 예제(`{이름}[.{변형}].json`) (D-026 · D-027) |
+| `config/thresholds.yaml` | 숫자 기준 시작값(P00: `aurora.resume_retries`만, 각 작업이 영역 키를 더함) |
+| `tests/unit/common/` · `contracts/` · `repo/` | `rqa_common` 테스트(py39 마커) · 스키마·예제·모델 대조 · 폴더 골격·입력 CSV 칸·worklog·정책·의존성 검사 |
+| `tests/unit/helpers.py` · `conftest.py` | 경로·예제 목록 도우미 · 공용 fixture(설정 캐시 비움) |
+| `tests/fixtures/` · `golden/` · `live/` | 직접 쓴 짧은 글 [P05] · 골든셋 [P08] · 실사이트·실AWS 수동 [P02] |
+| `kg/` | 그래프 ID·TBox·SQL [P05 → Q10] (3.9 문법) |
+| `tools/search/` · `tools/graph/` | 도구 `impl.py` [P06] · 핸들러·MCP [Q13] |
+| `agent/` | Strands 에이전트 [P06 → Q12] |
+| `ingest/collect/` · `manifest/` · `parse/` · `compare/` · `sfn/` | 수집 Lambda [P02] · 매니페스트 검사 [P05] · 파싱 컨테이너 [P04] · Map B [Q08] · ASL [P02 · P05] |
+| `glue/` | `rqa-load` 등 [P05] (3.9 문법) |
+| `web/api/` · `web/spa/` | FastAPI [P07] · SPA [P07] |
+| `infra/cdk/` · `db/migrations/` | CDK 앱(`Ctx`는 P01이 `infra/cdk`에 만든다) [P01] · DDL 짝 [P01] |
+| `eval/` · `local/` | 평가 [P02 · P05 · P08] · 로컬 구성 [R17] |
 
 AI-DLC 런타임(`.claude/`·`aidlc/`)은 이 리포(a)에 없다(D-105). 비공개 리포 `rqa-aidlc`(b)와 git 태그 `design-baseline-v1`에 있다.

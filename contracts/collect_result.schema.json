@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/collect_result.schema.json",
+  "type": "object",
+  "required": [
+    "site_code",
+    "url",
+    "kind",
+    "status",
+    "check_needed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "API JSON 응답에만. CSV에는 칸 없음(제안)"
+    },
+    "site_code": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "regulation",
+        "list_page",
+        "not_a_regulation",
+        "version_of"
+      ]
+    },
+    "version_name": {
+      "type": "string"
+    },
+    "enacted_date": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+    },
+    "effective_date": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+    },
+    "revised_date": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+    },
+    "date_basis": {
+      "enum": [
+        "api_field",
+        "text_effective",
+        "page_field",
+        "text",
+        "file_name",
+        "collection",
+        ""
+      ]
+    },
+    "date_snippet": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "is_current": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "NEW",
+        "CHANGED",
+        "UNCHANGED",
+        "QUARANTINED",
+        "BLOCKED",
+        "NOT_FOUND",
+        "ERROR"
+      ]
+    },
+    "reason_summary": {
+      "type": "string"
+    },
+    "reason_quote": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "check_needed": {
+      "enum": [
+        "",
+        "pattern_missing",
+        "crawl_suspect",
+        "collection_only",
+        "date_conflict",
+        "same_date_review",
+        "list_page",
+        "unsure"
+      ]
+    },
+    "ref_enfc": {
+      "type": "string"
+    },
+    "diff_vs_ref": {
+      "type": "string"
+    },
+    "history": {
+      "type": "array",
+      "description": "API JSON 응답에만(판 이력 펼침, 웹-R7). 항목: version_id·version_name·effective_date·date_basis·reason_summary (제안)"
+    }
+  }
+}

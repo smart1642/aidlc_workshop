@@ -1,4 +1,5 @@
-# Editor defaults (LF, 2-space indent, UTF-8). Line endings are also fixed by .gitattributes.
+# Editor defaults (LF, 2-space indent, UTF-8; Python 4 spaces, Makefile tabs). Line endings are also fixed by
+# .gitattributes.
 root = true
 
 [*]
@@ -14,3 +15,9 @@ trim_trailing_whitespace = false
 
 [*.{ps1,cmd,bat}]
 end_of_line = crlf
+
+[*.py]
+indent_size = 4
+
+[Makefile]
+indent_style = tab

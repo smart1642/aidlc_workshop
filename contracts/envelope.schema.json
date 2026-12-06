@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/envelope.schema.json",
+  "type": "object",
+  "required": [
+    "status",
+    "request_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "error"
+      ],
+      "description": "값 제안"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "result": {
+      "description": "도구별 tool_outputs 스키마. 0건이면 result.items=[] + result.not_confirmed=true"
+    },
+    "error": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID",
+            "NOT_FOUND",
+            "UNAVAILABLE",
+            "FORBIDDEN",
+            "BUDGET",
+            "THROTTLED",
+            "QUOTA_EXCEEDED_DAILY",
+            "CONFIG_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "짧은 문장. 원문 예외는 CloudWatch에만"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "hint": {
+          "type": "string",
+          "description": "다음 행동 힌트(예 \"find_anchor로 ID를 먼저\"). 원문 '코드 + 다음 행동 힌트'를 칸으로 둠(제안)"
+        }
+      }
+    }
+  }
+}

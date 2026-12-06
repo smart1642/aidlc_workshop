@@ -12,6 +12,8 @@
 | 작업 순서 · 작업 카드 시작 문구 | [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md) 2절 · 9절 |
 | 브랜치·커밋·PR·머지·릴리즈 규칙 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 | 따라 치는 git 명령 | [`guide/git-commands.md`](guide/git-commands.md) |
+| 빌드·검사 명령(`make check` 등) | [`guide/make.md`](guide/make.md) |
+| 측정값·시작값 변경·실험 기록 | [`worklog.md`](worklog.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
 | 정해진 것 찾기 · 왜 그렇게 정했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md)(주제별·작업별 색인) |
 | 번호(`D`·`DN`·`H`·`P`·`Q`·`R`·`X`) 뜻 | [`00-conventions.md`](../agent-docs/design/00-conventions.md) |
@@ -32,7 +34,8 @@ aidlc_workshop/
 ├── docs/                          ← 사람용 문서만
 │   ├── overview.md                ← rqa 한눈에
 │   ├── STRUCTURE.md               ← 이 지도
-│   └── guide/                     ← 따라하기: GitHub 설정 · git 명령
+│   ├── worklog.md                 ← 작업 로그 (덧붙이기만)
+│   └── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)
@@ -40,8 +43,12 @@ aidlc_workshop/
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기)
 ├── .github/                       ← CI · Dependabot · PR 양식
-└── (코드 폴더)                    ← P00부터 생김: common/ · ingest/ · glue/ · kg/ · tools/ · agent/ · web/
-                                      contracts/ · infra/cdk/ · db/ · tests/ · eval/ (정본: 03-architecture.md 3절)
+├── Makefile · pyproject.toml · uv.lock · .python-version · .env.example   ← 빌드·검사 (P00)
+├── common/                        ← 공통 패키지 rqa_common (P00 골격)
+├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
+├── tests/                         ← unit/(P00부터) · fixtures/ · golden/ · live/(수동)
+└── (빈 코드 폴더)                 ← P00이 골격만: ingest/ · glue/ · kg/ · tools/ · agent/ · web/ · infra/cdk/
+                                      db/migrations/ · eval/ · local/ (정본: 03-architecture.md 3절)
 ```
 
 ## 3. 문서 종류

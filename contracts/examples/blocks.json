@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "source": "MFDS",
+  "doc_id": "MFDS-GMP-REG",
+  "file_sha": "b1e55358eb1fdd107ff3a7553322df45a6acc7b49c3df848acf504c51438b299",
+  "parser_version": "parse-0.4.0+kordoc-4.25.0+rules-1a2b3c4d",
+  "blocks": [
+    {
+      "block_id": "b0001",
+      "type": "heading",
+      "text": "제12조의2(청정 구역 점검)",
+      "level": 2,
+      "number_label": "제12조의2",
+      "page": 3,
+      "src": {
+        "adapter": "kordoc",
+        "ref": "p3"
+      }
+    },
+    {
+      "block_id": "b0002",
+      "type": "paragraph",
+      "text": "제조업자는 작업소의 청정 구역을 정기적으로 점검하고 그 기록을 보관하여야 한다.",
+      "level": null,
+      "page": 3,
+      "src": {
+        "adapter": "kordoc",
+        "ref": "p3"
+      }
+    },
+    {
+      "block_id": "b0003",
+      "type": "table",
+      "text": "[표 1]",
+      "table": "<table><tr><td>구역</td><td>주기</td></tr></table>",
+      "page": 3,
+      "src": {
+        "adapter": "html",
+        "ref": "table-1"
+      }
+    }
+  ]
+}

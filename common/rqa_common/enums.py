@@ -1,0 +1,336 @@
+"""Enum values (the single source of value lists, str Enum).
+
+Values are the contract values of agent-docs/design/04-data-model.md 8 and 05-contracts.md 3~8.
+contracts/*.schema.json lists the same values; tests/unit/contracts compares them.
+Adding a value is a MINOR change; removing or renaming one is MAJOR (05-contracts.md 11).
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+
+
+class _StrEnum(str, Enum):
+    """str Enum for Python 3.9 (no enum.StrEnum)."""
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+
+# --- received 02 4.8 list ---------------------------------------------------------------------
+
+
+class Agency(_StrEnum):
+    """`source` / `agency` code (04-data-model.md 7.1 · 8)."""
+
+    LAW = "LAW"
+    MFDS = "MFDS"
+    FDA = "FDA"
+    EMA = "EMA"
+    ICH = "ICH"
+    WHO = "WHO"
+    EC = "EC"
+    OTH_AU = "OTH-AU"
+    OTH_CA = "OTH-CA"
+    OTH_PH = "OTH-PH"
+    OTH_SA = "OTH-SA"
+    OTH_MX = "OTH-MX"
+    OTH_MY = "OTH-MY"
+    OTH_CN = "OTH-CN"
+    OTH_ASEAN = "OTH-ASEAN"
+
+
+class DocStatus(_StrEnum):
+    DRAFT = "draft"
+    FINAL = "final"
+    SUPERSEDED = "superseded"
+    WITHDRAWN = "withdrawn"
+    INVALID = "invalid"
+
+
+class VersionBasis(_StrEnum):
+    """Ranked: effective > issue > label > collection."""
+
+    EFFECTIVE = "effective"
+    ISSUE = "issue"
+    LABEL = "label"
+    COLLECTION = "collection"
+
+
+class WindowState(_StrEnum):
+    CLOSED = "closed"
+    OPEN = "open"
+    OPEN_NO_START = "open_no_start"
+    DRAFT = "draft"
+    CONFLICT = "conflict"
+    SAME_DATE_REVIEW = "same_date_review"
+
+
+class DateBasis(_StrEnum):
+    """Ranked: api_field > text_effective > page_field > text > file_name > collection."""
+
+    API_FIELD = "api_field"
+    TEXT_EFFECTIVE = "text_effective"
+    PAGE_FIELD = "page_field"
+    TEXT = "text"
+    FILE_NAME = "file_name"
+    COLLECTION = "collection"
+
+
+class CheckNeeded(_StrEnum):
+    """One value per row; the empty string (no check needed) is not a member."""
+
+    PATTERN_MISSING = "pattern_missing"
+    CRAWL_SUSPECT = "crawl_suspect"
+    COLLECTION_ONLY = "collection_only"
+    DATE_CONFLICT = "date_conflict"
+    SAME_DATE_REVIEW = "same_date_review"
+    LIST_PAGE = "list_page"
+    UNSURE = "unsure"
+
+
+class RegistryStatus(_StrEnum):
+    """Version item `status` in the registry (04-data-model.md 8.1)."""
+
+    NEW = "NEW"
+    UNCHANGED = "UNCHANGED"
+    CHANGED = "CHANGED"
+    REVISED = "REVISED"
+    EDITORIAL = "EDITORIAL"
+    REVIEW = "REVIEW"
+    FAILED = "FAILED"
+    QUARANTINED = "QUARANTINED"
+    WITHDRAWN = "WITHDRAWN"
+
+
+class CollectStatus(_StrEnum):
+    """`row_status` = result CSV column 12 `status`."""
+
+    NEW = "NEW"
+    CHANGED = "CHANGED"
+    UNCHANGED = "UNCHANGED"
+    QUARANTINED = "QUARANTINED"
+    BLOCKED = "BLOCKED"
+    NOT_FOUND = "NOT_FOUND"
+    ERROR = "ERROR"
+
+
+class Kind(_StrEnum):
+    """Document kind."""
+
+    REGULATION = "regulation"
+    LIST_PAGE = "list_page"
+    NOT_A_REGULATION = "not_a_regulation"
+    VERSION_OF = "version_of"
+
+
+class Trust(_StrEnum):
+    API_OFFICIAL = "api_official"
+    WEB_OFFICIAL = "web_official"
+    UNTRUSTED = "untrusted"
+
+
+class CannotAnswerReason(_StrEnum):
+    NO_EVIDENCE = "no_evidence"
+    VERSION_NOT_FOUND = "version_not_found"
+    OUT_OF_SCOPE = "out_of_scope"
+    BUDGET_EXCEEDED = "budget_exceeded"
+    GUARDRAIL = "guardrail"
+
+
+class ErrorCode(_StrEnum):
+    """The eight error codes (05-contracts.md 7.2). Fixed: no value is ever added."""
+
+    INVALID = "INVALID"
+    NOT_FOUND = "NOT_FOUND"
+    UNAVAILABLE = "UNAVAILABLE"
+    FORBIDDEN = "FORBIDDEN"
+    BUDGET = "BUDGET"
+    THROTTLED = "THROTTLED"
+    QUOTA_EXCEEDED_DAILY = "QUOTA_EXCEEDED_DAILY"
+    CONFIG_ERROR = "CONFIG_ERROR"
+
+
+class ReviewKind(_StrEnum):
+    """`review.item.kind` (04-data-model.md 4.3)."""
+
+    PARSE_BELOW = "parse_below"
+    RULES_MISMATCH = "rules_mismatch"
+    FORMAT_CHANGED = "format_changed"
+    TABLE_MISMATCH = "table_mismatch"
+    EFFECTIVE_PARSE_FAIL = "effective_parse_fail"
+    COLLECTION_BASIS = "collection_basis"
+    TBOX_VIOLATION = "tbox_violation"
+    WINDOW_CONFLICT = "window_conflict"
+    SAME_LABEL_CHANGED = "same_label_changed"
+    HUB_MAPPING_MISSING = "hub_mapping_missing"
+    OCR_LOW_CONF = "ocr_low_conf"
+    GUARDRAILS = "guardrails"
+    ABOUT_REJECTED = "about_rejected"
+    CHANGE_LOW_CONF = "change_low_conf"
+    IMPACT = "impact"
+    REVISION = "revision"
+
+
+class ResultCode(_StrEnum):
+    """Last state of a collect / ingest run (`RUN#{run_id}` / `META`)."""
+
+    OK = "OK"
+    COLLECT_FAILED = "COLLECT_FAILED"
+    LOAD_HELD = "LOAD_HELD"
+    LOAD_FAILED = "LOAD_FAILED"
+    LOCKED = "LOCKED"
+
+
+class ChangeType(_StrEnum):
+    """`meta.clause_change.change_type` (04-data-model.md 8)."""
+
+    MODIFIED = "modified"
+    ADDED = "added"
+    DELETED = "deleted"
+    RENUMBERED = "renumbered"
+
+
+# --- additions (value lists of contract fields that the received list did not name) ----------
+
+
+class Trigger(_StrEnum):
+    SCHEDULE = "schedule"
+    MANUAL = "manual"
+    BACKFILL = "backfill"
+    REPROCESS = "reprocess"
+    UPLOAD = "upload"
+    EMAIL = "email"
+
+
+class ManifestAction(_StrEnum):
+    INGEST = "ingest"
+    INVALIDATE = "invalidate"
+
+
+class ManifestChangeType(_StrEnum):
+    """manifest `items[].change_type`; UNCHANGED only with force_reprocess."""
+
+    NEW = "NEW"
+    CHANGED = "CHANGED"
+    UNCHANGED = "UNCHANGED"
+
+
+class BlockType(_StrEnum):
+    HEADING = "heading"
+    PARAGRAPH = "paragraph"
+    LIST_ITEM = "list_item"
+    TABLE = "table"
+    CAPTION = "caption"
+    HEADER_FOOTER = "header_footer"
+
+
+class BlockAdapter(_StrEnum):
+    """blocks `src.adapter`; `html` is in 1.0 (05-contracts.md 3.2)."""
+
+    API_XML = "api_xml"
+    KORDOC = "kordoc"
+    PDFPLUMBER = "pdfplumber"
+    TEXTRACT = "textract"
+    HTML = "html"
+
+
+class ClauseMethod(_StrEnum):
+    NUMBERED = "numbered"
+    LAW_KR = "law_kr"
+    LAW_CFR = "law_cfr"
+    WEBPAGE = "webpage"
+    TABLE_ROWS = "table_rows"
+    WHOLE = "whole"
+    BASELINE = "baseline"
+
+
+class Lang(_StrEnum):
+    KO = "ko"
+    EN = "en"
+
+
+class ReportVerdict(_StrEnum):
+    OK = "ok"
+    REVIEW = "review"
+
+
+class QuestionType(_StrEnum):
+    CLAUSE_SEARCH = "clause_search"
+    REVISION_HISTORY = "revision_history"
+    AGENCY_COMPARE = "agency_compare"
+    IMPACT = "impact"
+    OUT_OF_SCOPE = "out_of_scope"
+
+
+class StageNode(_StrEnum):
+    """SSE `stage.node`: five values, fixed (D-053)."""
+
+    QUERY = "query"
+    ROUTER = "router"
+    EVALUATE = "evaluate"
+    COMPOSE = "compose"
+    VERIFY = "verify"
+
+
+class StageStatus(_StrEnum):
+    START = "start"
+    DONE = "done"
+    SKIP = "skip"
+
+
+class AbortReason(_StrEnum):
+    TIME_LIMIT = "time_limit"
+    TOKEN_BUDGET = "token_budget"  # noqa: S105 - an abort reason, not a secret
+    LLM_CALLS = "llm_calls"
+
+
+class EnvelopeStatus(_StrEnum):
+    OK = "ok"
+    ERROR = "error"
+
+
+class ScoreSource(_StrEnum):
+    KB = "kb"
+    RERANK = "rerank"
+
+
+class StepChangeType(_StrEnum):
+    """`revision_chain.steps[].change_type`: first + ChangeType + unchanged."""
+
+    FIRST = "first"
+    MODIFIED = "modified"
+    ADDED = "added"
+    DELETED = "deleted"
+    RENUMBERED = "renumbered"
+    UNCHANGED = "unchanged"
+
+
+class ChangeClass(_StrEnum):
+    SUBSTANTIVE = "substantive"
+    EDITORIAL = "editorial"
+
+
+class FetchRoute(_StrEnum):
+    """Input CSV column `fetch` (called fetch_route in code, D-032)."""
+
+    API_LAW = "api_law"
+    API_ADMRUL = "api_admrul"
+    HTTP = "http"
+    HUB_MATCH = "hub_match"
+    HUB_SEARCH = "hub_search"
+    BROWSER = "browser"
+    MANUAL = "manual"
+
+
+class DocType(_StrEnum):
+    REGULATION = "regulation"
+    GUIDANCE = "guidance"
+    GUIDELINE = "guideline"
+    ANNEX = "annex"
+    WEBPAGE = "webpage"
+
+
+def values(enum_cls: type[Enum]) -> frozenset[str]:
+    """All values of a str Enum as plain strings."""
+    return frozenset(str(member.value) for member in enum_cls)
