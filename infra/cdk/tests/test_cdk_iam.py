@@ -13,8 +13,18 @@ from rqa_cdk.constructs import roles
 CDK_INTERNAL_ROLE_PREFIXES = (
     "CustomS3AutoDeleteObjectsCustomResourceProviderRole",  # bucket auto delete (dev)
     "AuroraDdlProviderframeworkonEventServiceRole",  # custom resource Provider framework
+    "CustomCDKBucketDeployment",  # BucketDeployment of glue-assets/ (P05)
 )
-RQA_ROLES = {roles.DDL_LAMBDA_ROLE, roles.COLLECT_LAMBDA_ROLE, roles.COLLECT_SFN_ROLE}
+RQA_ROLES = {
+    roles.DDL_LAMBDA_ROLE,
+    roles.COLLECT_LAMBDA_ROLE,
+    roles.COLLECT_SFN_ROLE,
+    roles.MANIFEST_LAMBDA_ROLE,
+    roles.PARSE_LAMBDA_ROLE,
+    roles.GLUE_ROLE,
+    roles.INGEST_SFN_ROLE,
+    roles.KB_MAIN_ROLE,
+}
 # Actions that only accept Resource "*" (13 5). Empty in P01; add with a reason.
 STAR_RESOURCE_ACTIONS: frozenset[str] = frozenset()
 
