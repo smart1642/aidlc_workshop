@@ -44,6 +44,13 @@ kg:
   # 08-graph.md 4.3 · 4.4 (Q08, GR-03, D-048 · D-127).
   pair_sim_min: 0.3             # positional same-key pair: 3-gram Jaccard below this -> confidence 0.6 (and Map B re-aligns it)
   pair_conf: 0.75               # SUPERSEDES confidence of a Map B similarity / LLM pair
+  # 08-graph.md 9 · 11.2 · 13.2 (Q10, D-079 · D-092). The gate thresholds equal the kg/kg_schema.yaml
+  # edge `gate.threshold` (kg.lint checks); changing one: both places + a line in docs/worklog.md.
+  presence_ttl_s: 300           # kg/presence.json cache of the tool Lambda / Runtime (S3, then the bundle copy)
+  about_max_topics: 3           # topics one ABOUT proposal may pick (closed list of kg/topics.yaml)
+  gate:
+    references_precision: 0.9   # REFERENCES sample precision to turn the edge on (20 -> 19, 16~18 -> 30 -> 27)
+    about_precision: 0.8        # ABOUT sample precision to turn the edge on (20 -> 18, 14~17 -> 30 -> 24)
 
 compare:
   # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.
