@@ -140,6 +140,18 @@ def test_without_ingest_guard_the_lambda_answers_off(synth) -> None:  # type: ig
     assert not _with(parse, "bedrock:ApplyGuardrail")
 
 
+def test_held_notice_topic_is_the_one_rqa_observability_makes(dev: Synth) -> None:
+    """Q09 names `rqa-ops` by its name-rule ARN; Q18's RqaObservability creates that topic."""
+    from rqa_cdk.stacks import observability
+
+    assert ingest.OPS_TOPIC == observability.OPS_TOPIC
+    topics = dev.resources("RqaObservability", "AWS::SNS::Topic").values()
+    assert [t["Properties"]["TopicName"] for t in topics] == [ingest.OPS_TOPIC]
+    assert ingest.OPS_TOPIC in json.dumps(
+        dev.resources("RqaIngest", "AWS::StepFunctions::StateMachine")
+    )
+
+
 def test_phase1_has_no_q09_resources(synth) -> None:  # type: ignore[no-untyped-def]
     s = synth(phase="1")
     assert not s.resources("RqaIngest", "AWS::SNS::Topic")
