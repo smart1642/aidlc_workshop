@@ -56,6 +56,8 @@ REGISTRY_ACTIONS = (
 )
 # S3 prefixes the collect Lambdas write (13 5.2); manifests/input/* is read through manifests/*.
 COLLECT_PREFIXES = ("raw/*", "staging/crawl/*", "manifests/*")
+# Q02 (06 14.2, D-073): same-label bodies held for review, written only (PutObject).
+COLLECT_REVIEW_PREFIX = "review/same_label/*"
 # Prefixes the parse Lambda reads / writes (07 3: parsed/ is immutable, no DeleteObject).
 PARSE_READ_PREFIXES = ("raw/*", "parsed/*")
 PARSE_WRITE_PREFIXES = ("parsed/*", "staging/review/*")
@@ -137,7 +139,8 @@ def collect_lambda_role(
     log_groups: Sequence[logs.ILogGroup],
 ) -> iam.Role:
     """`rqa-collect-lambda`: raw/ (with raw/_quarantine/), staging/crawl/, manifests/, the registry
-    items, the law API secret, KMS through S3 / DynamoDB / Secrets Manager (13 5.2)."""
+    items, the law API secret, KMS through S3 / DynamoDB / Secrets Manager (13 5.2), and PutObject
+    on review/same_label/ (Q02, D-073)."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -150,6 +153,11 @@ def collect_lambda_role(
         iam.PolicyStatement(
             actions=["s3:GetObject", "s3:PutObject"],
             resources=[bucket.arn_for_objects(p) for p in COLLECT_PREFIXES],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:PutObject"], resources=[bucket.arn_for_objects(COLLECT_REVIEW_PREFIX)]
         )
     )
     role.add_to_policy(  # HeadObject of a missing robots copy needs ListBucket to answer 404

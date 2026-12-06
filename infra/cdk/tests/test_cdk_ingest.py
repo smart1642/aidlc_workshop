@@ -131,7 +131,10 @@ def test_collect_lambda_role(dev: Synth) -> None:
     text = json.dumps(statements)
     for prefix in ("raw/*", "staging/crawl/*", "manifests/*"):
         assert prefix in text
-    assert "review/*" not in text  # Q02
+    assert "review/*" not in text  # only the Q02 sub-prefix, write only (D-073)
+    review = [s for s in statements if "review/same_label/*" in json.dumps(s)]
+    assert len(review) == 1
+    assert review[0]["Action"] == "s3:PutObject"
 
 
 def test_collect_reason_role(dev: Synth) -> None:
