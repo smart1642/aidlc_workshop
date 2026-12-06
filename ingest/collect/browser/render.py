@@ -28,9 +28,9 @@ from .. import core
 from ..core import VERSIONED_KINDS, R
 
 # `reason` values of a failed render (06 7.4, added by Q03)
-BROWSER_ERROR = "browser_error"
-BROWSER_WAIT_TIMEOUT = "browser_wait_timeout"
-BROWSER_PAGE_TOO_LARGE = "browser_page_too_large"
+BROWSER_ERROR = R.BROWSER_ERROR
+BROWSER_WAIT_TIMEOUT = R.BROWSER_WAIT_TIMEOUT
+BROWSER_PAGE_TOO_LARGE = R.BROWSER_PAGE_TOO_LARGE
 VERSION_MAX_CHARS = 120
 _META_CHARSET_RE = re.compile(r"(<meta\b[^>]*?charset\s*=\s*[\"']?)([A-Za-z0-9_-]+)", re.IGNORECASE)
 _WS_RE = re.compile(r"\s+")

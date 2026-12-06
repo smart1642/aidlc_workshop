@@ -63,6 +63,10 @@ class R:
     HOST_SKIPPED = "host_skipped"
     HUB_MAPPING_MISSING = "hub_mapping_missing"
     KNOWN_ATTACHMENT = "known_attachment"
+    # [2차] Q03 (14.3)
+    BROWSER_ERROR = "browser_error"
+    BROWSER_WAIT_TIMEOUT = "browser_wait_timeout"
+    BROWSER_PAGE_TOO_LARGE = "browser_page_too_large"
 
 
 # --- formats (3.5) -----------------------------------------------------------------------------

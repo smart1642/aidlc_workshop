@@ -91,6 +91,11 @@ class Early(Exception):
         self.linked = linked  # UNCHANGED without a download: the VER item it points to
 
 
+class RenderAgain(Exception):
+    """14.2 · 14.3: an http HTML body with too little text; the state machine renders the page
+    with the browser Lambda and calls download again (nothing is recorded for this pass)."""
+
+
 # --- helpers ------------------------------------------------------------------------------------
 
 
@@ -192,6 +197,10 @@ def result_of(
         out["robots_override"] = True  # counted in the run summary (14.2, H-28)
     if item.get("hub"):
         out["hub_auto"] = True  # a hub_match / hub_search row collected automatically (14.2)
+    if item.get("fetch_route") == "browser" and not item.get("skip"):
+        out["browser_auto"] = True  # a browser row collected by rqa-collect-browser (14.3)
+    if "rendered" in item and item.get("fetch_route") != "browser":
+        out["rendered_again"] = True  # a short http body rendered by the browser (14.2 · 14.3)
     out.update(extra or {})
     return out
 
@@ -453,6 +462,111 @@ def fetch_api(ctx: Context, item: Mapping[str, Any]) -> Body:
     )
 
 
+# --- browser (14.3, Q03) -------------------------------------------------------------------------
+
+
+def fetch_browser(ctx: Context, item: Mapping[str, Any], cfg: Mapping[str, Any]) -> Body:
+    """The page rendered by `rqa-collect-browser` (`item["rendered"]`) -> 6.3 steps 5~5c.
+
+    The rendered page goes through the same block patterns; its body link (picked in the browser
+    Lambda by fetch.main_link / match.*) through allowed_domains, robots and `wait_s`, and is
+    then downloaded over HTTP. Without a body link the rendered page is the body. A browser
+    Lambda that crashed (`rendered_error`, the state machine's Catch) is ERROR(browser_error);
+    a browser row without a render (feature playwright off) stays BLOCKED(manual_required)."""
+    from .browser.render import unpack_html
+
+    rendered = item.get("rendered")
+    if item.get("rendered_error") is not None:
+        raise Early(CollectStatus.ERROR.value, R.BROWSER_ERROR, source_url=str(item["url"]))
+    if not isinstance(rendered, Mapping):
+        raise Early(CollectStatus.BLOCKED.value, R.MANUAL_REQUIRED)
+    allowed = list(cfg["allowed_domains"])
+    final = str(rendered.get("final_url") or item["url"])
+    error = rendered.get("error")
+    if error == R.DOMAIN:
+        raise Early(
+            CollectStatus.QUARANTINED.value,
+            R.DOMAIN,
+            source_url=final,
+            quarantine={"reason": R.DOMAIN, "url": final, "checks": {}},
+        )
+    if error:
+        raise Early(CollectStatus.ERROR.value, str(error), source_url=final)
+    status = rendered.get("status")
+    if status is None or not rendered.get("html_gz"):
+        raise Early(CollectStatus.ERROR.value, R.BROWSER_ERROR, source_url=final)
+    outcome = core.http_outcome(int(status))
+    if outcome.status is not None:
+        raise Early(outcome.status, outcome.reason or "", source_url=final)
+    html = unpack_html(str(rendered["html_gz"]))
+    _blocked(ctx, cfg, final, html)
+    version = rendered.get("version_text")
+    fields = {"version_label": str(version)} if version else {}  # fetch.version -> label only
+    ctype = "text/html; charset=utf-8"  # the DOM is serialized as UTF-8
+    link = rendered.get("link")
+    if item["kind"] in VERSIONED_KINDS and rendered.get("link_rule") and not link:
+        raise Early(CollectStatus.NOT_FOUND.value, R.LINK_NOT_FOUND, source_url=final)
+    if item["kind"] in VERSIONED_KINDS and link:
+        link = str(link)
+        if not core.domain_allowed(link, allowed):
+            raise Early(
+                CollectStatus.QUARANTINED.value,
+                R.DOMAIN,
+                source_url=link,
+                quarantine={"reason": R.DOMAIN, "url": link, "checks": {}},
+            )
+        if not robots_ok(ctx, item, link):
+            raise Early(CollectStatus.BLOCKED.value, R.ROBOTS_DISALLOW, source_url=link)
+        wait_s = float(item.get("wait_s") or 0)
+        ctx.sleep(wait_s)
+        resp = _get(ctx, link, allowed, wait_s)
+        _blocked(ctx, cfg, resp.url, resp.body)
+        return Body(
+            data=resp.body,
+            final_url=resp.url,
+            content_type=resp.header("content-type"),
+            http={
+                "status": resp.status,
+                "content_type": resp.header("content-type"),
+                "etag": resp.header("etag"),
+                "last_modified": resp.header("last-modified"),
+                "length": len(resp.body),
+            },
+            file_name=core.file_name_of(resp.header("content-disposition"), resp.url),
+            page_url=final,
+            page_data=html,
+            direct=True,
+            link_url=link,
+            stage=CollectorStage.PLAYWRIGHT.value,
+            api_fields=fields,
+        )
+    return Body(
+        data=html,
+        final_url=final,
+        content_type=ctype,
+        http={
+            "status": int(status),
+            "content_type": ctype,
+            "etag": None,
+            "last_modified": None,
+            "length": len(html),
+        },
+        file_name=None,
+        direct=bool(item.get("direct_url")),
+        stage=CollectorStage.PLAYWRIGHT.value,
+        api_fields=fields,
+    )
+
+
+def _wants_render_again(ctx: Context, item: Mapping[str, Any], body: Body, text: str) -> bool:
+    return (
+        bool(item.get("browser_retry"))
+        and body.stage == CollectorStage.DOWNLOAD.value
+        and core.sniff_format(body.data) == "html"
+        and len(text) < ctx.thresholds.get_int("collect.browser_retry_min_chars")
+    )
+
+
 # --- steps 6~11 on bytes in hand (shared with manual_put) ----------------------------------------
 
 
@@ -498,6 +612,8 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
                 "data": body.data,
             },
         )
+    if _wants_render_again(ctx, item, body, check.text or ""):
+        raise RenderAgain()
     prior = ctx.store.prior(item["source"], item["doc_id"])
     measured = check.text is not None and not check.needs_ocr  # a scan has no body length
     text_chars = len(check.text or "") if measured else None
@@ -556,7 +672,7 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
             cfg,
             item,
             api_fields=body.api_fields or None,
-            page_html=core.decode_html(body.page_data) if body.page_data else None,
+            page_html=_page_html(body, detected),
             text_head=head,
             text_tail=tail,
             file_name=body.file_name,
@@ -609,6 +725,16 @@ def ingest_body(ctx: Context, item: Mapping[str, Any], body: Body) -> dict[str, 
     if review:
         extra["review"] = review
     return result_of(item, rec, extra)
+
+
+def _page_html(body: Body, detected: str | None) -> str | None:
+    """HTML for `date_rules` `where: page`: the page the body link was found on, or the rendered
+    page itself when it is the body (14.3: date rules run on the rendered screen)."""
+    if body.page_data:
+        return core.decode_html(body.page_data)
+    if body.stage == CollectorStage.PLAYWRIGHT.value and detected == "html":
+        return core.decode_html(body.data, body.content_type)
+    return None
 
 
 def hold_same_label(
@@ -739,6 +865,15 @@ def sidecar(
 # --- the download Lambda body ---------------------------------------------------------------------
 
 
+def _browser_pass(item: Mapping[str, Any]) -> bool:
+    """A browser row, or the second pass of a short http body (the state carries the render)."""
+    return (
+        item.get("fetch_route") == "browser"
+        or "rendered" in item
+        or item.get("rendered_error") is not None
+    )
+
+
 def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
     """6.3 for one document item. Never raises for an application failure."""
     started = time.monotonic()
@@ -756,6 +891,8 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
                 cfg = ctx.cfg.doc_cfg(item["source"], ctx.cfg.docs_by_site.get(item["site_code"]))
                 if item.get("api_kind"):
                     body = fetch_api(ctx, item)
+                elif _browser_pass(item):
+                    body = fetch_browser(ctx, item, cfg)
                 elif item.get("hub"):
                     body = fetch_hub(ctx, item, cfg)
                 else:
@@ -763,6 +900,19 @@ def process_item(ctx: Context, item: Mapping[str, Any]) -> dict[str, Any]:
                 result = ingest_body(ctx, item, body)
             except Early as e:
                 result = early_result(ctx, item, e)
+            except RenderAgain:
+                ctx.log.event(
+                    "collect.document",
+                    run_id=ctx.run_id,
+                    source=item["source"],
+                    doc_id=item["doc_id"],
+                    site_code=item["site_code"],
+                    stage="download",
+                    status="RENDER_AGAIN",
+                    reason="",
+                    url=mask_url(str(item.get("url", ""))),
+                )
+                return {**item, "render_again": True}  # no record, no host state (14.3)
         if host:  # 14.2: failures in a row of one host in one run (HOST#{host}/STATE)
             new = guards.next_state(state, ctx.run_id, host, result["reason"], _iso(ctx.now()))
             if new is not None:
