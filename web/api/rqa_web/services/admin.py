@@ -67,17 +67,29 @@ def models_view(store: models.ModelStore, node: str | None = None) -> dict[str, 
 
 
 @functools.lru_cache(maxsize=1)
-def load_sources() -> dict[str, Any]:
-    """The deployed `config/sources.yaml` (read once per process)."""
+def load_sources_text() -> str:
+    """The deployed `config/sources.yaml` text (read once per process; Q19 patches it)."""
     try:
-        import yaml
-
-        data = yaml.safe_load(bundle_path(SOURCES_FILE).read_text(encoding="utf-8"))
+        return bundle_path(SOURCES_FILE).read_text(encoding="utf-8")
     except OSError as e:
         raise ConfigError("cannot read " + SOURCES_FILE, hint=SOURCES_FILE) from e
+
+
+def parse_sources(text: str) -> dict[str, Any]:
+    import yaml
+
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise ConfigError(SOURCES_FILE + " is not YAML", hint=SOURCES_FILE) from e
     if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
         raise ConfigError(SOURCES_FILE + " has no sources list", hint=SOURCES_FILE)
     return data
+
+
+def load_sources() -> dict[str, Any]:
+    """The deployed `config/sources.yaml`, parsed."""
+    return parse_sources(load_sources_text())
 
 
 def _hours_since(text: Any, now: datetime) -> float | None:

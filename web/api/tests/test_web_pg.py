@@ -1,5 +1,6 @@
-"""Q15 SQL of the web API on PostgreSQL as `rqa_app` (11-web.md 14 "2차", D-169): documents,
-`?key=&as_of=`, diff, review list and decision (INSERT only), eval runs. Marker `pg`."""
+"""Q15 · Q19 SQL of the web API on PostgreSQL as `rqa_app` (11-web.md 14 "2차", D-169 · D-172):
+documents, `?key=&as_of=`, diff, review list and decision (INSERT only), eval runs, pattern
+decisions (INSERT only, migration 0170). Marker `pg`."""
 
 from __future__ import annotations
 
@@ -8,9 +9,11 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from web_helpers import GsiRegistry
 
 from rqa_common.errors import NotFoundError
 from rqa_web.paging import Page
+from rqa_web.services import date_rules as DR
 from rqa_web.services import documents as D
 from rqa_web.services import eval_repo as E
 from rqa_web.services import reviews as R
@@ -127,3 +130,33 @@ def test_eval_runs_detail_and_compare(app_db: Any) -> None:
     cmp = E.compare(app_db, RUN_A, RUN_B)
     assert cmp["counts"]["fixed"] == 1
     assert cmp["counts"]["same"] == 1
+
+
+def test_pattern_decision_is_insert_only(app_db: Any) -> None:
+    text = DR.load_sources_text()
+    rules = DR.parse_sources(text)["sources"]
+    mfds = next(s for s in rules if s["source"] == "MFDS")["date_rules"]
+    body = DR.PatternDecisionBody(rule_hash=DR.rule_hash(mfds), decision="approve", memo="ok")
+    out = DR.decide_rules(app_db, GsiRegistry(), "MFDS", body, "rev-1", "abc1234", text)
+    assert out["patch"].startswith("rqa pattern approval: MFDS")
+    memo = DR.PatternDecisionBody(rule_hash=DR.rule_hash(mfds), decision="memo")
+    DR.decide_rules(app_db, GsiRegistry(), "MFDS", memo, "rev-2", "abc1234", text)
+    rows = app_db.query(
+        "SELECT site_code, rule_hash, decision, memo, user_sub FROM app.pattern_decision"
+        " ORDER BY ts"
+    )
+    assert rows == [
+        {"site_code": "MFDS", "rule_hash": DR.rule_hash(mfds), "decision": "approve",
+         "memo": "ok", "user_sub": "rev-1"},
+        {"site_code": "MFDS", "rule_hash": DR.rule_hash(mfds), "decision": "memo",
+         "memo": None, "user_sub": "rev-2"},
+    ]  # fmt: skip
+    with pytest.raises(Exception, match="permission denied"):
+        app_db.execute("UPDATE app.pattern_decision SET memo = 'x'")
+    with pytest.raises(Exception, match="permission denied"):
+        app_db.execute("DELETE FROM app.pattern_decision")
+    with pytest.raises(Exception, match="check"):
+        app_db.execute(
+            "INSERT INTO app.pattern_decision (site_code, rule_hash, decision, user_sub)"
+            " VALUES ('MFDS', 'NOT-A-HASH', 'approve', 'rev-1')"
+        )

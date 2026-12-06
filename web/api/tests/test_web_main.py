@@ -56,7 +56,7 @@ def test_docs_paths_and_contract_routes() -> None:
     assert client.get("/api/docs").status_code == 200
     paths = set(client.get("/api/openapi.json").json()["paths"])
     assert paths >= PHASE1
-    assert paths - PHASE1 <= PHASE2
+    assert paths - PHASE1 == PHASE2  # Q15 · Q19 (05-contracts.md 9.2)
     assert client.get("/docs").status_code == 404
 
 
