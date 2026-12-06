@@ -531,6 +531,17 @@ num           = method별 번호(아래 표)
 - GR-03 본형(유사도 Jaccard 검사·확신 낮추기)도 Q08이다. P05는 `key_stability` 표시만 한다(§9, D-048 보정 · D-103).
 - 사유 요약(Q01)은 적재 SF가 아니라 수집 SF의 날짜 단계 뒤에서 돈다(`06-collect-dates.md` 14.5절, D-102).
 
+### 16.1 Q08 구현 (D-127 · D-128 · D-129)
+
+| 항목 | 구현 |
+| --- | --- |
+| SF | `WriteMapAResults` → `MapB`(`$.manifest.groups`, 문서마다, `MaxConcurrency` = `map_concurrency`, 재시도 2회, 실패는 그 문서만 `failed`) → `AboxLoad`(`rqa-glue-abox-load`, 2,700초) → `CuratedBuild`(`rqa-glue-curated-build`, 900초) → `ReadSummary`. 1차 `Load` 상태는 없어짐 |
+| Map B Lambda | `ingest/compare/`(`handler.py`·`pairing.py`·`classify.py`·`prompts/`). 계획은 적재와 같은 코드(`glue/model.py`), 짝 순서·문턱·모델 호출 규칙은 D-127, 시작값 `thresholds.yaml` `compare.*` |
+| 파일 | `staging/change/run_id=…/{doc_id}.json`(`schema_version` 1.0, 판 쌍마다 `rows[]` = `meta.clause_change` 칸 + `from_key`) · 검토 줄 `staging/review/run_id=…/{doc_id}.compare.jsonl`(`change_low_conf`) |
+| abox-load | 1~6단계 + `glue/change_load.py`(파일 검사 → `meta.clause_change` upsert → 판 판정 → 레지스트리 `status`·`revision_counts`) + Map B 짝 `SUPERSEDES` + 존재표 → `staging/load/run_id=…/abox.json` |
+| curated-build | abox.json의 문서를 다시 계획 → 7단계 → `summary.json`(`fingerprints`·`revisions`·`n_changes`·`compare_missing`·`compare_stale`) |
+| 같음 증거 | `--stage abox` + `--stage curated` = `--stage all`(1차 `rqa-load`): 지문·curated 객체·레지스트리·Aurora 행 비교(`tests/unit/glue/test_load.py`, `pg` 마커 `test_load_pg.py`) |
+
 ## 17. 적재 게이트·개정 알림·무효화·Guardrails G3 [2차 Q09] (받은 07 §17·§18)
 
 ### 17.1 적재 게이트 전부 (받은 결정 적재-R19)

@@ -472,6 +472,7 @@ graph LR
 | 먼저 읽을 것 | `07-parse-ingest-kb.md`(PI-12·PI-13) · `08-graph.md` · `04-data-model.md` · 받은 P10 Q08 |
 | 수용 기준·증거 명령 | 판 2개 픽스처의 `change_type` 테스트 · 분리 전후 지문이 같음(테스트) · 짝 유사도 검사 테스트 · `pytest -m pg` |
 | 다음에 넘길 것 | Q09·Q10·Q15가 읽을 `clause_change` 칸 · Glue 작업 이름 |
+| 구현 | D-127(Map B 값) · D-128(`from_key`) · D-129(Glue 분리 방법). 배포해 봐야 아는 것은 H-108~H-113 |
 
 ### 6.9 Q09 적재 게이트·알림·무효화
 
