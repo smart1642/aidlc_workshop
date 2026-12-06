@@ -119,7 +119,20 @@ def test_finalize_fills_missing_rows_and_failed_sources(deps: Deps) -> None:
         {
             "targets_key": out["targets_key"],
             "discovered": [
-                {"source": "FDA", "status": "OK", "results": [first]},
+                {
+                    "source": "FDA",
+                    "status": "OK",
+                    "results": [
+                        first,
+                        {
+                            "source": "FDA",
+                            "doc_id": "FDA-LINKED",
+                            "site_code": "PUB-FDA-002",
+                            "status": "ERROR",
+                            "reason": "lambda_error",
+                        },
+                    ],
+                },
                 {"source": "LAW", "status": "FAILED", "error": {"Error": "Lambda.Unknown"}},
             ],
         },
@@ -127,14 +140,18 @@ def test_finalize_fills_missing_rows_and_failed_sources(deps: Deps) -> None:
     )
     c = fin["counts"]
     assert c["partial"] is True
-    assert c["not_found"] == 5  # FDA 002~006 without a result -> missing_result
-    assert c["error"] == 2  # LAW rows -> discover_failed
+    assert c["not_found"] == 4  # FDA 003~006 without a result -> missing_result
+    assert c["error"] == 3  # LAW rows -> discover_failed, 002 -> lambda_error
     assert c["new"] == 2  # 001 + its dup copy
     assert fin["result_code"] == "COLLECT_FAILED"  # 1 of 2 sources failed (ratio 0.5)
     assert deps.store.registry.get("RUN", "LATEST") is None
     summary = deps.store.get_json(fin["summary_key"])
     assert summary["reasons"]["discover_failed"] == 2
-    assert summary["reasons"]["missing_result"] == 5
+    assert summary["reasons"]["missing_result"] == 4
+    assert summary["reasons"]["lambda_error"] == 1
+    res = deps.store.registry.get("DOC#FDA#FDA-LINKED", "RES#" + RUN + "#PUB-FDA-002")
+    assert res is not None
+    assert res["reason"] == "lambda_error"
     assert any("LAW" in w for w in summary["warnings"])
 
 

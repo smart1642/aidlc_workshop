@@ -1,7 +1,8 @@
 """`rqa-collect-finalize` (06-collect-dates.md 6.4): manifest, run summary, missing rows.
 
-- rows of FAILED sources -> ERROR(discover_failed); other input rows without a result ->
-  NOT_FOUND(missing_result) and counts.partial = true;
+- rows of FAILED sources -> ERROR(discover_failed); rows the state machine caught ->
+  ERROR(lambda_error); other input rows without a result -> NOT_FOUND(missing_result) and
+  counts.partial = true;
 - `dup_of` rows copy the first row's result row (site_code and url replaced);
 - manifests/{run_id}.json with NEW/CHANGED versioned items only (schema-checked before writing,
   schema_version = the manifest schema's current version);
@@ -49,14 +50,21 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     run_id, trigger = data["run_id"], data["trigger"]
     discovered = as_list(event.get("discovered"))
     failed = {d.get("source") for d in discovered if d.get("status") == "FAILED"}
-    results: list[dict[str, Any]] = [r for d in discovered for r in as_list(d.get("results"))]
+    returned = [r for d in discovered for r in as_list(d.get("results"))]
+    # the state machine's Catch Pass returns {site_code, status: ERROR, reason: lambda_error}
+    # without a registry row: it is written here like a missing row
+    lambda_failed = {r.get("site_code") for r in returned if not r.get("kind")}
+    results: list[dict[str, Any]] = [r for r in returned if r.get("kind")]
     done = {r["site_code"] for r in results}
     partial = False
     for item in data["items"]:
         if item["site_code"] in done:
             continue
-        reason = R.DISCOVER_FAILED if item["source"] in failed else R.MISSING_RESULT
-        status = "ERROR" if reason == R.DISCOVER_FAILED else "NOT_FOUND"
+        if item["site_code"] in lambda_failed:
+            reason = R.LAMBDA_ERROR
+        else:
+            reason = R.DISCOVER_FAILED if item["source"] in failed else R.MISSING_RESULT
+        status = "NOT_FOUND" if reason == R.MISSING_RESULT else "ERROR"
         partial = partial or reason == R.MISSING_RESULT
         ctx = deps.context(run_id, trigger, item["source"])
         res = early_result(ctx, item, Early(status, reason))
