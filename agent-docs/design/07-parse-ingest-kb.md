@@ -512,7 +512,7 @@ num           = method별 번호(아래 표)
 ## 16. 적재 SF 2차 — Map B · Glue 분리 [2차 Q08] (받은 07 §16, 받은 결정 적재-R10)
 
 ```text
-검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [kg-propose, Q10 U3부터] → abox-load → curated-build
+검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [GuardMap(G3), Q09부터] → [kg-propose, Q10 U3부터] → abox-load → curated-build
 → [건수 게이트, Q09] → KB 수집 → 마무리(개정 알림 SNS · 잠금 해제 · 완료 이벤트)
 ```
 
@@ -577,7 +577,7 @@ num           = method별 번호(아래 표)
 
 | 항목 | 값 |
 | --- | --- |
-| SF 상태 | 잠금 → `MarkInvalid`(무효화 VER에 `doc_status = invalid`·`reason`·`invalidated_at`) → `MapA` → `MapB`(짝에 `source`·`invalidated`) → `GuardMap`(G3) → abox-load·curated-build(`--allow_shrink`) → `ReadSummary` → `IsHeld`(보류면 `NotifyHeld` `rqa-ops` → `LOAD_HELD`, KB 수집·`ingested_at` 없음) → … → `MarkIngested` → `HasNotice` → `MarkNotified`(`notified_at` 조건부) → `PublishRevision`(`rqa-revision`, 재시도 없음) → 잠금 해제. `RUN#…`/`META`·`Done`의 `result_code`는 `$.outcome` |
+| SF 상태 | 잠금 → `MarkInvalid`(무효화 VER에 `doc_status = invalid`·`reason`·`invalidated_at`) → `MapA` → `MapB`(짝에 `source`·`invalidated`) → `GuardMap`(G3) → `KgPropose`(Q10, `--allow_shrink` 없음) → abox-load·curated-build(`--allow_shrink`) → `ReadSummary` → `IsHeld`(보류면 `NotifyHeld` `rqa-ops` → `LOAD_HELD`, KB 수집·`ingested_at` 없음) → … → `MarkIngested` → `HasNotice` → `MarkNotified`(`notified_at` 조건부) → `PublishRevision`(`rqa-revision`, 재시도 없음) → 잠금 해제. `RUN#…`/`META`·`Done`의 `result_code`는 `$.outcome` |
 | 무효화 | 매니페스트 Lambda가 항목을 VER 항목으로 찾는다(없으면 `invalidate_target_not_found`). Glue는 그 판을 계획에서 직접 뺀다. 문서별 닫기 가드 50%는 무효화가 있는 문서에서 건너뛴다(실행 단위 게이트는 그대로). 판이 하나도 안 남으면 `DOC`·`LATEST`도 `invalid`, curated 파일 전부 삭제 (D-148) |
 | `--allow_shrink` | 실행 입력 `allow_shrink`(500자 이하) → 매니페스트 Lambda(`$$.Execution.Input`) → Glue 2종. 없으면 `none`(Glue에 빈 인자를 넘기지 않음). 사유는 `summary.json` `gate.allow_shrink` (D-148) |
 | 건수 게이트 | curated-build 끝, 출처별 `meta.clause` `final`·`draft` 행 수. 기준 = 직전 `LATEST_INGEST` 실행의 `gate.kb.baseline_next`(보류면 옛 기준을 이어 감, 첫 실행은 건너뜀). curated 파일은 쓰고 KB 수집만 보류한다(다음 수집이 맞춘다) (D-149) |

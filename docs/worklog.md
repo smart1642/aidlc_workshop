@@ -38,6 +38,7 @@
 - 작업: 시작값 추가, 가짜 데이터로 보고서·인젝션 경로 실행(`make eval-qa GOLD=tests/unit/fixtures/qa_sample.jsonl SPLIT=all FAKE=1 YES=1` · `make eval-injection`)
 - 결과: 가짜 말뭉치·규칙 모델 기준 8문항 r10_strict 0.8 · mrr10_strict 0.7 · cand_recall_strict 0.8 · clause_key_acc 0.8 · graph_cite_rate 0.1429 · explore_token_ratio 0.0349 · 인젝션 25건 통과 23 · 실패 0 · 건너뜀 2(Q13 방어층)(경로 확인용 값, 실측 아님)
 - 후속: thresholds.yaml 새 키 eval.compare.min_discordant = 4(갈리는 문항 4개 이하는 유의하지 않음, 12 9.1) · eval.compare.alpha = 0.05 · eval.wilson_z = 1.96(95% 구간) · eval.lang_cells_min_items = 50(D-103). 실측은 H-141 · H-142 · H-47
+
 ## 2026-12-06 13:00 · S5
 
 - 배경: Q10 그래프 TBox·간선 4종 구현(D-151~D-153). 실제 적재·모델 호출 전
