@@ -13,6 +13,7 @@
 | 브랜치·커밋·PR·머지·릴리즈 규칙 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 | 따라 치는 git 명령 | [`guide/git-commands.md`](guide/git-commands.md) |
 | 빌드·검사 명령(`make check` 등) | [`guide/make.md`](guide/make.md) |
+| CDK 배포 순서·첫 배포 확인·SSM 키 | [`../infra/cdk/README.md`](../infra/cdk/README.md) |
 | 측정값·시작값 변경·실험 기록 | [`worklog.md`](worklog.md) |
 | GitHub 리포 설정 | [`guide/github-settings.md`](guide/github-settings.md) |
 | 정해진 것 찾기 · 왜 그렇게 정했나 | [`agent-docs/DECISIONS.md`](../agent-docs/DECISIONS.md)(주제별·작업별 색인) |
@@ -47,8 +48,10 @@ aidlc_workshop/
 ├── common/                        ← 공통 패키지 rqa_common (P00 골격)
 ├── contracts/                     ← JSON Schema 계약 + 예제 (P00)
 ├── tests/                         ← unit/(P00부터) · fixtures/ · golden/ · live/(수동)
-└── (빈 코드 폴더)                 ← P00이 골격만: ingest/ · glue/ · kg/ · tools/ · agent/ · web/ · infra/cdk/
-                                      db/migrations/ · eval/ · local/ (정본: 03-architecture.md 3절)
+├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01, 배포 순서는 infra/cdk/README.md)
+├── db/migrations/                 ← Aurora DDL + 짝 _rollback.sql (P01)
+└── (빈 코드 폴더)                 ← P00이 골격만: ingest/ · glue/ · kg/ · tools/ · agent/ · web/
+                                      eval/ · local/ (정본: 03-architecture.md 3절)
 ```
 
 ## 3. 문서 종류

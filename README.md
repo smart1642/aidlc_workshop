@@ -44,6 +44,7 @@ make help                             # 대상 목록 (자세히: docs/guide/mak
 | [`docs/worklog.md`](docs/worklog.md) | 작업 로그: 측정값·시작값 변경·실험·배포 확인 수치(덧붙이기만) |
 | [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | 비밀 노출 대응 · 바뀐 것 |
 | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | 폴더·문서 지도 |
+| [`infra/cdk/README.md`](infra/cdk/README.md) | CDK 앱: 배포 순서·첫 배포 확인·SSM 키·`pause`/`down`/`down-all` 차이 |
 | [`agent-docs/design/`](agent-docs/design/README.md) · [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) | 설계 기준선(에이전트용, 자세함) · 정해진 것(D-번호) |
 | [`inputs/`](inputs/README.md) | 처음 받은 설계 묶음·골든셋 원본(보존, 고치지 않음) |
 | [`config/`](config/targets_notes.md) | 수집 대상 247행 · 첫 실행 표본 50행 · 근거 |
