@@ -88,6 +88,8 @@ export function fakeApi(overrides: Partial<Endpoints> = {}): Endpoints {
     evalCompare: vi.fn(async () => example("eval_compare")),
     adminModels: vi.fn(async () => example("admin_models")),
     adminSources: vi.fn(async () => example("admin_sources")),
+    dateRules: vi.fn(async () => example("admin_date_rules")),
+    dateRulesDecision: vi.fn(async () => example("admin_date_rules_decision")),
   };
   return { ...api, ...overrides } as Endpoints;
 }

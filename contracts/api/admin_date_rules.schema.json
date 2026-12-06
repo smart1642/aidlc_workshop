@@ -111,7 +111,7 @@
                     "date_snippet"
                   ]
                 },
-                "maxItems": 3
+                "description": "표본 행 최대 3개(최근 수집 실행의 결과 행 앞에서부터)"
               }
             },
             "required": [

@@ -14,6 +14,7 @@ import { ChatPage } from "./pages/ChatPage";
 import { CollectCsvPage } from "./pages/CollectCsvPage";
 import { CollectResultsPage } from "./pages/CollectResultsPage";
 import { DiffPage } from "./pages/DiffPage";
+import { DateRulesPage } from "./pages/DateRulesPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { EvalPage } from "./pages/EvalPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
@@ -30,6 +31,7 @@ const PAGES: Record<ScreenName, () => ReactNode> = {
   revisions: () => <RevisionsPage />,
   eval: () => <EvalPage />,
   reviews: () => <ReviewsPage />,
+  patterns: () => <DateRulesPage />,
   admin: () => <AdminPage />,
 };
 

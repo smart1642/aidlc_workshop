@@ -12,6 +12,12 @@ const out = resolve(here, "../src/types");
 const SCHEMAS = [
   ["contracts/sse_events.schema.json", "sse_events.ts", "SseEvent"],
   ["contracts/tool_outputs/get_clause.schema.json", "get_clause.ts", "GetClauseOutput"],
+  ["contracts/api/admin_date_rules.schema.json", "api_admin_date_rules.ts", "AdminDateRules"],
+  [
+    "contracts/api/admin_date_rules_decision.schema.json",
+    "api_admin_date_rules_decision.ts",
+    "AdminDateRulesDecision",
+  ],
   ["contracts/api/admin_models.schema.json", "api_admin_models.ts", "AdminModels"],
   ["contracts/api/admin_sources.schema.json", "api_admin_sources.ts", "AdminSources"],
   ["contracts/api/clause_at.schema.json", "api_clause_at.ts", "ClauseAt"],

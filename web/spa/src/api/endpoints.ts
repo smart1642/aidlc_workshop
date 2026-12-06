@@ -1,4 +1,6 @@
 // The web API: phase 1 (11-web.md 3, 05-contracts.md 9.1) and phase 2 (11-web.md 10, 9.2).
+import type { AdminDateRules } from "../types/api_admin_date_rules";
+import type { AdminDateRulesDecision } from "../types/api_admin_date_rules_decision";
 import type { AdminModels } from "../types/api_admin_models";
 import type { AdminSources } from "../types/api_admin_sources";
 import type { ClauseAt } from "../types/api_clause_at";
@@ -49,6 +51,13 @@ export function withQuery(path: string, params: Params = {}): string {
   }
   const text = search.toString();
   return text ? path + "?" + text : path;
+}
+
+export interface PatternDecisionRequest {
+  rule_hash: string;
+  decision: "approve" | "reject" | "memo";
+  memo?: string;
+  pr_url?: string;
 }
 
 export interface DecisionRequest {
@@ -161,6 +170,22 @@ export function createEndpoints(client: ApiClient) {
 
     adminSources(): Promise<AdminSources> {
       return getJson("/api/admin/sources");
+    },
+
+    // Q19 pattern approval (11-web.md 9.1, reviewer+).
+    dateRules(): Promise<AdminDateRules> {
+      return getJson("/api/admin/sources/date-rules");
+    },
+
+    async dateRulesDecision(
+      siteCode: string,
+      body: PatternDecisionRequest,
+    ): Promise<AdminDateRulesDecision> {
+      const response = await client.request(
+        "/api/admin/sources/" + encodeURIComponent(siteCode) + "/date-rules/decision",
+        { method: "POST", body },
+      );
+      return (await response.json()) as AdminDateRulesDecision;
     },
   };
 }

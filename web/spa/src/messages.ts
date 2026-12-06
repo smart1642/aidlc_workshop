@@ -83,6 +83,13 @@ export const TEXT = {
   manifestNote: "초안이에요. 빈 칸(s3_key·file_sha)을 채운 뒤 사람이 CLI로 실행해요.",
   prHint: "TBox·topics 변경은 Git PR로 올리고 PR 링크를 결정에 붙여요.",
   structureChanged: "구조 변경",
+  patchCopy: "패치 복사",
+  patchSave: ".patch 내려받기",
+  bodyCopy: "PR 설명 복사",
+  copied: "복사했어요.",
+  copyFailed: "복사하지 못했어요. 글을 직접 골라 복사해 주세요.",
+  patternNote:
+    "승인은 결정 기록과 패치 글만 만들어요. 반영은 사람이 패치를 PR로 올려 머지할 때예요(웹은 Git에 쓰지 않아요).",
 } as const;
 
 /** Screen names and their minimum role (11-web.md 9 "권한", WB-09). */
@@ -95,6 +102,7 @@ export const SCREENS = {
   revisions: { path: "/revisions", label: "개정 현황", min: "user" },
   eval: { path: "/eval", label: "평가", min: "user" },
   reviews: { path: "/reviews", label: "검토함", min: "reviewer" },
+  patterns: { path: "/patterns", label: "패턴 승인", min: "reviewer" },
   admin: { path: "/admin", label: "관리", min: "admin" },
 } as const;
 

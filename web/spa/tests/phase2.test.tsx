@@ -47,7 +47,17 @@ describe("route guard (WB-09)", () => {
     ["user", ["채팅", "결과 CSV", "수집 결과", "문서·조항", "개정 비교", "개정 현황", "평가"]],
     [
       "reviewer",
-      ["채팅", "결과 CSV", "수집 결과", "문서·조항", "개정 비교", "개정 현황", "평가", "검토함"],
+      [
+        "채팅",
+        "결과 CSV",
+        "수집 결과",
+        "문서·조항",
+        "개정 비교",
+        "개정 현황",
+        "평가",
+        "검토함",
+        "패턴 승인",
+      ],
     ],
     ["admin", Object.values(SCREENS).map((s) => s.label)],
   ])("%s sees only the screens of its role", async (role, labels) => {
