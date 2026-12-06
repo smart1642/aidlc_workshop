@@ -4,7 +4,8 @@
   config/models.yaml without SSM. No network.
 - `aws_wiring()`: profile `aws` (`config/runtime.aws.yaml`: llm -> bedrock, vector_search ->
   bedrock_kb, Q11 rerank -> bedrock_rerank) and two Data API clients: `rqa/aurora-readonly`
-  for the tools, `rqa/aurora-logwriter` (RQA_AURORA_SECRET_ARN) for `app.query_log` only. Only
+  for the tools, `rqa/aurora-logwriter` (RQA_AURORA_SECRET_ARN) for `app.query_log` and, since
+  Q12, the review node's `review.item` INSERT (D-053). Only
   the Runtime uses it; tests never do.
 - `Recorder` / `Replayer`: `--record` writes every port call result as JSONL, `--replay` gives
   them back in order, so a prompt change can be re-run at no cost (only fake-made records are
@@ -96,7 +97,7 @@ def fake_wiring(corpus_path: Path | None = None) -> tuple[Wiring, CorpusSql, Cor
     corpus = load_corpus(corpus_path) if corpus_path else load_corpus()
     sql, kb = CorpusSql(corpus), CorpusKb(corpus)
     tools = LocalTools(ToolDeps(sql=sql, kb=kb))
-    deps = AgentDeps(llm=RuleLLM(), tools=tools, models=StaticModels())
+    deps = AgentDeps(llm=RuleLLM(), tools=tools, models=StaticModels(), review_sql=sql)
     return Wiring(deps=deps, log_sql=sql, wake=sql), sql, kb
 
 
@@ -152,5 +153,5 @@ def aws_wiring() -> Wiring:  # pragma: no cover - needs AWS (the Runtime contain
     # Q11: rerank only where CDK passed the rerank model (feature `rerank`); else KB order
     rerank = rt.rerank if s.environ.get("RQA_RERANK_MODEL_ARN") else None
     tools = LocalTools(ToolDeps(sql=readonly, kb=rt.vector_search, rerank=rerank))
-    deps = AgentDeps(llm=rt.llm, tools=tools, models=default_store())
+    deps = AgentDeps(llm=rt.llm, tools=tools, models=default_store(), review_sql=logwriter)
     return Wiring(deps=deps, log_sql=logwriter, wake=readonly)
