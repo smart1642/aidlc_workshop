@@ -898,13 +898,14 @@ date_rules:
 | 항목 | 규칙 |
 | --- | --- |
 | 먼저 | 사람이 넣은 직접 주소(`docs[].url`)가 있으면 그것을 쓴다(D-029). 허브 매칭은 직접 주소가 없는 행만 |
-| 허브 화면 | 실행당 주소마다 1번 읽는다(ICH는 34행이 주소 3개를 함께 쓴다). `raw/`에 저장하지 않는다. robots·간격·도메인 검사는 1차와 같다 |
+| 허브 화면 | 실행당 주소마다 1번 읽는다(ICH는 34행이 주소 3개를 함께 쓴다). `raw/`에 저장하지 않는다(실행 사본 `staging/crawl/run_id={run_id}/hub/{sha256(url) 16자}.html`). robots·간격·도메인 검사는 1차와 같다 |
 | 문서 찾기 | 문서 코드(예 `Q2(R2)`) 또는 제목으로 링크를 고른다. 1건이면 그 주소를 `http` 경로로 받는다(6.3절 5b·5c 검사 포함). 0건·2건 이상이면 받지 않고 `BLOCKED`(`hub_mapping_missing`) + 검토 항목 — 주소를 지어내지 않는다 |
 | `hub_search`(식약처 게시판) | 검색 결과 → 글 1건 → 첨부. 첨부는 `match.attach_pattern`으로 고른다. 화면이 서버 렌더링이 아니면 Q03으로 넘긴다 |
 | 새 문서 | 허브에 있는데 `docs[]`·입력에 없는 문서는 실행 요약에 후보로만 낸다(자동 반영 없음). 옛 문서를 대체하는 새 문서(변경 골든 C01)는 사람이 문서 행 `replaces`(list[`doc_id`])로 PR — 칸은 P05에 `contracts/sources.schema.json`에 덧붙인 선택 칸이고(D-045, `05-contracts.md` 10.2절), `REPLACES` 간선은 Q10(→ `08-graph.md`) |
-| `hub` 칸 | 출처 행 `hub` 객체(3.2절)의 칸 이름은 화면 구조를 확인한 뒤(H-29) Q02 설계 단계에서 정해 스키마에 덧붙인다. 위 동작은 바뀌지 않는다 |
+| `hub` 칸 | 출처 행 `hub{code_pattern, file_id_pattern}`(Q02, `sources.schema.json` 1.1, D-122). `code_pattern`은 입력 제목에서 문서 코드를 찾는 규칙(그룹 `code`), 허브 링크 글·주소에서 단어 경계로 고른다. 코드가 없으면 접은 제목이 같은 링크. `file_id_pattern`은 첨부 주소의 기관 파일 ID(그룹 `id`) → `ATT#{id}`. 값은 화면을 본 사람이 PR로(H-29 · H-98). `hub` 칸이 없는 출처의 허브 행은 1차처럼 `manual_required` |
 
 - 증거: 규칙별 단위 테스트 · 같은 픽스처로 두 번 실행해 가짜 새 판 0 · `same_label_policy` 두 값의 분기 테스트(받은 P10 Q02). 허브 매칭으로 자동이 된 행 수는 사람이 다시 실행해 `docs/worklog.md`에 적는다.
+- Q02 구현 범위(D-122): 급감 · 되돌림 · `same_label_policy` · 해시 `rows` · 호스트 상태 · `robots_override`(코드·스키마) · 허브 매칭·첨부 · 크기 급감 경고 · `review.jsonl`. 급감 비교값은 VER·`LATEST`의 `text_chars`·`fmt`·`bytes`(Q02부터 씀, 그 전 항목은 규칙 밖), 결과 `reason` 덧붙임 `shrink`·`reverted`·`same_label_held`·`host_skipped`·`hub_mapping_missing`·`known_attachment`(받은 첨부라 받지 않음). 아직 없는 것: eCFR 현행본 검토 · 폐지 후보(`collect.withdrawn_missing_runs`) · 출처별 규칙 행 · 허브의 "새 문서 후보" 목록 · `scripts/check-policy.sh`의 "`reason` 없는 예외 금지" 완화(안전 검사라 사람, H-100).
 
 ### 14.3 브라우저 수집 (Q03 · CL-13)
 
@@ -942,14 +943,14 @@ date_rules:
 
 | 단계 | 규칙 |
 | --- | --- |
-| 재료 | 기관이 쓴 개정 이유(법령 API 제·개정 이유, EMA Document history 설명, FDA 표지 개정 메모). 수집 시점에 있는 것만 쓴다(조항 비교 `meta.clause_change`는 그 뒤 적재에서 생기므로 쓰지 않는다). 재료가 없으면 빈 값으로 둔다 |
+| 재료 | 기관이 쓴 개정 이유(법령 API 제·개정 이유, EMA Document history 설명, FDA 표지 개정 메모). 수집 시점에 있는 것만 쓴다(조항 비교 `meta.clause_change`는 그 뒤 적재에서 생기므로 쓰지 않는다). 재료가 없으면 빈 값으로 둔다. 구현: 본문의 첫 사유 제목(제·개정이유 · 개정사유 · reasons for revision · summary of changes · document/revision/change history)부터 `reason.material_max_chars`(4000)자, 제목이 없으면 호출하지 않음(D-121) |
 | 생성 | 모델은 SSM `/rqa/models/reason`(값의 정본은 `config/models.yaml`, 배포 때 SSM을 만든다 — D-100). 1~2줄 `reason_summary` + `reason_quote`. 출력은 JSON `{summary, quote}` |
-| 인용 대조 | `reason_quote`가 원문에 글자 그대로 없으면 버리고 한 번만 다시 요청한다. 8자 미만(`reason.quote_min_chars`) 인용은 거부 |
-| 검증 | 다른 호출에 원문 구절 + 요약만 준다 → `CORRECT`·`WRONG`·`UNSURE`. `WRONG`은 요약·인용을 버린다. `UNSURE`는 싣고 `check_needed`에 `unsure`를 더한다. 판 항목 `reason_verdict`에 남긴다 |
+| 인용 대조 | `reason_quote`가 원문에 글자 그대로 없으면 버리고 한 번만 다시 요청한다. 8자 미만(`reason.quote_min_chars`) 인용은 거부. 요약이 비었거나 `reason.summary_max_chars`(300)를 넘거나 재료에 없는 숫자열이 있어도 같은 처리(D-121) |
+| 검증 | 다른 호출에 원문 구절 + 요약만 준다 → `CORRECT`·`WRONG`·`UNSURE`. `WRONG`은 요약·인용을 버린다. `UNSURE`는 싣고 `check_needed`에 `unsure`를 더한다. 판 항목 `reason_verdict`에 남긴다. 세 값 밖의 답은 `UNSURE`(D-121) |
 | 신구조문 대비표 | 현행 본문이 아니라 변경 정보로만 쓴다(받은 결정 적재-R18) |
-| 실행 위치 | 수집 SF `rqa-collect`의 날짜 단계 뒤(`Download` 안쪽 Map에서 `rqa-collect-download` 다음, `NEW`·`CHANGED` 판만 Choice로 거름)에 도는 Lambda 한 단계. 레지스트리 판 항목과 결과 행 13·14칸에만 쓴다(Aurora·`kg.judgement`에 쓰지 않음, D-102). 적재 SF에는 없다 |
-| 프롬프트 | `ingest/collect/prompts/reason.md`(역할 · 입력 · 규칙 · 출력 JSON · 금지: 날짜를 만들기). 정본은 Git |
-| 증거 | 인용 대조·검증 분기 단위 테스트(가짜 모델) · 사람이 잰 인용 대조 통과율(시작값 0.7 이상, `reason.quote_pass_min`)을 `docs/worklog.md`에 |
+| 실행 위치 | 수집 SF `rqa-collect`의 날짜 단계 뒤(`Download` 안쪽 Map에서 `rqa-collect-download` 다음, `NEW`·`CHANGED` 판만 Choice `NeedsReason`로 거름)에 도는 Lambda 한 단계 `rqa-collect-reason`(1024MB·120초, 역할 `rqa-collect-reason`, D-121). Lambda 실패는 Catch로 다운로드 결과를 그대로 넘기고 모델 오류는 빈 칸으로 둔다(행을 막지 않음). 레지스트리 판 항목과 결과 행 13·14칸에만 쓴다(Aurora·`kg.judgement`에 쓰지 않음, D-102). 적재 SF에는 없다 |
+| 프롬프트 | `ingest/collect/prompts/reason.md`(역할 · 입력 · 규칙 · 출력 JSON · 금지: 날짜를 만들기)와 검증용 `reason_verify.md`. 정본은 Git, 판은 `versions.lock`(sha256, 파일만 바뀌면 로드 거부, D-121) |
+| 증거 | 인용 대조·검증 분기 단위 테스트(가짜 모델) · 사람이 잰 인용 대조 통과율(시작값 0.7 이상, `reason.quote_pass_min`)을 `docs/worklog.md`에(H-96). 실행 요약 `reason`·"사유 요약 (Q01)" 절이 통과율을 내고 기준 미만이면 경고 |
 
 - 결과 CSV의 칸 수·순서·이름은 그대로다(13·14칸 값만 채움).
 

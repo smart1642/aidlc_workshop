@@ -178,6 +178,9 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `RUN` / `LATEST` | `run_id`·`started_at` | 결과 CSV 기본 대상. `result_code`가 `COLLECT_FAILED`가 아닌 수집 실행만 갱신한다. 조건 `attribute_not_exists(PK) OR started_at < :new` |
 | `RUN` / `LATEST_INGEST` | `run_id`·`started_at` + 덧붙임 `manifest_run_id`(D-102) | 마지막으로 끝난 적재 실행(`OK`·`LOAD_HELD`). 적재 SF 마지막 단계 `WriteRunMeta`가 SDK 통합으로 `RUN#…`/`META`와 함께 쓴다(`07-parse-ingest-kb.md` 8절). 웹의 수집 기준일(`collected_at`)은 이 항목 → `RUN#{manifest_run_id}`/`META` GetItem 2번으로 읽는다(3.6절) |
 | `LOCK#INGEST` / `LOCK` | `run_id`·`expires_at`·`acquired_at` | |
+| `ATT#{file_id}` (Q02) | `file_id`·`ver_sk`·`file_sha`·`url`·`run_id`·`updated_at` | 허브 검색(`hub_search`)으로 받은 첨부. 행과 같은 트랜잭션에 쓰고, 다음 실행에 같은 ID가 오면 받지 않고 `UNCHANGED`(`known_attachment`)로 `ver_sk` 판에 연결(D-122) |
+| `HOST#{host}` / `STATE` (Q02) | `host`·`run_id`·`streak`·`last_failure_reason`·`updated_at` | 한 실행 안 같은 호스트의 연속 실패 수. `collect.host_fail_streak`(2)에 닿으면 그 실행의 남은 요청은 `BLOCKED`(`host_skipped`). 다른 실행이면 0부터(D-122) |
+| 판·`LATEST` 덧붙임 (Q02) | `text_chars`(본문 글자 수, 스캔·글 없는 형식은 없음)·`fmt`(`formats` 값)·`bytes` | 급감 규칙·크기 급감 경고의 비교값. Q02 전 항목에는 없고 그 항목은 규칙 밖. 되돌림(`reverted`)은 `LATEST`를 과거 판 값으로 덮는다(조건 `ver_sk` = 현재 값, D-122) |
 
 저장하지 않는 값:
 
