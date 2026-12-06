@@ -32,10 +32,20 @@ load:
   close_ratio_max: 0.5          # closing more than this share of a document's current rows -> no close, rules_mismatch
   batch_rows: 200               # Data API batch: rows per call ...
   batch_bytes: 1000000          # ... or request bytes, whichever comes first
+  # 07-parse-ingest-kb.md 17.1 (Q09 KB count gate, D-076): live meta.clause rows per source falling
+  # by more than max(ratio x previous, floor) from the last run that was not held -> LOAD_HELD
+  shrink_ratio_max: 0.1
+  shrink_floor_rows: 5
 
 ingest:
   # 07-parse-ingest-kb.md 8.2 (P05, state machine rqa-ingest).
   lock_ttl_s: 14400             # LOCK#INGEST lifetime; longer than the state machine timeout (12,600 s)
+  # 07 17.3 · 13 11 (Q09 revision notice, EV-14)
+  notice_max_chars: 6000        # mail body cut here (a closing line says how many lines were left out)
+  notice_summary_chars: 200     # one clause_change summary in the mail
+  # 07 17.3 (Q09 Guardrails G3, rqa-guard-lambda)
+  guard_batch_chars: 20000      # web_official: clauses joined up to this many characters per ApplyGuardrail call (추정)
+  guard_max_calls: 200          # ApplyGuardrail calls per document; over -> the rest is held + review
 
 kg:
   # 08-graph.md 5 (P05). Changing one: a line in docs/worklog.md.
@@ -44,6 +54,10 @@ kg:
   # 08-graph.md 4.3 · 4.4 (Q08, GR-03, D-048 · D-127).
   pair_sim_min: 0.3             # positional same-key pair: 3-gram Jaccard below this -> confidence 0.6 (and Map B re-aligns it)
   pair_conf: 0.75               # SUPERSEDES confidence of a Map B similarity / LLM pair
+  # 08-graph.md 11.1 (Q09 graph shrink guard, D-076; Q10 KG-09 widens it): presence label / edge
+  # counts falling by more than max(ratio x previous, floor) -> LOAD_HELD, presence.json kept
+  shrink_ratio_max: 0.1
+  shrink_floor_rows: 5
 
 compare:
   # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.

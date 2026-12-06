@@ -352,7 +352,9 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
     found, versions = find_version(deps.registry, pk, item)
     registry_sk = str(found["SK"]) if found else None
 
-    if found and found.get("ingested_at") and found.get("parsed_prefix") == prefix:  # step 0
+    # step 0; `force_reprocess` skips only this check (Q09, D-049): parsed/ is not rewritten
+    skip = found and found.get("ingested_at") and found.get("parsed_prefix") == prefix
+    if skip and not item.get("force_reprocess"):
         return _summary(
             doc_id=doc_id,
             source=source,

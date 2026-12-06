@@ -6,7 +6,8 @@ Cognito User Pool of RqaData and the SPA client, Authorization header passed to 
 max lifetime from context) -> SSM `/rqa/models/{node}` from config/models.yaml (D-100) and
 `/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2: Q11 rerank, Q14
 Guardrails G1 · G2 (feature `guardrails`) and Memory (feature `memory`) in
-`constructs/guard_memory.py`; gateway, policy and tool Lambdas are added by Q13.
+`constructs/guard_memory.py`, Q09 Guardrails G3 `rqa-ingest-guard` (feature `ingest_guard`, used
+by RqaIngest); gateway, policy and tool Lambdas are added by Q13.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from constructs import Construct
 from rqa_cdk import naming
 from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import guard_memory, roles
+from rqa_cdk.constructs.ingest_guard import IngestGuardrail
 from rqa_cdk.models import REPO_ROOT, invoke_arns, rerank_model_arn, runtime_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
@@ -39,6 +41,10 @@ class AgentStack(Stack):
         self.ctx = ctx
         self.runtime: agentcore.Runtime | None = None
         self.runtime_arn: str | None = None
+        # Q09: Guardrails G3 used by the ingest load (RqaIngest `rqa-guard-lambda`)
+        self.ingest_guard: IngestGuardrail | None = None
+        if ctx.feature("ingest_guard"):
+            self.ingest_guard = IngestGuardrail(self, "IngestGuard")
         if ctx.feature("ssm_models"):
             self._models()
         if ctx.feature("runtime"):

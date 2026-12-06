@@ -31,7 +31,7 @@ def build(app: App) -> App:
     data = DataStack(app, "RqaData", ctx=ctx, network=network, env=env)
     agent = AgentStack(app, "RqaAgent", ctx=ctx, data=data, env=env) if ctx.on("agent") else None
     if ctx.on("ingest"):
-        IngestStack(app, "RqaIngest", ctx=ctx, data=data, env=env)
+        IngestStack(app, "RqaIngest", ctx=ctx, data=data, agent=agent, env=env)
     if ctx.on("web"):
         WebStack(app, "RqaWeb", ctx=ctx, data=data, agent=agent, env=env)
     apply_tags(app, ctx)

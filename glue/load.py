@@ -40,6 +40,9 @@ from glue import abox_load as A
 from glue import change_load as CH
 from glue import curated_build as C
 from glue import doc_load as D
+from glue import gates as G
+from glue import invalidate as INV
+from glue import notice as N
 from glue import windows as W
 from glue.model import DocFacts, Plan, VersionDoc, plan_document
 from rqa_common import config, lifecycle, s3keys
@@ -70,6 +73,7 @@ class Args:
     kb_prefix: str = C.KB_PREFIX
     dry_run: bool = False
     stage: str = "all"
+    allow_shrink: str = ""
 
 
 @dataclass
@@ -80,6 +84,9 @@ class Deps:
     limits: D.LoadLimits
     stability: Mapping[str, str]
     now: Callable[[], datetime] = field(default=lambda: datetime.now(timezone.utc))
+    kb_rule: G.ShrinkRule = field(default_factory=G.ShrinkRule)
+    graph_rule: G.ShrinkRule = field(default_factory=G.ShrinkRule)
+    notice_limits: N.NoticeLimits = field(default_factory=N.NoticeLimits)
 
 
 @dataclass
@@ -90,6 +97,12 @@ class Outcome:
     pk: str
     this_run: list[str]
     guard: bool
+    invalid: list[str] = field(default_factory=list)  # Q09: version_ids invalidated this run
+    kb_held: list[str] = field(default_factory=list)  # Q09: clause_ver_ids kept out of the KB
+
+    @property
+    def source(self) -> str:
+        return self.pk.split("#")[1]
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -97,6 +110,8 @@ class Outcome:
             "pk": self.pk,
             "this_run": self.this_run,
             "guard": self.guard,
+            "invalid": self.invalid,
+            "kb_held": self.kb_held,
         }
 
     @classmethod
@@ -106,6 +121,8 @@ class Outcome:
             pk=str(data["pk"]),
             this_run=[str(sk) for sk in data.get("this_run") or []],
             guard=bool(data.get("guard")),
+            invalid=[str(v) for v in data.get("invalid") or []],
+            kb_held=[str(c) for c in data.get("kb_held") or []],
         )
 
 
@@ -115,10 +132,21 @@ class RunState:
     plan: dict[str, Any] = field(default_factory=dict)
     reviews: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     changes: dict[str, Any] = field(default_factory=dict)
+    invalid: dict[str, list[INV.Invalidation]] = field(default_factory=dict)
+    trigger: str = "manual"
 
 
 def _truthy(value: str) -> bool:
     return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+
+NO_SHRINK = "none"  # the state machine always passes --allow_shrink; this value = no release
+
+
+def shrink_reason(raw: Optional[str]) -> str:
+    """The `--allow_shrink` reason ("" for none / `none`, at most 500 characters)."""
+    text = str(raw or "").strip()
+    return "" if text.lower() == NO_SHRINK else text[:500]
 
 
 def parse_args(argv: Sequence[str]) -> Args:
@@ -131,6 +159,7 @@ def parse_args(argv: Sequence[str]) -> Args:
     p.add_argument("--kb_prefix", default=C.KB_PREFIX)
     p.add_argument("--dry_run", default="false")
     p.add_argument("--stage", default="all")
+    p.add_argument("--allow_shrink", default="")
     ns, _ = p.parse_known_args(list(argv))
     if ns.kb_prefix != C.KB_PREFIX:
         raise InvalidError("--kb_prefix must be " + C.KB_PREFIX + " (the KB data source prefix)")
@@ -149,6 +178,7 @@ def parse_args(argv: Sequence[str]) -> Args:
         kb_prefix=ns.kb_prefix,
         dry_run=_truthy(ns.dry_run),
         stage=ns.stage,
+        allow_shrink=shrink_reason(ns.allow_shrink),
     )
 
 
@@ -255,6 +285,12 @@ def manifest_items(store: ObjectStore, key: str) -> dict[str, dict[str, Any]]:
     return out
 
 
+def manifest_meta(store: ObjectStore, key: str) -> tuple[str, list[INV.Invalidation]]:
+    """(`trigger`, `action: invalidate` items) of the manifest (Q09)."""
+    data = _json(store, key)
+    return str(data.get("trigger") or "manual"), INV.from_items(data.get("items") or [])
+
+
 # --- step 2: versions of one document ------------------------------------------------------------
 
 
@@ -315,10 +351,20 @@ def doc_input(
     registry: Registry,
     summaries: Sequence[Mapping[str, Any]],
     item: Optional[Mapping[str, Any]],
+    *,
+    source: Optional[str] = None,
+    doc_id: Optional[str] = None,
+    exclude: Sequence[str] = (),
 ) -> DocInput:
-    first = summaries[0]
-    source, doc_id = str(first["source"]), str(first["doc_id"])
+    """The document's versions: this run's summaries + the registry's other loadable versions.
+    A document with only an invalidation this run has no summaries (`source` / `doc_id` given);
+    `exclude` = version_ids invalidated this run (also when the registry mark is missing)."""
+    if summaries:
+        source, doc_id = str(summaries[0]["source"]), str(summaries[0]["doc_id"])
+    if not source or not doc_id:
+        raise InvalidError("doc_input needs summaries or source and doc_id")
     pk = doc_pk(source, doc_id)
+    gone = set(exclude)
     items = {str(i["SK"]): i for i in registry.query(pk, "VER#")}
     doc_row = registry.get(pk, "DOC") or {}
     m = dict(item or {})
@@ -334,6 +380,8 @@ def doc_input(
     versions: list[VersionDoc] = []
     this_run: list[str] = []
     for s in summaries:
+        if str(s.get("version_id") or "") in gone:
+            continue
         sk = str(s.get("registry_sk") or "")
         reg = items.get(sk, {})
         facts = {**reg, **{k: v for k, v in s.items() if v not in (None, "")}}
@@ -347,6 +395,8 @@ def doc_input(
         if sk in taken or not reg.get("parsed_prefix") or reg.get("status") == "FAILED":
             continue
         if not lifecycle.is_loadable(lifecycle.version_status(reg.get("doc_status"))):
+            continue
+        if str(reg.get("version_id") or "") in gone:
             continue
         try:
             versions.append(version_doc(_clauses(store, str(reg["parsed_prefix"])), reg, sk))
@@ -454,23 +504,103 @@ def _fail(state: RunState, doc_id: str, reason: str) -> None:
     state.summary["failed_docs"].append({"doc_id": doc_id, "reason": reason[:500]})
 
 
+GUARD_KIND = "guardrails"  # Q09: review lines of rqa-guard-lambda (Guardrails G3)
+
+
+def kb_held(reviews: Sequence[Mapping[str, Any]]) -> list[str]:
+    """clause_ver_ids Guardrails G3 kept out of the KB (its `guardrails` review lines)."""
+    return sorted(
+        {
+            str(r["clause_ver_id"])
+            for r in reviews
+            if r.get("kind") == GUARD_KIND and r.get("clause_ver_id")
+        }
+    )
+
+
+def _count_kinds(state: RunState, reviews: Sequence[Mapping[str, Any]]) -> None:
+    kinds = state.summary["review_kinds"]
+    for r in reviews:
+        kinds[str(r.get("kind"))] = kinds.get(str(r.get("kind")), 0) + 1
+
+
+def _prev_final(plan: Plan, version_id: str) -> Optional[str]:
+    finals = [v.version_id for v in plan.finals()]
+    if version_id not in finals:
+        return None
+    i = finals.index(version_id)
+    return finals[i - 1] if i > 0 else None
+
+
+def invalidate_whole_document(
+    args: Args, deps: Deps, state: RunState, di: DocInput, invalid: Sequence[str]
+) -> Outcome:
+    """Every loadable version of the document is invalid: mark them, close what is left of the
+    document (meta.clause, kg), set DOC / LATEST `doc_status = invalid`; curated deletes all."""
+    doc_id = di.doc.doc_id
+    with deps.sql.transaction() as tx:
+        marked = INV.mark(tx, doc_id, invalid, args.run_id)
+        closed = A.close_graph(tx, doc_id, args.run_id)
+    now = deps.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    ops = [update_op(di.pk, "DOC", {"doc_status": INV.INVALID})]
+    if deps.registry.get(di.pk, "LATEST") is not None:
+        ops.append(
+            update_op(
+                di.pk,
+                "LATEST",
+                {"doc_status": INV.INVALID, "run_id": args.run_id, "updated_at": now},
+            )
+        )
+    write_registry(deps.registry, ops)
+    s = state.summary
+    s["n_clauses_invalidated"] += marked.meta
+    s["n_closed_nodes"] += closed["node"]
+    s["n_closed_edges"] += closed["edge"]
+    s["invalidated"].append(
+        {
+            "doc_id": doc_id,
+            "versions": list(invalid),
+            "meta": marked.meta,
+            "nodes": marked.nodes,
+            "edges": marked.edges,
+        }
+    )
+    return Outcome(doc_id, di.pk, [], False, list(invalid), [])
+
+
 def abox_document(
     args: Args,
     deps: Deps,
     state: RunState,
     summaries: Sequence[Mapping[str, Any]],
     item: Optional[Mapping[str, Any]],
-) -> Optional[tuple[Outcome, Plan, list[C.CuratedFile]]]:
-    """Steps 2~6 of one document (+ Map B rows). None = held back, failed or a dry run."""
+    *,
+    source: Optional[str] = None,
+    doc_id: Optional[str] = None,
+) -> Optional[tuple[Outcome, Optional[Plan], list[C.CuratedFile]]]:
+    """Steps 2~6 of one document (+ Map B rows, + invalidation, Q09). None = held back, failed
+    or a dry run. A whole-document invalidation returns no plan and no files."""
     run_id = args.run_id
-    di = doc_input(deps.store, deps.registry, summaries, item)
+    if summaries:
+        doc_id = str(summaries[0]["doc_id"])
+    invalid = sorted({i.version_id for i in state.invalid.get(str(doc_id), [])})
+    di = doc_input(
+        deps.store, deps.registry, summaries, item, source=source, doc_id=doc_id, exclude=invalid
+    )
     doc_id = di.doc.doc_id
+    if not di.versions:
+        if not invalid or args.dry_run:
+            if args.dry_run:
+                state.plan[doc_id] = {"invalidate_all": invalid}
+            return None
+        return invalidate_whole_document(args, deps, state, di, invalid), None, []
     plan = plan_document(di.doc, di.versions)
     raw_changes = state.changes.pop(doc_id, None)
     staged = CH.parse_doc(raw_changes, run_id) if raw_changes is not None else None
     links = CH.links(plan, staged, CH.stored_rows(deps.sql, doc_id))
-    lists = D.build_lists(plan, run_id, deps.stability, deps.limits, links)
     reviews = state.reviews.pop(doc_id, [])
+    held_kb = kb_held(reviews)
+    lists = D.build_lists(plan, run_id, deps.stability, deps.limits, links, held_kb)
     if lists.problems:
         _fail(state, doc_id, "invariants: " + "; ".join(lists.problems))
         state.reviews.setdefault(doc_id, []).extend(reviews)
@@ -491,6 +621,8 @@ def abox_document(
         return None
     diff = D.diff_document(deps.sql, lists, deps.limits)
     guard_reason = None
+    if diff.guard and invalid and di.complete:
+        diff.guard = False  # an invalidation closes on purpose; the run gates still apply (D-076)
     if diff.guard:
         guard_reason = "close_guard"
         reviews.append(
@@ -531,11 +663,15 @@ def abox_document(
             "no_close": guard_reason,
             "changes": sum(len(p.rows) for p in staged.pairs) if staged else 0,
             "verdicts": {sk: v["status"] for sk, v in sorted(verdicts.items())},
+            "invalidate": invalid,
+            "kb_held": held_kb,
         }
         return None
+    _count_kinds(state, reviews)
     with deps.sql.transaction() as tx:
         wrote = D.write_document(tx, lists, diff, run_id, deps.limits, reviews)
         n_changes = CH.write_changes(tx, staged, doc_id, run_id, deps.limits.batch_rows)
+        marked = INV.mark(tx, doc_id, invalid, run_id)
     write_registry(
         deps.registry,
         finalize_ops(di, plan, run_id, deps.now().strftime("%Y-%m-%dT%H:%M:%SZ"), verdicts),
@@ -549,35 +685,64 @@ def abox_document(
     s["n_clauses_invalidated"] += wrote.n_invalidated
     s["n_review"] += wrote.n_review
     s["n_changes"] += n_changes
+    if invalid:
+        s["invalidated"].append(
+            {
+                "doc_id": doc_id,
+                "versions": invalid,
+                "meta": marked.meta,
+                "nodes": marked.nodes,
+                "edges": marked.edges,
+            }
+        )
+    if held_kb:
+        s["kb_held"].append({"doc_id": doc_id, "clauses": held_kb})
     for sk, v in sorted(verdicts.items()):
         version = next(x.version_id for x in plan.versions if x.registry_sk == sk)
-        s["revisions"].append({"doc_id": doc_id, "registry_sk": sk, "version_id": version, **v})
+        s["revisions"].append(
+            {
+                "doc_id": doc_id,
+                "source": di.doc.source,
+                "registry_sk": sk,
+                "version_id": version,
+                "from_ver": _prev_final(plan, version),
+                **v,
+            }
+        )
     staged_keys = staged.pair_keys() if staged else set()
-    for f, t in CH.wanted_pairs(plan, di.this_run):
+    wanted = CH.wanted_pairs(plan, di.this_run)
+    wanted += [p for p in INV.bridge_pairs(plan, invalid) if p not in wanted]
+    for f, t in wanted:
         if (f, t) not in staged_keys:
             s["compare_missing"].append({"doc_id": doc_id, "from_ver": f, "to_ver": t})
     for f, t in CH.stale_pairs(plan, staged):
         s["compare_stale"].append({"doc_id": doc_id, "from_ver": f, "to_ver": t})
     if guard_reason:
         s["no_close"].append({"doc_id": doc_id, "reason": guard_reason})
-    return Outcome(doc_id, di.pk, list(di.this_run), diff.guard), plan, lists.files
+    outcome = Outcome(doc_id, di.pk, list(di.this_run), diff.guard, invalid, held_kb)
+    return outcome, plan, lists.files
 
 
-def fingerprint(plan: Plan, files: Sequence[C.CuratedFile]) -> dict[str, Any]:
+def fingerprint(plan: Optional[Plan], files: Sequence[C.CuratedFile]) -> dict[str, Any]:
     """`{file_sha, n_clauses, content_hash}` of one document (07 17 2nd-phase load fingerprint):
     the current final version's file (else the last version's), every clause of the plan and
-    the sha256 of its curated/kb/ objects (key + content sha256, sorted)."""
-    top = plan.current_final() or plan.versions[-1]
+    the sha256 of its curated/kb/ objects (key + content sha256, sorted). A document left with
+    no version (all invalidated, Q09) has an empty file_sha and 0 clauses."""
     lines = sorted(f.key + "\t" + hashlib.sha256(f.data).hexdigest() for f in files)
+    top = (plan.current_final() or plan.versions[-1]) if plan and plan.versions else None
     return {
-        "file_sha": top.file_sha,
-        "n_clauses": sum(len(v.clauses) for v in plan.versions),
+        "file_sha": top.file_sha if top else "",
+        "n_clauses": sum(len(v.clauses) for v in plan.versions) if plan else 0,
         "content_hash": hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest(),
     }
 
 
 def curated_document(
-    deps: Deps, state: RunState, outcome: Outcome, plan: Plan, files: Sequence[C.CuratedFile]
+    deps: Deps,
+    state: RunState,
+    outcome: Outcome,
+    plan: Optional[Plan],
+    files: Sequence[C.CuratedFile],
 ) -> None:
     """Step 7 of one document: write its curated/kb/ objects (no deletes when guarded)."""
     written = C.write_files(deps.store, outcome.doc_id, files, delete=not outcome.guard)
@@ -592,14 +757,25 @@ def curated_document(
 
 def replan(
     deps: Deps, outcome: Outcome, summaries: Sequence[Mapping[str, Any]], item: Any
-) -> tuple[Plan, list[C.CuratedFile]]:
+) -> tuple[Optional[Plan], list[C.CuratedFile]]:
     """The curated stage: the same plan and files from the same inputs (D-129)."""
-    di = doc_input(deps.store, deps.registry, summaries, item)
+    di = doc_input(
+        deps.store,
+        deps.registry,
+        summaries,
+        item,
+        source=outcome.source,
+        doc_id=outcome.doc_id,
+        exclude=outcome.invalid,
+    )
     if di.doc.doc_id != outcome.doc_id:  # pragma: no cover - groups are keyed by doc_id
         raise InvalidError("abox.json and results.json disagree on " + outcome.doc_id)
+    if not di.versions:
+        if not outcome.invalid:
+            raise InvalidError("no loadable version left of " + outcome.doc_id)
+        return None, []  # the whole document was invalidated (Q09): every file goes
     plan = plan_document(di.doc, di.versions)
-    limits = deps.limits
-    return plan, C.build_files(plan, limits.piece_max_tokens, limits.head_max_chars)
+    return plan, D.kb_files(plan, deps.limits, outcome.kb_held)
 
 
 # --- the run -------------------------------------------------------------------------------------
@@ -629,6 +805,13 @@ def empty_summary() -> dict[str, Any]:
         "no_close": [],
         "fingerprints": {},
         "header_version": C.HEADER_VERSION,
+        # Q09 (07 17)
+        "invalidated": [],
+        "kb_held": [],
+        "review_kinds": {},
+        "gate": G.empty_gate(),
+        "notice": None,
+        "notice_skipped": None,
     }
 
 
@@ -644,9 +827,12 @@ def _version_ref(r: Mapping[str, Any]) -> dict[str, Any]:
 def group_results(
     args: Args, deps: Deps, state: RunState
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, dict[str, Any]]]:
-    """Step 1: loadable versions by document (+ held / failed results noted in the state)."""
+    """Step 1: loadable versions by document (+ held / failed results noted in the state). A
+    document with an invalidation and no version this run gets an empty group (Q09)."""
     results = read_results(deps.store, args.run_id)
     items = manifest_items(deps.store, args.manifest_key)
+    state.trigger, invalidations = manifest_meta(deps.store, args.manifest_key)
+    state.invalid = INV.by_doc(invalidations)
     groups: dict[str, list[dict[str, Any]]] = {}
     for r in results:
         if is_held(r):
@@ -666,6 +852,8 @@ def group_results(
             )
         elif is_loadable(r):
             groups.setdefault(str(r["doc_id"]), []).append(r)
+    for doc_id in state.invalid:
+        groups.setdefault(doc_id, [])
     state.summary["n_held"] = len(state.summary["held"])
     return groups, items
 
@@ -675,20 +863,40 @@ def abox_key(run_id: str) -> str:
 
 
 def finish_abox(args: Args, deps: Deps, state: RunState) -> None:
-    """Leftover review lines (documents that did not load) + `kg/presence.json`."""
+    """Leftover review lines (documents that did not load) + the graph shrink guard +
+    `kg/presence.json` (a held run keeps the stored file, Q09)."""
     leftover = [ln for lines in state.reviews.values() for ln in lines]
     if leftover:
+        _count_kinds(state, leftover)
         with deps.sql.transaction() as tx:
             state.summary["n_review"] += D.insert_reviews(tx, leftover, deps.limits.batch_rows)
-    _put_json(deps.store, s3keys.PRESENCE_KEY, A.presence(deps.sql, args.run_id, deps.now()))
+    gate = state.summary["gate"] = G.empty_gate(args.allow_shrink)
+    current = A.presence(deps.sql, args.run_id, deps.now())
+    if G.graph_gate(gate, G.stored_presence(deps.store), current, deps.graph_rule):
+        _put_json(deps.store, s3keys.PRESENCE_KEY, current)
 
 
 def finish(args: Args, deps: Deps, state: RunState) -> dict[str, Any]:
-    state.summary["failed_docs"].sort(key=lambda d: str(d["doc_id"]))
-    _put_json(
-        deps.store, s3keys.staging_prefix("load", args.run_id) + "summary.json", state.summary
+    """The KB count gate + the revision notice, then summary.json (07 17, Q09)."""
+    s = state.summary
+    s["failed_docs"].sort(key=lambda d: str(d["doc_id"]))
+    gate = s.get("gate") or G.empty_gate(args.allow_shrink)
+    gate["allow_shrink"] = args.allow_shrink or gate.get("allow_shrink")
+    prev = G.previous_summary(deps.store, deps.registry, args.run_id)
+    s["gate"] = G.kb_gate(gate, G.kb_counts(deps.sql), G.kb_baseline(prev), deps.kb_rule)
+    notice, skipped = N.build(
+        run_id=args.run_id,
+        trigger=state.trigger,
+        revisions=s["revisions"],
+        loaded=s["loaded"],
+        review_kinds=s["review_kinds"],
+        registry=deps.registry,
+        sql=deps.sql,
+        limits=deps.notice_limits,
     )
-    return state.summary
+    s["notice"], s["notice_skipped"] = notice, skipped
+    _put_json(deps.store, s3keys.staging_prefix("load", args.run_id) + "summary.json", s)
+    return s
 
 
 def run(args: Args, deps: Deps) -> dict[str, Any]:
@@ -702,7 +910,10 @@ def run(args: Args, deps: Deps) -> dict[str, Any]:
     handed: list[dict[str, Any]] = []
     for doc_id in sorted(groups):
         try:
-            done = abox_document(args, deps, state, groups[doc_id], items.get(doc_id))
+            source = state.invalid[doc_id][0].source if doc_id in state.invalid else None
+            done = abox_document(
+                args, deps, state, groups[doc_id], items.get(doc_id), source=source, doc_id=doc_id
+            )
             if done is None:
                 continue
             outcome, plan, files = done
@@ -730,11 +941,16 @@ def run_curated(args: Args, deps: Deps) -> dict[str, Any]:
     if handoff.get("run_id") != args.run_id:
         raise InvalidError("abox.json belongs to another run: " + str(handoff.get("run_id")))
     state = RunState(summary=dict(empty_summary(), **handoff["summary"]))
-    groups, items = group_results(args, deps, RunState(summary=empty_summary()))
+    probe = RunState(summary=empty_summary())
+    groups, items = group_results(args, deps, probe)
+    state.trigger = probe.trigger
     for raw in handoff.get("docs") or []:
         outcome = Outcome.from_json(raw)
         try:
-            plan, files = replan(deps, outcome, groups[outcome.doc_id], items.get(outcome.doc_id))
+            if outcome.doc_id not in groups and not outcome.invalid:
+                raise NotFoundError("no results of " + outcome.doc_id + " in this run")
+            summaries = groups.get(outcome.doc_id, [])
+            plan, files = replan(deps, outcome, summaries, items.get(outcome.doc_id))
             curated_document(deps, state, outcome, plan, files)
         except Exception as e:  # one document fails, the run goes on (07 9)
             _fail(state, outcome.doc_id, type(e).__name__ + ": " + str(e))
@@ -761,6 +977,15 @@ def build_deps(args: Args) -> Deps:  # pragma: no cover - real AWS clients (Glue
         sql=sql,
         limits=D.LoadLimits.from_thresholds(t),
         stability=key_stability_rules(),
+        kb_rule=G.ShrinkRule(
+            t.get_float("load.shrink_ratio_max"), t.get_int("load.shrink_floor_rows")
+        ),
+        graph_rule=G.ShrinkRule(
+            t.get_float("kg.shrink_ratio_max"), t.get_int("kg.shrink_floor_rows")
+        ),
+        notice_limits=N.NoticeLimits(
+            t.get_int("ingest.notice_max_chars"), t.get_int("ingest.notice_summary_chars")
+        ),
     )
 
 
