@@ -4,6 +4,7 @@
 # P02 targets: build-lambdas (synth depends on it).
 # P04 targets: engine-smoke (kordoc on the local Node, needs npm network) · build-images (people only).
 # P05 targets: export restore (people only, scripts/ops/backup.py through scripts/ops.sh).
+# P07 targets: web (SPA lint/test/build on Node from .nvmrc, CI job `web`) · web-local (fake API on 8080).
 # Later cards add theirs.
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -20,7 +21,7 @@ PY39_DIR := build/py39
 SYNTH_ACCOUNT ?= 111111111111
 PHASE ?= 1
 
-.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit
+.PHONY: help sync lint fmt typecheck test test-py39 test-pg contracts build-lambdas engine-smoke build-images synth policy lint-md check audit web web-local
 LIFECYCLE := outputs env deploy pause resume down down-all leftovers user export restore
 .PHONY: $(LIFECYCLE)
 
@@ -71,11 +72,21 @@ engine-smoke: ## kordoc from ingest/parse/package-lock.json on the local Node + 
 
 build-images: ## arm64 container images, tag :local (people only; RIE smoke in docs/guide/make.md)
 	docker buildx build --platform linux/arm64 --load -f ingest/parse/Dockerfile -t rqa-parse-lambda:local .
+	docker buildx build --platform linux/arm64 --load -f web/api/Dockerfile -t rqa-web-api:local .
 
 synth: build-lambdas ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
 	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \
 	  -c account=$(SYNTH_ACCOUNT) -c allowed_accounts=$(SYNTH_ACCOUNT) -c phase=$(PHASE)
 	@ls infra/cdk/cdk.out/*.template.json | sed 's|.*/|synth: |'
+
+web: ## SPA: npm ci, contract types up to date, eslint+prettier, tsc, vitest (lines 80%), build + dist checks
+	cd web/spa && npm ci --ignore-scripts --no-audit --no-fund --silent
+	cd web/spa && npm run --silent types && git diff --exit-code -- src/types
+	cd web/spa && npm run lint && npm run typecheck && npm test && npm run build
+
+web-local: ## Local web API with fake login and fake Runtime on :8080 (vite dev server: cd web/spa && npm run dev)
+	RQA_ENV=local RQA_AUTH_MODE=fake RQA_RUNTIME_PROFILE=fake \
+	  $(UV) run uvicorn rqa_web.main:app --host 127.0.0.1 --port 8080
 
 # --- deploy lifecycle: PEOPLE ONLY, from WSL after aws sso login + export CDK_CTX (13 6.1 · 6.2).
 # Agents never run these (AGENTS.md 7 "AWS"). Each one checks the account against allowed_accounts.
