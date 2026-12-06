@@ -171,7 +171,7 @@ class FakeObjectStore:
 
 
 class FakeRegistry:
-    """Items keyed by (PK, SK). transact supports Put and Delete only."""
+    """Items keyed by (PK, SK). transact supports Put, Delete and plain SET/REMOVE Updates."""
 
     def __init__(self) -> None:
         self._items: dict[tuple[str, str], dict[str, Any]] = {}
@@ -210,11 +210,46 @@ class FakeRegistry:
                 staged[self._key(item)] = copy.deepcopy(dict(item))
             elif set(op) == {"Delete"}:
                 staged.pop(self._key(op["Delete"].get("Key", {})), None)
+            elif set(op) == {"Update"}:
+                key = self._key(op["Update"].get("Key", {}))
+                staged[key] = _apply_update(staged.get(key), op["Update"])
             else:
                 raise InvalidError(
-                    "the fake registry supports Put and Delete only: " + ",".join(op)
+                    "the fake registry supports Put, Delete and Update only: " + ",".join(op)
                 )
         self._items = staged
+
+
+_UPDATE_RE = re.compile(r"^\s*(SET|REMOVE)\s+(.+?)(?=\s+(?:SET|REMOVE)\s+|\s*$)", re.IGNORECASE)
+
+
+def _apply_update(current: Optional[dict[str, Any]], body: Mapping[str, Any]) -> dict[str, Any]:
+    """`SET a = :v, #b = :w` and `REMOVE c` (plain assignments only; no conditions)."""
+    if body.get("ConditionExpression"):
+        raise InvalidError("the fake registry Update has no conditions; use moto")
+    names = dict(body.get("ExpressionAttributeNames") or {})
+    values = dict(body.get("ExpressionAttributeValues") or {})
+    item = copy.deepcopy(current) if current is not None else dict(body["Key"])
+    rest = str(body.get("UpdateExpression") or "")
+    if not rest.strip():
+        raise InvalidError("UpdateExpression is required")
+    while rest.strip():
+        m = _UPDATE_RE.match(rest)
+        if m is None:
+            raise InvalidError("unsupported UpdateExpression: " + rest)
+        action, clause = m.group(1).upper(), m.group(2)
+        for part in clause.split(","):
+            if action == "REMOVE":
+                item.pop(names.get(part.strip(), part.strip()), None)
+                continue
+            left, sep, right = part.partition("=")
+            if not sep or right.strip() not in values:
+                raise InvalidError("unsupported SET clause: " + part)
+            item[names.get(left.strip(), left.strip())] = copy.deepcopy(values[right.strip()])
+        rest = rest[m.end() :]
+    if item.get("PK") != body["Key"]["PK"] or item.get("SK") != body["Key"]["SK"]:
+        raise InvalidError("an Update cannot change PK or SK")
+    return item
 
 
 class FakeSql:
