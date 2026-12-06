@@ -12,6 +12,9 @@
 #      FIXTURE_ALLOW with a reason.
 #   7. No CDK account values or personal settings: cdk.context.json, cdk-outputs*.json, *.local.json
 #      (AGENTS.md 7 "공개 리포", P01).
+#   8. config/sources*.yaml (06-collect-dates.md 3.1, P02): robots.respect stays true, no robots_override
+#      (allowed only from Q02 with a reason, by PR), no e-mail address in user_agent (D-028), no wildcard
+#      in allowed_domains.
 #
 # Usage: bash scripts/check-policy.sh [--staged]
 #   (default) every tracked file      --staged  only files staged for commit (pre-commit hook)
@@ -128,6 +131,30 @@ while IFS= read -r f; do
       fi
       ;;
   esac
+done <<< "$files"
+
+# 8. sources.yaml policy (respect robots, no override, no contact in the template, exact hosts)
+EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+while IFS= read -r f; do
+  case "$f" in config/sources*.yaml|config/sources*.yml) ;; *) continue ;; esac
+  [ -f "$f" ] || [ "$mode" = staged ] || continue
+  text=$(content_of "$f" | sed 's/[[:space:]]#.*$//; /^[[:space:]]*#/d') || true
+  if printf '%s\n' "$text" | grep -Eiq 'respect[[:space:]]*:[[:space:]]*(false|no|off)\b'; then
+    report sources "$f (robots.respect must stay true)"
+  fi
+  if printf '%s\n' "$text" | grep -q 'robots_override'; then
+    report sources "$f (robots_override: only from Q02, with a reason, by PR)"
+  fi
+  if printf '%s\n' "$text" | grep -E 'user_agent' | grep -Eq -- "$EMAIL_RE"; then
+    report sources "$f (e-mail in user_agent; the contact comes from CDK context collector_contact)"
+  fi
+  if printf '%s\n' "$text" | awk '
+      /allowed_domains[[:space:]]*:/ { on = 1; if ($0 ~ /\*/) bad = 1; next }
+      on && /^[[:space:]]*-/ { if ($0 ~ /\*/) bad = 1; next }
+      { on = 0 }
+      END { exit bad ? 0 : 1 }'; then
+    report sources "$f (wildcard in allowed_domains; list exact hosts)"
+  fi
 done <<< "$files"
 
 if [ "$fail" -ne 0 ]; then
