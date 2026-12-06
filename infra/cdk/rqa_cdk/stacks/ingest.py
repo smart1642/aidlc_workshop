@@ -7,7 +7,9 @@ User-Agent contact comes only from context `collector_contact` (D-028). Q01 adds
 `rqa-collect-reason`; Q03 (feature `playwright`, 06 14.3) adds the container Lambda
 `rqa-collect-browser` (Chromium + Korean fonts, ingest/collect/browser/Dockerfile, built by
 cdk-assets at deploy, role `rqa-collect-lambda`, memory from context `browser_memory_mb`), the
-browser states of the state machine and `RQA_COLLECT_BROWSER=on` on the collect Lambdas.
+browser states of the state machine and `RQA_COLLECT_BROWSER=on` on the collect Lambdas. Q05
+(prop `harness_arn` from RqaAgent, feature harness): the AI assist states of the state machine,
+InvokeHarness on its role and `RQA_COLLECT_HARNESS=on` on the collect Lambdas (06 14.4).
 
 Ingest part (P05):
 - feature `glue_load`: build/glue (`make build-lambdas`) -> data bucket `glue-assets/` (13 5.1:
@@ -111,10 +113,12 @@ class IngestStack(Stack):
         ctx: Ctx,
         data: DataStack,
         bundle: Path | None = None,
+        harness_arn: str | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         self.ctx = ctx
+        self.harness_arn = harness_arn
         self.functions: dict[str, lambda_.Function] = {}
         self.glue_job: glue.CfnJob | None = None
         if ctx.feature("collect_sfn"):
@@ -166,6 +170,8 @@ class IngestStack(Stack):
             env["RQA_COLLECTOR_CONTACT"] = ctx.collector_contact
         if browser:
             env["RQA_COLLECT_BROWSER"] = "on"  # targets: browser rows go to rqa-collect-browser
+        if self.harness_arn:
+            env["RQA_COLLECT_HARNESS"] = "on"  # download: rule failures go to the Harness (Q05)
         for name, (memory, timeout) in COLLECT_FUNCTIONS.items():
             fn = lambda_.Function(
                 self,
@@ -201,6 +207,7 @@ class IngestStack(Stack):
             self,
             function_arns=[f.function_arn for f in self.functions.values()],
             ingest_state_machine=INGEST_STATE_MACHINE,
+            harness_arn=self.harness_arn,
         )
         acknowledge(
             sfn_role,
@@ -213,6 +220,7 @@ class IngestStack(Stack):
             function_arns={k: f.function_arn for k, f in self.functions.items()},
             role=sfn_role,
             map_concurrency=ctx.map_concurrency,
+            harness_arn=self.harness_arn,
         )
         self.collect_sfn = machine.state_machine
         acknowledge(

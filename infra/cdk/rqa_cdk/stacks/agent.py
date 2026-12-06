@@ -5,7 +5,9 @@ Runtime container image (agent/Dockerfile, arm64, built by cdk-assets at deploy)
 Cognito User Pool of RqaData and the SPA client, Authorization header passed to the code, idle /
 max lifetime from context) -> SSM `/rqa/models/{node}` from config/models.yaml (D-100) and
 `/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2 (gateway, policy,
-tool Lambdas, memory, guardrails) is added by Q13 · Q14.
+tool Lambdas, memory, guardrails) is added by Q13 · Q14. Q05 (layer + feature `harness`, off until a
+person deploys it once, H-42): the Harness `rqa_collect_harness` of the collect AI assist, its ARN
+passed to RqaIngest as a prop (13 4).
 """
 
 from __future__ import annotations
@@ -21,7 +23,8 @@ from constructs import Construct
 from rqa_cdk import naming
 from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import roles
-from rqa_cdk.models import REPO_ROOT, invoke_arns, runtime_model_ids
+from rqa_cdk.constructs.harness import CollectHarness
+from rqa_cdk.models import REPO_ROOT, harness_model, invoke_arns, runtime_model_ids
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.data import DataStack
 from rqa_common.models import ssm_parameter_values
@@ -38,10 +41,34 @@ class AgentStack(Stack):
         self.ctx = ctx
         self.runtime: agentcore.Runtime | None = None
         self.runtime_arn: str | None = None
+        self.harness_arn: str | None = None
         if ctx.feature("ssm_models"):
             self._models()
         if ctx.feature("runtime"):
             self._runtime(ctx, data)
+        if ctx.feature("harness"):
+            self._harness(ctx)
+
+    def _harness(self, ctx: Ctx) -> None:
+        """Harness `rqa_collect_harness` + role `rqa-collect-runtime` (Q05, 06 14.4)."""
+        model_id, max_tokens = harness_model()
+        harness = CollectHarness(
+            self,
+            "CollectHarness",
+            ctx=ctx,
+            model_id=model_id,
+            max_tokens=max_tokens,
+            model_arns=invoke_arns(self, [model_id]),
+        )
+        acknowledge(
+            harness.role,
+            "X-Ray, the ECR Public token, the service bearer token and PutMetricData (namespace "
+            "condition) take Resource * only; the other wildcards are ARN tails (the AWS managed "
+            "browsers, runtime log groups, the harness workload identity, the foundation models a "
+            "global inference profile routes to).",
+            "AwsSolutions-IAM5",
+        )
+        self.harness_arn = harness.harness_arn
 
     def _models(self) -> None:
         """`/rqa/models/{node}` = the config/models.yaml value at every deploy (D-100)."""
