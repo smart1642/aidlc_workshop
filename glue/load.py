@@ -1050,7 +1050,9 @@ def run_propose(args: Args, deps: Deps) -> dict[str, Any]:
         limits=KP.ProposeLimits.from_thresholds(config.thresholds()),
         model=deps.propose_model,
     )
-    return KP.run(args.run_id, args.doc_ids, plans, pdeps)
+    reviews = read_reviews(deps.store, args.run_id)
+    held = {cv for doc_id in args.doc_ids for cv in kb_held(reviews.get(doc_id, []))}
+    return KP.run(args.run_id, args.doc_ids, plans, pdeps, held)
 
 
 def run_curated(args: Args, deps: Deps) -> dict[str, Any]:

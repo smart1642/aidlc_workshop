@@ -20,7 +20,7 @@ tests it with a fake LLM. Python 3.9 syntax.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -76,8 +76,14 @@ def _put(store: ObjectStore, key: str, body: bytes, content_type: str) -> None:
 
 
 def run(
-    run_id: str, doc_ids: Sequence[str], plans: Sequence[Plan], deps: ProposeDeps
+    run_id: str,
+    doc_ids: Sequence[str],
+    plans: Sequence[Plan],
+    deps: ProposeDeps,
+    held: Collection[str] = (),
 ) -> dict[str, Any]:
+    """ABOUT verdicts of the plans' texts. `held` = clause_ver_ids Guardrails G3 kept out of the
+    KB this run (Q09): their text never goes to a model either."""
     version = AB.prompt_version()
     judge = AB.AboutJudge(
         deps.llm,
@@ -97,10 +103,12 @@ def run(
         "skipped": 0,
         "verdicts": dict.fromkeys(kid.VERDICT_VALUES, 0),
         "left_over_docs": [],
+        "guard_held": 0,
     }
     model = deps.model(AB.VERIFY_NODE)
     for plan in sorted(plans, key=lambda p: p.doc.doc_id):
-        texts = AL.texts(plan)
+        texts = [t for t in AL.texts(plan) if t.clause_ver_id not in held]
+        summary["guard_held"] += sum(1 for t in AL.texts(plan) if t.clause_ver_id in held)
         if judge.exhausted:
             summary["left_over_docs"].append(plan.doc.doc_id)
             continue
