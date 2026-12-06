@@ -290,11 +290,11 @@ COUNT_RUN_SQL = {
     " WHERE props @> :scope::jsonb AND label = ANY(:labels::text[]) AND run_id = :run_id"
     " GROUP BY label ORDER BY label",
 }
-CLOSE_COUNT_SQL = {
-    "node": "SELECT count(*) FILTER (WHERE run_id <> :run_id) AS closing, count(*) AS current"
-    " FROM kg.node WHERE props @> :scope::jsonb AND label = ANY(:labels::text[]) AND in_source",
-    "edge": "SELECT count(*) FILTER (WHERE run_id <> :run_id) AS closing, count(*) AS current"
-    " FROM kg.edge WHERE props @> :scope::jsonb AND label = ANY(:labels::text[]) AND in_source",
+STORED_IDS_SQL = {
+    "node": "SELECT id FROM kg.node"
+    " WHERE props @> :scope::jsonb AND label = ANY(:labels::text[]) AND in_source ORDER BY id",
+    "edge": "SELECT id FROM kg.edge"
+    " WHERE props @> :scope::jsonb AND label = ANY(:labels::text[]) AND in_source ORDER BY id",
 }
 CLOSE_SQL = {
     "node": "UPDATE kg.node SET in_source = false,"
@@ -375,13 +375,12 @@ def reconcile(sql: Sql, doc_id: str, run_id: str, rows: GraphRows) -> list[str]:
     return problems
 
 
-def close_counts(sql: Sql, doc_id: str, run_id: str) -> dict[str, tuple[int, int]]:
-    """{node|edge: (rows that would close, current in_source rows)} of one document."""
-    out = {}
-    for kind in ("node", "edge"):
-        (row,) = sql.query(CLOSE_COUNT_SQL[kind], {**_scope(doc_id, kind), "run_id": run_id})
-        out[kind] = (int(row["closing"] or 0), int(row["current"] or 0))
-    return out
+def stored_ids(sql: Sql, doc_id: str) -> dict[str, set[str]]:
+    """{node|edge: ids of the document's in_source rows} (dry run: closed = stored - built)."""
+    return {
+        kind: {str(r["id"]) for r in sql.query(STORED_IDS_SQL[kind], _scope(doc_id, kind))}
+        for kind in ("node", "edge")
+    }
 
 
 def close_graph(sql: Sql, doc_id: str, run_id: str) -> dict[str, int]:
