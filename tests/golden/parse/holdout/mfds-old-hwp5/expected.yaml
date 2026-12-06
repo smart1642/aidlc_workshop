@@ -1,0 +1,31 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: MFDS/MFDS-VIRTUAL-CLEAN/0
+  start_text: 이 지침은 예시를 위해 만든 글이다.
+  text_sha: sha256:a7e15a38123279d8a7922025c10f6fb792ff5f4476a85df0204ec9a9ef315266
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-CLEAN/1.가
+  start_text: 가. 세척은 정해진 순서를 따른다.
+  text_sha: sha256:2ba7a035153c99ee3795ce7ffddeee62277e4ca7ca844ba0b8a31c8b84aafc69
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-CLEAN/1.나
+  start_text: 나. 세척 뒤에는 말린다.
+  text_sha: sha256:9af315563b599f54632b58c95db8ffbac86810c86eeb46b67eef95b3c4701503
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-CLEAN/2.가
+  start_text: 가. 눈으로 확인하고 기록한다.
+  text_sha: sha256:17704b8f88f063794945ab73e943c589343b3cf80bd7b40c0e246370642cce98
+  n_tables: 0
+  merged_cells: false
+- clause_key: MFDS/MFDS-VIRTUAL-CLEAN/2.나
+  start_text: 나. 이상이 있으면 다시 세척한다.
+  text_sha: sha256:e2ceccb483605e4c227e272729d73acd989022403fdef6670ab93ba75f6666b4
+  n_tables: 0
+  merged_cells: false
+scan_pages: []
+status: draft

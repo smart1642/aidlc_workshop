@@ -1,0 +1,43 @@
+name: parse-ci
+
+# 07-parse-ingest-kb.md 15 · 12-eval.md 1.3 (Q07 · EV-10): the parse golden set (tests/golden/parse,
+# synthetic text, D-101) against the parser, without AWS, kordoc process or Textract. Runs only on
+# PRs that change the parser, the clause rules, the contracts or the golden set, so it is not a
+# required status check of main (D-007).
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "ingest/parse/**"
+      - "config/clause_rules.yaml"
+      - "config/thresholds.yaml"
+      - "contracts/**"
+      - "tests/golden/**"
+      - "eval/parse_ci.py"
+      - "eval/parse_gold.py"
+      - ".github/workflows/parse-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parse-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: true
+      - name: Sync
+        run: make sync
+      - name: Parse golden set
+        run: make golden
