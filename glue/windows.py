@@ -12,12 +12,21 @@ Half-open `valid_from <= as_of < valid_to`, YYYYMMDD integers, current end `VALI
   of later versions that keep it; otherwise the next version's `order_from`.
 
 Pure functions only; the order is `(order_from, version date, .rN)`, never the arrival order.
+
+[2nd phase] Q10 U1 (08-graph.md 10.1, KG-12, D-151) marks two final-version states after the
+windows are computed (the windows themselves stay, so the invariants keep holding):
+- `same_date_review`: two or more final versions share one `order_from` (same-day `.rN` files).
+  Every one of them takes the state; `as_of` queries skip them.
+- `conflict`: the date order and the version order disagree — a final version sorts before
+  another by `order_from` while its version_id date (+ `.rN`) is later. Both take the state
+  (it wins over `same_date_review`); the window is not used for `as_of` queries and a
+  `window_conflict` review is raised (`window_reviews`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from rqa_common import ids, lifecycle
@@ -151,6 +160,51 @@ def version_windows(versions: Sequence[VersionIn]) -> dict[str, VersionWindow]:
             order_from=order_from,
             final_rank=rank,
         )
+    return mark_review_states(out)
+
+
+def _review_states(finals: Sequence[VersionWindow]) -> dict[str, str]:
+    """version_id -> conflict / same_date_review among final windows in final order."""
+    out: dict[str, str] = {}
+    by_start: dict[int, list[str]] = {}
+    for w in finals:
+        by_start.setdefault(w.order_from, []).append(w.version_id)
+    for group in by_start.values():
+        if len(group) > 1:
+            for vid in group:
+                out[vid] = WindowState.SAME_DATE_REVIEW.value
+    for i, a in enumerate(finals):
+        for b in finals[i + 1 :]:
+            if b.order_from > a.order_from and version_sort_key(a.version_id) > version_sort_key(
+                b.version_id
+            ):
+                out[a.version_id] = WindowState.CONFLICT.value
+                out[b.version_id] = WindowState.CONFLICT.value
+    return out
+
+
+def mark_review_states(windows: Mapping[str, VersionWindow]) -> dict[str, VersionWindow]:
+    """The same windows with `conflict` / `same_date_review` states set (D-151)."""
+    finals = sorted(
+        (w for w in windows.values() if w.final_rank is not None), key=lambda w: w.final_rank or 0
+    )
+    states = _review_states(finals)
+    return {
+        vid: replace(w, window_state=states[vid]) if vid in states else w
+        for vid, w in windows.items()
+    }
+
+
+def window_reviews(windows: Mapping[str, VersionWindow]) -> list[tuple[str, list[str]]]:
+    """[(state, version_ids)] of the marked versions, for the `window_conflict` review line."""
+    out = []
+    for state in (WindowState.CONFLICT.value, WindowState.SAME_DATE_REVIEW.value):
+        vids = sorted(
+            (w.version_id for w in windows.values() if w.window_state == state),
+            key=version_sort_key,
+        )
+        if vids:
+            out.append((state, vids))
     return out
 
 
