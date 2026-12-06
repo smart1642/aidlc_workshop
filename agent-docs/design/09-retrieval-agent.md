@@ -391,7 +391,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 - 파라미터 5개(`query`·`router`·`evaluate`·`compose`·`grader`)는 [1차] P06의 `RqaAgent` 스택이 함께 만든다(받은 05 §3.4). `evaluate`는 Q12부터, `grader`는 P08부터 읽는다. `reason`은 Q01, `kg_propose`·`kg_verify`는 Q10이 만든다(위 표 "만드는 작업").
 - 읽기: `rqa_common.models.get_model(node)`. 요청마다 읽고 30초 캐시. 읽기 실패 → 마지막 값 → `config/models.yaml` 기본값 → `CONFIG_ERROR`. 코드에 모델 ID 문자열을 두지 않는다(`agent`·`tools`의 `*.py`에서 `anthropic.`·`claude-` 검색 0건).
 - 허용 목록(D-060): `get_model`이 SSM 값의 `model_id`를 `config/models.yaml`의 `allowed[]`와 대조한다. 밖이면 기본값을 쓰고 `CONFIG_ERROR`를 로그에 남긴다.
-- `provider`는 R11 전까지 `bedrock`만 받는다(Strands `BedrockModel`, `model_id`에서 `bedrock/` 접두를 뗀다). LiteLLM 계층은 R11, 관리 화면에서 바꾸기는 R14다(D-060 · D-066).
+- `provider`는 R11 전까지 `bedrock`만 받는다(`model_id`에서 `bedrock/` 접두를 뗀다). 라우터의 Strands `Agent`는 `BedrockModel` 대신 `LLM` 포트 위의 모델 `agent/port_model.py`(`PortModel`)를 쓴다 — 모든 모델 호출이 포트 하나(세기·제한 시간·기록·가짜 모델)로 지나가게(D-117). LiteLLM 계층은 R11, 관리 화면에서 바꾸기는 R14다(D-060 · D-066).
 - sampling 파라미터(`temperature`·`top_p`·`top_k`)는 보내지 않는다(D-096). Claude 5.5 계열은 기본값이 아닌 sampling 값을 거절한다(참고 자료 기준, Bedrock 동작은 확인 필요). 흔들림은 노드별 `effort`와 코드 검사(스키마·인용 검증)로 줄인다.
 - 구조화 출력(D-096): `LLM` 포트의 `structured(schema)` 하나. 어댑터 순서는 네이티브 구조화 출력 → 안 되면 `tool_choice: auto` + `strict` 도구 + 프롬프트 지시. 강제 `tool_choice`(`any`·`tool`)는 쓰지 않는다(Sonnet 5.5·Opus 5.5가 거절, 참고 자료 기준). 결과는 코드가 jsonschema로 검사하고 위반이면 1회 재요청한다.
 - `stop_reason` 처리: `max_tokens` → 스키마 위반과 같은 1회 재요청(LLM 호출 수에 센다) · `refusal` → `final{cannot_answer, guardrail}` + 로그에 거절 분류(5.2절 순위 7).
@@ -407,7 +407,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 
 | 항목 | 값 |
 | --- | --- |
-| Runtime | `rqa-qa-runtime`. 컨테이너 ARM64 · `strands-agents==1.x.y`(P06에서 버전 고정, 확인 필요) · 유휴 타임아웃 15분·최대 수명 8시간을 CDK에 값으로 명시(context `runtime_idle_seconds` 900 · `runtime_max_lifetime_seconds` 28800) |
+| Runtime | 리소스 이름 `rqa_qa_runtime`(서비스가 하이픈을 받지 않음, 역할은 `rqa-qa-runtime`, D-118). 컨테이너 ARM64 · `strands-agents==1.69.0` · `bedrock-agentcore==1.30.0`(P06 고정, 루트 그룹 `agent`) · 유휴 타임아웃 15분·최대 수명 8시간을 CDK에 값으로 명시(context `runtime_idle_seconds` 900 · `runtime_max_lifetime_seconds` 28800) |
 | 요청 | 60초(1.2절) |
 | FastAPI Lambda | 120초(→ `11-web.md`) |
 | Aurora | Data API. `DatabaseResumingException`이면 `aurora.resume_retries: 5`(2·4·8·8·8초, 합 약 30초, 정본 `03-architecture.md`, D-102) 재시도 → 그래도 실패면 `UNAVAILABLE`. 요청 시작 때 `SELECT 1`로 먼저 깨운다 |
