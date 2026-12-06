@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/sources.schema.json",
+  "x-schema-version": "1.1",
   "title": "config/sources.yaml",
-  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1차 칸만. 2차 칸(robots_override·hub·cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
+  "description": "수집 출처·문서 설정(06-collect-dates.md 3절, D-022). 1.1(Q02): same_label_policy · robots_override + reason · size.drop_ratio · hash.mode rows · match.attach_pattern · hub. 다른 2차 칸(cycle·per_run_max·fetch.* 등)은 그 작업이 MINOR로 덧붙인다",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -45,6 +46,9 @@
         },
         "block_patterns": {
           "$ref": "#/$defs/block_patterns"
+        },
+        "same_label_policy": {
+          "$ref": "#/$defs/same_label_policy"
         }
       },
       "description": "출처 행·문서 행이 같은 이름 칸을 덮는다(객체는 잎 단위, 목록은 통째로)"
@@ -152,6 +156,12 @@
               "not_a_regulation",
               "version_of"
             ]
+          },
+          "same_label_policy": {
+            "$ref": "#/$defs/same_label_policy"
+          },
+          "hub": {
+            "$ref": "#/$defs/hub"
           }
         },
         "required": [
@@ -280,6 +290,15 @@
               "type": "string",
               "pattern": "^[a-z0-9_-]+$"
             }
+          },
+          "robots_override": {
+            "type": "boolean",
+            "description": "robots Disallow 예외(9.2). 다른 길이 없을 때만 reason과 함께 PR로(판단은 사람, H-28)"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "robots_override의 사유(필수)"
           }
         },
         "required": [
@@ -302,6 +321,23 @@
             "then": {
               "required": [
                 "version_of"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "robots_override"
+              ],
+              "properties": {
+                "robots_override": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reason"
               ]
             }
           }
@@ -354,9 +390,10 @@
         "mode": {
           "enum": [
             "text",
-            "file"
+            "file",
+            "rows"
           ],
-          "description": "rows는 2차(Q02)에 덧붙임"
+          "description": "rows(Q02): 줄을 정규화·정렬한 텍스트로 해시(표 화면)"
         },
         "strip_patterns": {
           "type": "array",
@@ -387,18 +424,8 @@
     "size": {
       "type": "object",
       "additionalProperties": false,
-      "propertyNames": {
-        "enum": [
-          "api",
-          "hwpx",
-          "pdf",
-          "hwp",
-          "html",
-          "xml"
-        ]
-      },
       "patternProperties": {
-        "^.*$": {
+        "^(api|hwpx|pdf|hwp|html|xml)$": {
           "type": "array",
           "minItems": 2,
           "maxItems": 2,
@@ -408,7 +435,15 @@
           }
         }
       },
-      "description": "{형식: [min_bytes, max_bytes]}"
+      "properties": {
+        "drop_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "이전 판 크기 대비 이 비율 미만이면 실행 요약 경고(Q02, 판정은 본문 길이 규칙). 기본 0.5"
+        }
+      },
+      "description": "{형식: [min_bytes, max_bytes]} + drop_ratio(Q02)"
     },
     "scan": {
       "type": "object",
@@ -446,6 +481,12 @@
           "type": "string",
           "minLength": 1,
           "format": "regex"
+        },
+        "attach_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "format": "regex",
+          "description": "글 화면에서 첨부를 고르는 규칙(hub_search, Q02 · EMA View Q03)"
         }
       }
     },
@@ -643,6 +684,32 @@
       "required": [
         "versions"
       ]
+    },
+    "same_label_policy": {
+      "enum": [
+        "auto_r2",
+        "review"
+      ],
+      "description": "판 표기는 같고 본문만 바뀐 새 본문 처리(D-072). auto_r2: .rN 판(Q02 기본) · review: review/same_label/에 보관하고 검토 항목"
+    },
+    "hub": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "format": "regex",
+          "description": "입력 제목에서 문서 코드를 찾는 규칙(이름 그룹 code가 있으면 그 값). 허브 화면 링크를 그 코드로 고른다. 없거나 못 찾으면 제목이 같은 링크"
+        },
+        "file_id_pattern": {
+          "type": "string",
+          "pattern": "\\(\\?P<id>",
+          "format": "regex",
+          "description": "첨부 주소에서 기관 파일 ID를 꺼내는 규칙(이름 그룹 id 필수). 레지스트리 ATT#{id}"
+        }
+      },
+      "description": "허브·검색 화면 매칭(06 14.2, Q02). 있으면 이 출처의 hub_match·hub_search 행을 자동으로 받는다. 칸 값은 화면을 본 사람이 PR로(H-29)"
     }
   }
 }
