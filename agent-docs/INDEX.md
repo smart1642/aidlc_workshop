@@ -132,9 +132,11 @@
 | `eval/kb_smoke.py` · `smoke_queries.yaml` | KB 스모크 6검사(사람이 실행, H-32) · 기관별 표본 질의 [P05, D-115] |
 | `tests/golden/` | 골든셋: `schema/{qa,dates,parse}.schema.json` · `qa/qa_gold.jsonl`·`dates/dates_gold.csv`(v0.1 변환, 전부 `draft`, H-36·H-94) · `*/template.*` 빈 틀 · `parse/{dev,holdout}/`(사례는 Q07) · `check_gold.py`(→ `eval.check_gold`) [P08, D-068~D-070] |
 | `eval/golden.py` · `convert_v01.py` · `sources.py` · `check_gold.py` | 골든 로더·형식 검사·`golden_sha`·경로 검사 · v0.1 → 리포 형식 · 원문 읽기(픽스처·Aurora·`parsed/`) · 정답 인용 검사(EV-01) [P08] |
-| `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] · 라우터 재현율 `router_recall`·`router_ok` [Q12, D-135] |
+| `eval/run_qa.py` · `metrics.py` · `judge.py` · `prompts/` · `store.py` · `runinfo.py` | Q&A 실행기(포트 `QaAgent`, 계획 캐시, `--replay`, 호출 수 확인) · 지표 순수 함수 · LLM 채점(`grader@1`, `versions.lock`) · 결과 저장(파일·Aurora·S3·기준선) · `run_id`·출력 폴더(EV-02~EV-05) [P08, D-120] · 라우터 재현율 `router_recall`·`router_ok` [Q12, D-135] · r@10·MRR@10·후보 재현율·조항 키 정확도·`counts`, 실행이 상위 10·후보·도구 기록 저장 [Q16, D-145] |
 | `eval/run_dates.py` · `parse_gold.py` · `invariants.py` · `ablation.py` | 날짜 대조 행별 표(EV-06) · 파싱 대조 함수 · 적재 불변식(EV-08) · SEMANTIC 대 HYBRID(GR-17) [P08] |
 | `eval/rerank_compare.py` | 리랭크 앞뒤 r@5·후보 재현율·`rerank_fallback` 비율(`make eval-rerank`, 가짜 `OverlapRerank`·`--aws --yes`) [Q11, D-132] |
+| `eval/report.py` · `stats.py` | 지표 전부 보고서(전체·언어별·유형별·언어 4칸·Wilson·에이전트 로그·그래프·`gate_keys`, `make eval-report`) · Wilson 구간·정확 McNemar 두 실행 비교(`python -m eval.stats`) [Q16, D-145 · D-146] |
+| `eval/promptfoo-injection.yaml` · `injection.py` · `promptfoo_provider.py` · `promptfoo_assert.py` | promptfoo 인젝션 세트 25개 · 세트 검증·가짜 조항 공급자·검사 9종·러너(`make eval-injection`) · promptfoo가 부르는 래퍼 [Q16, D-147] |
 | `tests/unit/eval/` · `tests/unit/fixtures/{eval_source/,qa_sample.jsonl,results.csv,dates_gold.csv}` | 평가 테스트(손 계산 지표·메타 테스트 가짜 에이전트 4종·저장 값 일치) · 가짜 원문·골든·결과 픽스처 [P08] |
 | `local/` | 로컬 구성 [R17] |
 
