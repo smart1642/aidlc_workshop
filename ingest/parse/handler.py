@@ -230,6 +230,7 @@ def rebuild(
         ),
         fmt,
         api_fields,
+        deps.thresholds,
     )
     failed = clauses is None
     verdict = report.get("verdict", "review")

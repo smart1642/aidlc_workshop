@@ -12,9 +12,10 @@ import pytest
 
 from ingest.collect.config import load_sources
 from ingest.parse import cli, pipeline
-from ingest.parse.pipeline import ParseInput, head_tail, parse_document, review_lines
-from rqa_common.config import parse_thresholds
-from rqa_common.dates import DateResult
+from ingest.parse.pipeline import ParseInput, parse_document, review_lines
+from rqa_common.config import Thresholds, parse_thresholds
+from rqa_common.dates import DateLimits, DateResult
+from rqa_common.errors import ConfigError
 from tests.unit.helpers import REPO_ROOT
 from tests.unit.parse import fixtures as fx
 from tests.unit.parse.test_split import _boom
@@ -154,16 +155,41 @@ def test_final_dates_use_collect_inputs_and_number_same_dates(
     assert seen["page_html"] == "<p>x</p>"
     assert seen["fetched_at"] == FETCHED
     assert seen["suspect_block"] is False
+    assert seen["limits"] == DateLimits.from_thresholds(THRESHOLDS)
     assert seen["api_fields"]["promulgation_no"] == "20001"
     assert seen["text_head"].startswith("가상 의약품 관리법")
     assert seen["text_tail"] is None
     assert seen["doc_row"]["doc_id"] == "LAW-VIRTUAL-ACT"
 
 
-def test_head_tail_matches_collect() -> None:
-    assert head_tail("abc", 2, 1) == ("ab", None)
-    assert head_tail("abcd", 2, 1) == ("ab", "d")
-    assert head_tail("x" * 9000) == ("x" * 6000, None)
+def test_final_dates_cut_the_text_with_the_thresholds_like_collect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def fake(source_cfg: Any, doc_row: Any, **kw: Any) -> DateResult:
+        seen.update(kw)
+        return DateResult()
+
+    monkeypatch.setattr(pipeline, "identify_dates", fake)
+    inp = _inp(fx.LAW_XML, "LAW", "LAW-VIRTUAL-ACT")
+    text = pipeline.date_text(inp.data, "xml", inp.source_cfg, None)
+    small = Thresholds({**THRESHOLDS, "dates.text_head_chars": 10, "dates.text_tail_chars": 5})
+    pipeline.final_dates(inp, "xml", None, small)
+    assert (seen["text_head"], seen["text_tail"]) == (text[:10], text[-5:])
+    assert seen["limits"].text_head_chars == 10
+    # a body shorter than head + tail: no tail (same cut as collect, rqa_common.dates.split_text)
+    big = Thresholds({**THRESHOLDS, "dates.text_head_chars": len(text), "dates.text_tail_chars": 1})
+    pipeline.final_dates(inp, "xml", None, big)
+    assert (seen["text_head"], seen["text_tail"]) == (text, None)
+    # the dates.* start values are required, as in collect
+    with pytest.raises(ConfigError, match=r"dates\.text_head_chars"):
+        pipeline.final_dates(
+            inp,
+            "xml",
+            None,
+            Thresholds({k: v for k, v in THRESHOLDS.items() if k != "dates.text_head_chars"}),
+        )
 
 
 def test_adapter_failure_and_invalid_doc_fail_the_version(rules: Any) -> None:

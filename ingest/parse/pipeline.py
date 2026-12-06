@@ -7,9 +7,10 @@ files. Steps 2-7 of 07 3:
 3. running headers / footers, number labels
 4-5. split + clause_key (rqa_common.ids)
 6. final dates: `identify_dates` with the inputs collect used (api_fields, page_html, text head /
-   tail, file_name, fetched_at; the text comes from the same extractors as collect,
-   ingest.collect.core) -> version_id via `provisional_version` against the other versions of
-   the document (`.rN` for a date already taken by another content hash)
+   tail, file_name, fetched_at, the `dates.*` limits; the text comes from the same extractors as
+   collect, ingest.collect.core, and is cut by `rqa_common.dates.split_text`) -> version_id via
+   `provisional_version` against the other versions of the document (`.rN` for a date already
+   taken by another content hash)
 7. quality -> report.json, schema check 2
 
 A failed version (invalid / duplicate key, schema failure, adapter failure) gets blocks.json (when
@@ -29,7 +30,7 @@ from typing import Any
 
 from ingest.collect import core as collect_core
 from rqa_common import ids
-from rqa_common.dates import DateResult, identify_dates
+from rqa_common.dates import DateLimits, DateResult, identify_dates, split_text
 from rqa_common.enums import ReviewKind, VersionBasis
 
 from .adapters import detect_format, run_adapter
@@ -42,8 +43,6 @@ from .version import parser_version
 
 LOG = logging.getLogger(__name__)
 SCHEMA_VERSION = "1.0"
-TEXT_HEAD_CHARS = 6000  # same as collect until thresholds dates.text_head_chars exists (P03)
-TEXT_TAIL_CHARS = 3000
 DOMESTIC = frozenset({"LAW", "MFDS"})
 KordocEngine = Callable[[bytes], Mapping[str, Any]]
 
@@ -135,17 +134,16 @@ def date_text(
     return ""  # hwp: no text in phase 1 (content hash = file_sha)
 
 
-def head_tail(
-    text: str, head: int = TEXT_HEAD_CHARS, tail: int = TEXT_TAIL_CHARS
-) -> tuple[str, str | None]:
-    """Same cut as ingest/collect/pipeline.py: the tail only when the text is longer than both."""
-    return text[:head], (text[-tail:] if len(text) > head + tail else None)
-
-
 def final_dates(
-    inp: ParseInput, fmt: str | None, api_fields: Mapping[str, Any] | None
+    inp: ParseInput,
+    fmt: str | None,
+    api_fields: Mapping[str, Any] | None,
+    thresholds: Mapping[str, Any],
 ) -> DateResult:
-    text_head, text_tail = head_tail(date_text(inp.data, fmt, inp.source_cfg, inp.content_type))
+    """Dates from the same inputs and `dates.*` limits as collect (ingest/collect/pipeline.py)."""
+    limits = DateLimits.from_thresholds(thresholds)
+    text = date_text(inp.data, fmt, inp.source_cfg, inp.content_type)
+    text_head, text_tail = split_text(text, limits)
     row = {"source": inp.source, "doc_id": inp.doc_id, **(inp.doc_row or {})}
     return identify_dates(
         inp.source_cfg,
@@ -157,6 +155,7 @@ def final_dates(
         file_name=inp.file_name,
         fetched_at=inp.fetched_at,
         suspect_block=False,
+        limits=limits,
     )
 
 
@@ -203,7 +202,7 @@ def parse_document(
         out = None
         LOG.warning("adapter failed for %s/%s: %s: %s", inp.source, inp.doc_id, e.adapter, e.reason)
 
-    dates = final_dates(inp, fmt, out.api_fields if out else None)
+    dates = final_dates(inp, fmt, out.api_fields if out else None, thresholds)
     fields: dict[str, Any] = dates.date_fields()
     version = collect_core.provisional_version(fields, inp.fetched_at, inp.prior_versions)
     expected = (inp.doc_row or {}).get("expected_clauses")
