@@ -4,21 +4,33 @@ Runtime container image (agent/Dockerfile, arm64, built by cdk-assets at deploy)
 `rqa-qa-runtime` -> AgentCore Runtime `rqa_qa_runtime` (public network, JWT inbound with the
 Cognito User Pool of RqaData and the SPA client, Authorization header passed to the code, idle /
 max lifetime from context) -> SSM `/rqa/models/{node}` from config/models.yaml (D-100) and
-`/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100). Phase 2 (gateway, policy,
-tool Lambdas, memory, guardrails) is added by Q13 · Q14.
+`/rqa/infra/runtime_arn`. Cognito itself lives in RqaData (D-100).
+
+Phase 2 (Q13, 09-retrieval-agent.md 3.5 · 10, 13 3.4): feature `tool_lambdas` -> `rqa-tools-search`
+· `rqa-tools-graph` (zip build/lambda/tools, role `rqa-tool-lambda`: KB, readonly Data API,
+registry reads, `kg/presence.json`, Rerank); `gateway` -> `rqa-gw` (MCP, Cognito JWT inbound
+with the SPA client = the same token, semantic tool search off D-103, two Lambda targets named
+after the Lambdas, tool schemas from tools/gateway_tools.json) and the Runtime then calls tools
+through it (`RQA_GATEWAY_URL`; no KB, readonly secret or Rerank on its role, D-079); `policy` ->
+the policy engine with Cedar P1~P5 (rqa_cdk/cedar.py), mode ENFORCE. Memory · guardrails: Q14.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
-from aws_cdk import Duration, Stack
+from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_bedrockagentcore as agentcore
 from aws_cdk import aws_ecr_assets as ecr_assets
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
-from rqa_cdk import naming
+from rqa_cdk import cedar, naming
 from rqa_cdk.config import ContextError, Ctx
 from rqa_cdk.constructs import roles
 from rqa_cdk.models import REPO_ROOT, invoke_arns, rerank_model_arn, runtime_model_ids
@@ -28,6 +40,82 @@ from rqa_common.models import ssm_parameter_values
 
 AGENT_DOCKERFILE = "agent/Dockerfile"
 AUTH_HEADER = "Authorization"
+TOOLS_BUNDLE = REPO_ROOT / "build" / "lambda" / "tools"
+TOOL_TARGETS = ("rqa-tools-search", "rqa-tools-graph")  # = Lambda names = Gateway target names
+TOOL_MEMORY_MB = 512
+TOOL_TIMEOUT_S = (
+    20  # KB 5 + SQL 5 + rerank 2 + Aurora resume; the client waits agent.tool_timeout_s
+)
+GATEWAY_NAME = naming.name("gw")
+POLICY_ENGINE_NAME = "rqa_gw_policies"  # TODO(확인 필요, H-42): AgentCore name rules
+AGENTCORE_PRINCIPAL = "bedrock-agentcore.amazonaws.com"
+_SCHEMA_KEYS = ("type", "description", "items", "properties", "required")
+
+
+def check_tools_bundle(path: Path) -> Path:
+    if not (path / "tools" / "search" / "handler.py").is_file():
+        raise ContextError(
+            "tools Lambda bundle missing in " + str(path) + ": run `make build-lambdas`"
+        )
+    return path
+
+
+def schema_definition(schema: Mapping[str, Any]) -> dict[str, Any]:
+    """A JSON Schema reduced to what a Gateway tool schema holds (type · description · items ·
+    properties · required). Enums, bounds and patterns stay in the tool's own check (3.5)."""
+    out: dict[str, Any] = {}
+    for key in _SCHEMA_KEYS:
+        if key not in schema:
+            continue
+        value = schema[key]
+        if key == "type" and isinstance(value, list):
+            value = next((v for v in value if v != "null"), "string")
+        elif key == "items":
+            value = schema_definition(value)
+        elif key == "properties":
+            value = {k: schema_definition(v) for k, v in value.items()}
+        out[key] = value
+    if "type" not in out:  # an enum-only property: the type of its values
+        values = schema.get("enum") or [""]
+        kinds = {type(v) for v in values}
+        out["type"] = "boolean" if kinds == {bool} else "integer" if kinds == {int} else "string"
+    return out
+
+
+def gateway_url(gateway: agentcore.Gateway) -> str:
+    url = gateway.gateway_url
+    if not url:  # pragma: no cover - the L2 always has the GetAtt token
+        raise ContextError("the Gateway has no URL attribute")
+    return url
+
+
+def _definition(schema: Mapping[str, Any]) -> agentcore.SchemaDefinition:
+    reduced = schema_definition(schema)
+    return agentcore.SchemaDefinition(
+        type=getattr(agentcore.SchemaDefinitionType, str(reduced["type"]).upper()),
+        description=reduced.get("description"),
+        items=_definition(schema["items"]) if "items" in reduced else None,
+        properties=(
+            {k: _definition(v) for k, v in schema["properties"].items()}
+            if "properties" in reduced
+            else None
+        ),
+        required=reduced.get("required"),
+    )
+
+
+def tool_definitions(target: str) -> list[agentcore.ToolDefinition]:
+    """The Gateway tool schema of one target, from tools/gateway_tools.json (file order)."""
+    import json
+
+    data = json.loads(cedar.TOOLS_FILE.read_text(encoding="utf-8"))
+    return [
+        agentcore.ToolDefinition(
+            name=t["name"], description=t["description"], input_schema=_definition(t["inputSchema"])
+        )
+        for t in data["tools"]
+        if t["target"] == target
+    ]
 
 
 class AgentStack(Stack):
@@ -38,8 +126,25 @@ class AgentStack(Stack):
         self.ctx = ctx
         self.runtime: agentcore.Runtime | None = None
         self.runtime_arn: str | None = None
+        self.tool_functions: dict[str, lambda_.Function] = {}
+        self.tool_role: iam.Role | None = None
+        self.gateway: agentcore.Gateway | None = None
+        self.policy_engine: agentcore.PolicyEngine | None = None
         if ctx.feature("ssm_models"):
             self._models()
+        if ctx.feature("tool_lambdas"):
+            self._tool_lambdas(ctx, data)
+        if ctx.feature("policy"):
+            self.policy_engine = agentcore.PolicyEngine(
+                self,
+                "PolicyEngine",
+                policy_engine_name=POLICY_ENGINE_NAME,
+                description="Cedar P1~P5 of rqa-gw (09-retrieval-agent.md 10)",
+            )
+        if ctx.feature("gateway"):
+            self._gateway(ctx, data)
+        if ctx.feature("policy"):
+            self._policies()
         if ctx.feature("runtime"):
             self._runtime(ctx, data)
 
@@ -54,6 +159,144 @@ class AgentStack(Stack):
                 description="rqa model setting from config/models.yaml (09 7, D-100)",
             )
 
+    def _tool_lambdas(self, ctx: Ctx, data: DataStack) -> None:
+        """`rqa-tools-search` · `rqa-tools-graph` on one role and one zip (13 3.4, 5.1)."""
+        if data.cluster is None or data.kb is None:
+            raise ContextError("feature tool_lambdas needs Aurora and the KB (layers aurora, kb)")
+        removal = RemovalPolicy.RETAIN if ctx.prodlike else RemovalPolicy.DESTROY
+        groups = {
+            t: logs.LogGroup(
+                self,
+                "Logs-" + t,
+                log_group_name="/aws/lambda/" + t,
+                retention=ctx.log_retention,
+                removal_policy=removal,
+            )
+            for t in TOOL_TARGETS
+        }
+        role = roles.tool_lambda_role(
+            self,
+            kb_arn=data.kb.kb_arn,
+            cluster_arn=data.cluster.cluster_arn,
+            readonly_secret_arn=data.user_secrets["rqa_readonly"].secret_arn,
+            bucket=data.bucket,
+            table_arn=data.registry.table_arn,
+            key=data.key,
+            log_groups=list(groups.values()),
+        )
+        env = {
+            "RQA_ENV": ctx.env,
+            "RQA_RUNTIME_PROFILE": "aws",
+            "RQA_REGION": ctx.region,
+            "RQA_KB_ID": data.kb.kb_id,
+            "RQA_DATA_BUCKET": data.bucket.bucket_name,
+            "RQA_REGISTRY_TABLE": data.registry.table_name,
+            "RQA_AURORA_CLUSTER_ARN": data.cluster.cluster_arn,
+            "RQA_AURORA_READONLY_SECRET_ARN": data.user_secrets["rqa_readonly"].secret_arn,
+            "RQA_AURORA_DATABASE": naming.AURORA_DATABASE,
+            "RQA_LOG_LEVEL": "INFO",
+        }
+        if ctx.feature("rerank"):  # Q11 moves with the search tool (D-130 ②)
+            rerank_arn = rerank_model_arn(self, ctx.rerank_region)
+            roles.add_rerank(role, region=ctx.rerank_region, model_arn=rerank_arn)
+            env |= {"RQA_RERANK_REGION": ctx.rerank_region, "RQA_RERANK_MODEL_ARN": rerank_arn}
+        acknowledge(
+            role,
+            "Rerank takes Resource * only (region condition); the other wildcards are the log "
+            "groups' `:*` streams.",
+            "AwsSolutions-IAM5",
+        )
+        code = lambda_.Code.from_asset(str(check_tools_bundle(TOOLS_BUNDLE)))
+        for target in TOOL_TARGETS:
+            kind = target.rsplit("-", 1)[-1]
+            fn = lambda_.Function(
+                self,
+                "Tool-" + kind,
+                function_name=target,
+                runtime=lambda_.Runtime.PYTHON_3_12,
+                architecture=lambda_.Architecture.ARM_64,
+                handler="tools." + kind + ".handler.handler",
+                code=code,
+                role=role,
+                memory_size=TOOL_MEMORY_MB,
+                timeout=Duration.seconds(TOOL_TIMEOUT_S),
+                log_group=groups[target],
+                environment=env,
+                description="rqa " + kind + " tools behind rqa-gw (09-retrieval-agent.md 3.5)",
+            )
+            acknowledge(
+                fn,
+                "Python 3.12 is the pinned Lambda runtime of the stack (03-architecture.md 2.1).",
+                "AwsSolutions-L1",
+            )
+            self.tool_functions[target] = fn
+        self.tool_role = role
+
+    def _gateway(self, ctx: Ctx, data: DataStack) -> None:
+        """`rqa-gw`: MCP, the SPA client's JWT (the user's own token), no semantic search."""
+        if data.user_pool is None or data.spa_client is None:
+            raise ContextError("feature gateway needs feature cognito (JWT inbound)")
+        engine = (
+            agentcore.GatewayPolicyEngineConfig(
+                policy_engine=self.policy_engine, mode=agentcore.PolicyEngineMode.ENFORCE
+            )
+            if self.policy_engine is not None
+            else None
+        )
+        gateway = agentcore.Gateway(
+            self,
+            "Gateway",
+            gateway_name=GATEWAY_NAME,
+            description="rqa read tools (09-retrieval-agent.md 10)",
+            protocol_configuration=agentcore.GatewayProtocol.mcp(),
+            authorizer_configuration=agentcore.GatewayAuthorizer.using_cognito(
+                user_pool=data.user_pool, allowed_clients=[data.spa_client]
+            ),
+            policy_engine_configuration=engine,
+        )
+        for target, fn in self.tool_functions.items():
+            gateway.add_lambda_target(
+                "Target-" + target.rsplit("-", 1)[-1],
+                gateway_target_name=target,
+                lambda_function=fn,
+                tool_schema=agentcore.ToolSchema.from_inline(tool_definitions(target)),
+                description=target + " tools",
+            )
+            fn.add_permission(
+                "GatewayInvoke",
+                principal=iam.ServicePrincipal(AGENTCORE_PRINCIPAL),
+                source_arn=gateway.gateway_arn,
+            )
+        role_construct = gateway.node.try_find_child("ServiceRole")
+        acknowledge(
+            role_construct if isinstance(role_construct, Construct) else gateway,
+            "The Gateway L2 grants lambda:InvokeFunction on the two tool functions and their "
+            "versions (`<function arn>:*`); no other resource.",
+            "AwsSolutions-IAM5",
+        )
+        self.gateway = gateway
+        ssm.StringParameter(
+            self,
+            "Param-gateway_url",
+            parameter_name=naming.ssm_infra("RQA_GATEWAY_URL"),
+            string_value=gateway_url(gateway),
+            description="rqa infra value (03-architecture.md 4.4)",
+        )
+
+    def _policies(self) -> None:
+        if self.policy_engine is None or self.gateway is None:
+            raise ContextError("feature policy needs feature gateway")
+        for key, statement in cedar.policies(self.gateway.gateway_arn).items():
+            agentcore.Policy(
+                self,
+                "Policy-" + key,
+                policy_engine=self.policy_engine,
+                policy_name="rqa_gw_" + key.lower(),
+                statement=agentcore.PolicyStatement.from_cedar(statement),
+                validation_mode=agentcore.PolicyValidationMode.FAIL_ON_ANY_FINDINGS,
+                description="Cedar " + key + " (09-retrieval-agent.md 10)",
+            )
+
     def _runtime(self, ctx: Ctx, data: DataStack) -> None:
         if data.cluster is None or data.kb is None:
             raise ContextError("feature runtime needs Aurora and the KB (layers aurora, kb)")
@@ -66,21 +309,29 @@ class AgentStack(Stack):
             file=AGENT_DOCKERFILE,
             platform=ecr_assets.Platform.LINUX_ARM64,
         )
+        via_gateway = self.gateway is not None  # Q13: tools behind rqa-gw (D-079)
         role = roles.qa_runtime_role(
             self,
             model_arns=invoke_arns(self, runtime_model_ids()),
-            kb_arn=data.kb.kb_arn,
+            kb_arn=None if via_gateway else data.kb.kb_arn,
             cluster_arn=data.cluster.cluster_arn,
             logwriter_secret_arn=data.user_secrets["rqa_logwriter"].secret_arn,
-            readonly_secret_arn=data.user_secrets["rqa_readonly"].secret_arn,
+            readonly_secret_arn=None
+            if via_gateway
+            else data.user_secrets["rqa_readonly"].secret_arn,
             key=data.key,
             repository_arn=image.repository.repository_arn,
         )
-        rerank_env: dict[str, str] = {}
-        if ctx.feature("rerank"):  # Q11: Rerank in the rerank region (D-130)
+        tool_env: dict[str, str] = {
+            "RQA_KB_ID": data.kb.kb_id,
+            "RQA_AURORA_READONLY_SECRET_ARN": data.user_secrets["rqa_readonly"].secret_arn,
+        }
+        if self.gateway is not None:
+            tool_env = {"RQA_GATEWAY_URL": gateway_url(self.gateway)}
+        elif ctx.feature("rerank"):  # Q11: Rerank in the rerank region (D-130)
             rerank_arn = rerank_model_arn(self, ctx.rerank_region)
             roles.add_rerank(role, region=ctx.rerank_region, model_arn=rerank_arn)
-            rerank_env = {
+            tool_env |= {
                 "RQA_RERANK_REGION": ctx.rerank_region,
                 "RQA_RERANK_MODEL_ARN": rerank_arn,
             }
@@ -115,13 +366,11 @@ class AgentStack(Stack):
                 "RQA_ENV": ctx.env,
                 "RQA_RUNTIME_PROFILE": "aws",
                 "RQA_REGION": ctx.region,
-                "RQA_KB_ID": data.kb.kb_id,
                 "RQA_AURORA_CLUSTER_ARN": data.cluster.cluster_arn,
                 "RQA_AURORA_SECRET_ARN": data.user_secrets["rqa_logwriter"].secret_arn,
-                "RQA_AURORA_READONLY_SECRET_ARN": data.user_secrets["rqa_readonly"].secret_arn,
                 "RQA_AURORA_DATABASE": naming.AURORA_DATABASE,
                 "RQA_LOG_LEVEL": "INFO",
-                **rerank_env,
+                **tool_env,
             },
         )
         self.runtime = runtime

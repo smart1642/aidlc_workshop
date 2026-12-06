@@ -7,8 +7,9 @@ Per bundle: `uv export --only-group <group>` -> `uv pip install --target build/l
 rqa_common wheel, then the source folders copied at their repo paths
 (build/lambda/collect/ingest/collect/...) plus the data files read through bundle_path().
 `--sources-only` skips the dependency install (CDK synth tests: the asset only has to exist).
-Bundles: `collect` (P02, the 4 rqa-collect-* functions share it), `manifest` (P05) and `compare`
-(Q08, Map B: ingest/compare + glue/ + kg/, the `manifest` dependency group). The parse
+Bundles: `collect` (P02, the 4 rqa-collect-* functions share it), `manifest` (P05), `compare`
+(Q08, Map B: ingest/compare + glue/ + kg/, the `manifest` dependency group) and `tools` (Q13,
+the two tool Lambdas: tools/ + kg/, the `tools` group). The parse
 Lambda is a container image (ingest/parse/Dockerfile), not a bundle here.
 
 P05 also writes the Glue assets (Q08: one bundle for `rqa-glue-abox-load` and
@@ -68,6 +69,14 @@ BUNDLES = (
         group="manifest",
         packages=("ingest/compare", "glue", "kg"),
         data=("config/*.yaml", "config/*.csv", "contracts/*.schema.json"),
+    ),
+    # Q13 tool Lambdas (rqa-tools-search · rqa-tools-graph share it): tools/ (gateway_tools.json
+    # inside) + kg/ (TBox, presence schema, graph SQL).
+    Bundle(
+        name="tools",
+        group="tools",
+        packages=("tools", "kg"),
+        data=("config/*.yaml", "contracts/*.schema.json", "contracts/tool_outputs/*.json"),
     ),
 )
 GLUE_SCRIPT = "load.py"

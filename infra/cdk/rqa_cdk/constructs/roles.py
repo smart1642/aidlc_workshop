@@ -34,6 +34,7 @@ GLUE_ROLE = naming.name("glue")
 INGEST_SFN_ROLE = naming.name("sfn", "ingest")
 KB_MAIN_ROLE = naming.name("kb", "main")
 QA_RUNTIME_ROLE = naming.name("qa", "runtime")
+TOOL_LAMBDA_ROLE = naming.name("tool", "lambda")  # Q13: rqa-tools-search · rqa-tools-graph
 WEB_API_ROLE = naming.name("web", "api")
 WEBCFG_LAMBDA_ROLE = naming.name("webcfg", "lambda")
 # Actions AWS only grants on Resource "*" (13 5): the ECR login token and CloudWatch metrics
@@ -648,16 +649,17 @@ def qa_runtime_role(
     scope: Construct,
     *,
     model_arns: Sequence[str],
-    kb_arn: str,
+    kb_arn: str | None,
     cluster_arn: str,
     logwriter_secret_arn: str,
-    readonly_secret_arn: str,
+    readonly_secret_arn: str | None,
     key: kms.IKey,
     repository_arn: str,
 ) -> iam.Role:
     """`rqa-qa-runtime` (13 5.1): models of the Runtime, `/rqa/models/*`, Data API with the
-    logwriter + readonly secrets and KB Retrieve (phase 1 only: Q13 moves the tools out),
-    metrics in namespace RQA, one ECR repository. Logs and X-Ray are added by the Runtime L2."""
+    logwriter secret, metrics in namespace RQA, one ECR repository. Phase 1 (in-process tools)
+    also KB Retrieve + the readonly secret; behind the Gateway (Q13, `kb_arn` and
+    `readonly_secret_arn` None) neither (D-079). Logs and X-Ray are added by the Runtime L2."""
     stack = Stack.of(scope)
     role = iam.Role(
         scope,
@@ -682,7 +684,8 @@ def qa_runtime_role(
             resources=list(model_arns),
         )
     )
-    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
+    if kb_arn is not None:
+        role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
     role.add_to_policy(
         iam.PolicyStatement(
             actions=["ssm:GetParameter"],
@@ -700,7 +703,7 @@ def qa_runtime_role(
     role.add_to_policy(
         iam.PolicyStatement(
             actions=["secretsmanager:GetSecretValue"],
-            resources=[logwriter_secret_arn, readonly_secret_arn],
+            resources=[a for a in (logwriter_secret_arn, readonly_secret_arn) if a is not None],
         )
     )
     role.add_to_policy(_kms_via(stack, key, ["secretsmanager"], "kms:Decrypt"))
@@ -721,10 +724,58 @@ def qa_runtime_role(
     return role
 
 
+def tool_lambda_role(
+    scope: Construct,
+    *,
+    kb_arn: str,
+    cluster_arn: str,
+    readonly_secret_arn: str,
+    bucket: s3.IBucket,
+    table_arn: str,
+    key: kms.IKey,
+    log_groups: Sequence[logs.ILogGroup],
+) -> iam.Role:
+    """`rqa-tool-lambda` (13 5.1, Q13): KB Retrieve, Data API with `rqa/aurora-readonly` only,
+    registry GetItem / Query (list_sources · get_revision_history), `kg/presence.json` (D-079),
+    KMS through S3 / Secrets Manager / DynamoDB, its log groups. Rerank: `add_rerank`."""
+    stack = Stack.of(scope)
+    role = iam.Role(
+        scope,
+        "ToolLambdaRole",
+        role_name=TOOL_LAMBDA_ROLE,
+        assumed_by=_service(stack, "lambda.amazonaws.com"),
+        description="rqa-tools-search / rqa-tools-graph behind the Gateway rqa-gw (09 3.5)",
+    )
+    role.add_to_policy(iam.PolicyStatement(actions=["bedrock:Retrieve"], resources=[kb_arn]))
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement"],
+            resources=[cluster_arn],
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["secretsmanager:GetSecretValue"], resources=[readonly_secret_arn]
+        )
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(actions=["dynamodb:GetItem", "dynamodb:Query"], resources=[table_arn])
+    )
+    role.add_to_policy(
+        iam.PolicyStatement(
+            actions=["s3:GetObject"], resources=[bucket.arn_for_objects("kg/presence.json")]
+        )
+    )
+    role.add_to_policy(_kms_via(stack, key, ["s3", "secretsmanager", "dynamodb"], "kms:Decrypt"))
+    for group in log_groups:
+        role.add_to_policy(_log_statement(group))
+    return role
+
+
 def add_rerank(role: iam.Role, *, region: str, model_arn: str) -> None:
-    """Q11 (D-130): the in-process search tool reranks in the rerank region. `bedrock:Rerank`
-    takes Resource * only (region condition); InvokeModel is limited to the rerank model. Q13
-    moves both to `rqa-tool-lambda` with the tools."""
+    """Q11 (D-130): the search tool reranks in the rerank region. `bedrock:Rerank` takes
+    Resource * only (region condition); InvokeModel is limited to the rerank model. On the
+    Runtime role in phase 1, on `rqa-tool-lambda` behind the Gateway (Q13)."""
     role.add_to_policy(
         iam.PolicyStatement(
             actions=["bedrock:Rerank"],
