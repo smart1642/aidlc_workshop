@@ -131,9 +131,10 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         raise InvalidError("ingest_run_id " + str(given) + " does not match " + expected)
     raw: list[dict[str, Any]] = list(data["items"])
     asked = [i for i in raw if i.get("action") == "invalidate"]
-    if asked and deps.registry is None:
+    registry = deps.registry
+    if asked and registry is None:
         raise ConfigError("invalidate items need the registry adapter")
-    invalidations = [resolve_invalidation(deps.registry, i) for i in asked] if asked else []
+    invalidations = [resolve_invalidation(registry, i) for i in asked] if registry else []
     items = [
         i
         for i in raw
