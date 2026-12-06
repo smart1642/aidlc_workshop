@@ -6,6 +6,9 @@
   unknown key raises ConfigError so a typo never becomes a silent default.
 - bundle_path(rel): the only way to open config/*.yaml and kg/*.yaml; the path must stay inside
   the bundle root (RQA_BUNDLE_ROOT; Lambda /var/task; locally the repository root).
+- infra_ssm_name(var) / infra_env_var(name): SSM `/rqa/infra/{key}` <-> environment variable, key =
+  the variable name without `RQA_`, lower case (03-architecture.md 4.4). CDK publishes with the
+  first, `make env` reads back with the second.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from typing import Any, Optional, overload
 from rqa_common.errors import ConfigError
 
 THRESHOLDS_FILE = "config/thresholds.yaml"
+INFRA_SSM_PREFIX = "/rqa/infra/"
 LAMBDA_ROOT = "/var/task"
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$")
 
@@ -75,6 +79,7 @@ class Settings:
     collector_contact = _Env("RQA_COLLECTOR_CONTACT")
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
+    test_pg_dsn = _Env("RQA_TEST_PG_DSN")
 
     def __init__(self, environ: Optional[Mapping[str, str]] = None) -> None:
         self.environ: Mapping[str, str] = dict(os.environ if environ is None else environ)
@@ -85,6 +90,28 @@ class Settings:
         if not isinstance(field, _Env):
             raise ConfigError("unknown setting: " + name)
         return self.environ.get(field.var) or field.default
+
+
+def setting_vars() -> tuple[str, ...]:
+    """Every environment variable Settings knows, in declaration order."""
+    return tuple(v.var for v in vars(Settings).values() if isinstance(v, _Env))
+
+
+def infra_ssm_name(var: str) -> str:
+    """`RQA_DATA_BUCKET` -> `/rqa/infra/data_bucket`. Only variables Settings knows."""
+    if var not in setting_vars():
+        raise ConfigError("not a known RQA_ environment variable: " + repr(var))
+    return INFRA_SSM_PREFIX + var[len("RQA_") :].lower()
+
+
+def infra_env_var(name: str) -> str:
+    """`/rqa/infra/data_bucket` -> `RQA_DATA_BUCKET` (the reverse of infra_ssm_name)."""
+    if not name.startswith(INFRA_SSM_PREFIX):
+        raise ConfigError("not an /rqa/infra/ parameter: " + repr(name))
+    var = "RQA_" + name[len(INFRA_SSM_PREFIX) :].upper()
+    if var not in setting_vars() or infra_ssm_name(var) != name:
+        raise ConfigError("unknown /rqa/infra/ key: " + repr(name))
+    return var
 
 
 def settings(environ: Optional[Mapping[str, str]] = None) -> Settings:

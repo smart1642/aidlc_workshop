@@ -112,3 +112,33 @@ def test_thresholds_missing_file(tmp_path: Path) -> None:
     (tmp_path / "config").mkdir()
     with pytest.raises(ConfigError):
         config.thresholds({"RQA_BUNDLE_ROOT": str(tmp_path)})
+
+
+def test_infra_ssm_name_follows_the_env_var_rule() -> None:
+    # 03-architecture.md 4.4: key = variable name without RQA_, lower case.
+    assert config.infra_ssm_name("RQA_DATA_BUCKET") == "/rqa/infra/data_bucket"
+    assert config.infra_ssm_name("RQA_AURORA_CLUSTER_ARN") == "/rqa/infra/aurora_cluster_arn"
+    assert config.infra_env_var("/rqa/infra/registry_table") == "RQA_REGISTRY_TABLE"
+    for var in ("RQA_AURORA_DATABASE", "RQA_KB_ID", "RQA_WEB_URL"):
+        assert config.infra_env_var(config.infra_ssm_name(var)) == var
+
+
+@pytest.mark.parametrize("var", ["RQA_NOT_A_SETTING", "DATA_BUCKET", "rqa_data_bucket", ""])
+def test_infra_ssm_name_rejects_unknown_variables(var: str) -> None:
+    with pytest.raises(ConfigError):
+        config.infra_ssm_name(var)
+
+
+@pytest.mark.parametrize(
+    "name", ["/rqa/models/compose", "/rqa/infra/nope", "/rqa/infra/DATA_BUCKET", "data_bucket"]
+)
+def test_infra_env_var_rejects_other_names(name: str) -> None:
+    with pytest.raises(ConfigError):
+        config.infra_env_var(name)
+
+
+def test_setting_vars_lists_declared_variables() -> None:
+    names = config.setting_vars()
+    assert names[0] == "RQA_ENV"
+    assert "RQA_TEST_PG_DSN" in names
+    assert len(names) == len(set(names))
