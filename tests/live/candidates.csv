@@ -1,0 +1,59 @@
+cand_id,group,agency,region,kind,url,why
+INT-PICS-01,mfg,PIC/S,INT,list,https://picscheme.org/en/publications?tri=gmp,PIC/S GMP 가이드·부속서·Aide-memoire 목록(50여 개 기관 공통 GMP)
+INT-PICS-02,mfg,PIC/S,INT,doc,https://picscheme.org/docview/11331,PE 009-18(2026-09) 문서 1 — 옛 PE 009-17 docview(6606·8881)는 회원 로그인으로 바뀜
+INT-PICS-03,mfg,PIC/S,INT,doc,https://picscheme.org/docview/11332,PE 009-18 문서 2
+INT-PICS-04,mfg,PIC/S,INT,doc,https://picscheme.org/docview/11333,PE 009-18 문서 3
+INT-PICS-05,mfg,PIC/S,INT,doc,https://picscheme.org/docview/11334,PE 009-18 문서 4
+INT-WHO-GMP,mfg,WHO,INT,list,https://www.who.int/teams/health-product-policy-and-standards/standards-and-specifications/norms-and-standards/gmp,WHO GMP 규범 묶음(TRS 부속서)
+INT-WHO-ECBS,vac,WHO,INT,list,https://www.who.int/groups/expert-committee-on-biological-standardization,WHO 생물학적 표준화 전문위(백신별 제조·관리 권고 TRS)
+INT-WHO-PQV,vac,WHO,INT,list,https://extranet.who.int/prequal/vaccines,WHO 백신 PQ(사전적격성평가) 지침·절차
+INT-EDQM-01,vac,EDQM,EU,list,https://www.edqm.eu/en/human-ocabr-guidelines,EU OCABR(공식 국가출하승인) 백신별 가이드라인
+INT-EDQM-02,vac,EDQM,EU,list,https://www.edqm.eu/en/human-biologicals-ocabr-,OCABR 절차 총괄
+INT-ICMRA,gen,ICMRA,INT,list,https://www.icmra.info/drupal/en/strategicinitiatives/pqkm,ICMRA PQKM(제조 변경·원격 실사 공동 성명)
+US-ECFR-V211,mfg,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=211,21 CFR 211 조항별 개정 이력(날짜) API
+US-ECFR-X211,mfg,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/full/2026-12-03/title-21.xml?part=211,21 CFR 211 특정 시점 전문 XML
+US-ECFR-V610,vac,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=610,21 CFR 610 생물학적제제 일반 기준 개정 이력
+US-ECFR-V1271,atmp,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=1271,21 CFR 1271 세포·조직 제품(HCT/P)
+US-FR-API,gen,Federal Register,US,api,https://www.federalregister.gov/api/v1/documents.json?conditions[agencies][]=food-and-drug-administration&conditions[term]=good+manufacturing+practice&per_page=5,FDA 규칙 제정·개정 공고(시행일 포함) API
+US-OPENFDA-ENF,mfg,openFDA,US,api,https://api.fda.gov/drug/enforcement.json?limit=1,의약품 회수(리콜) 집행 데이터 API
+US-FDA-GDLIST,gen,FDA,US,api,https://www.fda.gov/files/api/datatables/static/search-for-guidance.json,FDA 가이던스 전체 목록 JSON(상태·날짜·센터)
+US-FDA-CBER,vac,FDA,US,list,https://www.fda.gov/vaccines-blood-biologics/guidance-compliance-regulatory-information-biologics/biologics-guidances,CBER(백신·혈액·생물) 가이던스 목록
+US-FDA-CGT,atmp,FDA,US,list,https://www.fda.gov/vaccines-blood-biologics/guidance-compliance-regulatory-information-biologics/cellular-gene-therapy-guidances,세포·유전자치료 가이던스 목록
+US-FDA-DI,mfg,FDA,US,doc,https://www.fda.gov/media/119267/download,Data Integrity and Compliance With Drug CGMP Q&A
+US-FDA-WL,mfg,FDA,US,list,https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/compliance-actions-and-activities/warning-letters,경고장(Warning Letter) 목록(실사 지적 사례)
+EU-LEX-2001-83,gen,EUR-Lex,EU,doc,https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02001L0083-20220101,Directive 2001/83/EC 통합본(의약품 기본법)
+EU-LEX-ATMP,atmp,EUR-Lex,EU,doc,https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32007R1394,Regulation 1394/2007 첨단치료의약품
+EU-LEX-GDP,dist,EUR-Lex,EU,doc,https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:52013XC1123(01),EU GDP 가이드라인 2013/C 343/01
+EU-EC-VOL4,mfg,EC,EU,list,https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en,EudraLex Vol.4 전체(Part I~IV·Annex 전부)
+EU-EMA-BIOSIM,biosim,EMA,EU,list,https://www.ema.europa.eu/en/human-regulatory-overview/biosimilar-medicines-overview,바이오시밀러 개요·지침
+EU-EMA-ATMP,atmp,EMA,EU,list,https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview,ATMP 개요·지침
+EU-EMA-GMPQA,mfg,EMA,EU,list,https://www.ema.europa.eu/en/human-regulatory-overview/research-development/compliance-research-development/good-manufacturing-practice/guidance-good-manufacturing-practice-good-distribution-practice-questions-answers,GMP·GDP Q&A(조항별 해석)
+EU-EUDRAGMDP,mfg,EMA,EU,list,https://eudragmdp.ema.europa.eu/inspections/gmpc/searchGMPNonCompliance.do,GMP 부적합 판정 DB
+UK-MHRA-GMP,mfg,MHRA,UK,api,https://www.gov.uk/api/content/guidance/good-manufacturing-practice-and-good-distribution-practice,MHRA GMP·GDP 안내(Content API JSON)
+UK-MHRA-DI,mfg,MHRA,UK,api,https://www.gov.uk/api/content/government/publications/guidance-on-gxp-data-integrity,MHRA GxP 데이터 무결성
+UK-MHRA-SEARCH,gen,MHRA,UK,api,https://www.gov.uk/api/search.json?filter_organisations=medicines-and-healthcare-products-regulatory-agency&q=vaccine&count=5,MHRA 문서 검색 API(갱신일 포함)
+JP-PMDA-GMP,mfg,PMDA,JP,list,https://www.pmda.go.jp/english/review-services/gmp-qms-gctp/0001.html,일본 GMP 성령 영문·지침 목록
+JP-PMDA-GMPDOC,mfg,PMDA,JP,doc,https://www.pmda.go.jp/files/000269146.pdf,GMP 성령 영문 가역(2024)
+JP-PMDA-REG,gen,PMDA,JP,list,https://www.pmda.go.jp/english/review-services/regulatory-info/0001.html,일본 규제 영문 자료 목록
+CA-HC-GUI0001,mfg,Health Canada,CA,doc,https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/good-manufacturing-practices/guidance-documents/gmp-guidelines-0001.html,캐나다 GMP 가이드라인 GUI-0001(HTML 본문)
+CA-HC-BIO,vac,Health Canada,CA,list,https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents.html,캐나다 생물의약품(백신) 가이던스 목록
+AU-TGA-PICS,mfg,TGA,AU,list,https://www.tga.gov.au/resources/resource/guidance/pics-guide-gmp-medicinal-products,호주 PIC/S GMP 채택 안내
+SG-HSA,gen,HSA,SG,list,https://www.hsa.gov.sg/therapeutic-products/guidance-documents,싱가포르 HSA 의약품 가이던스
+CH-SMC,gen,Swissmedic,CH,list,https://www.swissmedic.ch/swissmedic/en/home/humanarzneimittel/authorisations/information.html,스위스 허가 관련 안내
+CN-NMPA-EN,gen,NMPA,CN,list,https://english.nmpa.gov.cn/,중국 NMPA 영문
+IN-CDSCO,gen,CDSCO,IN,list,https://cdsco.gov.in/opencms/opencms/en/Guidance-Documents/,인도 CDSCO 가이던스
+BR-ANVISA,gen,ANVISA,BR,list,https://www.gov.br/anvisa/pt-br/assuntos/medicamentos,브라질 ANVISA 의약품
+KR-NIFDS,vac,식약처 안전평가원,KR,list,https://www.nifds.go.kr/,국가출하승인·시험법(안전평가원)
+KR-NEDRUG,gen,식약처 의약품안전나라,KR,list,https://nedrug.mfds.go.kr/,의약품 허가·GMP·회수 정보
+KR-KDCA,vac,질병관리청,KR,list,https://www.kdca.go.kr/,예방접종 실시기준·백신 수급
+KR-DATAGO,gen,공공데이터포털,KR,api,https://www.data.go.kr/,식약처 Open API(허가·GMP·회수)
+KR-LAWAPI,gen,국가법령정보센터,KR,api,https://open.law.go.kr/,추가 법령·고시(첨단재생바이오법·대한민국약전 등)
+INT-WHO-VACLIST,vac,WHO,INT,list,https://www.who.int/teams/health-product-policy-and-standards/standards-and-specifications/norms-and-standards/guidelines-for-biologicals,백신별 제조·관리 권고 목록(TRS 번호·채택 연도)
+INT-WHO-TRS996A3,vac,WHO,INT,doc,https://www.who.int/publications/m/item/trs996-annex3,TRS 996 Annex 3(백신 품질 권고 예시)
+INT-WHO-HEPB,vac,WHO,INT,doc,https://www.who.int/publications/m/item/recombinant-hep-b-A4-trs-978,B형간염 재조합 백신 권고(TRS 978 Annex 4)
+INT-WHO-PQTRS,vac,WHO,INT,list,https://extranet.who.int/prequal/vaccines/who-technical-report-series,PQ 쪽 TRS 목록
+CA-HC-LOTREL,vac,Health Canada,CA,doc,https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents/lot-release-program-schedule-d-drugs.html,캐나다 생물의약품 출하승인(Lot Release) 가이던스(2026 개정)
+CA-HC-FLU,vac,Health Canada,CA,doc,https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents/annual-update-seasonal-influenza-vaccines.html,계절 인플루엔자 백신 연간 균주 변경
+JP-PMDA-BIORAW,vac,PMDA,JP,doc,https://www.pmda.go.jp/files/000268474.pdf,생물유래원료기준 등 영문(백신·바이오 원료)
+UK-MHRA-BATCH,vac,MHRA,UK,api,https://www.gov.uk/api/search.json?filter_organisations=medicines-and-healthcare-products-regulatory-agency&q=batch+release&count=5,영국 생물의약품 배치 출하 관련 문서 검색
+US-ECFR-V600,vac,FDA(eCFR),US,api,https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=600,21 CFR 600 생물학적제제 일반
