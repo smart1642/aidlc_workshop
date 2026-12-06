@@ -83,7 +83,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | 9 | final | 코드 | `final` 이벤트 1번 → `app.query_log` 1행 | — |
 
 - 1차에 없는 것: 평가 노드 · 재검색 · Gateway · Cedar · Guardrails · Memory · 리랭크. `app.query_log`는 1차부터 쓴다(8.3절).
-- `question_type = impact`는 Q12부터 쓴다(`05-contracts.md` 5절). 그 전에는 질의 처리가 `impact`를 내면 코드가 `clause_search`로 낮추고, 조합이 답 끝에 "영향도 분석은 아직 지원하지 않음"을 한 줄 쓴다(D-102).
+- `question_type = impact`는 Q12부터 쓴다(`05-contracts.md` 5절). 그 전에는 질의 처리가 `impact`를 내면 코드가 `clause_search`로 낮추고, 조합이 답 끝에 "영향도 분석은 아직 지원하지 않음"을 한 줄 쓴다(D-102). 낮추기는 도구 목록에 `compare_versions`가 생길 때(Q13)까지 이어진다(D-133).
 - 노드는 `RequestState{plan, as_of, as_of_source, returned, evidence_cache, budget, tool_errors, emit}`를 받아 돌려주는 함수로 통일하고 진행기는 `agent/flow.py` 하나다. Q12는 진행기만 Strands Graph로 바꾼다(GR-29, D-092).
 - 근거 후보와 `returned`는 라우터의 마지막 메시지가 아니라 hook이 도구 결과 봉투에서 직접 모은다(전송 방식과 무관). `returned`는 `clause_ver_id → {tool, as_of, score}` 맵이다(5.1절 2단계가 쓴다).
 - 근거 묶음(GR-23, D-062): `ClauseStore` 포트로 조항 전문 레코드(`get_clause` 결과 꼴)를 읽는다. 1차 어댑터는 프로세스 안 `get_clause`, 2차는 Gateway `get_clause`다. 초안 조항은 요청이 초안 포함(`include_draft = true`)일 때만 넣는다. 조합에는 1.2절 크기 상한을 적용하고 긴 조항은 맞은 조각(`piece_nos`)의 앞뒤 1조각과 머리 문장 200자만 준다. 검증 2·3·6단계는 이 캐시만 읽는다.
@@ -109,7 +109,7 @@ router ─MCP(같은 토큰)→ Gateway(rqa-gw) + Cedar P1~P5
 | 출력 토큰 | `max_tokens`: `query` 2,000 · `router` 4,000 · `compose` 8,000 · `evaluate` 2,000 | 모델 설정 값(7절). thinking 토큰 포함 | `stop_reason = max_tokens` 처리(7절) |
 | 조합 입력 | `agent.evidence.max_clauses: 8` · `max_chars_per_clause: 4000` · `max_chars_total: 24000` | 근거 묶음 단계 | 점수 낮은 조항부터 뺀다(`evidence_truncated`) |
 | 도구 응답 | `max_items` · `max_chars`(3.3절) | 도구별 | `truncated` + `next_offset` |
-| 토큰 합계 | [1차] 기록만 · [2차] Q12 `agent.max_tokens_total` = 골든셋 평균 × 3 | 입력 + 출력 | Q12부터 9.1절 |
+| 토큰 합계 | [1차] 기록만 · [2차] Q12 `agent.max_tokens_total` = 골든셋 평균 × 3(실측 전 시작값 120000, H-121) | 입력 + 출력 | Q12부터 9.1절 |
 
 - SDK·botocore 자동 재시도는 끈다(`max_attempts = 1`). 재시도는 코드가 세면서 한다.
 - `abort`는 1차에 `time_limit`만 나온다. `token_budget`·`llm_calls`는 Q12부터다(D-058).
@@ -457,6 +457,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 - 상한: `set_max_node_executions` · `set_execution_timeout`(60초) + 라우터 hook(도구 5) + 재검색 2 + LLM 12(노드별 몫은 1.2절) + 토큰 예산 `agent.max_tokens_total`(골든셋 평균 × 3). Q12부터 조합을 시작할 수 없는 상태에서 LLM 호출 상한에 닿으면 `abort{llm_calls}`, 토큰 예산을 넘으면 `abort{token_budget}`이다(D-058). LLM 호출 상한을 올릴지는 `n_llm_calls` 분포로 정한다.
 - `review` 등록 조건: `question_type = impact`이고 `compare_versions` 결과에 `change_class = substantive`가 있으면 `kind = impact` · `question_type = revision_history`이고 인용한 step의 `edge_confidence` < 0.8이면 `kind = revision`. 같은 `(kind, target, reason)`은 `ON CONFLICT DO NOTHING`. 쓰기는 `rqa_logwriter`의 INSERT GRANT로 한다(D-053).
 - 그래프 지도에는 실제 행이 있고(`kg/presence.json` > 0) `enabled`인 라벨·간선과 실제 속성 이름만 나온다. `presence.json`은 S3에서 읽고 TTL 300초로 캐시하며 번들 사본을 폴백으로 둔다(D-079, → `08-graph.md`).
+- 구현(Q12, D-133~D-135): 노드는 Strands `MultiAgentBase` 코드 노드(`agent/graph.py`)이고 간선은 직선 + 재조합 고리 `verify → compose`, `agent.max_node_executions: 8`. 답이 정해진 뒤의 노드는 `stage{skip}`(범위 밖·근거 0에도 `evaluate` skip). 근거 묶음은 `router` 노드 끝. 평가 몫 2·조합 몫 2를 남기고, 근거가 있는데 조합 LLM 호출이 없으면 `abort{llm_calls}`, `router`·`evaluate`·`compose` 시작 때 토큰 합계가 넘으면 `abort{token_budget}`. 평가 코드 검사가 (기관 비교는 빠진 기관 재검색 뒤에도) 빠지면 조합 없이 그 사유로 끝낸다. 재검색 상한 `agent.max_research: 2`, 평가 LLM 상한 `agent.max_evaluate_calls: 2`. `review.item`은 충돌 대상 없이 `ON CONFLICT DO NOTHING`(대상을 쓰면 SELECT 권한이 필요하다).
 - Q12 증거(D-083): 질문 유형 3종(조항 검색 · 개정 이력 · 기관 비교) + 시점 질의 + 라우터 재현율. 영향도 질문 1건과 `review` 등록 검증은 `compare_versions`가 생기는 Q13의 증거다.
 - 라우터 부담을 줄이는 도구 부분집합·코드 선행 검색은 실험 X44다. 골든 선택 칸 `expected_tools`는 P08에서 먼저 더한다(→ `12-eval.md`).
 
@@ -670,7 +671,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | 스트림이 끝난 뒤의 `query_log` INSERT가 Runtime에서 끝까지 도는지 | P06 배포 뒤(사람) | 질문 5개 뒤 행 수 확인. 안 되면 끝 이벤트 직전에 동기로 쓴다 |
 | 도쿄 Rerank: 모델 접근 · 문맥 한도 4,096토큰 · 타임아웃 2초 | Q11 | 리랭크 앞뒤 r@5와 `rerank_fallback` 비율로 본다 |
 | Data API의 배열 파라미터(코드 조회 정식형) | Q11 | 안 되면 `= ANY(string_to_array(:codes, ','))` |
-| Strands Graph의 코드 노드·순환·stage 스트림 지원 | Q12 | 안 되면 `agent/flow.py` 진행기를 유지하고 노드 함수만 재사용 |
+| Strands Graph의 코드 노드·순환·stage 스트림 지원 | Q12 | 안 되면 `agent/flow.py` 진행기를 유지하고 노드 함수만 재사용. Q12 로컬 확인(`strands-agents` 1.69): 코드 노드(`MultiAgentBase`)·순환·조건 간선이 되고 `stage`는 노드 코드가 낸다(D-133). Runtime 안 동작은 배포 뒤(H-123) |
 | Cedar 문법(`hasTag` · `context.input` 비교) · `cognito:groups` 직접 비교 가능 여부 · Gateway가 Lambda 타깃에 claim을 넘기는 방법 · MCP 도구 이름을 바꿔 모델에 보일 수 있는지 · Gateway · Policy · Memory의 CDK 지원 범위(H-42) | Q13 · Q14 | 정책 엔진 검증과 배포 때 문서 확인. 비교가 되면 Pre-token Lambda 생략, CDK가 안 되면 CLI |
 | Guardrails Standard tier · 프로파일 `apac.guardrail.v1:0` 사용 가능 여부 · 근거 일치의 입력 길이 한도와 점수 반환 · Memory 장기 추출 지연과 끄는 단위(H-42) | Q14 | 골든셋 정상 질문 차단 0으로 보정한다 |
 
