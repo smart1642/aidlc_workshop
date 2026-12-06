@@ -79,7 +79,11 @@ def test_invalidate_items_resolve_to_registry_versions() -> None:
     ]
     deps = deps_with(m)
     deps.registry = _registry("VER#2024-08-01#" + "c" * 64, "VER#2025-01-01#d", doc_id="Z")
-    out = H.run({"manifest_key": KEY, "allow_shrink": " v2 bad "}, deps)
+    event = {
+        "manifest_key": KEY,
+        "execution_input": {"manifest_key": KEY, "allow_shrink": " v2 bad "},
+    }
+    out = H.run(event, deps)
     assert out["invalidations"] == [
         {
             "pk": "DOC#" + src + "#Z",
@@ -103,7 +107,8 @@ def test_invalidate_picks_the_file_of_a_day_with_two_versions() -> None:
     m["items"] = [item("A", 6, action="invalidate", version_id="2024-08-01", reason="r")]
     deps = deps_with(m)
     deps.registry = _registry("VER#2024-08-01#a", "VER#2024-08-01#b")  # file_sha 5..., 6...
-    out = H.run({"manifest_key": KEY}, deps)
+    out = H.run({"manifest_key": KEY, "execution_input": {"manifest_key": KEY}}, deps)
+    assert out["allow_shrink"] == "none"  # Glue gets no empty argument
     assert out["invalidations"][0]["sk"] == "VER#2024-08-01#b"
     assert out["groups"][0]["items"] == []
     assert out["groups"][0]["invalidated"] == ["2024-08-01"]

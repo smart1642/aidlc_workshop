@@ -140,6 +140,15 @@ def _truthy(value: str) -> bool:
     return str(value).strip().lower() in ("1", "true", "yes", "on")
 
 
+NO_SHRINK = "none"  # the state machine always passes --allow_shrink; this value = no release
+
+
+def shrink_reason(raw: Optional[str]) -> str:
+    """The `--allow_shrink` reason ("" for none / `none`, at most 500 characters)."""
+    text = str(raw or "").strip()
+    return "" if text.lower() == NO_SHRINK else text[:500]
+
+
 def parse_args(argv: Sequence[str]) -> Args:
     """Glue job arguments (unknown Glue-internal ones such as --job-bookmark-option are ignored)."""
     p = argparse.ArgumentParser(prog="rqa-load")
@@ -169,7 +178,7 @@ def parse_args(argv: Sequence[str]) -> Args:
         kb_prefix=ns.kb_prefix,
         dry_run=_truthy(ns.dry_run),
         stage=ns.stage,
-        allow_shrink=str(ns.allow_shrink or "").strip()[:500],
+        allow_shrink=shrink_reason(ns.allow_shrink),
     )
 
 

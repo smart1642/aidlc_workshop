@@ -302,3 +302,11 @@ def test_guard_review_lines_keep_clauses_out_of_the_kb() -> None:
     from glue import clause_rows as R
 
     assert clause in {r["clause_ver_id"] for r in w.sql.rows(R.UPSERT_SQL)}
+
+
+def test_allow_shrink_argument_none_means_no_release() -> None:
+    base = ["--run_id", RUN2, "--manifest_key", MANIFEST2]
+    assert L.parse_args([*base, "--allow_shrink", "none"]).allow_shrink == ""
+    assert L.parse_args([*base, "--allow_shrink", " NONE "]).allow_shrink == ""
+    assert L.parse_args([*base, "--allow_shrink", " v2 bad "]).allow_shrink == "v2 bad"
+    assert len(L.parse_args([*base, "--allow_shrink", "x" * 600]).allow_shrink) == 500

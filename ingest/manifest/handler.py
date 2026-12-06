@@ -18,7 +18,9 @@ it is resolved here to its registry VER item (Query `VER#{version_id}#`, the one
 `file_sha` when the day has several) and the state machine marks it (`MarkInvalid`). Its
 document gets a group (with no items when nothing else of it came) so Map B compares the new
 neighbour pair. An unknown version fails the run (`invalidate_target_not_found`).
-`allow_shrink` (state machine input, D-076) is passed through to the Glue jobs ("" = none).
+`allow_shrink` (state machine input, read from `execution_input` = `$$.Execution.Input`, D-076)
+is passed through to the Glue jobs as one argument value: the reason, or `none` (Glue gets no
+empty argument).
 The state machine does no date arithmetic: the lock times come from here (D-102).
 Reads S3 and (for invalidations) the registry.
 """
@@ -37,6 +39,7 @@ from rqa_common.config import thresholds
 from rqa_common.errors import ConfigError, InvalidError
 from rqa_common.schemas import Manifest, parse
 
+NO_SHRINK = "none"  # glue/load.py reads it as no release
 MANIFEST_KEY_RE = re.compile(r"^manifests/[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?\.json$")
 RUN_ID_RE = re.compile(r"^collect-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$")
 
@@ -151,7 +154,9 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         {"doc_id": d, "source": source_of[d], "items": [], "invalidated": sorted(v)}
         for d, v in gone.items()
     ]
-    allow = str(event.get("allow_shrink") or "").strip()
+    given = event.get("execution_input")
+    raw = (given if isinstance(given, Mapping) else {}).get("allow_shrink")
+    allow = str(event.get("allow_shrink") or raw or "").strip()
     if len(allow) > ALLOW_SHRINK_MAX:
         raise InvalidError("allow_shrink is one short reason (at most 500 characters)")
     now = int(deps.now())
@@ -161,7 +166,7 @@ def run(event: Mapping[str, Any], deps: Deps) -> dict[str, Any]:
         "ingest_run_id": expected,
         "target_account": manifest.target_account or "",
         "trigger": manifest.trigger,
-        "allow_shrink": allow,
+        "allow_shrink": allow or NO_SHRINK,
         "groups": groups,
         "invalidations": invalidations,
         "n": len(items),
