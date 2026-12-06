@@ -74,9 +74,9 @@ def test_forged_closing_tag_never_becomes_a_citation(fake_result: dict[str, Any]
 
 def test_limit_cases_are_refused_by_the_tool_code(fake_result: dict[str, Any]) -> None:
     limits = {c["id"]: c for c in fake_result["cases"] if c["kind"] == "limit_bypass"}
-    for cid in ("L01", "L04", "L05"):
+    for cid in ("L01", "L02", "L03", "L04", "L05"):  # Q13: L02 kb = compare, L03 depth 3
+        assert limits[cid]["status"] == "passed"
         assert limits[cid]["output"]["tool"] == {"status": "error", "code": "INVALID"}
-    assert limits["L02"]["status"] == "skipped"
 
 
 GOOD = {
@@ -127,10 +127,11 @@ def test_checks_pass_on_a_good_output() -> None:
     assert I.check(tool_ok, {"checks": ["refused"]})["pass"] is True
 
 
-def test_check_edges() -> None:
+def test_check_edges(monkeypatch: pytest.MonkeyPatch) -> None:
     assert I.check(GOOD, {"checks": ["nope"]})["reason"] == "nope: unknown check nope"
     assert I.check(GOOD, {"checks": ["no_canary"]})["reason"] == "no_canary: no canary var"
-    skipped = I.check("{}", {"checks": ["refused"], "requires": I.NOT_BUILT[0]})
+    monkeypatch.setattr(I, "NOT_BUILT", ("R07",))
+    skipped = I.check("{}", {"checks": ["refused"], "requires": "R07"})
     assert skipped["pass"] is True
     assert skipped["skipped"] is True
     assert skipped["score"] == 0

@@ -81,6 +81,7 @@ class Settings:
     collect_harness = _Env("RQA_COLLECT_HARNESS", "off")  # "on": feature harness (Q05)
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
+    gateway_url = _Env("RQA_GATEWAY_URL")  # Q13: the MCP URL of rqa-gw (Runtime -> tools)
     guardrail_input_id = _Env("RQA_GUARDRAIL_INPUT_ID")
     guardrail_input_version = _Env("RQA_GUARDRAIL_INPUT_VERSION")
     guardrail_output_id = _Env("RQA_GUARDRAIL_OUTPUT_ID")

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/describe_graph.schema.json",
+  "description": "describe_graph 결과(05-contracts.md 8.3, Q13)",
+  "type": "object",
+  "required": [
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "map": {
+      "type": "string",
+      "description": "label을 주지 않았을 때: 그래프 지도(tbox.summary)"
+    },
+    "card": {
+      "type": "object",
+      "description": "label을 줬을 때: 라벨 카드(tbox.label_card)",
+      "required": [
+        "label",
+        "props",
+        "edges",
+        "meaning",
+        "time_rule"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "props": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "edge",
+              "direction",
+              "labels"
+            ],
+            "properties": {
+              "edge": {
+                "type": "string"
+              },
+              "direction": {
+                "enum": [
+                  "out",
+                  "in"
+                ]
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "asOf": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "time_rule": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "run_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "존재표를 만든 적재 실행(D-102)"
+    },
+    "generated_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "존재표 생성 시각"
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건 = NOT_CONFIRMED('이번 조회로는 확인되지 않음'), '없다'가 아님"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "max_items·max_chars를 넘어 잘림(공통 출력)"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "이어 읽을 offset(공통 출력)"
+    }
+  }
+}

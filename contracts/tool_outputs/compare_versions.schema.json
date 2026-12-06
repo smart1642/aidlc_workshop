@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/compare_versions.schema.json",
+  "description": "compare_versions 결과(05-contracts.md 8.3, Q13)",
+  "type": "object",
+  "required": [
+    "changes",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "clause_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "doc_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "from_ver": {
+      "type": "string"
+    },
+    "to_ver": {
+      "type": "string"
+    },
+    "changes": {
+      "type": "array",
+      "description": "meta.clause_change 행(조항 키 순)",
+      "items": {
+        "type": "object",
+        "required": [
+          "clause_key",
+          "from_ver",
+          "to_ver",
+          "change_type"
+        ],
+        "properties": {
+          "clause_key": {
+            "type": "string"
+          },
+          "from_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "옛 쪽 clause_key(D-128). added는 null"
+          },
+          "from_ver": {
+            "type": "string",
+            "description": "added면 \"\""
+          },
+          "to_ver": {
+            "type": "string",
+            "description": "deleted면 \"\""
+          },
+          "change_type": {
+            "type": "string",
+            "description": "modified · added · deleted · renumbered"
+          },
+          "change_class": {
+            "enum": [
+              "substantive",
+              "editorial",
+              null
+            ]
+          },
+          "match_method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "number · similarity · llm"
+          },
+          "match_score": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "diff": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "단어 단위 차이: [-지운 말-] {+더한 말+}, 바뀐 곳 둘레만"
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건 = NOT_CONFIRMED('이번 조회로는 확인되지 않음'), '없다'가 아님"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "max_items·max_chars를 넘어 잘림(공통 출력)"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "이어 읽을 offset(공통 출력)"
+    }
+  }
+}

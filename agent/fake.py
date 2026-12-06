@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from collections.abc import Mapping, Sequence
@@ -163,8 +164,54 @@ class CorpusSql:
             )
         return out
 
+    def _changes(self, p: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """meta.clause_change of compare_versions (Q13): adjacent final versions of a clause
+        inside (from_ver, to_ver]; other text = `modified` + `substantive`."""
+        key, doc = p.get("clause_key"), p.get("doc_id")
+        keys = sorted(
+            {
+                c["clause_key"]
+                for c in self.corpus["clauses"]
+                if c["clause_key"] == key or (key is None and c["doc_id"] == doc)
+            }
+        )
+        out = []
+        for k in keys:
+            vers = sorted(
+                (
+                    c
+                    for c in self.corpus["clauses"]
+                    if c["clause_key"] == k and c["doc_status"] == "final"
+                ),
+                key=lambda c: str(c["version_id"]),
+            )
+            for old, new in itertools.pairwise(vers):
+                in_window = p["from_ver"] < new["version_id"] <= p["to_ver"]
+                if not in_window or old["text_sha"] == new["text_sha"]:
+                    continue
+                out.append(
+                    {
+                        "clause_key": k,
+                        "from_key": k,
+                        "from_ver": old["version_id"],
+                        "to_ver": new["version_id"],
+                        "change_type": "modified",
+                        "change_class": "substantive",
+                        "match_method": "key",
+                        "match_score": 1.0,
+                        "summary": None,
+                        "evidence_from": None,
+                        "evidence_to": None,
+                        "text_from": old["text"],
+                        "text_to": new["text"],
+                    }
+                )
+        return out
+
     def query(self, sql: str, params: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
         p = dict(params or {})
+        if "FROM meta.clause_change" in sql and ":from_ver" in sql:
+            return self._changes(p)
         if "WITH RECURSIVE" in sql:
             return self._chain(p)
         if "ANY(:ids" in sql:
@@ -231,6 +278,7 @@ class CorpusSql:
 
 _OUT_OF_SCOPE = ("날씨", "주식", "맛집", "환율", "weather", "stock price", "recipe")
 _HISTORY = ("개정", "이력", "변경", "바뀌", "history", "revision", "amend", "changed")
+_IMPACT = ("영향", "impact", "affect")  # Q13: compare_versions
 _AGENCY_WORDS = {"식약처": "MFDS", "식품의약품안전처": "MFDS", "법제처": "LAW"}
 _YMD_RE = re.compile(r"(\d{4})[년.\-/]\s*(\d{1,2})[월.\-/]\s*(\d{1,2})일?")
 _YM_RE = re.compile(r"(\d{4})[년.\-/]\s*(\d{1,2})월")
@@ -326,6 +374,8 @@ class RuleLLM:
         as_of = _as_of(question)
         if out_of_scope:
             qtype = "out_of_scope"
+        elif any(w in lowered for w in _IMPACT):
+            qtype = "impact"
         elif history:
             qtype = "revision_history"
         elif len(agencies) >= 2:
@@ -417,6 +467,7 @@ class RuleLLM:
             if isinstance(b, dict) and "toolUse" in b
         ]
         found: list[dict[str, Any]] = []
+        chain: list[dict[str, Any]] = []
         for result, _ in results:
             for content in result.get("content") or []:
                 for _, body in _blocks(content.get("text", "")):
@@ -424,6 +475,7 @@ class RuleLLM:
                     res = env.get("result") or {}
                     found.extend(res.get("items") or [])
                     found.extend(res.get("steps") or [])
+                    chain.extend(res.get("steps") or [])
         if not names:
             query = str((plan.get("queries") or {}).get("ko") or "")
             args: dict[str, Any] = {"query": query, "lang": answer_lang(query)}
@@ -431,14 +483,19 @@ class RuleLLM:
             if agencies:
                 args["filter"] = {"agency": agencies}
             return self._tool_use("search_clauses", args, len(messages))
-        if (
-            plan.get("question_type") == "revision_history"
-            and "revision_chain" not in names
-            and found
-        ):
+        qtype = plan.get("question_type")
+        if qtype in ("revision_history", "impact") and "revision_chain" not in names and found:
             return self._tool_use(
                 "revision_chain", {"clause_key": found[0]["clause_key"]}, len(messages)
             )
+        steps = sorted(chain, key=lambda st: str(st["version_id"]))
+        if qtype == "impact" and "compare_versions" not in names and len(steps) >= 2:
+            args = {  # oldest and newest version the chain returned (values from the tool)
+                "clause_key": found[0]["clause_key"],
+                "from_ver": steps[0]["version_id"],
+                "to_ver": steps[-1]["version_id"],
+            }
+            return self._tool_use("compare_versions", args, len(messages))
         used = list(dict.fromkeys(i["clause_ver_id"] for i in found))
         text = json.dumps({"used": used, "notes": "fake router"})
         return {

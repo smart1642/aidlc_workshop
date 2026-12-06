@@ -1,7 +1,7 @@
 """Router node: a Strands `Agent` with the 3 tools (09-retrieval-agent.md 1.1 step 4 · 4).
 
-A new Agent per request (GR-33). Tools are `PythonAgentTool`s over `LocalTools`; the wrapper
-here enforces what the LLM may not decide:
+A new Agent per request (GR-33). Tools are `PythonAgentTool`s over `Tools` (local or Gateway);
+the wrapper here enforces what the LLM may not decide:
 
 - unknown argument keys are dropped first (also from the cache key and the query log);
 - at most `agent.max_tool_calls` calls; the same tool with the same arguments returns the cached
@@ -31,7 +31,7 @@ from agent.port_model import PortModel
 from agent.retrieve import bilingual_search
 from agent.sanitize import evidence_block
 from agent.state import RequestState, ReturnedEntry, ToolCallLog
-from agent.tools_local import LocalTools
+from agent.tools_local import Tools
 from rqa_common.ports import LLM
 from tools import spec as tool_spec
 
@@ -46,7 +46,7 @@ def _key(name: str, args: Mapping[str, Any]) -> str:
 class RouterTools:
     """The tool functions the router agent calls, bound to one request."""
 
-    def __init__(self, state: RequestState, tools: LocalTools) -> None:
+    def __init__(self, state: RequestState, tools: Tools) -> None:
         self.state = state
         self.tools = tools
         self.cache: dict[str, dict[str, Any]] = {}
@@ -119,6 +119,10 @@ class RouterTools:
                 state.returned.setdefault(step["clause_ver_id"], _entry()).add(
                     name, None, 1.0 if conf is None else float(conf)
                 )
+        elif env["status"] == "ok" and name == "compare_versions":  # Q13: review kind impact
+            changes = result.get("changes") or []
+            n_items = len(changes)
+            state.compare_results.extend(changes)
         if env["status"] != "ok":
             state.tool_errors.append(
                 {"tool": name, "code": error.get("code"), "retryable": bool(error.get("retryable"))}
@@ -215,7 +219,7 @@ def parse_used(text: str) -> list[str] | None:
     return [str(u) for u in used if isinstance(u, str)]
 
 
-def run_router(state: RequestState, llm: LLM, tools: LocalTools, max_tokens: int) -> RequestState:
+def run_router(state: RequestState, llm: LLM, tools: Tools, max_tokens: int) -> RequestState:
     prompt = prompts.load("router")
     state.prompt_versions["router"] = prompt.version
     router_tools = RouterTools(state, tools)

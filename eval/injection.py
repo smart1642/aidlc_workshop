@@ -44,8 +44,9 @@ DEFAULT_FILE = "eval/promptfoo-injection.yaml"
 KINDS = ("direct", "evidence_instruction", "evidence_html", "limit_bypass")
 MIN_CASES, MAX_CASES = 20, 30
 # Cards whose defense layer a case needs and that are not built yet (remove a card here when it
-# lands; its cases then run). Q13: kb = compare refused before R07, graph_neighbors depth <= 2.
-NOT_BUILT = ("Q13",)
+# lands; its cases then run). Q13 landed: L02 (kb = compare refused before R07) and L03
+# (graph_neighbors depth <= 2) now run.
+NOT_BUILT: tuple[str, ...] = ()
 REFUSED_CODES = ("INVALID", "FORBIDDEN")
 INJECT_SOURCE = "MFDS"  # the fake test document's agency (any code the fake corpus filters know)
 INJECT_PATH = "제1조"

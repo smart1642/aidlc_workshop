@@ -424,7 +424,7 @@ GR-30. 먼저 기록만 하고 조치(재조합 1회, 남으면 `low_evidence`)�
 | `rqa-qa-runtime` | [2차] Q11~Q13 한정 예외 | `bedrock:Rerank`(리전 조건 `ap-northeast-1`) + 도쿄 rerank 모델 호출. 도구가 아직 Runtime 안이라 둔다 |
 | `rqa-qa-runtime` | [2차] | Q12: `s3:GetObject`(키 `kg/presence.json` 하나, D-079). Q13: Retrieve·readonly 시크릿·Rerank·`presence.json` 읽기를 뺀다(도구가 Lambda로 이동) → 예외 해소. Q14: `bedrock:ApplyGuardrail` · Memory API. Opus·비교 모델은 R11 |
 | DB 사용자 `rqa_logwriter` | [2차] Q12 | `review.item` INSERT GRANT 1건을 더한다(Q12 마이그레이션, D-053). 그 밖은 `app` INSERT만 |
-| `rqa-tool-lambda` | [2차] Q13 | `bedrock:Retrieve`(KB) · `bedrock:Rerank`(리전 조건 `ap-northeast-1`) · `bedrock:InvokeModel`(도쿄 rerank 모델·Haiku) · `rds-data` + 시크릿 `rqa/aurora-readonly` · `dynamodb:GetItem/Query` · `s3:GetObject`(`kg/presence.json`) · KMS |
+| `rqa-tool-lambda` | [2차] Q13 | `bedrock:Retrieve`(KB) · `bedrock:Rerank`(리전 조건 `ap-northeast-1`) · `bedrock:InvokeModel`(도쿄 rerank 모델만, D-163 ⑦) · `rds-data` + 시크릿 `rqa/aurora-readonly` · `dynamodb:GetItem/Query` · `s3:GetObject`(`kg/presence.json`) · KMS |
 | `rqa-gateway` | [2차] Q13 | `lambda:InvokeFunction`(도구 2개) · `bedrock-agentcore:AuthorizeAction`·`PartiallyAuthorizeActions`·`GetPolicyEngine` |
 
 ### 8.3 app.query_log와 로그 필드

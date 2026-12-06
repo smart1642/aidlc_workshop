@@ -74,3 +74,4 @@ HARNESS_NAME = "rqa_collect_harness"
 # the CognitoCallback custom resource handler.
 WEB_API_FUNCTION = name("web", "api")
 WEB_CFG_FUNCTION = name("web", "cfg")
+PRETOKEN_FUNCTION = name("pretoken")  # Q13 feature pretoken_lambda (rqa_role claim)

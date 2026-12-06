@@ -150,6 +150,7 @@ agent:
   max_research: 2               # Q12 evaluate re-searches (code calls search_clauses, no LLM); apart from max_tool_calls
   max_evaluate_calls: 2         # Q12 evaluate LLM calls per request (none after the last re-search, D-102)
   max_node_executions: 8        # Q12 Strands Graph: 6 nodes + one compose/verify loop
+  tool_timeout_s: 15            # Q13 one tool call through the Gateway (MCP read timeout; tool Lambda KB 5 + SQL 5 + rerank 2)
   low_evidence_max: 0.5         # confidence below this -> low_evidence
   edge_low_confidence: 0.8      # revision edge below this -> "possibly" and low_evidence
   llm_timeout_s:

@@ -35,18 +35,15 @@ def test_runtime_properties(dev: Synth) -> None:
     assert "UserPoolSpaClient" in json.dumps(jwt["AllowedClients"])
     assert "/.well-known/openid-configuration" in json.dumps(jwt["DiscoveryUrl"])
     env = props["EnvironmentVariables"]
-    assert set(env) == {
+    assert set(env) == {  # phase 2 default: tools behind rqa-gw (Q13, D-079)
         "RQA_ENV",
         "RQA_RUNTIME_PROFILE",
         "RQA_REGION",
-        "RQA_KB_ID",
         "RQA_AURORA_CLUSTER_ARN",
         "RQA_AURORA_SECRET_ARN",
-        "RQA_AURORA_READONLY_SECRET_ARN",
         "RQA_AURORA_DATABASE",
         "RQA_LOG_LEVEL",
-        "RQA_RERANK_REGION",  # phase 2 default: Q11 rerank is on (D-130)
-        "RQA_RERANK_MODEL_ARN",
+        "RQA_GATEWAY_URL",
         "RQA_GUARDRAIL_INPUT_ID",  # phase 2 default: Q14 guardrails and memory are on (D-144)
         "RQA_GUARDRAIL_INPUT_VERSION",
         "RQA_GUARDRAIL_OUTPUT_ID",
@@ -56,9 +53,20 @@ def test_runtime_properties(dev: Synth) -> None:
     }
     assert env["RQA_RUNTIME_PROFILE"] == "aws"
     assert "logwriter" in json.dumps(env["RQA_AURORA_SECRET_ARN"])
-    assert "readonly" in json.dumps(env["RQA_AURORA_READONLY_SECRET_ARN"])
+    assert "GatewayUrl" in json.dumps(env["RQA_GATEWAY_URL"])
     assert "RQA_AUTH_MODE" not in env
     assert "Fn::Sub" in props["AgentRuntimeArtifact"]["ContainerConfiguration"]["ContainerUri"]
+
+
+def test_phase_1_runtime_reads_kb_and_aurora_itself(synth: Any) -> None:
+    s = synth(phase="1")
+    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert {"RQA_KB_ID", "RQA_AURORA_READONLY_SECRET_ARN"} <= set(env)
+    assert "RQA_GATEWAY_URL" not in env
+    assert "readonly" in json.dumps(env["RQA_AURORA_READONLY_SECRET_ARN"])
+    assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Gateway") == {}
+    runtime_stmts = _role_statements(s, "QaRuntimeRole")
+    assert any(st["Action"] == "bedrock:Retrieve" for st in runtime_stmts)
 
 
 def test_runtime_context_values(synth: Any) -> None:
@@ -150,15 +158,19 @@ def test_agent_layer_and_feature_switches(synth: Any) -> None:
     with pytest.raises(ContextError, match="ingest_guard"):
         synth(layers="base,aurora,kb,ingest")  # phase 2: map_b needs ingest_guard
     # RqaWeb's API (P07), Rerank (Q11), Guardrails and Memory (Q14) need the Runtime
-    s = synth(features="-runtime,-web_api,-rerank,-guardrails,-memory")
+    s = synth(
+        features="-runtime,-web_api,-rerank,-guardrails,-memory,-tool_lambdas,-gateway,-policy"
+    )
     assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Runtime") == {}
     assert len(s.resources("RqaAgent", "AWS::SSM::Parameter")) == len(ssm_parameter_values())
+    with pytest.raises(ContextError, match="tool_lambdas"):
+        synth(features="-tool_lambdas")  # gateway needs the tool Lambdas
     with pytest.raises(ContextError, match="cognito"):
         synth(features="-cognito")
     with pytest.raises(ContextError, match="kb_main"):
         synth(features="-kb_main,-ingest_sfn")
     s = synth(
-        features="-cognito,-runtime,-web_api,-rerank,-guardrails,-memory,-spa",
+        features="-cognito,-runtime,-web_api,-rerank,-guardrails,-memory,-spa,-gateway,-policy",
         layers="base,aurora,kb,agent,ingest",
     )
     assert s.resources("RqaData", "AWS::Cognito::UserPool") == {}
@@ -211,7 +223,7 @@ def _policy_statements(s: Synth) -> list[dict[str, Any]]:
 
 
 def test_rerank_feature_adds_region_condition_model_and_env(synth: Any) -> None:
-    s = synth(features="+rerank")
+    s = synth(phase="1", features="+rerank")  # in-process tools: rerank on the Runtime
     env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
     assert env["RQA_RERANK_REGION"] == "ap-northeast-1"
     model_id = models.rerank_model_id()
@@ -230,13 +242,15 @@ def test_rerank_is_off_in_phase_1_and_the_region_is_a_context_value(dev: Synth, 
     env = _one(phase1, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
     assert "RQA_RERANK_REGION" not in env
     assert not any(st["Action"] == "bedrock:Rerank" for st in _policy_statements(phase1))
-    # phase 2 (the default) turns rerank on in the default rerank region
-    env = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    # phase 2 (the default) turns rerank on in the default rerank region, on the tool Lambdas
+    env = _tool_env(dev, "rqa-tools-search")
     assert env["RQA_RERANK_REGION"] == "ap-northeast-1"
-    assert any(st["Action"] == "bedrock:Rerank" for st in _policy_statements(dev))
+    assert any(st["Action"] == "bedrock:Rerank" for st in _role_statements(dev, "ToolLambdaRole"))
+    assert not any(
+        st["Action"] == "bedrock:Rerank" for st in _role_statements(dev, "QaRuntimeRole")
+    )
     s = synth(features="+rerank", rerank_region="us-west-2")
-    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
-    assert env["RQA_RERANK_REGION"] == "us-west-2"
+    assert _tool_env(s, "rqa-tools-graph")["RQA_RERANK_REGION"] == "us-west-2"
     with pytest.raises(ContextError, match="rerank_region"):
         synth(features="+rerank", rerank_region="tokyo")
     with pytest.raises(ContextError, match="runtime"):
@@ -251,6 +265,144 @@ def test_rerank_model_id_errors(tmp_path: Path) -> None:
     bad.write_text("rerank: {model_id: bedrock/x}\n", encoding="utf-8")
     with pytest.raises(ContextError, match="rerank"):
         models.rerank_model_id(bad)
+
+
+# --- Q13: tool Lambdas, Gateway, Cedar ---------------------------------------------------------
+
+
+def _role_statements(s: Synth, logical_prefix: str) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for logical_id, res in s.resources("RqaAgent", "AWS::IAM::Policy").items():
+        if logical_id.startswith(logical_prefix):
+            out.extend(res["Properties"]["PolicyDocument"]["Statement"])
+    return out
+
+
+def _tool_env(s: Synth, name: str) -> dict[str, Any]:
+    for res in s.resources("RqaAgent", "AWS::Lambda::Function").values():
+        if res["Properties"].get("FunctionName") == name:
+            return dict(res["Properties"]["Environment"]["Variables"])
+    raise AssertionError("no function " + name)
+
+
+def test_tool_lambdas_and_their_role(dev: Synth) -> None:
+    fns = {
+        r["Properties"]["FunctionName"]: r["Properties"]
+        for r in dev.resources("RqaAgent", "AWS::Lambda::Function").values()
+    }
+    assert set(fns) == {"rqa-tools-search", "rqa-tools-graph"}
+    assert fns["rqa-tools-search"]["Handler"] == "tools.search.handler.handler"
+    assert fns["rqa-tools-graph"]["Architectures"] == ["arm64"]
+    env = _tool_env(dev, "rqa-tools-search")
+    assert "readonly" in json.dumps(env["RQA_AURORA_READONLY_SECRET_ARN"])
+    assert "RQA_AURORA_SECRET_ARN" not in env  # one secret per role: readonly only
+    stmts = _role_statements(dev, "ToolLambdaRole")
+    actions = {
+        a
+        for st in stmts
+        for a in ([st["Action"]] if isinstance(st["Action"], str) else st["Action"])
+    }
+    assert {
+        "bedrock:Retrieve",
+        "rds-data:ExecuteStatement",
+        "dynamodb:Query",
+        "s3:GetObject",
+    } <= actions
+    assert "kg/presence.json" in json.dumps(stmts)
+    assert not any("dynamodb:PutItem" in json.dumps(st) for st in stmts)
+
+
+def test_runtime_behind_the_gateway_loses_the_tool_permissions(dev: Synth) -> None:
+    stmts = json.dumps(_role_statements(dev, "QaRuntimeRole"))
+    assert "bedrock:Retrieve" not in stmts
+    assert "readonly" not in stmts.lower()
+    assert "logwriter" in stmts.lower() or "Logwriter" in stmts
+
+
+def test_gateway_targets_and_invoke_permission(dev: Synth) -> None:
+    gw = _one(dev, "RqaAgent", "AWS::BedrockAgentCore::Gateway")
+    assert gw["Name"] == "rqa-gw"
+    assert gw["ProtocolType"] == "MCP"
+    assert gw["ProtocolConfiguration"] == {"Mcp": {}}  # semantic tool search off (D-103)
+    assert gw["AuthorizerType"] == "CUSTOM_JWT"
+    assert "UserPoolSpaClient" in json.dumps(gw["AuthorizerConfiguration"])
+    assert gw["PolicyEngineConfiguration"]["Mode"] == "ENFORCE"
+    targets = {
+        t["Properties"]["Name"]: t["Properties"]
+        for t in dev.resources("RqaAgent", "AWS::BedrockAgentCore::GatewayTarget").values()
+    }
+    assert set(targets) == {"rqa-tools-search", "rqa-tools-graph"}
+    tools = {
+        name: [
+            x["Name"]
+            for x in t["TargetConfiguration"]["Mcp"]["Lambda"]["ToolSchema"]["InlinePayload"]
+        ]
+        for name, t in targets.items()
+    }
+    assert tools["rqa-tools-search"][0] == "search_clauses"
+    assert sorted(tools["rqa-tools-search"] + tools["rqa-tools-graph"]) == sorted(
+        json.loads((models.REPO_ROOT / "tools" / "gateway_tools.json").read_text("utf-8"))["tools"][
+            i
+        ]["name"]
+        for i in range(10)
+    )
+    perms = list(dev.resources("RqaAgent", "AWS::Lambda::Permission").values())
+    assert len(perms) == 2
+    assert all(p["Properties"]["Principal"] == "bedrock-agentcore.amazonaws.com" for p in perms)
+    assert all("Gateway" in json.dumps(p["Properties"]["SourceArn"]) for p in perms)
+
+
+def test_gateway_tool_schema_keeps_types_only() -> None:
+    from rqa_cdk.stacks.agent import schema_definition
+
+    reduced = schema_definition(
+        {
+            "type": "object",
+            "required": ["depth"],
+            "additionalProperties": False,
+            "properties": {
+                "depth": {"type": "integer", "minimum": 1, "maximum": 2},
+                "direction": {"enum": ["out", "in"]},
+                "as_of": {"type": ["string", "null"], "pattern": "x"},
+                "ids": {"type": "array", "items": {"type": "string"}},
+                "flag": {"enum": [True, False]},
+            },
+        }
+    )
+    assert reduced["required"] == ["depth"]
+    props = reduced["properties"]
+    assert props["depth"] == {"type": "integer"}
+    assert props["direction"] == {"type": "string"}
+    assert props["as_of"] == {"type": "string"}
+    assert props["ids"] == {"type": "array", "items": {"type": "string"}}
+    assert props["flag"] == {"type": "boolean"}
+
+
+def test_cedar_policies_on_the_engine(dev: Synth) -> None:
+    pols = {
+        p["Properties"]["Name"]: p["Properties"]
+        for p in dev.resources("RqaAgent", "AWS::BedrockAgentCore::Policy").values()
+    }
+    assert sorted(pols) == ["rqa_gw_p1", "rqa_gw_p3", "rqa_gw_p4", "rqa_gw_p5"]  # no M2M yet
+    assert all(p["ValidationMode"] == "FAIL_ON_ANY_FINDINGS" for p in pols.values())
+    p3 = json.dumps(pols["rqa_gw_p3"]["Definition"])
+    assert "graph_neighbors" in p3
+    assert "context.input.depth > 2" in p3
+    assert "GatewayArn" in p3
+    params = {
+        p["Properties"]["Name"] for p in dev.resources("RqaAgent", "AWS::SSM::Parameter").values()
+    }
+    assert "/rqa/infra/gateway_url" in params
+
+
+def test_policy_and_gateway_switches(synth: Any) -> None:
+    s = synth(features="-policy")
+    assert s.resources("RqaAgent", "AWS::BedrockAgentCore::Policy") == {}
+    assert "PolicyEngineConfiguration" not in _one(s, "RqaAgent", "AWS::BedrockAgentCore::Gateway")
+    s = synth(features="-gateway,-policy")
+    env = _one(s, "RqaAgent", "AWS::BedrockAgentCore::Runtime")["EnvironmentVariables"]
+    assert "RQA_KB_ID" in env  # without the Gateway the Runtime keeps in-process tools
+    assert len(s.resources("RqaAgent", "AWS::Lambda::Function")) == 2
 
 
 # --- Q14 Guardrails G1 · G2 and Memory (D-142 · D-143 · D-144) -------------------------------

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "doc_id": "MFDS-GMP-REG",
+  "versions": [
+    {
+      "version_id": "2023-01-01",
+      "version_label": "제2023-1호",
+      "valid_from": "2023-01-01",
+      "valid_to": "2024-08-01",
+      "version_basis": "effective",
+      "window_state": "closed",
+      "content_hash": "3f9a0c1d",
+      "doc_status": "final",
+      "substantive": 0,
+      "editorial": 0,
+      "compared": false
+    },
+    {
+      "version_id": "2024-08-01",
+      "version_label": "제2024-12호",
+      "valid_from": "2024-08-01",
+      "valid_to": "9999-12-31",
+      "version_basis": "effective",
+      "window_state": "open",
+      "content_hash": null,
+      "doc_status": "final",
+      "substantive": 2,
+      "editorial": 1,
+      "compared": true
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

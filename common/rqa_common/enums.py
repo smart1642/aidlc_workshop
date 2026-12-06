@@ -337,6 +337,13 @@ class ChangeClass(_StrEnum):
     EDITORIAL = "editorial"
 
 
+class EdgeDirection(_StrEnum):
+    """Direction of a graph step seen from the node asked about (Q13 graph tools)."""
+
+    OUT = "out"
+    IN = "in"
+
+
 class AsOfSource(_StrEnum):
     """SSE `meta.as_of_source` (D-056): where the applied as_of came from, in priority order."""
 

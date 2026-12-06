@@ -123,6 +123,7 @@ FEATURE_DEPENDS = {
     "map_b": "ingest_guard",
     "glue_split": "glue_load",
     "runtime": "kb_main",
+    "tool_lambdas": "kb_main",  # Q13: the search tool reads the KB
     "web_api": "runtime",
     "rerank": "runtime",
     "memory": "runtime",

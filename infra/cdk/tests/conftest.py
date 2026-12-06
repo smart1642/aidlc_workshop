@@ -83,8 +83,8 @@ def _load_build_script() -> Any:
 @pytest.fixture(scope="session", autouse=True)
 def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     """Sources-only bundles (no dependency install) as the Lambda and Glue assets of the tests:
-    collect + manifest + compare + guard Lambdas and build/glue (no rqa_common wheel)."""
-    from rqa_cdk.stacks import ingest
+    collect + manifest + compare + guard + tools Lambdas and build/glue (no rqa_common wheel)."""
+    from rqa_cdk.stacks import agent, ingest
 
     script = _load_build_script()
     out = tmp_path_factory.mktemp("lambda")
@@ -96,8 +96,10 @@ def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         ingest.COMPARE_BUNDLE,
         ingest.GUARD_BUNDLE,
         ingest.GLUE_BUNDLE,
+        agent.TOOLS_BUNDLE,
     )
     ingest.COLLECT_BUNDLE = paths["collect"]
+    agent.TOOLS_BUNDLE = paths["tools"]
     ingest.MANIFEST_BUNDLE = paths["manifest"]
     ingest.COMPARE_BUNDLE = paths["compare"]
     ingest.GUARD_BUNDLE = paths["guard"]
@@ -109,6 +111,7 @@ def collect_bundle(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         ingest.COMPARE_BUNDLE,
         ingest.GUARD_BUNDLE,
         ingest.GLUE_BUNDLE,
+        agent.TOOLS_BUNDLE,
     ) = saved
 
 
