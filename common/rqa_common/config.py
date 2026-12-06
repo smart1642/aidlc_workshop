@@ -78,6 +78,7 @@ class Settings:
     git_sha = _Env("RQA_GIT_SHA")
     collector_contact = _Env("RQA_COLLECTOR_CONTACT")
     collect_browser = _Env("RQA_COLLECT_BROWSER", "off")  # "on": feature playwright (Q03)
+    collect_harness = _Env("RQA_COLLECT_HARNESS", "off")  # "on": feature harness (Q05)
     rerank_region = _Env("RQA_RERANK_REGION")
     rerank_model_arn = _Env("RQA_RERANK_MODEL_ARN")
     test_pg_dsn = _Env("RQA_TEST_PG_DSN")

@@ -6,5 +6,9 @@
   "reason_verify.md": {
     "version": "reason_verify@1",
     "sha256": "sha256:c036dc2860a99aa15b4b7d9f464052335114b344bb40ff48077324d82bf34b4f"
+  },
+  "harness.md": {
+    "version": "harness@1",
+    "sha256": "sha256:7d7d9e16aa23cff0d34bafe5a8a6f5dece6b2f797cd9c9d907968a8be10bbacc"
   }
 }
