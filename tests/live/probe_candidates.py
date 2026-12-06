@@ -16,6 +16,7 @@ Not in testpaths: CI and `make test` never run this file.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import io
 import json
@@ -196,10 +197,27 @@ def main(argv: list[str] | None = None) -> int:
     with CANDIDATES.open(encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if not only or r["cand_id"] in only]
     probe = Probe()
-    fields = ["cand_id", "group", "agency", "region", "kind", "url", "robots", "status",
-              "final_url", "ctype", "bytes", "seconds", "check"]
-    sink = open(a.out, "w", encoding="utf-8", newline="") if a.out else sys.stdout
-    try:
+    fields = [
+        "cand_id",
+        "group",
+        "agency",
+        "region",
+        "kind",
+        "url",
+        "robots",
+        "status",
+        "final_url",
+        "ctype",
+        "bytes",
+        "seconds",
+        "check",
+    ]
+    with contextlib.ExitStack() as stack:
+        sink = (
+            stack.enter_context(open(a.out, "w", encoding="utf-8", newline=""))
+            if a.out
+            else sys.stdout
+        )
         w = csv.DictWriter(sink, fieldnames=fields)
         w.writeheader()
         for row in rows:
@@ -207,9 +225,6 @@ def main(argv: list[str] | None = None) -> int:
             w.writerow(res)
             sink.flush()
             print(res["cand_id"], res["robots"], res["status"], res["check"][:100], file=sys.stderr)
-    finally:
-        if a.out:
-            sink.close()
     return 0
 
 
