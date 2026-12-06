@@ -10,6 +10,13 @@ import type { Clause, Endpoints, Me } from "../src/api/endpoints";
 import { AuthProvider } from "../src/auth/AuthProvider";
 import type { TokenSource } from "../src/auth/tokens";
 
+export const API_DIR = resolve(import.meta.dirname, "../../../contracts/examples/api");
+
+/** A response example of contracts/examples/api (the same files the API tests check). */
+export function example<T>(name: string): T {
+  return JSON.parse(readFileSync(resolve(API_DIR, name + ".json"), "utf8")) as T;
+}
+
 export const SSE_DIR = resolve(import.meta.dirname, "../../../contracts/examples/sse");
 export const FIXTURES = ["ok", "no_evidence", "out_of_scope", "abort", "error"] as const;
 export const SESSION = "11111111-1111-4111-8111-111111111111";
@@ -63,14 +70,28 @@ export const CLAUSE: Clause = {
 };
 
 export function fakeApi(overrides: Partial<Endpoints> = {}): Endpoints {
-  return {
+  const api: Endpoints = {
     me: vi.fn(async () => ME),
     chat: vi.fn(async () => ({ queryId: QUERY_ID, body: streamOf(fixture("ok")) })),
     stop: vi.fn(async () => undefined),
     clause: vi.fn(async () => CLAUSE),
     resultsCsv: vi.fn(async () => ({ kind: "none" as const })),
-    ...overrides,
+    collectResults: vi.fn(async () => example("collect_results")),
+    documents: vi.fn(async () => example("documents")),
+    clauseAt: vi.fn(async () => example("clause_at")),
+    clauseDiff: vi.fn(async () => example("clause_diff")),
+    reviews: vi.fn(async () => example("reviews")),
+    decide: vi.fn(async () => example("review_decision")),
+    revisions: vi.fn(async () => example("revisions")),
+    evalRuns: vi.fn(async () => example("eval_runs")),
+    evalRun: vi.fn(async () => example("eval_run")),
+    evalCompare: vi.fn(async () => example("eval_compare")),
+    adminModels: vi.fn(async () => example("admin_models")),
+    adminSources: vi.fn(async () => example("admin_sources")),
+    dateRules: vi.fn(async () => example("admin_date_rules")),
+    dateRulesDecision: vi.fn(async () => example("admin_date_rules_decision")),
   };
+  return { ...api, ...overrides } as Endpoints;
 }
 
 export function fakeTokens(token: string | null = "tok"): TokenSource {

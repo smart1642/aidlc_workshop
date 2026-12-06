@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/documents.schema.json",
+  "x-schema-version": "1.0",
+  "title": "DocumentsResponse",
+  "description": "GET /api/documents (Q15 WB-11): 문서별 판 목록(최신 적재순)",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "doc_id": {
+            "type": "string"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version_id": {
+                  "type": "string"
+                },
+                "version_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "valid_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "valid_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "doc_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "n_clauses": {
+                  "type": "integer"
+                },
+                "source_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "version_id",
+                "valid_from",
+                "valid_to",
+                "doc_status"
+              ]
+            }
+          }
+        },
+        "required": [
+          "source",
+          "doc_id",
+          "versions"
+        ]
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "다음 쪽 커서(불투명). null이면 끝(11-web.md 10)"
+    }
+  },
+  "required": [
+    "items",
+    "next_cursor"
+  ]
+}

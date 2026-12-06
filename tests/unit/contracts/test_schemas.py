@@ -18,7 +18,14 @@ import pytest
 
 from rqa_common import envelope, schemas
 from rqa_common.enums import values
-from tests.unit.helpers import CONTRACTS, EXAMPLES, REPO_ROOT, example_files, load_json
+from tests.unit.helpers import (
+    CONTRACTS,
+    EXAMPLES,
+    REPO_ROOT,
+    WEB_API,
+    example_files,
+    load_json,
+)
 from tests.unit.helpers import schema_for_example as schema_name
 
 # Not installed in the 3.9 venv (make test-py39 collects tests/unit, then keeps py39 only).
@@ -29,6 +36,7 @@ SCHEMA_FILES = sorted(
     p.relative_to(CONTRACTS).as_posix()
     for p in CONTRACTS.rglob("*.schema.json")
     if not p.is_relative_to(EXAMPLES)  # examples/history/ holds copies of old versions
+    and not p.is_relative_to(WEB_API)  # web API responses: web/api/tests (D-171)
 )
 
 

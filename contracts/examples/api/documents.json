@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "source": "MFDS",
+      "doc_id": "MFDS-GMP-REG",
+      "versions": [
+        {
+          "version_id": "2024-08-01",
+          "version_label": "개정",
+          "valid_from": "2024-08-01",
+          "valid_to": "9999-12-31",
+          "doc_status": "final",
+          "source_url": null,
+          "n_clauses": 12
+        }
+      ]
+    },
+    {
+      "source": "FDA",
+      "doc_id": "F-1",
+      "versions": [
+        {
+          "version_id": "2024-08-01",
+          "version_label": "개정",
+          "valid_from": "2024-08-01",
+          "valid_to": "9999-12-31",
+          "doc_status": "final",
+          "source_url": null,
+          "n_clauses": 12
+        }
+      ]
+    }
+  ],
+  "next_cursor": null
+}

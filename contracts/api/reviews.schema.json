@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/reviews.schema.json",
+  "x-schema-version": "1.0",
+  "title": "ReviewsResponse",
+  "description": "GET /api/reviews?kind=&state= (Q15 WB-12): 검토 항목(kind는 04-data-model.md 4.3절, 모르는 값도 그대로)",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "doc_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "clause_ver_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "doc_id",
+              "version_id",
+              "clause_ver_id"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "impact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payload": {
+            "type": "object"
+          },
+          "created_at": {},
+          "state": {
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "decision": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approve",
+                  "reject"
+                ]
+              },
+              "memo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pr_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ts": {}
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "n_decisions": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "reason",
+          "run_id",
+          "source_url",
+          "state",
+          "decision"
+        ]
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "다음 쪽 커서(불투명). null이면 끝(11-web.md 10)"
+    }
+  },
+  "required": [
+    "items",
+    "next_cursor"
+  ]
+}

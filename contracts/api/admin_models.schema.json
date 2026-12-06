@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/admin_models.schema.json",
+  "x-schema-version": "1.0",
+  "title": "AdminModelsResponse",
+  "description": "GET /api/admin/models[/{node}] (Q15 WB-14, D-066 · D-100): 노드별 모델 보기만. 정본 config/models.yaml",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "effort": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source": {
+            "enum": [
+              "ssm",
+              "last",
+              "default"
+            ]
+          }
+        },
+        "required": [
+          "node",
+          "provider",
+          "model_id",
+          "effort",
+          "max_tokens",
+          "source"
+        ]
+      }
+    },
+    "allowed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_of_truth": {
+      "type": "string"
+    },
+    "editable": {
+      "const": false
+    }
+  },
+  "required": [
+    "items",
+    "allowed",
+    "source_of_truth",
+    "editable"
+  ]
+}

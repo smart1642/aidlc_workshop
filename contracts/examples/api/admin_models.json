@@ -1,0 +1,83 @@
+{
+  "items": [
+    {
+      "node": "query",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "low",
+      "max_tokens": 2000,
+      "source": "ssm"
+    },
+    {
+      "node": "router",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "low",
+      "max_tokens": 4000,
+      "source": "ssm"
+    },
+    {
+      "node": "evaluate",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "low",
+      "max_tokens": 2000,
+      "source": "ssm"
+    },
+    {
+      "node": "compose",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "medium",
+      "max_tokens": 8000,
+      "source": "ssm"
+    },
+    {
+      "node": "grader",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-opus-5-5",
+      "effort": "medium",
+      "max_tokens": 2000,
+      "source": "ssm"
+    },
+    {
+      "node": "reason",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "low",
+      "max_tokens": 1000,
+      "source": "ssm"
+    },
+    {
+      "node": "compare",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "low",
+      "max_tokens": 1500,
+      "source": "ssm"
+    },
+    {
+      "node": "kg_propose",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-haiku-5-5",
+      "effort": "low",
+      "max_tokens": 1500,
+      "source": "ssm"
+    },
+    {
+      "node": "kg_verify",
+      "provider": "bedrock",
+      "model_id": "bedrock/global.anthropic.claude-sonnet-5-5",
+      "effort": "low",
+      "max_tokens": 1000,
+      "source": "ssm"
+    }
+  ],
+  "allowed": [
+    "bedrock/global.anthropic.claude-haiku-5-5",
+    "bedrock/global.anthropic.claude-opus-5-5",
+    "bedrock/global.anthropic.claude-sonnet-5-5"
+  ],
+  "source_of_truth": "config/models.yaml",
+  "editable": false
+}

@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/collect_results.schema.json",
+  "x-schema-version": "1.0",
+  "title": "CollectResultsResponse",
+  "description": "GET /api/collect/results (Q15 WB-10): 결과 CSV 18칸과 같은 값 + source + history(판 이력)",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "site_code": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "version_name": {
+            "type": "string"
+          },
+          "enacted_date": {
+            "type": "string"
+          },
+          "effective_date": {
+            "type": "string"
+          },
+          "revised_date": {
+            "type": "string"
+          },
+          "date_basis": {
+            "type": "string"
+          },
+          "date_snippet": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "판 없는 행은 빈 문자열"
+          },
+          "is_current": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason_summary": {
+            "type": "string"
+          },
+          "reason_quote": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "check_needed": {
+            "type": "string"
+          },
+          "ref_enfc": {
+            "type": "string"
+          },
+          "diff_vs_ref": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version_id": {
+                  "type": "string"
+                },
+                "version_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "doc_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "date_basis": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "enacted_date": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "effective_date": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "revised_date": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason_summary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "revision_counts": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "valid_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "valid_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "version_id",
+                "valid_from",
+                "valid_to"
+              ]
+            }
+          }
+        },
+        "required": [
+          "site_code",
+          "url",
+          "kind",
+          "version_name",
+          "enacted_date",
+          "effective_date",
+          "revised_date",
+          "date_basis",
+          "date_snippet",
+          "confidence",
+          "is_current",
+          "status",
+          "reason_summary",
+          "reason_quote",
+          "source_url",
+          "check_needed",
+          "ref_enfc",
+          "diff_vs_ref",
+          "source",
+          "history"
+        ]
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "다음 쪽 커서(불투명). null이면 끝(11-web.md 10)"
+    }
+  },
+  "required": [
+    "run_id",
+    "items",
+    "next_cursor"
+  ]
+}

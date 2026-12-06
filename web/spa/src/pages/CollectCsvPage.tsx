@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
+import { saveBlob, type SaveBlob } from "../components/ListParts";
 import { Notice } from "../components/Notice";
 import { TEXT } from "../messages";
 
@@ -12,21 +13,9 @@ type CsvState =
   | { status: "none" }
   | { status: "failed"; reason: string };
 
-export type SaveBlob = (blob: Blob, filename: string) => void;
+export { saveBlob, type SaveBlob };
 
-export function saveBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-export function CollectCsvPage(props: { save?: SaveBlob; now?: () => Date }) {
+export function CollectCsvPage(props: { save?: SaveBlob; now?: () => Date; nested?: boolean }) {
   const { api, state: auth } = useAuth();
   const [state, setState] = useState<CsvState>({ status: "waiting" });
   const save = props.save ?? saveBlob;
@@ -58,7 +47,7 @@ export function CollectCsvPage(props: { save?: SaveBlob; now?: () => Date }) {
 
   return (
     <section className="csv">
-      <h1>{TEXT.csvTitle}</h1>
+      {props.nested ? <h2>{TEXT.csvTitle}</h2> : <h1>{TEXT.csvTitle}</h1>}
       <button type="button" onClick={() => void download()} disabled={state.status === "making"}>
         {TEXT.csvTitle}
       </button>

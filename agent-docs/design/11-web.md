@@ -279,7 +279,7 @@ POST 본문이 있는 OAC 호출은 `x-amz-content-sha256`이 없으면 403이 �
 | 인증 | Amplify Auth v6 + `sessionStorage`(D-064) |
 | 서명 헤더 | `api/client.ts` fetch 래퍼(토큰·본문 해시·401 재시도·`X-Query-Id` 읽기) |
 | 렌더링 | 마크다운(HTML 끔, 링크·이미지 요소 끔) + DOMPurify(표만) |
-| 타입 | `contracts/*.schema.json` → `json-schema-to-typescript`로 `src/types/` |
+| 타입 | `contracts/*.schema.json` → `json-schema-to-typescript`로 `src/types/`. 2차 응답은 `contracts/api/*.schema.json` → `src/types/api_*.ts`(D-171) |
 | lint·test | `eslint`(+ `eslint-plugin-jsx-a11y`) + `prettier` · `vitest`(+ `vitest-axe`, 줄 커버리지 80%). CI 잡 `web`(P07) |
 
 | Node 기준(`AGENTS.md` 2.1) | 값 |
@@ -299,8 +299,9 @@ web/
 │  ├─ rqa_web/auth.py           # X-Auth-Token 검증, require_role(), 로컬 가짜 JWKS
 │  ├─ rqa_web/deps.py           # 환경 변수 → 어댑터(가짜·AWS), 시작값 web.*
 │  ├─ rqa_web/errors.py         # 웹 계층 오류 → 8종(4.3절)
-│  ├─ rqa_web/routers/          # auth.py chat.py clauses.py collect.py  (2차: documents revisions reviews eval admin_*)
-│  ├─ rqa_web/services/         # runtime.py sse.py aurora.py registry.py (2차: eval_repo.py models_cfg.py)
+│  ├─ rqa_web/routers/          # auth.py chat.py clauses.py collect.py  (2차: documents revisions reviews eval admin)
+│  ├─ rqa_web/services/         # runtime.py sse.py aurora.py registry.py (2차: documents reviews revisions eval_repo admin date_rules values)
+│  ├─ rqa_web/paging.py         # 2차 목록 공통 규칙 limit·cursor(D-169)
 │  ├─ rqa_web/schemas.py        # 웹 요청·응답 Pydantic 모델(contracts/sse_events.schema.json과 맞춤)
 │  ├─ Dockerfile                # LWA, 8080, AWS_LWA_INVOKE_MODE=response_stream
 │  └─ tests/
@@ -308,12 +309,12 @@ web/
    ├─ package.json · package-lock.json · eslint.config.js · vite.config.ts · tsconfig.json
    ├─ config.example.json       # /config.json의 가짜 값 예시(실제 값은 배포 때 생성)
    ├─ scripts/                  # gen-types.mjs(계약 → src/types) · check-dist.mjs(산출물 검사)
-   ├─ src/main.tsx · App.tsx    # /config.json 읽기 → Amplify 설정. 라우트: / /chat /collect (2차 화면 추가)
+   ├─ src/main.tsx · App.tsx    # /config.json 읽기 → Amplify 설정. 라우트: / /chat /collect, 2차 /results /documents /diff /revisions /eval /reviews /admin /patterns(역할 가드, D-169)
    ├─ src/auth/                 # amplify.ts(sessionStorage) · fake.ts(개발 서버 전용) · AuthProvider(RequireAuth, RequireRole)
    ├─ src/chat/useChat.ts       # 채팅 상태(2.3절)와 스트림
    ├─ src/api/                  # client.ts(fetch 래퍼) sse.ts(파서) endpoints.ts
-   ├─ src/pages/                # ChatPage.tsx CollectCsvPage.tsx
-   ├─ src/components/           # StageBar AnswerView CitationCard ClausePanel CannotAnswer FilterChips ConfidenceTag Notice SafeHtmlTable
+   ├─ src/pages/                # ChatPage.tsx CollectCsvPage.tsx (2차: CollectResults Documents Diff Reviews Revisions Eval Admin DateRules)
+   ├─ src/components/           # StageBar AnswerView CitationCard ClausePanel CannotAnswer FilterChips ConfidenceTag Notice SafeHtmlTable (2차: ListParts)
    ├─ src/constants.ts · messages.ts   # 문턱 상수 · 화면 문구
    ├─ src/types/                # 계약에서 생성
    └─ tests/                    # vitest: sse 파서(픽스처 재생), fetch 래퍼, CitationCard, 접근성(axe)
@@ -363,6 +364,8 @@ web/
 - 관리 화면의 모델은 2차에 **보기만**이다(받은 판단 B18, D-066). 바꾸기(`PUT /api/admin/models/{node}`)는 3차 R14(12절). 그래서 2차 `rqa-web-api` 역할에 `ssm:PutParameter`를 더하지 않는다.
 - 평가 대시보드 화면(`app.eval_run`·`app.eval_item` 읽기)은 CloudWatch 대시보드(Q18, 받은 11 §14)와 다른 것이다.
 - 답변 피드백 버튼·`app.feedback` 테이블·API는 만들지 않는다(조회 화면이 없고 받은 문서에 없음). 답 품질 메모는 `docs/worklog.md`에 적고, 피드백 기능은 3차 후보로 둔다(D-103).
+- 구현 값(Q15, D-169): 화면 경로 `/results`·`/documents`·`/diff`·`/revisions`·`/eval`·`/reviews`·`/admin`·`/patterns`와 최소 역할은 SPA `messages.ts` `SCREENS` 한 곳. 검토함 상태 필터 `open`(기본)·`closed`·`all`, 키보드 `j`·`k`·`a`·`r`. 매니페스트 초안은 `contracts/manifest.schema.json` 꼴(빈 `s3_key`·`file_sha`는 사람이 채움). 구조 변경 = 수집 사유 `shrink`·`block_pattern`·`hub_mapping_missing`. 관리 화면의 사용자 역할은 로그인한 사람 것만(H-196).
+- 수집 쪽 검토 줄은 적재가 `review.item`에 싣는다(D-170, `06-collect-dates.md` 14.2절).
 
 ### 9.1 Q19 패턴 승인 화면
 
@@ -375,6 +378,7 @@ web/
 | 하지 않는 것 | 웹이 Git에 쓰기 · PR 만들기 · `approved: true` 자동 반영. 반영은 여전히 PR로 `sources.yaml`에(받은 06 §17) |
 | 결정 기록 | 테이블 `app.pattern_decision`(Q19 마이그레이션, 덧붙임): PK (`site_code`, `rule_hash`, `ts`) · `decision`(`approve`·`reject`·`memo`) · `memo` · `pr_url` · `user_sub`. `rule_hash` = 규칙 초안 키 정렬 JSON의 sha256 앞 16자. INSERT만(고치지 않는다), 쓰는 계정은 `rqa_app` |
 | 의존 | Q15 |
+| 구현 값 | D-172: 경로·테이블의 `site_code`는 `sources.yaml` 항목의 `source` 코드(H-194) · `rule_hash`는 `date_rules` 매핑 전체 · 지금 해시와 다르면 400 `INVALID` `rule_hash` · 추출률 = 제정·시행·개정일 하나라도 채운 행 비율 · 패치 머리 2줄(설명·`base RQA_GIT_SHA`) 뒤 unified diff, `git apply`로 적용 · 이미 승인이면 400 `INVALID` `approved` · `reject`·`memo`는 기록만 · 마이그레이션 `0170` |
 
 ## 10. 2차 API [2차] Q15 · Q19
 
@@ -403,7 +407,8 @@ web/
 | --- | --- |
 | 목록 응답 | `?limit=50&cursor=` → `{"items": [...], "next_cursor"}`. `limit`은 1~200, 정렬은 최신순. `next_cursor`가 null이면 끝 |
 | 결정 | `review.decision`·`app.pattern_decision`은 덧붙이기만(INSERT). 고치거나 지우는 API는 없다. `user_sub`는 토큰에서만 |
-| 스키마 | 응답 필드의 JSON Schema는 Q15 설계 단계에서 `contracts/api/*.schema.json`으로 만든다(덧붙임, `05-contracts.md` 장부에 한 줄씩) |
+| 스키마 | 응답 필드의 JSON Schema는 `contracts/api/*.schema.json`(Q15 12개 + Q19 2개, 예시 `contracts/examples/api/`, 덧붙임, `05-contracts.md` 장부에 한 줄씩). 검사는 `web/api/tests/test_web_contracts.py`(D-171) |
+| 목록 커서 | `{"o": 오프셋}`의 URL-safe base64(불투명). 잘못된 `limit`·`cursor`는 400 `INVALID`(`detail` 칸 이름, D-169) |
 | 오류 | 1차와 같은 본문 꼴·8종 코드(4.3절). 역할 부족은 403 `FORBIDDEN` |
 
 - `POST /api/chat`의 `kb = compare`는 2차에도 `400 INVALID`다(D-059). `Cedar P5`는 배포해 두되 도구 Lambda가 claim과 무관하게 거부한다(`09-retrieval-agent.md` 10절). 웹 토글은 R07.
@@ -503,9 +508,13 @@ web/
 | D-099 | 폐지 문서의 판 | 판·조항은 `doc_status = final` + `valid_to = 폐지일` → 카드는 "과거판", 안내는 `notices[]` | 2.2 |
 | D-100 | 일과 뒤 기본·Cognito·모델 정본 | Cognito는 `RqaData`(사용자·`sub` 유지) · 모델 ID 정본은 `config/models.yaml`, R14 변경은 다음 배포에서 되돌아감 | 1 · 6 · 9 · 12 |
 | D-102 | 정합성 보정 | 오류 옮김 표 정본은 05 7.3절 · 웹은 S3를 읽지 않음 · 웹 번들 · `collected_at`의 `manifest_run_id` · `GET /api/admin/sources/date-rules`(reviewer+)와 `/api/admin/sources`(admin) 분리 · SSE 시간은 웜 기준 · `query_log` 요청당 1행 · SPA는 `BucketDeployment`만 · 배포 확인은 다음 배포일 | 2.6 · 3 · 4 · 6 · 7 · 9 · 10 · 11 · 13 |
+| D-169 | 2차 웹 구현 값 | 목록 커서 · 수집 결과 필터 · 검토함 상태 · 구조 변경 정의 · 매니페스트 초안 · 화면 경로·역할 한 곳 | 7 · 9 · 10 |
+| D-170 | 수집 검토 줄 | 적재가 `staging/crawl/…/review.jsonl`을 `review.item`에 넣는다(멱등) | 9 |
+| D-171 | 응답 계약 | `contracts/api/*.schema.json` + 예시 + 웹 테스트 검사, SPA 타입 생성 | 7 · 10 |
+| D-172 | 패턴 승인 구현 값 | `site_code` = 출처 코드 · `rule_hash` · 추출률 · 패치 꼴 · 마이그레이션 `0170` | 9.1 · 10 |
 | D-103 | 과도 정리 | `app.feedback` 테이블·API·버튼 삭제(3차 후보, 메모는 `docs/worklog.md`) · 일일 한도는 웹 하나 | 9 · 10 · 11 · 13 |
 
-- 남은 사람 결정: 없음.
+- 남은 사람 결정: 없음. 사람이 확인할 것은 H-189~H-196(Q15·Q19).
 
 ## 받은 설계와 다른 곳
 

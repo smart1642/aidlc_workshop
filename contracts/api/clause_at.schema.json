@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/clause_at.schema.json",
+  "x-schema-version": "1.0",
+  "title": "ClauseAtResponse",
+  "description": "GET /api/clauses?key=&as_of= (Q15 WB-11, D-063): get_clause 출력 전체(clause 모양은 tool_outputs/get_clause) + versions(그 조항 키의 final 판 칩)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "found": {
+      "type": "boolean"
+    },
+    "clause": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "nearest_prior": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "not_confirmed": {
+      "type": "boolean"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "clause_ver_id": {
+            "type": "string"
+          },
+          "version_id": {
+            "type": "string"
+          },
+          "version_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doc_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "clause_ver_id",
+          "version_id",
+          "valid_from",
+          "valid_to"
+        ]
+      }
+    }
+  },
+  "required": [
+    "found",
+    "clause",
+    "nearest_prior",
+    "not_confirmed",
+    "versions"
+  ]
+}

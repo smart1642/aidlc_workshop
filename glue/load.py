@@ -16,6 +16,14 @@ next one is loaded. `--dry_run true` stops after step 4 and writes `plan.json` o
   summary.json, curated/kb/ objects, registry and Aurora rows (proved by the fingerprint test).
 summary.json carries `fingerprints` = {doc_id: {file_sha, n_clauses, content_hash}} (07 17).
 
+Q15 (06-collect-dates.md 14.2, D-170): the collect review lines (`staging/crawl/run_id=*/
+review.jsonl`, written by the collect finalize of Q02 in the `review.item` line shape) are loaded
+into `review.item` by the `abox` / `all` stage as `rqa_etl`, together with the leftover review
+lines. Every file still in staging (7-day lifecycle) is read, so a collect run that started no
+load is picked up by the next load; the ids are stable per run and the INSERT is
+`ON CONFLICT DO NOTHING`, so reading a file twice adds nothing. A line that is not JSON or misses
+`id` / `kind` / `reason` is counted in `collect_review_bad` and skipped (the run goes on).
+
 Python 3.9 syntax. Glue runs this file as the script; `glue/`, `kg/`, `rqa_common` and
 `config/` come in the bundle zip of `--extra-py-files` (`ensure_bundle_root` unpacks config/).
 """
@@ -264,6 +272,30 @@ def read_reviews(store: ObjectStore, run_id: str) -> dict[str, list[dict[str, An
                 row = json.loads(line)
                 out.setdefault(str(row.get("doc_id") or ""), []).append(row)
     return out
+
+
+COLLECT_REVIEW_FILE = "review.jsonl"
+CRAWL_PREFIX = "staging/crawl/"  # s3keys.staging_prefix("crawl", run) without the run
+
+
+def read_collect_reviews(store: ObjectStore) -> tuple[list[dict[str, Any]], int]:
+    """(lines, bad): every `staging/crawl/run_id=*/review.jsonl` line still in staging."""
+    lines: list[dict[str, Any]] = []
+    bad = 0
+    for key in sorted(store.list(CRAWL_PREFIX)):
+        if not key.endswith("/" + COLLECT_REVIEW_FILE):
+            continue
+        for text in store.get(key).decode("utf-8").splitlines():
+            if not text.strip():
+                continue
+            try:
+                row = json.loads(text)
+                D.review_params(row)
+            except (ValueError, InvalidError, AttributeError):
+                bad += 1
+                continue
+            lines.append(row)
+    return lines, bad
 
 
 def is_held(r: Mapping[str, Any]) -> bool:
@@ -833,6 +865,8 @@ def empty_summary() -> dict[str, Any]:
         "n_closed_edges": 0,
         "n_clauses_invalidated": 0,
         "n_review": 0,
+        "n_collect_review": 0,  # Q15: collect review lines offered to review.item (D-170)
+        "collect_review_bad": 0,
         "n_changes": 0,
         "revisions": [],
         "compare_missing": [],
@@ -905,6 +939,12 @@ def finish_abox(args: Args, deps: Deps, state: RunState) -> None:
         _count_kinds(state, leftover)
         with deps.sql.transaction() as tx:
             state.summary["n_review"] += D.insert_reviews(tx, leftover, deps.limits.batch_rows)
+    collect_lines, bad = read_collect_reviews(deps.store)  # Q15 (D-170)
+    state.summary["collect_review_bad"] = bad
+    state.summary["n_collect_review"] = len(collect_lines)
+    if collect_lines:
+        with deps.sql.transaction() as tx:
+            D.insert_reviews(tx, collect_lines, deps.limits.batch_rows)
     gate = state.summary["gate"] = G.empty_gate(args.allow_shrink)
     # Q10 (08 11.2): every label and the Q10 keys when the KG context is loaded
     build = A.presence if deps.kg is None else KL.presence

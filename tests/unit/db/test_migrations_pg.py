@@ -87,6 +87,11 @@ def test_apply_rollback_reapply(clean: Any) -> None:
     assert not _priv(pg, "rqa_logwriter", "review.item", "SELECT")
     assert not _priv(pg, "rqa_logwriter", "review.item", "UPDATE")
     assert not _priv(pg, "rqa_logwriter", "review.decision", "INSERT")
+    # Q19 (0170): rqa_app reads and adds pattern decisions, never changes them (D-090)
+    assert _priv(pg, "rqa_app", "app.pattern_decision", "SELECT")
+    assert _priv(pg, "rqa_app", "app.pattern_decision", "INSERT")
+    assert not _priv(pg, "rqa_app", "app.pattern_decision", "UPDATE")
+    assert not _priv(pg, "rqa_app", "app.pattern_decision", "DELETE")
 
     assert migrate.rollback(pg, migrations).rolled_back == versions[::-1]
     assert _schemas(pg) == set()
