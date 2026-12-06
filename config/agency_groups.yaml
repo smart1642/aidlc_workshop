@@ -2,3 +2,12 @@
 # Keys are group names, values are `source` codes of config/sources.yaml (the loader checks them).
 KR: [LAW, MFDS]
 EU: [EC, EMA]
+
+# Words that name a doc_type in a question (09-retrieval-agent.md 2.2). search_clauses keeps a
+# `filter.doc_type` value only when the query holds one of its words. Not a group.
+doc_type_terms:
+  regulation: [규정, 법률, 시행령, 시행규칙, 고시, regulation, act, rule, cfr]
+  guidance: [가이던스, 안내서, 민원인 안내서, guidance]
+  guideline: [가이드라인, 지침, 지침서, guideline]
+  annex: [부록, 별표, 별첨, annex, appendix]
+  webpage: [웹페이지, 홈페이지, webpage, web page]

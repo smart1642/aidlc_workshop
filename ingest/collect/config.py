@@ -27,6 +27,7 @@ from . import PRODUCT
 SOURCES_FILE = "config/sources.yaml"
 SCHEMA_FILE = "contracts/sources.schema.json"
 AGENCY_GROUPS_FILE = "config/agency_groups.yaml"
+DOC_TYPE_TERMS_KEY = "doc_type_terms"
 DOMESTIC_SOURCES = frozenset({"LAW", "MFDS"})  # lang default ko (06 6.1)
 
 
@@ -186,6 +187,8 @@ def load_agency_groups(cfg: SourcesConfig, path: Path | None = None) -> dict[str
         raise ConfigError(path.name + ": must map group names to lists of sources")
     groups: dict[str, list[str]] = {}
     for name, codes in data.items():
+        if name == DOC_TYPE_TERMS_KEY:  # search_clauses words, not a group (P06)
+            continue
         if not isinstance(codes, Sequence) or isinstance(codes, str) or not codes:
             raise ConfigError(path.name + ": group " + str(name) + " needs a list of sources")
         unknown = [c for c in codes if c not in cfg.sources]
