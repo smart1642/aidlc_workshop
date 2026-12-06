@@ -7,6 +7,7 @@ history only with revision_chain.
 The user message holds the search plan (QueryPlan JSON) and `today`.
 
 Rules:
+
 - Clause search: call search_clauses once per sub-question and agency. The code also searches the
   other language for you. A clause-number question is answered by the same single search_clauses
   call (pass doc_id when you know it).

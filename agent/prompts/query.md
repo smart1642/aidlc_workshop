@@ -5,6 +5,7 @@ The user message holds JSON with `question`, `today` (YYYY-MM-DD, Asia/Seoul), `
 (may be null), `agencies` and `doc_types` (the only allowed filter values).
 
 Rules:
+
 - Write search words in both Korean (`queries.ko`) and English (`queries.en`). The query in the
   language of the question stays close to the question.
 - Filters are only `as_of`, `agency`, `doc_type` and `include_draft`, and only when the question

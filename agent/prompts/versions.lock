@@ -1,14 +1,14 @@
 {
   "query.md": {
     "version": "query@1",
-    "sha256": "sha256:469bfac8da61e1726dca5b900e3d761f2988b2d7a932f09f4ab1c891c5cdd28c"
+    "sha256": "sha256:b64ffb6386d3e3565d5f4684bcedbd15173eb65a1d3cb80d0c41e3ef1cfa480b"
   },
   "router.md": {
     "version": "router@1",
-    "sha256": "sha256:ba88913b00f921b56ae0efd844d33908ef557be7ac56a570fea5d05c60cd96d9"
+    "sha256": "sha256:2d19d6888ee641b5997daea2c3543b1984e3bc737e6a25931d4d3bcb5bbb2c8b"
   },
   "compose.md": {
     "version": "compose@1",
-    "sha256": "sha256:424a74b56d887bf6710a712882174bdb43d379b3bdc8d122da1d510f46362344"
+    "sha256": "sha256:74c735d1d52331568b355f05997236b4e30345b66795cad3e8d1dc13591931e2"
   }
 }
