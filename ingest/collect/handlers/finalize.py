@@ -220,7 +220,8 @@ def build_summary(
     auto = [
         r
         for r in results
-        if (r.get("fetch_route") in AUTO_ROUTES or r.get("hub_auto")) and not r.get("dup_of")
+        if (r.get("fetch_route") in AUTO_ROUTES or r.get("hub_auto") or r.get("browser_auto"))
+        and not r.get("dup_of")
     ]
     auto_ok = sum(1 for r in auto if r["status"] in OK_STATUSES)
     in_raw = sorted(
@@ -265,6 +266,7 @@ def build_summary(
     if dropped:
         warnings.append("file size dropped under size.drop_ratio: " + ", ".join(dropped))
     hub_rows = [r for r in firsts if r.get("fetch_route") in HUB_ROUTES]
+    browser_rows = [r for r in firsts if r.get("fetch_route") == "browser"]
     return {
         "run_id": data["run_id"],
         "result_code": result_code,
@@ -305,6 +307,14 @@ def build_summary(
             "auto": sum(1 for r in hub_rows if r.get("hub_auto")),
             "ok": sum(1 for r in hub_rows if r.get("hub_auto") and r["status"] in OK_STATUSES),
             "mapping_missing": sum(1 for r in hub_rows if r.get("reason") == R.HUB_MAPPING_MISSING),
+        },
+        "browser": {
+            "rows": len(browser_rows),
+            "auto": sum(1 for r in browser_rows if r.get("browser_auto")),
+            "ok": sum(
+                1 for r in browser_rows if r.get("browser_auto") and r["status"] in OK_STATUSES
+            ),
+            "rendered_again": sum(1 for r in firsts if r.get("rendered_again")),
         },
         "warnings": warnings,
     }
@@ -388,6 +398,22 @@ def summary_md(s: Mapping[str, Any]) -> str:
             + str(hub["ok"])
             + "건 · 매칭 실패(hub_mapping_missing) "
             + str(hub["mapping_missing"])
+            + "건",
+        ]
+    browser = s.get("browser") or {}
+    if browser.get("rows") or browser.get("rendered_again"):
+        lines += [
+            "",
+            "## 브라우저 수집 (Q03)",
+            "",
+            "- browser 행 "
+            + str(browser["rows"])
+            + "건 중 자동 "
+            + str(browser["auto"])
+            + "건 · 성공 "
+            + str(browser["ok"])
+            + "건 · 짧은 HTML을 브라우저로 다시 받은 행 "
+            + str(browser["rendered_again"])
             + "건",
         ]
     if s.get("review_items"):

@@ -9,7 +9,8 @@
 - Keys of later cards are added by those cards (P01 reads only what its stacks use; P02 adds
   `map_concurrency` and `collector_contact` — the User-Agent contact, passed with -c only and
   never committed, D-028; P06 adds `runtime_idle_seconds`, `runtime_max_lifetime_seconds` and
-  `cognito_domain_prefix`).
+  `cognito_domain_prefix`; Q03 adds `browser_memory_mb` — 2048, raised to 4096 if Chromium runs
+  out of memory, 06-collect-dates.md 14.3).
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ REGION_DEFAULT = "ap-northeast-2"
 RERANK_REGION_DEFAULT = "ap-northeast-1"  # Q11: Rerank only (13 2.1 `rerank_region`)
 # Phase 1 during P00~P09; the first Q card (Q01) raised the default to 2 (14-delivery-plan.md 3.3).
 PHASE_DEFAULT = 2
+# rqa-collect-browser memory (Q03, 06 14.3): 2 GB, 4 GB when Chromium runs out (H-42)
+BROWSER_MEMORY_MB = (2048, 3008, 4096)
 ACCOUNT_RE = re.compile(r"^\d{12}$")
 REGION_RE = re.compile(r"^[a-z]{2}(-[a-z]+)+-\d$")
 # Cognito domain prefix: lower case letters, digits and hyphens, no reserved words.
@@ -276,6 +279,7 @@ class Ctx:
     web_reserved_concurrency: int = 10
     web_origin: str = ""
     rerank_region: str = RERANK_REGION_DEFAULT
+    browser_memory_mb: int = 2048
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> Ctx:
@@ -340,6 +344,9 @@ class Ctx:
             raise ContextError(
                 "context `rerank_region` is not a region name: " + repr(rerank_region)
             )
+        browser_memory = _int(raw, "browser_memory_mb", 2048)
+        if browser_memory not in BROWSER_MEMORY_MB:
+            raise ContextError("browser_memory_mb must be 2048, 3008 or 4096")
         engine = _text(raw, "aurora_engine_version", "16.6")
         if not re.match(r"^\d+\.\d+$", engine):
             raise ContextError("aurora_engine_version must look like 16.6")
@@ -369,6 +376,7 @@ class Ctx:
             web_reserved_concurrency=web_concurrency,
             web_origin=web_origin,
             rerank_region=rerank_region,
+            browser_memory_mb=browser_memory,
         )
 
     @classmethod

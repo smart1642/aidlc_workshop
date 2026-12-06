@@ -78,6 +78,13 @@ collect:
   shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
   shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
   host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
+  # [2차] Q03 (06 14.3, Lambda rqa-collect-browser, D-139)
+  browser_nav_timeout_s: 30     # page.goto until DOMContentLoaded; over -> ERROR(browser_error)
+  browser_wait_for_timeout_s: 15  # fetch.wait_for attached; over -> ERROR(browser_wait_timeout)
+  browser_idle_timeout_s: 5     # without wait_for: network idle at most this long, then read
+  browser_max_html_bytes: 10485760  # rendered HTML over this -> ERROR(browser_page_too_large)
+  browser_max_payload_bytes: 200000  # gzip + base64 HTML in the state (Step Functions 256 KiB)
+  browser_retry_min_chars: 200  # http HTML body text under this -> rendered again (14.2 · 14.3)
 
 reason:
   # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.

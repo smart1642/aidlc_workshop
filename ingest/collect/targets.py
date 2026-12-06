@@ -94,19 +94,26 @@ class Targets:
         return [i for i in self.items if i.get("skip")]
 
 
-def build_targets(cfg: SourcesConfig, rows: Sequence[Mapping[str, str]]) -> Targets:
-    """Document items of 6.1. Errors (unknown source, version_of without a row) raise."""
+def build_targets(
+    cfg: SourcesConfig, rows: Sequence[Mapping[str, str]], *, browser: bool = False
+) -> Targets:
+    """Document items of 6.1. Errors (unknown source, version_of without a row) raise.
+
+    `browser`: the browser Lambda is deployed (feature playwright, Q03 14.3). Off, browser rows
+    stay `skip: manual_required` as in the 1st phase."""
     cfg.check_input(rows)
     out = Targets(rows=[dict(r) for r in rows])
     for row in rows:
         if row.get("dup_of"):
             out.dups.append({"site_code": row["site_code"], "dup_of": row["dup_of"]})
             continue
-        out.items.append(item_for(cfg, row))
+        out.items.append(item_for(cfg, row, browser=browser))
     return out
 
 
-def item_for(cfg: SourcesConfig, row: Mapping[str, str]) -> dict[str, Any]:
+def item_for(
+    cfg: SourcesConfig, row: Mapping[str, str], *, browser: bool = False
+) -> dict[str, Any]:
     source = row["source"]
     src = cfg.source(source)
     doc = cfg.docs_by_site.get(row["site_code"])
@@ -126,10 +133,15 @@ def item_for(cfg: SourcesConfig, row: Mapping[str, str]) -> dict[str, Any]:
     merged = cfg.doc_cfg(source, doc)
     route = row.get("fetch", "")
     direct = (doc or {}).get("url")
-    browser = bool(((doc or {}).get("fetch") or {}).get("browser"))
+    fetch = dict((doc or {}).get("fetch") or {})
+    browser_doc = bool(fetch.get("browser"))
+    # Q03 (14.3): a document row fetch.browser, or an input row `browser` without a direct URL
+    wants_browser = browser_doc or (route == FetchRoute.BROWSER.value and not direct)
     skip = api_kind = None
-    if browser:
+    if wants_browser and not browser:  # feature playwright off: the 1st-phase manual route
         skip, effective = R.MANUAL_REQUIRED, FetchRoute.BROWSER.value
+    elif wants_browser:
+        effective = FetchRoute.BROWSER.value
     elif direct:
         effective = FetchRoute.HTTP.value  # D-029: a direct URL beats the manual route
     elif route in API_KIND:
@@ -159,7 +171,12 @@ def item_for(cfg: SourcesConfig, row: Mapping[str, str]) -> dict[str, Any]:
         "link_pattern": (merged.get("match") or {}).get("link_pattern"),
         "api_kind": api_kind,
         "api_params": (doc or {}).get("api_params"),
-        "fetch_browser": browser,
+        "fetch_browser": browser_doc,
+        "fetch_wait_for": fetch.get("wait_for"),
+        "fetch_main_link": fetch.get("main_link"),
+        "fetch_version": fetch.get("version"),
+        # 14.2 · 14.3: an http HTML body with too little text is rendered again by the browser
+        "browser_retry": browser and effective == FetchRoute.HTTP.value and not skip,
         "expected_clauses": (doc or {}).get("expected_clauses"),
         "skip": skip,
         "hub": dict(merged["hub"]) if effective in HUB_ROUTES and not skip and not direct else None,

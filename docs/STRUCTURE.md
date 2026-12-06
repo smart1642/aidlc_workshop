@@ -52,7 +52,7 @@ aidlc_workshop/
 ├── tests/                         ← unit/(P00부터) · fixtures/ · golden/(골든셋·스키마, P08 · 파싱 골든 사례, Q07) · live/(수동)
 ├── infra/cdk/                     ← CDK 앱: RqaSecurity · RqaNetwork · RqaData (P01) · RqaIngest 수집 (P02) · KB · 적재 SF · Glue (P05) · RqaAgent Runtime · Cognito (P06) · RqaWeb (P07), 배포 순서는 infra/cdk/README.md
 ├── db/migrations/                 ← Aurora DDL + 짝 _rollback.sql (P01)
-├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02) · rqa-ingest ASL (P05) · 사유 요약 Lambda·프롬프트 (Q01) · 가짜 개정 규칙 guards (Q02)
+├── ingest/collect/ · ingest/sfn/  ← 수집 Lambda 4개 · CLI · 손 넣기 · rqa-collect ASL (P02) · rqa-ingest ASL (P05) · 사유 요약 Lambda·프롬프트 (Q01) · 가짜 개정 규칙 guards (Q02) · 브라우저 수집 browser/·Dockerfile (Q03)
 ├── ingest/manifest/               ← 매니페스트 검사 Lambda (P05)
 ├── ingest/compare/                ← Map B 조항 비교 Lambda · 프롬프트 (Q08)
 ├── ingest/parse/                  ← 파싱: 어댑터 · 조항 분할 · 품질 보고 · 로컬 CLI · 컨테이너 정의 (P04) · 스캔 OCR·표 규칙 (Q06) · 대체 경로 (Q07)

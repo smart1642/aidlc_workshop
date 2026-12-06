@@ -73,6 +73,7 @@ engine-smoke: ## kordoc from ingest/parse/package-lock.json on the local Node + 
 build-images: ## arm64 container images, tag :local (people only; RIE smoke in docs/guide/make.md)
 	docker buildx build --platform linux/arm64 --load -f ingest/parse/Dockerfile -t rqa-parse-lambda:local .
 	docker buildx build --platform linux/arm64 --load -f web/api/Dockerfile -t rqa-web-api:local .
+	docker buildx build --platform linux/arm64 --load -f ingest/collect/browser/Dockerfile -t rqa-collect-browser:local .
 
 synth: build-lambdas ## cdk synth of every stack with a fake account (no AWS call), cdk-nag warn-only
 	cd infra/cdk && npm ci --no-audit --no-fund --silent && npx cdk synth -q \
