@@ -1,4 +1,4 @@
-# Project documents only (scripts/lint-md.sh). Excluded: the AI-DLC runtime (.claude/), its outputs (aidlc/) and the
+# Project documents only (scripts/lint-md.sh). Excluded: the
 # received design inputs under inputs/<folder>/ (kept as received, AGENTS.md 1); inputs/README.md is checked.
 config:
   default: true
@@ -10,7 +10,5 @@ config:
   MD036: false # emphasis lines allowed
   MD060: false # table alignment style not enforced
 ignores:
-  - ".claude/**"
-  - "aidlc/**"
   - "inputs/*/**"
   - "node_modules/**"

@@ -26,7 +26,7 @@ git switch -c feat/p00-kickoff          # <종류>/<작업 ID>-<이름> (CONTRIB
 
 ```bash
 git add <파일>
-git commit -m "aidlc(p00-kickoff): requirements 승인"
+git commit -m "feat(p00-kickoff): 저장소 뼈대 추가"
 git push -u origin HEAD                 # 처음 한 번, 그다음은 git push
 ```
 
@@ -58,7 +58,7 @@ bash scripts/check-policy.sh && bash scripts/lint-md.sh
 git push origin HEAD:develop
 ```
 
-- 기능·AI-DLC 작업은 PR로([`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3). P00 뒤에는 두 검사 대신 `make check` 하나.
+- 기능 작업은 PR로([`CONTRIBUTING.md`](../../CONTRIBUTING.md) 2.3). P00 뒤에는 두 검사 대신 `make check` 하나.
 
 ## 6. 릴리즈
 

@@ -1,15 +1,24 @@
 # HANDOFF — 내가 확인·설정할 것
 
-> 매번 보는 문서 2개 중 하나(**확인할 것**). 정할 것은 [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)(지금 없음).
+> 매번 보는 문서 2개 중 하나(**확인할 것**). 정할 것은 [`DECISIONS-NEEDED.md`](DECISIONS-NEEDED.md)(DN-73 1건).
 > 모양: `- [ ] **H-nn 이름** — 할 일 → ✔ 끝났다는 신호`. `[x]` 끝 · `[ ]` 아직. 번호는 재사용하지 않는다.
 > AWS·사이트 동작은 클라우드 세션이 확인하지 않았다. 리포 설정 상태는 마지막 확인 기준(GitHub API).
 
 ## 0. 지금 할 일 (개발 시작까지)
 
-1. 리포 설정: H-03 · H-04 · H-05
-2. 내 PC: H-06 · H-08
+1. 리포 분리 마무리: H-52 · H-53, 리포 설정: H-03 · H-04 · H-05
+2. 내 PC: H-06
 3. 훑어보기: H-14 (그리고 H-10)
 4. 첫 작업 시작: H-12
+
+## 0.1 리포 분리 마무리 (D-105)
+
+> a = 이 리포(AI-DLC 없음), b = 비공개 `smart1642/rqa-aidlc`(AI-DLC). b는 만들어졌고 `main`·`develop`이 올라가 있음(클라우드 세션 확인). 아래는 세션 프록시가 막아 내가 할 것.
+
+- [ ] **H-52 고정 태그 push** — 로컬에서 `git fetch origin && git tag -a design-baseline-v1 ed4c28f -m "Design baseline frozen before repo split"` → `git push origin design-baseline-v1` → b clone에서도 같은 커밋에 태그 push → ✔ 두 리포 Tags에 `design-baseline-v1`(커밋 `ed4c28f`)
+- [ ] **H-53 b 기본 브랜치** — b(`rqa-aidlc`) Settings → General → Default branch를 `develop`으로 → ✔ b 첫 화면이 `develop`. b 설정(ruleset 등)은 b의 HANDOFF대로
+- [ ] **H-54 a용 AWS 계정** — a·b는 AWS 계정을 따로 쓴다(D-105). a용 계정을 만들고 H-19~H-21은 그 계정에서 → ✔ a 배포 프로필이 b와 다른 계정을 가리킴
+- 참고: H-07·H-08(AI-DLC 설치·VS Code 첫 실행)은 a에서 없앰. b에서 한다.
 
 ## 1. 리포 시작
 
@@ -22,23 +31,21 @@
 ## 2. 내 PC 준비
 
 - [ ] **H-06 훅 켜기(clone마다)** — [git 명령 0절](docs/guide/git-commands.md#0-처음-한-번) → ✔ `git commit -m "test"`가 `commit-msg: FAIL`로 막힘
-- [x] **H-07 AI-DLC 2.11.3 설치** — 설치·커밋됨(`--doctor` 0 problems). 내 PC에는 bun만 있으면 됨
-- [ ] **H-08 VS Code에서 처음 켜기** — [AI-DLC 2절](docs/guide/aidlc-setup.md#2-vs-code에서-처음-켜기) → ✔ 훅 승인·재시작 뒤 `/aidlc --doctor` 오류 0
 - [x] **H-09 받은 설계 문서 넣기** — 공개용으로 [`inputs/`](inputs/README.md)·`config/`에 넣음(D-015 · D-016)
 
 ## 3. 개발 시작 전
 
 - [ ] **H-10 넣은 자료 훑어보기** — [`inputs/README.md` 3절](inputs/README.md#3-공개용-정리-d-016)의 바꾼 코드·칸 이름 → ✔ 어색한 말이 없음(있으면 알려 주기)
 - [x] **H-11 CI gitleaks 첫 실행** — PR #2와 `develop`에서 `policy` 초록
-- [ ] **H-12 첫 작업(P00) 시작** — H-14 뒤에 `git pull` → `git switch -c feat/p00-kickoff` → VS Code에서 [`14-delivery-plan.md` 9절](agent-docs/design/14-delivery-plan.md) P00 시작 문구로 `/aidlc --scope classic …` → ✔ 기준선이 답한 것은 다시 묻지 않고 P00 계획이 나옴
+- [ ] **H-12 첫 작업(P00) 시작** — H-14 뒤에 Claude Code 세션(클라우드 또는 로컬)에서 "P00 계획 보여줘" → ✔ 기준선이 답한 것은 다시 묻지 않는 P00 계획이 나옴([`AGENTS.md`](AGENTS.md) 6절 ①의 항목이 다 있음)
 - [ ] **H-13 골든셋 날짜 다시 확인** — 받은 골든셋 기준일 2026-12-04, `verified=draft` 2건은 브라우저로 채움([골든셋 README 6절](inputs/golden/v0.1/README_golden_v0.1.md)) → ✔ 평가(P08) 전에 확인(H-36과 함께)
 - [ ] **H-14 설계 훑어보기** — [`docs/overview.md`](docs/overview.md) → 필요하면 기준선 `01`(범위) · `03`(구성) · `14`(순서) · `17`(실험) → [`DECISIONS-NEEDED.md` 2.1절](DECISIONS-NEEDED.md#21-추천대로-정했지만-한-번-볼-만한-것)(한 번 볼 만한 결정) → ✔ 범위·순서·스택에 이견 없음(있으면 D-번호로 알려 주기)
 - [x] **H-15 남은 결정 3건** — 닫힘: DN-14 → D-099(내가 선택) · DN-71 → D-100 · DN-72 → D-101
 
 ## 4. 1차 (P00~P09)
 
-- [ ] **H-16 P00 게이트** — 질문·게이트에 직접 답·승인(스택은 확인만, 버전 핀·`team.md` 실천 규칙 확정). 첫 실행에서 `/aidlc --status`로 Guard Policy를 보고 기본(off) 유지 또는 `--guard-policy strict` 선택(`14-delivery-plan.md` 9.1) → ✔ `memory/team.md`가 생기고 `make check`가 통과하는 P00 PR이 열림
-- [ ] **H-17 작업마다** — `/aidlc --scope <추천 scope>` 질문·게이트·승인 → PR 확인·머지 → ✔ CI 초록, diff 전체를 한 번 읽음, 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것) 확인
+- [ ] **H-16 P00 계획 승인·구현 지시** — 계획을 읽고 승인 → 구현 지시(스택은 확인만, 버전 핀 확정) → ✔ `make check`가 통과하는 P00 PR이 열림
+- [ ] **H-17 작업마다** — 계획 승인 → 구현 지시 → PR 확인 → 머지 지시([`AGENTS.md`](AGENTS.md) 6절) → ✔ CI 초록, diff 전체를 한 번 읽음, 보고 4칸(한 일 / 못 한 일 / 설계와 다르게 한 곳 / 다음에 넘길 것) 확인. 실행·배포는 내가
 - [ ] **H-18 새 CI 잡을 필수 체크에** — P00 뒤 `build-test`·`py39`, P01 뒤 `pg`, P07 뒤 `web` → ✔ ruleset 필수 체크와 `ci.yml` 잡 이름이 같음
 - [ ] **H-19 AWS 계정 준비(P01 뒤, 첫 배포 전)** — 루트 MFA · 플랜 확인 · Budgets 월 20·50·100 USD 알람(실제 + 예측, 크레딧·환불 제외) → ✔ 알람 3개 있음, 프리 플랜이면 유료 전환 여부 확인
 - [ ] **H-20 로그인(첫 배포 전)** — IAM Identity Center · `aws configure sso --profile rqa` → ✔ `aws sts get-caller-identity`가 계정을 반환(계정 값은 리포에 쓰지 않음)

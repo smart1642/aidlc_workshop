@@ -25,7 +25,7 @@
 
 ## 3. 만드는 순서
 
-작업 하나 = AI-DLC intent 하나 = 브랜치 하나 = PR 하나. 자세한 카드·의존은 [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md).
+작업 하나 = 브랜치 하나 = PR 하나. 흐름은 계획 보고 → 내 승인 → 구현 지시 → PR → 머지 지시(D-106). 자세한 카드·의존은 [`14-delivery-plan.md`](../agent-docs/design/14-delivery-plan.md).
 
 ### 3.1 1차 P00~P09 → `v0.1.0`
 
@@ -60,7 +60,7 @@
 
 | 언제 | 할 일 |
 | --- | --- |
-| 작업마다 | VS Code에서 `/aidlc` 질문·게이트에 답·승인 → PR 확인·머지 (에이전트는 대신 승인하지 않음) |
+| 작업마다 | 에이전트의 계획 확인·승인 → 구현 지시 → PR 확인 → 머지 지시 (에이전트는 대신 승인하지 않음, D-106) |
 | 배포할 때 | 내 PC(WSL)에서 `make deploy` → 확인 → `make pause` (에이전트는 AWS를 호출·배포하지 않음) |
 | 정해진 시점 | 계정 준비·키·골든셋 검수·사이트 이용 조건 확인 등 — [`HANDOFF.md`](../HANDOFF.md) H-번호 |
 

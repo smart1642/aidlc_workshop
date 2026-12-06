@@ -1,10 +1,18 @@
 # DECISIONS — 결정 기록
 
-> 번호는 재사용하지 않는다. 본문은 당시 기록이라 고치지 않고, 뒤 결정으로 바뀐 것은 **상태** 칸에 `대체(D-nnn)`·`보정(D-nnn)`으로 표시. 사람이 정할 것은 [`DECISIONS-NEEDED.md`](../DECISIONS-NEEDED.md)에서 정해진 뒤 옮긴다. ID 규칙은 [`design/00-conventions.md`](design/00-conventions.md)(D-020).
+> **이 리포(a)는 2026-12-06 리포 분리(D-105)로 새로 쓴 결정 기록이다.** 분리 전 전체 기록(당시 그대로)은 [`archive/agent-docs/DECISIONS.md`](../archive/agent-docs/DECISIONS.md), AI-DLC로 개발하는 쪽은 비공개 리포 `smart1642/rqa-aidlc`(b)를 본다.
+> 번호는 옛 기록과 이어 쓰고 재사용하지 않는다(기준선 문서가 `D-nnn`으로 가리키므로 번호를 바꾸지 않는다). 옛 기록에서 대체된 결정(D-001 · D-004 · D-006 · D-013)은 이 파일에 옮기지 않았다. 이 파일 안에서 뒤 결정으로 바뀐 것은 **상태** 칸에 `대체(D-nnn)`·`보정(D-nnn)`으로 표시한다. 사람이 정할 것은 [`DECISIONS-NEEDED.md`](../DECISIONS-NEEDED.md)에서 정해진 뒤 옮긴다. ID 규칙은 [`design/00-conventions.md`](design/00-conventions.md)(D-020).
 > 출처: **사람** = 동률 지시, **초안** = 옛 초안 브랜치 `claude/gallant-allen-profey`, **형제** = aidlc-poc·agent-dev 규칙, **에이전트** = 애매해서 최신 관행으로 정함(사람 반대 시 바꿈).
-> D-001~D-012는 이 세션 첫 판(4인 협업 전제, 커밋 `b6f3ce9`)에서 정했고 D-013으로 1인·v2 전제에 맞게 보정했다. 4인 안 전체는 [`archive/team-plan-aidlc-v1-kiro.md`](../archive/team-plan-aidlc-v1-kiro.md).
-> D-099~D-103은 2차 재검토(사람 지시 "전체 설계 리뷰, 꼭 정할 것만 빼고 추천대로")에서 정했다. D-099는 사람이 직접 고른 값이고 남은 사람 결정(DN)은 없다.
+> D-099~D-103은 2차 재검토(사람 지시 "전체 설계 리뷰, 꼭 정할 것만 빼고 추천대로")에서 정했다. D-099는 사람이 직접 고른 값이다.
 > D-022~D-098은 사람 지시 "꼭 정할 것만 빼고 추천대로"(D-019)로 한 번에 확정한 **설계 결정**이다. 값의 정본은 "정본 문서" 칸의 기준선 문서이고, 이 표는 찾기용 한 줄이다. 다르게 하고 싶으면 D-번호로 알려 주면 새 D-번호로 바꾼다.
+
+## 0. 현재 전제 (D-105~D-107)
+
+| D | 결정 | 이유 | 출처 | 상태 |
+| --- | --- | --- | --- | --- |
+| **D-105** | **리포 분리.** 같은 출발점(`develop` 커밋 `ed4c28f`, 태그 `design-baseline-v1`)에서 ① **a = 이 리포(`aidlc_workshop`, Public)**: AI-DLC 없이 Claude Code로 개발 ② **b = `smart1642/rqa-aidlc`(비공개, 기록 전체 복제)**: AI-DLC v2로 개발. a에서는 AI-DLC 런타임(`.claude/`·`aidlc/`)·설치 안내·intent·scope·게이트 규칙을 뺀다(설치 안내는 `archive/docs/guide/aidlc-setup.md`). **설계 고정**: 기능·계약·범위·순서·스택 등 전체 방향은 두 리포 모두 기준선 그대로, 리포마다 다른 것은 환경(AWS 계정·개발 도구·진행 방식)뿐이고 각 리포 결정으로 덧붙인다. 설계 기준선(`agent-docs/design/`)은 a의 **유일한 정본**(옛 "intent 설계 산출물이 정본" 규칙은 a에 없음). AWS 계정은 a·b 따로, 리전은 둘 다 서울(리랭크만 도쿄) 그대로 — 해외 리전은 국내 규제 사이트(법제처·식약처)가 해외 클라우드 IP를 막는 것으로 보이고(이 세션 미국 IP에서 연결 실패), 해외 전용 기능은 실험·이미 뺀 기능뿐이라 택하지 않음. 커밋 type에서 `aidlc`를 뺀다(12종). 두 리포의 비용·모델·품질을 견주지 않는다 | 같은 설계를 두 방식으로 따로 개발. 산출물이 섞이지 않게 | 사람 | |
+| **D-106** | **a의 작업 흐름**: 카드 하나마다 ① 에이전트가 계획(목표·파일·테스트·기준선과 다른 곳·사람이 정할 것·사람이 할 일)을 보임 ② 사람 승인 ③ 사람이 구현 지시 ④ 에이전트 구현·테스트·PR ⑤ 사람이 지시하면 에이전트가 Squash 머지 ⑥ 실행(로컬 실행·배포·배포 확인)은 사람. 에이전트의 배포·실행 범위는 DN-73. 정본 `AGENTS.md` 6절 | AI-DLC 게이트 대신 사람 승인 지점 2곳(계획·구현 지시) | 사람 | |
+| **D-107** | **코드·테스트 규칙을 `AGENTS.md` 8절로 옮김**(옛 AI-DLC `org.md` Testing Posture·`phases/construction.md`): test-after · 줄 커버리지 80%·CI 통과 · 정상 + 오류·경계 2개 이상 · `assert True` 금지 · 빈 stub 금지 · 경계 오류 처리 · 비밀은 환경 변수·SSM | 기준선(`15-test-strategy.md`)이 이 규칙을 AI-DLC 파일로 가리켰음 | 사람 | |
 
 ## 색인
 
@@ -12,12 +20,12 @@
 
 | 주제 | D-번호 |
 | --- | --- |
-| 프로젝트 전제(1인·AI-DLC v2·Claude Code) | **013**, 001, 004 |
+| 프로젝트 전제(리포 분리·작업 흐름·코드 규칙) | **105**, **106**, **107** |
 | 제품(rqa)·받은 설계 묶음 | **015**, 016, 104 |
 | 설계 기준선(`agent-docs/design/`)·일괄 확정·ID 규칙 | **018**, **019**, **020**, 102, 103 |
 | 기술 스택·리포 뼈대·검사 | **021**, 022~027, 050 |
-| 브랜치·머지·보호 | 002, 005, 006 |
-| 커밋·PR | 003 |
+| 브랜치·머지·보호 | 002, 005 |
+| 커밋·PR | 003, 105 |
 | CI·검사·Dependabot | 007, 008, 009, 011, 025, 087, 088 |
 | 보안·공개 리포·권한 | 010, 014, **016**, **017**, 023, 053, 064, 065, 067, 079, 084, 086 |
 | 문서 구조·기록 | 012, 020, 024, **104** |
@@ -29,7 +37,7 @@
 | 웹 | 063~066, 085, 090, 096 |
 | 평가·수용 기준 | 036, 057, 067~070, 087, 094, 101 |
 | 배포·비용·운영 | 037, 086, 088, 089, 093, **100** |
-| 진행(AI-DLC)·순서·실험 | 071, 083, 091, 097, 098 |
+| 진행·순서·실험 | 071, 083, 091, 098, 106 |
 
 ### 작업별 (설계 결정이 처음 쓰이는 작업)
 
@@ -47,28 +55,24 @@
 | Q01~Q19 | 071(Q01) · 072·073(Q02) · 074(Q06) · 101(Q07) · 076(Q09) · 077~081(Q10) · 075·082(Q11) · 053·083(Q12) · 084(Q14) · 066·085(Q15) · 086~088(Q17) · 089(Q18) · 090(Q19) |
 | R·X | 091, 098 |
 
-## 1. 리포 운영 결정 (D-001~D-018 · D-104)
+## 1. 리포 운영 결정 (D-002~D-018 · D-104)
 
 | D | 결정 | 이유 | 출처 | 상태 |
 | --- | --- | --- | --- | --- |
-| D-001 | 팀 진행 = 개인 Inception ×4 → 통합 → 1인 1 Unit 병렬 → Build and Test | AI-DLC v1 1인 1세션 구조 | 초안 | 대체(D-013) |
 | D-002 | 브랜치: `main`·`develop`(기본) + `<종류>/<kebab>`(`feat·fix·design·refactor·test·cr·adopt·docs·chore`, `hotfix`는 main). `claude/`·`dependabot/` 이름 그대로 | 형제와 같은 접두사 + 커밋 type과 1:1 | 형제·에이전트 | 보정(D-013: `inception/` 삭제, develop 직접 push 허용) |
-| D-003 | 커밋: Conventional Commits, 한글 요약, type 13종(`feat fix aidlc docs design refactor perf test build ci chore revert release`). 게이트 승인마다 1커밋. `commit-msg` 훅 + CI가 PR 제목 검사 | Squash라 PR 제목 = `develop` 커밋 | 초안·형제·에이전트 | |
-| D-004 | AI-DLC v1.0.1, 확장 끔, Kiro Vibe | — | 초안 | 대체(D-013) |
+| D-003 | 커밋: Conventional Commits, 한글 요약, type 13종(`feat fix aidlc docs design refactor perf test build ci chore revert release`). 게이트 승인마다 1커밋. `commit-msg` 훅 + CI가 PR 제목 검사 | Squash라 PR 제목 = `develop` 커밋 | 초안·형제·에이전트 | 보정(D-105: type `aidlc` 삭제, "게이트 승인마다 1커밋" 없음) |
 | D-005 | 머지: 작업 → `develop` Squash, `develop` → `main`·hotfix Merge commit, rebase 끔, 자동 삭제·auto-merge 켬 | `develop` 기록 정리 + 두 브랜치 기록이 갈라지지 않게 | 초안·에이전트 | |
-| D-006 | 보호: ruleset. 승인 1 + Code Owner + 필수 체크, 관리자 "PR만" 우회 | — | 초안·에이전트 | 대체(D-013) |
 | D-007 | CI: 모든 PR(develop·main 대상)·수동, paths 필터 없음. 잡 `policy`(정책+Markdown), `pr-rules`(브랜치·제목) | Public이라 Actions 무제한 → 형제의 분 절약 규칙 불필요. 필수 체크는 항상 보고해야 함 | 형제·에이전트 | 보정(D-013: push는 develop만) |
 | D-008 | Dependabot: github-actions만, `develop` 대상, 월 07:00 KST, minor·patch 묶음. 앱 생태계는 스택 확정 뒤 | 형제와 같은 조용한 설정 | 형제 | |
-| D-009 | `scripts/check-policy.sh`(bash+git): `.env`, 비밀 패턴, 사내 폴더, AI-DLC 승인 우회 변수 대입, Action SHA 고정, write 권한 | 스택 무관하게 지금부터 | 형제 | 보정(D-013: Kiro 키 패턴 삭제, `.claude/` 런타임은 우회 변수 검사만 제외) |
+| D-009 | `scripts/check-policy.sh`(bash+git): `.env`, 비밀 패턴, 사내 폴더, AI-DLC 승인 우회 변수 대입, Action SHA 고정, write 권한 | 스택 무관하게 지금부터 | 형제 | 보정(D-013: Kiro 키 패턴 삭제, `.claude/` 런타임은 우회 변수 검사만 제외) · 보정(D-105: AI-DLC 승인 우회 변수 검사 삭제) |
 | D-010 | Public 운영: 회사 정보 금지, `SECURITY.md`(키 폐기 먼저), Secret scanning·Push protection·비공개 제보 | 이미 Public | 에이전트 | 확정(D-014) |
 | D-011 | `.nvmrc` 24.22.2(형제 node2shell 기준), Markdown 검사는 `markdownlint-cli2@0.24.2`를 npx로 | 스택 전 `package.json`을 만들지 않기 위해 | 형제·에이전트 | |
 | D-012 | 문서: 사람용(루트·`docs/`) / 에이전트용(`AGENTS.md`·`agent-docs/`) / 기록(`archive/`). 규칙 원천 `CONTRIBUTING.md`. 매번 보는 문서 `HANDOFF`·`DECISIONS-NEEDED` | 형제 문서 체계 | 형제 | 보정(D-013: Issue 양식·Unit 표 삭제) |
-| **D-013** | **1인 개인 프로젝트, AI-DLC v2(2.11.3, copy-runtime `runtime/claude`), VS Code + Claude Code, Kiro 안 씀.** 따라서: ① 협업 장치 삭제(CODEOWNERS·Issue 양식·Unit 표·`proposals/`·팀 절차·`merge=union`) ② `develop` 직접 push 허용(문서만·작은 수정, 형제 D-084 방식), 기능·intent는 PR ③ ruleset: `main` PR 필수(승인 0, Merge만, 필수 체크), `develop` 삭제·force push만 막음 ④ AI-DLC intent 하나 = 브랜치 하나 = PR 하나 ⑤ 런타임 `.claude/`는 공식 그대로 커밋, 산출물 `aidlc/spaces/default/intents/` 커밋, MCP 끔(`--mcp none`) ⑥ 4인 안은 `archive/team-plan-aidlc-v1-kiro.md` 한 장으로 | 사람 지시. 버전은 aidlc-poc와 같은 2.11.3(체크섬 고정). `--mcp none`은 외부 호출 금지 규칙과 맞춤 | 사람·형제·에이전트 | |
-| D-014 | 리포는 **Public 유지**(N-2). 사람 지시로 에이전트가 첫 설정을 대신 함: AI-DLC 2.11.3 설치(aidlc-poc vendor 타르볼, 체크섬 고정값 대조), `develop` 생성(git push), 첫 PR Squash 머지. 옛 초안 브랜치 삭제는 프록시가 막아 사람이(HANDOFF ⑤). 리포 설정(기본 브랜치·머지 옵션·ruleset·보안)은 클라우드 프록시가 막아 사람이 직접(HANDOFF ①③④) | 무료로 ruleset·Secret scanning·Actions 무제한. 회사 정보 금지 규칙으로 위험 관리 | 사람·에이전트 | |
+| D-014 | 리포는 **Public 유지**(N-2). 사람 지시로 에이전트가 첫 설정을 대신 함: AI-DLC 2.11.3 설치(aidlc-poc vendor 타르볼, 체크섬 고정값 대조), `develop` 생성(git push), 첫 PR Squash 머지. 옛 초안 브랜치 삭제는 프록시가 막아 사람이(HANDOFF ⑤). 리포 설정(기본 브랜치·머지 옵션·ruleset·보안)은 클라우드 프록시가 막아 사람이 직접(HANDOFF ①③④) | 무료로 ruleset·Secret scanning·Actions 무제한. 회사 정보 금지 규칙으로 위험 관리 | 사람·에이전트 | 보정(D-105: AI-DLC 런타임은 a에서 뺌, b에 있음) |
 | **D-015** | 이 리포에서 **rqa(외부 규제 문서 Q&A)**를 개발한다. 받은 설계 묶음 v10·골든셋 v0.1·14번 문서는 **참고 자료**로 `docs/inputs/`(design·prompts·reference·setup·golden·aidlc-v1·kickoff)에, 수집 대상 CSV는 설계 위치 그대로 루트 `config/`에. 받은 문서와 리포 정책이 다르면 리포 정책(차이표 `docs/inputs/README.md` 2절: 브랜치 `<종류>/<이름>`, `memory/project.md`, 설치 생략, `/aidlc`는 VS Code에서). rqa 규칙은 `AGENTS.md` 7절 + `memory/project.md`. 설계는 다른 세션(사람이 VS Code `/aidlc`) | 사람 지시 | 사람 | 보정(D-018: 설계 기준선은 클라우드 세션이 문서로 작성) · 보정(D-104: 받은 묶음 위치 `inputs/`) |
 | **D-016** | 받은 자료는 모두 공개 가능(사람 확인). 공개용 판으로 넣음: 기준 목록 코드는 `PUB-{출처}-{nnn}`로 통일(`config/targets_public.csv` 247행과 URL 1:1, 골든셋 생성 스크립트 재실행 결과 일치), 결과 CSV 17·18칸은 `ref_enfc`·`diff_vs_ref`, 옵션 `--ref-list`, 조직 내부를 가리키는 표현은 일반 용어로, 문서 속 경로는 `docs/inputs/…`로. 넣은 뒤로는 고치지 않음 | 사람 지시(공개용). 17·18칸 이름은 계약이지만 코드 전이라 지금 정함 | 사람·에이전트 | 보정(D-104: 위치 `inputs/`) |
 | **D-017** | 비밀 검사 강화: CI `policy`에 **gitleaks v8.30.1**(Go 모듈 프록시 `go install`, Go 체크섬 DB로 검증, 전체 git 기록 검사), `check-policy.sh`에 AWS 계정 ID 검사(ARN·account 키, 예시 `111111111111`·`123456789012`만 허용). `.gitignore`에 `cdk.context.json`·`cdk-outputs.json`·`aidlc.settings.local.json` | 받은 설계 13 §2(gitleaks 처음부터, 계정 ID 금지). 서드파티 Action·라이선스 키 없이. 버전은 Dependabot이 못 올려 손으로 | 에이전트 | |
-| **D-018** | **설계 기준선**을 `agent-docs/design/`(01~16 + README)에 둔다. 사람 지시로 클라우드 세션이 문서로 작성하고 `/aidlc`는 돌리지 않는다(intent·게이트·audit 없음, 사람 대신 답·승인 없음). 내용: 받은 묶음 v10을 판정 순서(리포 정책 → 13 → 14 → 판단 0절 → 12 → 03·04·05 → 나머지)로 풀어 이 리포 전제(1인·공개·AI-DLC v2·날짜 없음·1차+2차 → 3차)에 맞춘 것 + GraphRAG·에이전트 전문가 검토(보강안은 추천, 채택은 사람 — `DECISIONS-NEEDED.md`). 위상: intent를 시작할 때 첫 입력(받은 문서보다 먼저). 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent 산출물(`aidlc/`)이 그 intent의 정본이고 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다. 스택 전용 파일은 만들지 않는다(P00에서). 설계 단계별 PR 6개(요구사항·범위 → 아키텍처·데이터·계약 → 데이터 파이프라인 → GraphRAG·에이전트 → 웹·평가·인프라 → 구현 계획), 각각 `develop`에 Squash 머지 | 사람 지시("리포를 보고 전체 코드개발을 위한 설계, 설계 단계별 PR·머지"). 게이트를 대신 승인하지 않으면서 설계를 남기는 방법이고, `AGENTS.md` 4절이 설계를 에이전트용 문서(`agent-docs/`)에 두게 함 | 사람·에이전트 |보정(D-019: 보강안·남은 결정을 일괄 확정, 문서 01~17 + `00-conventions.md`) |
+| **D-018** | **설계 기준선**을 `agent-docs/design/`(01~16 + README)에 둔다. 사람 지시로 클라우드 세션이 문서로 작성하고 `/aidlc`는 돌리지 않는다(intent·게이트·audit 없음, 사람 대신 답·승인 없음). 내용: 받은 묶음 v10을 판정 순서(리포 정책 → 13 → 14 → 판단 0절 → 12 → 03·04·05 → 나머지)로 풀어 이 리포 전제(1인·공개·AI-DLC v2·날짜 없음·1차+2차 → 3차)에 맞춘 것 + GraphRAG·에이전트 전문가 검토(보강안은 추천, 채택은 사람 — `DECISIONS-NEEDED.md`). 위상: intent를 시작할 때 첫 입력(받은 문서보다 먼저). 계약 본문(DDL·JSON Schema)은 받은 03·04 그대로. intent 산출물(`aidlc/`)이 그 intent의 정본이고 기준선과 다르게 정해지면 같은 PR에서 기준선을 고친다. 스택 전용 파일은 만들지 않는다(P00에서). 설계 단계별 PR 6개(요구사항·범위 → 아키텍처·데이터·계약 → 데이터 파이프라인 → GraphRAG·에이전트 → 웹·평가·인프라 → 구현 계획), 각각 `develop`에 Squash 머지 | 사람 지시("리포를 보고 전체 코드개발을 위한 설계, 설계 단계별 PR·머지"). 게이트를 대신 승인하지 않으면서 설계를 남기는 방법이고, `AGENTS.md` 4절이 설계를 에이전트용 문서(`agent-docs/`)에 두게 함 | 사람·에이전트 | 보정(D-019: 보강안·남은 결정을 일괄 확정, 문서 01~17 + `00-conventions.md`) · 보정(D-105: a에서는 기준선이 유일한 정본, `/aidlc` 언급은 b 몫) |
 | D-104 | **받은 원본은 루트 `inputs/`에 보존**한다(옛 `docs/inputs/`에서 폴더째 `git mv`, 파일 내용은 그대로). `docs/`는 사람용 문서만, 사람용 rqa 요약 `docs/overview.md`를 둔다. 원본 안의 `docs/inputs/…` 경로는 `inputs/…`로 읽는다(`inputs/README.md` 0절) | 사람 지시 "처음 준 것 중 보존할 것은 폴더에 따로, 사람용 문서는 간결하게, 폴더·인덱스 정리". 받은 문서는 고치지 않으므로 안쪽 경로는 메모로 처리 | 사람 | |
 
 ## 2. 설계 방침 (D-019~D-021)
@@ -86,7 +90,7 @@
 | D | 언제부터 | 결정 | 정본 문서(`agent-docs/design/`) | 옛 ID | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | D-022 | P00 | 받은 04 목록 밖 스키마도 `contracts/`에 둔다(MINOR 덧붙임): `sources.schema.json`(P02) · `raw_meta.schema.json`(P02) · `query_plan.schema.json`(P06) · `clause_rules.schema.json`(P04) · `kb_metadata.schema.json`(P05). 골든셋 스키마는 `tests/golden/schema/` | `05-contracts.md` | DN-01 | |
-| D-023 | P00 | Claude Code 권한 초안은 개인 `.claude/settings.local.json`에만(커밋 안 함). `.claude/settings.json`은 고치지 않는다. `cdk diff·deploy·destroy`·`aws`는 허용 목록에 넣지 않는다 | `03-architecture.md` | DN-02 | |
+| D-023 | P00 | Claude Code 권한 초안은 개인 `.claude/settings.local.json`에만(커밋 안 함). `.claude/settings.json`은 고치지 않는다. `cdk diff·deploy·destroy`·`aws`는 허용 목록에 넣지 않는다 | `03-architecture.md` | DN-02 | 보정(D-105: a에는 공식 `.claude/settings.json`이 없다. 공유 권한 설정이 필요하면 새 D-번호로) |
 | D-024 | P00 | 운영 기록은 `docs/worklog.md` 하나(측정값·시작값 변경·실험 결과·배포 확인 수치). `metrics.md`·`playbook.md`는 만들지 않는다. 한 일은 `CHANGELOG.md`·`PROGRESS.md` | `14-delivery-plan.md` | DN-38 | |
 | D-025 | P00 | `make` 대상(P00): `sync`·`lint`·`fmt`·`typecheck`·`test`·`test-py39`·`contracts`·`synth`·`check`(= 전부 + `check-policy` + `lint-md`). 뒤 작업: `outputs`·`env`(P01, 사람) · `build-lambdas`(P02) · `build-images`(P04, 사람) · `check-gold`·`eval-qa`·`eval-dates`(P08) · `golden`(Q07) · 배포 수명 대상은 D-093. pytest 마커: `live`·`aws`·`golden`·`pg`·`py39`. `make test` = `-m "not live and not aws and not golden and not pg"`. CI는 기존 `ci.yml`에 잡을 더한다(`pr.yml` 안 만듦): `build-test`·`py39`(P00) · `pg`(P01) · `web`(P07) · 워크플로 `parse-ci.yml`(Q07) · `eval.yml`·`cd.yml`(Q17). CI 잡 추가는 P00 PR(`feat/p00-kickoff`)에서 한다 | `03-architecture.md` · `15-test-strategy.md` | DN-39 | |
 | D-026 | P00 | 넷 다 도입: ① 3.9 런타임 테스트 — uv 작업 공간 밖에서 `uv build --package rqa-common` → 3.9 venv + `common/constraints-glue.txt` → pytest(`make test-py39`, 잡 `py39`) ② 계약 원천은 스키마 파일(`contracts/*.schema.json`). 생성기는 두지 않고 스키마↔Pydantic 대조 테스트 4개 ③ `import-linter`로 폴더 import 방향 검사(`rqa_common` ← `kg` ← `tools`·`glue`·`ingest` ← `agent` ← `eval`, `web/api`는 `rqa_common`(+`tools` impl)) ④ `query_id`(FastAPI 발급)·`trace_id` 전파 | `03-architecture.md` · `15-test-strategy.md` | DN-40 | |
@@ -160,7 +164,7 @@
 | D-094 | P02·P08 | 1차 수용 기준 보정: S1 = 자동 대상 성공 수 + 직접 주소·`manual_put`으로 8개 층 충족(수집 자동화율을 기록) · S2 = "`status`가 `NEW`·`CHANGED`·`UNCHANGED`인 행은 날짜 또는 `check_needed`" · r@5 분모 = 정답 문서가 적재된 검증 문항(분모 수를 함께 적고 10 미만이면 참고값) · KB 스모크 = 기관 층화 표본 20개 중 19개 이상 자기 1위 | `01-requirements.md` · `14-delivery-plan.md` | 재검토 | 보정(D-102: P03도 씀) |
 | D-095 | P00~P05 | 재검토에서 채운 계약·데이터 세부(ID 정규식 한 모듈 `rqa_common.ids` · 조항 경로 문법 · `VER.status` 전이 · 레지스트리 트랜잭션 모양 · 마이그레이션 장부 `meta.schema_migration` · `doc_type` 5값 · CSV 표기 · 웹 오류 → 8종 표). 정본은 `04-data-model.md`·`05-contracts.md`·`07-parse-ingest-kb.md` | `04-data-model.md` · `05-contracts.md` · `07-parse-ingest-kb.md` | 재검토 | |
 | D-096 | P06·P07 | 에이전트·웹 세부: LLM 호출에 `temperature`를 보내지 않는다(노드별 `effort` + 코드 검사) · 구조화 출력은 `LLM` 포트 `structured(schema)` 하나(강제 `tool_choice` 금지, jsonschema 검사 + 1회 재요청) · 상한 값(60초 · 라우터 마감 35초 · 도구 5회 · LLM 12회 등)은 `09-retrieval-agent.md` · Cognito 콜백 URL은 `RqaWeb`의 커스텀 리소스가 설정 · SPA 설정은 배포 때 만드는 `/config.json` · 화면 고정 문구(법률 자문 아님·수집 기준일) | `09-retrieval-agent.md` · `11-web.md` · `13-infra-security-ops.md` | 재검토 | |
-| D-097 | 전 작업 | AI-DLC 진행 방식(작업별 scope 추천·시작 문구·`memory/project.md` 채움). 정본은 `14-delivery-plan.md` 9절 | `14-delivery-plan.md` | 재검토 | |
+| D-097 | 전 작업 | AI-DLC 진행 방식(작업별 scope 추천·시작 문구·`memory/project.md` 채움). 정본은 `14-delivery-plan.md` 9절 | `14-delivery-plan.md` | 재검토 | 대체(D-106: a의 진행은 `AGENTS.md` 6절. AI-DLC scope 추천은 b 몫) |
 | D-098 | R·X | 실험·추가 작업 로드맵(X01~X40 판단, 새 실험 X41~, 새 작업 R19~, 릴리즈 구분 1차 끝 = `v0.1.0` · 2차 끝 = `v0.2.0`). 정본은 `14-delivery-plan.md` 11절·`17-experiments.md` | `14-delivery-plan.md` · `17-experiments.md` | 재검토 | 보정(D-103: X24는 합침, 채택 기준은 verified 30문항부터) |
 | D-099 | P05 | **폐지된 규정도 폐지 전 시점 질의에 답한다**(옛 DN-14 (나), GR-05 A안). 폐지 문서의 판·조항은 KB 사이드카·`meta.clause`·`kg.node`에서 `doc_status = final` + `valid_to = 폐지일`로 구간만 닫는다. `withdrawn`은 레지스트리 DOC·LATEST(문서 상태)와 Regulation `props.lifecycle`에만. `notices[]`·`replaces`(D-045)는 함께 쓴다. 받은 03 `withdrawn` 값 규칙을 바꾸는 사람 승인 변경이라 `05-contracts.md` 덧붙이기 장부에 "값 규칙 변경" 행 | `07-parse-ingest-kb.md` · `08-graph.md` · `05-contracts.md` | DN-14 | |
 | D-100 | P01 | **일과 뒤 기본은 `make pause`**(옛 DN-71 → (다), 사람 "추천대로"). 스택은 전부 남기고 Scheduler 끔·웹 동시성 0·실행 중 SF 중지. 오래 안 쓰면 반출 뒤 `make down-all`, `make down`은 고장·재설치용. 이유: `down`이 아끼는 돈은 거의 없고, 다시 만들면 Cognito `sub`·CloudFront 도메인·SSM 값이 바뀐다. 딸린 것: Cognito User Pool·그룹·앱 클라이언트는 `RqaData`로 · 모델 ID 정본은 `config/models.yaml`(SSM `/rqa/models/*`는 배포 때 생성, 바꾸려면 PR) · 쉬는 동안 상시 비용 월 4~8 USD 추정(H-41로 실측) | `13-infra-security-ops.md` · `03-architecture.md` | DN-71 | |

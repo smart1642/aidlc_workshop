@@ -23,7 +23,7 @@
 | `golden/v0.1/` | 골든셋: Q&A 19 · 날짜 19 · 변경 6 · 표본 41 · 생성 스크립트 · 기준 목록 247행 | v0.1 | **아직 씀**. P08에서 `tests/golden/`으로 옮김 |
 | `reference/` | 아키텍처 HTML · 비용·로컬 구성(`after/`) · 트렌드 출처 | v10 | 참고 |
 | `setup/aws_setup.md` | 개인 AWS 계정 설정 | v10 | 참고. 정본은 `13-infra-security-ops.md` 13절 · `HANDOFF.md` H-19~H-23 |
-| `aidlc-v1/` | AI-DLC v1·Kiro용 입력 | v10 | 대체됨(이 리포는 v2 + Claude Code) |
+| `aidlc-v1/` | AI-DLC v1·Kiro용 입력 | v10 | 대체됨(이 리포는 AI-DLC 없이 Claude Code, D-105) |
 | `kickoff/` | 첫 세션 프롬프트 · `CLAUDE.md`·`README.md`·`.gitignore` 초안 | v10 | 대체됨(이 리포 정책으로) |
 
 - 수집 대상 CSV는 코드가 읽는 데이터라 [`config/`](../config/targets_notes.md)에 있다(247행 `targets_public.csv` · 표본 50행 `s1_sample.csv`).
@@ -34,12 +34,12 @@
 | --- | --- | --- |
 | 리포 이름 `rqa` | 이 리포(`aidlc_workshop`)에서 개발 | D-015 |
 | 설계 문서 `docs/design/`, `docs/setup/` 등 | `inputs/` 아래(원본 보존) | `AGENTS.md` 1 |
-| AI-DLC `curl … install.sh \| sh` → `aidlc config` | 2.11.3이 이미 설치됨(copy-runtime). 버전 올리기는 [`aidlc-setup.md`](../docs/guide/aidlc-setup.md) | D-013 · D-014 |
-| 규칙 파일 `memory/rqa-project-rules.md`, `aidlc.settings.json` | `aidlc/spaces/default/memory/project.md`(AI-DLC가 매 단계 읽음). `aidlc.settings.json`은 이 설치본에 없음 | `.claude/CLAUDE.md` |
+| AI-DLC `curl … install.sh \| sh` → `aidlc config` | AI-DLC 쓰지 않음(D-105, b 리포) | D-105 |
+| 규칙 파일 `memory/rqa-project-rules.md`, `aidlc.settings.json` | AI-DLC 쓰지 않음(D-105, b 리포). 규칙은 `AGENTS.md` | D-105 |
 | 브랜치 `p00-kickoff` 등 | `<종류>/<작업 ID>-<이름>`(예 `feat/p00-kickoff`), PR은 `develop` 대상 | `CONTRIBUTING.md` 1.2 |
-| 클라우드 세션에서 `/aidlc` 진행 | `/aidlc`는 내 PC VS Code에서만. 클라우드 세션은 질문·게이트를 대신하지 않음 | `AGENTS.md` 6 |
+| 클라우드 세션에서 `/aidlc` 진행 | AI-DLC 쓰지 않음(D-105, b 리포). 작업 흐름은 `AGENTS.md` 6 | D-105 · D-106 |
 | 루트 `CLAUDE.md`에 규칙 | 규칙은 `AGENTS.md` 한 곳(`CLAUDE.md`는 import만). rqa 규칙은 `AGENTS.md` 7절 | `AGENTS.md` |
-| 산출물 `aidlc-docs/` | `aidlc/spaces/default/intents/` | 받은 13 §5 |
+| 산출물 `aidlc-docs/` | AI-DLC 쓰지 않음(D-105, b 리포) | D-105 · 받은 13 §5 |
 | P00이 만드는 PR 검사 워크플로·gitleaks | CI `policy`에 gitleaks가 이미 있음. P00은 빌드·테스트 잡만 더함 | D-017 · D-025 |
 | 문서 속 날짜·일정(12/4~12/11) | 날짜 없음. 작업 ID 순서로 읽음 | 받은 13 §1 · `AGENTS.md` 4 |
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Markdown check for team documents (config: .markdownlint-cli2.yaml; AI-DLC outputs are excluded there).
+# Markdown check for team documents (config: .markdownlint-cli2.yaml).
 # Needs Node (.nvmrc). The tool version is pinned here and in CI, so everyone gets the same result.
 #
 # Usage: bash scripts/lint-md.sh [--fix]

@@ -4,13 +4,9 @@
 #   1. No committed .env file (only .env.example).
 #   2. No secret-looking value (cloud keys, API keys, private keys, tokens) in tracked files.
 #   3. No tracked file under an internal-only folder (internal/, private/, 사내/).
-#   4. No assignment of an AI-DLC human-approval bypass variable (AIDLC_SKIP_*, AIDLC_DISABLE_*, AIDLC_UNATTENDED).
-#   5. GitHub Actions pinned to a full commit SHA; no workflow asks for write permissions.
-#   6. No real AWS account id in an ARN or an account field; only the documented examples 111111111111 and
+#   4. GitHub Actions pinned to a full commit SHA; no workflow asks for write permissions.
+#   5. No real AWS account id in an ARN or an account field; only the documented examples 111111111111 and
 #      123456789012 are allowed (inputs/design/13_personal_overrides.md 2).
-#
-# The AI-DLC runtime copied from the official release (.claude/ except settings files) is skipped for 4 only: its own
-# code names the bypass variables to remove them. .claude/settings*.json and every other file are still checked.
 #
 # Usage: bash scripts/check-policy.sh [--staged]
 #   (default) every tracked file      --staged  only files staged for commit (pre-commit hook)
@@ -62,22 +58,13 @@ SECRETS=(
   'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|JWT'
 )
 
-# 6. AWS account ids: inside an ARN, or after an account / account_id / accountId key (any case).
+# 5. AWS account ids: inside an ARN, or after an account / account_id / accountId key (any case).
 ACCOUNT_RE='arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:[0-9]{12}:|account(_?id)?["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[0-9]{12}([^0-9]|$)'
 ALLOWED_ACCOUNTS='111111111111|123456789012'
-
-# 4. AI-DLC approval bypass: an assignment (VAR=..., VAR: ..., "VAR": ... in JSON, export VAR=...) — prose that only
-#    names the variable is fine.
-BYPASS_RE='(^|[^A-Za-z0-9_])(export[[:space:]]+)?AIDLC_(SKIP_[A-Z0-9_]+|DISABLE_[A-Z0-9_]+|UNATTENDED)["'"'"']?[[:space:]]*[=:]'
 
 while IFS= read -r f; do
   [ -f "$f" ] || [ "$mode" = staged ] || continue
   [ "$f" = scripts/check-policy.sh ] && continue
-  vendor=0
-  case "$f" in
-    .claude/settings*.json) ;;
-    .claude/*) vendor=1 ;;
-  esac
   text=$(content_of "$f" | grep -aI '') || true
   [ -z "$text" ] && continue
 
@@ -86,14 +73,12 @@ while IFS= read -r f; do
     if printf '%s\n' "$text" | grep -Eq -- "$re"; then report secret "$f ($what)"; fi
   done
 
-  if [ "$vendor" = 0 ] && printf '%s\n' "$text" | grep -Eq -- "$BYPASS_RE"; then report bypass "$f (AI-DLC approval bypass variable)"; fi
-
   if printf '%s\n' "$text" | grep -Eio -- "$ACCOUNT_RE" | grep -Eo '[0-9]{12}' | grep -Evq "^($ALLOWED_ACCOUNTS)$"; then
     report account "$f (AWS account id; use 111111111111 or 123456789012)"
   fi
 done <<< "$files"
 
-# 5. workflows
+# 4. workflows
 while IFS= read -r f; do
   case "$f" in .github/workflows/*.yml|.github/workflows/*.yaml) ;; *) continue ;; esac
   [ -f "$f" ] || continue
