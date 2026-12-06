@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "text": "식약처 GMP 규정",
+  "candidates": [
+    {
+      "node_id": "Agency:MFDS",
+      "label": "Agency",
+      "name": "식품의약품안전처",
+      "score": 1.0,
+      "match": "vocab",
+      "doc_status": null,
+      "valid_to": null
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

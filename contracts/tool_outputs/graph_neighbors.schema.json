@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/graph_neighbors.schema.json",
+  "description": "graph_neighbors 결과(05-contracts.md 8.3, Q13)",
+  "type": "object",
+  "required": [
+    "node_id",
+    "nodes",
+    "edges",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "node_id": {
+      "type": "string"
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "props"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "props": {
+            "type": "object",
+            "description": "kg.node props(실제 값이 있는 칸만)"
+          },
+          "valid_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD, 시점 없는 노드는 null"
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD, 현행 판은 9999-12-31"
+          },
+          "doc_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "description": "confidence 높은 순",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "src",
+          "dst",
+          "confidence",
+          "evidence",
+          "draft"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "dst": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "0.8 미만은 '가능성'"
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draft": {
+            "type": "boolean",
+            "description": "늘 false(초안 간선은 돌려주지 않음, D-081)"
+          },
+          "direction": {
+            "enum": [
+              "out",
+              "in"
+            ]
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건 = NOT_CONFIRMED('이번 조회로는 확인되지 않음'), '없다'가 아님"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "max_items·max_chars를 넘어 잘림(공통 출력)"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "이어 읽을 offset(공통 출력)"
+    }
+  }
+}

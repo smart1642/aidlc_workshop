@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/get_revision_history.schema.json",
+  "description": "get_revision_history 결과(05-contracts.md 8.3, Q13)",
+  "type": "object",
+  "required": [
+    "doc_id",
+    "versions",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "doc_id": {
+      "type": "string"
+    },
+    "versions": {
+      "type": "array",
+      "description": "판 날짜 순(옛 판 → 새 판), doc_status = final만",
+      "items": {
+        "type": "object",
+        "required": [
+          "version_id",
+          "valid_from",
+          "valid_to",
+          "doc_status",
+          "substantive",
+          "editorial"
+        ],
+        "properties": {
+          "version_id": {
+            "type": "string"
+          },
+          "version_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_from": {
+            "type": "string"
+          },
+          "valid_to": {
+            "type": "string"
+          },
+          "version_basis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "window_state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_hash": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "레지스트리 판 항목의 content_hash(못 읽으면 null)"
+          },
+          "doc_status": {
+            "type": "string"
+          },
+          "substantive": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "이 판으로 오며 바뀐 조항 중 실질 변경 수(분류 못 한 변경 포함, D-127)"
+          },
+          "editorial": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "이 판으로 오며 바뀐 조항 중 편집 변경 수"
+          },
+          "compared": {
+            "type": "boolean",
+            "description": "meta.clause_change에 이 판으로 오는 비교 행이 있음(false면 두 수는 '비교 안 됨')"
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건 = NOT_CONFIRMED('이번 조회로는 확인되지 않음'), '없다'가 아님"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "max_items·max_chars를 넘어 잘림(공통 출력)"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "이어 읽을 offset(공통 출력)"
+    }
+  }
+}

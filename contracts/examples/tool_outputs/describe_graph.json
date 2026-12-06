@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "map": "[graph map] presence ingest-2026-12-04 2026-12-04T09:00:00Z\nnodes:\n- Regulation (규정 문서) props: doc_id, title",
+  "run_id": "ingest-2026-12-04",
+  "generated_at": "2026-12-04T09:00:00Z",
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}

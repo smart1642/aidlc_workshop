@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/find_anchor.schema.json",
+  "description": "find_anchor 결과(05-contracts.md 8.3, Q13)",
+  "type": "object",
+  "required": [
+    "candidates",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "text": {
+      "type": "string"
+    },
+    "candidates": {
+      "type": "array",
+      "description": "점수 순",
+      "items": {
+        "type": "object",
+        "required": [
+          "node_id",
+          "label",
+          "name",
+          "score"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "match": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "vocab(reg_vocab.yaml 별칭) · props(노드 칸 값과 같음)"
+          },
+          "doc_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "폐지 문서면 폐지일(현행 아님)"
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건 = NOT_CONFIRMED('이번 조회로는 확인되지 않음'), '없다'가 아님"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "max_items·max_chars를 넘어 잘림(공통 출력)"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "이어 읽을 offset(공통 출력)"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "node_id": "Clause:MFDS/MFDS-GMP-REG/제5조@2024-08-01",
+  "as_of": "2026-12-06",
+  "nodes": [
+    {
+      "id": "Clause:MFDS/MFDS-GMP-REG/제5조@2023-01-01",
+      "label": "Clause",
+      "props": {
+        "clause_key": "MFDS/MFDS-GMP-REG/제5조",
+        "number": "제5조"
+      },
+      "valid_from": "2023-01-01",
+      "valid_to": "2024-08-01",
+      "doc_status": "final"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-1",
+      "label": "SUPERSEDES",
+      "src": "Clause:MFDS/MFDS-GMP-REG/제5조@2024-08-01",
+      "dst": "Clause:MFDS/MFDS-GMP-REG/제5조@2023-01-01",
+      "confidence": 0.95,
+      "evidence": "rule:same_key",
+      "draft": false,
+      "direction": "out",
+      "depth": 1
+    }
+  ],
+  "not_confirmed": false,
+  "truncated": false,
+  "next_offset": null
+}
