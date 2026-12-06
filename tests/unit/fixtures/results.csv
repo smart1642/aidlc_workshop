@@ -1,0 +1,5 @@
+﻿site_code,url,kind,version_name,enacted_date,effective_date,revised_date,date_basis,date_snippet,confidence,is_current,status,reason_summary,reason_quote,source_url,check_needed,ref_enfc,diff_vs_ref
+PUB-EMA-001,https://example.org/ema/fake-guideline,regulation,Rev. 2,,2024-08-01,,text_effective,Date for coming into effect: 1 August 2024,0.95,true,NEW,,,https://example.org/ema/fake-guideline.pdf,,,
+PUB-FDA-001,https://example.org/fda/fake-guidance,regulation,,,,,collection,,0.30,false,UNCHANGED,,,https://example.org/fda/fake-guidance.pdf,pattern_missing,,
+PUB-ICH-001,https://example.org/ich/fake-q0,regulation,'@rev 1,,,,text,"'=Step 4 version dated 1 March 2021, ""fake""",0.80,true,CHANGED,,,https://example.org/ich/fake-q0.pdf,date_conflict,,
+PUB-MFDS-001,https://example.org/mfds/board,list_page,,,,,,,,false,NEW,,,https://example.org/mfds/board,list_page,,
