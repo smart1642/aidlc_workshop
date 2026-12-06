@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Mapping
-from datetime import UTC
+from datetime import timezone
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+if sys.version_info < (3, 10):  # noqa: UP036 - make test-py39 collects every module
+    pytest.skip("3.12-only tool (not Glue code)", allow_module_level=True)
 
 from eval import kb_smoke as K
 from rqa_common.adapters.fake import FakeObjectStore
@@ -270,5 +274,5 @@ def test_queries_file(tmp_path: Path) -> None:
 def test_today_int_uses_seoul_date() -> None:
     from datetime import datetime
 
-    late_utc = datetime(2026, 12, 6, 20, 0, tzinfo=UTC).astimezone(K.TZ)
+    late_utc = datetime(2026, 12, 6, 20, 0, tzinfo=timezone.utc).astimezone(K.TZ)  # noqa: UP017
     assert K.today_int(late_utc) == 20261207

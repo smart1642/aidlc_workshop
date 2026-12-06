@@ -11,11 +11,14 @@ import json
 import re
 import sys
 from collections.abc import Iterator, Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+if sys.version_info < (3, 10):  # noqa: UP036 - make test-py39 collects every module
+    pytest.skip("3.12-only tool (not Glue code)", allow_module_level=True)
 
 from rqa_common.adapters.fake import FakeObjectStore
 from rqa_common.errors import InvalidError
@@ -168,7 +171,8 @@ def test_unsafe_keys_and_table_names(tmp_path: Path) -> None:
         B.local_path(tmp_path, "../../etc/passwd")
     with pytest.raises(InvalidError, match="bad table name"):
         B.count_rows(FakeAurora(), "meta.clause; DROP TABLE x")
-    assert B.new_export_id(datetime(2026, 12, 6, 1, 2, 3, tzinfo=UTC)) == ("export-20261206-010203")
+    when = datetime(2026, 12, 6, 1, 2, 3, tzinfo=timezone.utc)  # noqa: UP017
+    assert B.new_export_id(when) == "export-20261206-010203"
 
 
 # --- pg: the real SQL on a local PostgreSQL -------------------------------------------------------

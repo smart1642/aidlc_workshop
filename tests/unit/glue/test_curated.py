@@ -6,7 +6,6 @@ import dataclasses
 import json
 from typing import Any
 
-import jsonschema
 import pytest
 
 from glue import curated_build as C
@@ -29,6 +28,7 @@ def sidecars(name: str) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_every_sidecar_matches_the_contract_and_the_window(name: str) -> None:
+    jsonschema = pytest.importorskip("jsonschema")  # not in the Python 3.9 venv
     plan = plan_for(name)
     files = C.build_files(plan)
     assert len(files) % 2 == 0
