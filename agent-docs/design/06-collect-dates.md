@@ -17,7 +17,7 @@
 | 자동·수동 | 자동 대상 = `fetch_route`가 `api_law`·`api_admrul`·`http`. 나머지(`hub_match`·`hub_search`·`browser`·`manual`)는 `BLOCKED`로 두고 사람이 직접 주소를 `docs[]`에 넣거나 `manual_put.py`로 넣는다(D-029 · H-27). 표본 50행 중 자동 28·수동 대상 22, 첫 실행 64행 중 자동 34·수동 대상 30(실측). H-27의 손으로 받을 행은 표본 기준 22 / 첫 실행 기준 30, 수집 자동화율 분모는 34 |
 | 날짜 | 코드 규칙이 정한다. LLM이 낸 날짜는 쓰지 않는다(받은 06 §9-5). 사유 요약만 2차에서 LLM(Q01) |
 | 결과 | 레지스트리 `RES#{run_id}#{site_code}` → 요청 때 18칸 CSV(`rqa-web-api`). `status` 7값 · `check_needed`는 한 값(D-038) · 17·18칸 `ref_enfc`·`diff_vs_ref`는 항상 빈 값(받은 13 §1) |
-| 입력 | 247행(`config/targets_public.csv`) · 표본 50행(`config/s1_sample.csv`, 국내 12 · 해외 38) · 골든 정답 문서 24행(`config/golden_docs.csv`). `site_code`는 행마다 다른 `PUB-{출처}-{nnn}`(받은 12 #4 · 받은 13 §3) |
+| 입력 | 291행(`config/targets_public.csv`, 기준 247 + 확대 A 44행 D-113) · 표본 50행(`config/s1_sample.csv`, 국내 12 · 해외 38) · 골든 정답 문서 24행(`config/golden_docs.csv`). `site_code`는 행마다 다른 `PUB-{출처}-{nnn}`(받은 12 #4 · 받은 13 §3) |
 | [2차] | Playwright Lambda(Q03) · 가짜 개정·차단 대응 전부와 허브 매칭(Q02) · 사유 요약(Q01) · 247건 + Scheduler(Q04) · Harness 수집 에이전트(Q05) · 지표·알람(Q18) · 패턴 승인 화면(Q19) |
 | [3차] | R01 후보 탐색 · R04 막힌 호스트 시간 간격 재시도 · R05 개정 중요도 |
 | 하지 않는 것 | 에이전트(Claude)는 AWS와 외부 규제 사이트를 호출하지 않는다. 코드·단위 테스트·`cdk synth`까지(`AGENTS.md` 7절). 실제 사이트는 `tests/live`에서 사람이 수동으로(H-29) |
@@ -61,7 +61,7 @@
 
 | 파일 | 행 | 칸 | 만드는 곳 |
 | --- | --- | --- | --- |
-| `config/targets_public.csv` | 247 | `site_code, url, source, stratum, category, title, kind, doc_type, fetch, dup_of, note` | 리포에 있음 |
+| `config/targets_public.csv` | 291 (247 + D-113 44) | `site_code, url, source, stratum, category, title, kind, doc_type, fetch, dup_of, note` | 리포에 있음 |
 | `config/s1_sample.csv` | 50 (국내 12 · 해외 38) | 위 11칸 + `pick, pick_reason` | 리포에 있음. 고치지 않는다(표본 대조 테스트의 기준, D-031) |
 | `config/s1_must.csv` | 14 | `site_code, reason` | P02가 `s1_sample.csv`의 `pick=must` 행에서 만들어 커밋(D-033) |
 | `config/golden_docs.csv` | 24 | 위 11칸 | P02의 `eval/golden_docs.py`가 받은 골든셋 v0.1 `sample_list_v0.1.csv`의 `in_golden = Y` 행 `site_code`로 `targets_public.csv`에서 골라 입력 행 순서로 쓴다(결정적, D-031). 24행 중 10행은 표본과 겹친다(실측) |
@@ -69,7 +69,7 @@
 | 칸 | 뜻·규칙 |
 | --- | --- |
 | `site_code` | 행마다 다른 코드 `PUB-{출처}-{nnn}`(예 `PUB-OTH-AU-001`). 247행에서 유일(실측). 결합·결과 행의 키다 |
-| `source` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{AU,CA,PH,SA,MX,MY,CN,ASEAN}`. 출처의 정본은 이 칸이다(`sources.yaml`의 `site_code_pattern`은 검증용). 값은 수집 목록 그대로 ID에 들어간다(D-030) |
+| `source` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{AU,CA,PH,SA,MX,MY,CN,ASEAN,PICS}`(PICS는 D-113). 출처의 정본은 이 칸이다(`sources.yaml`의 `site_code_pattern`은 검증용). 값은 수집 목록 그대로 ID에 들어간다(D-030) |
 | `stratum` | 표본 층. 기타 8곳은 모두 `OTHER`. 층의 정본도 이 칸 |
 | `category` | `국내`·`해외` |
 | `kind` | `regulation`·`list_page`·`not_a_regulation`·`version_of` |
@@ -116,6 +116,8 @@
 | WHO | 15 | 6 | publication 화면 → cdn PDF, 발행일 있음(확인) | `http` | `www.who.int` 13 · `extranet.who.int` 1 · `iris.who.int` 1 |
 | EC | 6 | 6 | EudraLex Vol.4 허브(4행 공유) → Annex PDF, 적용일 문구 있음(확인). EUR-Lex HTML 1건 | `hub_match`·`http` | `health.ec.europa.eu` 5 · `eur-lex.europa.eu` 1 |
 | OTH-* | 10 | 8 | 곳마다 다름(아래) | — | 출처마다 1개 |
+
+- 위 표·건수·`kind` 분포·주소 수는 **기준 247행 실측**이다. 확대 A 44행(248~291행, D-113: LAW 7 · MFDS 3 · FDA 8 · EMA 1 · ICH 3 · WHO 3 · EC 16 · OTH-PICS 3)은 `config/targets_notes.md` "확대 A"와 `docs/research/source-expansion.md`. 표본 50행은 기준 247행에서 뽑은 그대로다.
 
 | OTH 출처 | 확인 결과 | `fetch_route` |
 | --- | --- | --- |

@@ -48,6 +48,6 @@ make help                             # 대상 목록 (자세히: docs/guide/mak
 | [`infra/cdk/README.md`](infra/cdk/README.md) | CDK 앱: 배포 순서·첫 배포 확인·SSM 키·`pause`/`down`/`down-all` 차이 |
 | [`agent-docs/design/`](agent-docs/design/README.md) · [`agent-docs/DECISIONS.md`](agent-docs/DECISIONS.md) | 설계 기준선(에이전트용, 자세함) · 정해진 것(D-번호) |
 | [`inputs/`](inputs/README.md) | 처음 받은 설계 묶음·골든셋 원본(보존, 고치지 않음) |
-| [`config/`](config/targets_notes.md) | 수집 대상 247행 · 첫 실행 표본 50행 · 근거 |
+| [`config/`](config/targets_notes.md) | 수집 대상 291행(확대 A 44 포함) · 첫 실행 표본 50행 · 근거 |
 | [`archive/`](archive/README.md) | 지난 안(4인 협업·AI-DLC v1·Kiro) · 분리 전 결정 기록 · AI-DLC 설치 안내 |
 | [`AGENTS.md`](AGENTS.md) · [`agent-docs/`](agent-docs/INDEX.md) | AI 에이전트 지침·상태·지도 (사람은 안 봐도 됨) |

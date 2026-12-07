@@ -53,7 +53,7 @@
 
 | 구분 | 이름 | 내용 |
 | --- | --- | --- |
-| 입력 | `config/targets_public.csv` | 수집 대상 247행. 칸 `site_code, url, source, stratum, category, title, kind, doc_type, fetch, dup_of, note`. `site_code = PUB-{출처}-{nnn}` |
+| 입력 | `config/targets_public.csv` | 수집 대상 291행(기준 247 + 확대 A 44, D-113). 칸 `site_code, url, source, stratum, category, title, kind, doc_type, fetch, dup_of, note`. `site_code = PUB-{출처}-{nnn}` |
 | 입력 | `config/s1_sample.csv` | 첫 실행 표본 50행(국내 12 · 해외 38). 위 칸 + `pick, pick_reason`. 표본 대조 테스트의 기준이라 고치지 않는다. 줄이면 29건 |
 | 입력 | `config/golden_docs.csv` | 골든셋 정답 문서 24행(표본 안 10 · 밖 14). 받은 v0.1 `in_golden = Y`에서 결정적으로 만든다(P02). **첫 실행 입력 = `s1_sample` ∪ `golden_docs` = 64행**(D-031) |
 | 입력 | `config/s1_must.csv` | 표본에 꼭 넣는 행(`site_code, reason`). `eval/sample_s1.py --must`가 읽는다(D-033) |

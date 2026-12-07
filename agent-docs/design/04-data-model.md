@@ -480,8 +480,8 @@ row        = "r." 표 "." 행                            ; [2차] Q06 표 행
 
 | 이름 | 값 | 쓰는 곳 | 근거 |
 | --- | --- | --- | --- |
-| `source` · `agency` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{국가}`. 이 리포 목록의 `{국가}`: `AU`·`CA`·`PH`·`SA`·`MX`·`MY`·`CN`·`ASEAN` | S3 경로, 레지스트리 PK, `clause_key`, KB `agency` | 받은 12 #2, 13 §3 |
-| `stratum`(표본 층) | 기관 7개 + 기타 8곳은 `OTHER` 하나 | `sources.yaml`, 표본 | 받은 12 #2 |
+| `source` · `agency` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{국가}`. 이 리포 목록의 `{국가}`: `AU`·`CA`·`PH`·`SA`·`MX`·`MY`·`CN`·`ASEAN`·`PICS`(D-113, 국가가 아닌 국제 기구 PIC/S) | S3 경로, 레지스트리 PK, `clause_key`, KB `agency` | 받은 12 #2, 13 §3 |
+| `stratum`(표본 층) | 기관 7개 + 기타 9곳(PICS 포함, D-113)은 `OTHER` 하나 | `sources.yaml`, 표본 | 받은 12 #2 |
 | `doc_status` | `draft`·`final`·`superseded`·`withdrawn`·`invalid` | 레지스트리, `meta.clause`, `kg.node`, KB | 받은 03 §2.2 |
 | `status`(판 항목 `VER.status`) | 받은 03 값 그대로: `NEW`·`UNCHANGED`·`CHANGED`·`REVISED`·`EDITORIAL`·`REVIEW`·`FAILED`·`QUARANTINED`·`WITHDRAWN`. 실제로 쓰는 값과 전이는 8.1절 | 판 항목 `status`(GSI1) | 받은 03 §2.2 |
 | `row_status`(결과 CSV `status`) · `last_status` | `NEW`·`CHANGED`·`UNCHANGED`·`QUARANTINED`·`BLOCKED`·`NOT_FOUND`·`ERROR` | `RES#` 항목, CSV 12칸, `DOC` 항목 | 받은 04 §5 |

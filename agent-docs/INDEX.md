@@ -19,7 +19,7 @@
 | `inputs/README.md` | 받은 원본 폴더 안내: 정본 관계·경로 메모(0절)·파일별 상태(1절)·리포 정책과 다른 곳(2절)·바꾼 용어(3절)·읽는 순서(4절) (D-015 · D-016 · D-104) |
 | `inputs/design/` | rqa 설계 v10 00~13, 14(3차·실험), `DECISIONS_FOR_DONGRYUL.md`, `_brief.md`, `prompts/` P00~P10 — 받은 원본(고치지 않음), 우선순위 13 → 14 → 판단 0절 → 12 → 03·04·05. 안쪽 `docs/inputs/…` 경로 = `inputs/…` |
 | `inputs/{reference,setup,golden/v0.1,aidlc-v1,kickoff}/` | 아키텍처 HTML·비용 · AWS 설정 · 골든셋(`build_golden.py`로 재생성 가능) · v1 입력(참고) · 첫 세션 초안(대체됨) |
-| `config/` | `targets_public.csv` 247행 · `s1_sample.csv` 50행 · `targets_notes.md` (설계 13 §3) |
+| `config/` | `targets_public.csv` 291행(D-113) · `s1_sample.csv` 50행 · `targets_notes.md` (설계 13 §3) |
 | `agent-docs/PROGRESS.md` · `DECISIONS.md` | 상태 · 결정 기록(D-001~D-018 · D-104 리포 운영, D-019~D-021 설계 방침·스택, D-022~D-103 설계 결정, D-105~D-108 현재 전제, D-109~ 구현 결정 — 주제별·작업별 색인) |
 | `agent-docs/design/README.md` · `NN-*.md` | **rqa 설계 기준선**(D-018 · D-019): 받은 묶음을 이 리포 전제로 정리 + GraphRAG·에이전트 전문가 검토 + 재검토·결정 확정. 설계·구현 일의 첫 입력. 문서 목록·위상·읽는 순서는 README |
 | `agent-docs/design/00-conventions.md` | 번호·이름·순서·문서 틀 규칙의 정본(D-020): 장부 `D`·`DN`·`H`·`RISK`, 작업 `P·Q·R·X`, 구현 조각 `CL·PI·KG·AG·WB·EV`, 받은 번호 접두, 폐지한 ID 대응 |

@@ -36,6 +36,7 @@
 
 ## 최근 변경
 
+- 수집 대상 확대 A(D-113): `targets_public.csv` 247 → 291행(A 25건 = 44행), 새 출처 `OTH-PICS`(enum·`sources.yaml`·스키마 패턴), FDA `www.ecfr.gov`, 표본은 기준 247행 그대로. 조사·시험 `docs/research/source-expansion*` · `tests/live/probe_candidates.py`·`kr_check.py`. 남은 확인 H-64
 - P02(D-112): `config/sources.yaml`(15 출처)·`contracts/sources.schema.json`·`raw_meta.schema.json` · 매니페스트 `1.1`(첫 MINOR, history·`scripts/contract_compat.py`) · `eval/sample_s1.py`·`golden_docs.py`(바이트 재현) · `ingest/collect/`(core·store·robots·http·lawapi·targets·pipeline·handlers 4개·cli·manual_put) · `ingest/sfn/collect.asl.json` · `RqaIngest`(Lambda 4개·`rqa-collect`·역할 2개·SSM) · `make build-lambdas` · `rqa_common` S3·DynamoDB 어댑터 · `tests/live` 수동 스크립트 · `check-policy.sh` 8번. 기준선 보정: 06(스키마 버전·`api_not_configured`·`raw/` 대상·링크 규칙)·05 장부·03(zip 플랫폼·핀)·13(IAM).
 - P01(D-110): `infra/cdk/`(Ctx·계정 가드·이름·태그·cdk-nag 경고만 래퍼·`roles.py`)·스택 `RqaSecurity`·`RqaNetwork`·`RqaData` · `AuroraDdl`(Provider + 핸들러, 번들은 synth 때) · `db/migrations/` 0001~0006·0009 + 롤백 · `rqa_common.adapters.pg_local` · `make synth`·`test-pg`·수명 대상 9개(`scripts/ops.sh`) · CI `pg` · Dependabot npm `/infra/cdk` · `check-policy.sh` 7번. 기준선 보정: 핀 표·SG 이름·라우팅 테이블·layer `base` 필수·nag 3.x 래퍼·수명 대상 시점(`03`·`13`).
 - P00 바닥(D-109): uv 작업 공간·`Makefile`(sync·lint·fmt·typecheck·test·test-py39·contracts·synth·check·audit)·CI `build-test`·`py39`(setup-uv v9.0.0 SHA 고정)·Dependabot uv · `rqa_common` 11개 모듈(3.9 문법)·`config/thresholds.yaml` · 계약 스키마 11개 + 예제 21개 + `ids.json` · 폴더 골격 `.gitkeep` · `docs/worklog.md` · `check-policy.sh` 6번(픽스처) · `scripts/check_deps.py`. 기준선 보정: mypy 대상 3.10, P00 핀 표(`03-architecture.md` 2.1·2.3·2.4·7.3). 도구 입력 스키마 검사는 P06.
@@ -45,4 +46,3 @@
 - 설계 기준선 재검토(D-019~D-098): 영역 10개를 다시 읽어 오류·빈칸 수정, DN-01~70을 D-022~D-091로 확정(+ 재검토 신규 D-092~D-098), 번호·이름 규칙 통일(`00-conventions.md`, `OQ`·`#n`·①~⑮ 폐지 → `D`·`DN`·`H`·`RISK`, 구현 조각 `CL`·`PI`·`KG`·`AG`·`WB`·`EV`), 스택 확정(D-021), 새 문서 `17-experiments.md`(X01~X44 판단), 새 작업 R19, 배포 수명 명령(D-093), AI-DLC scope 추천(D-097). 남은 사람 결정 3건.
 - 설계 기준선(D-018) 6단계 모두 머지: 1 요구사항·범위·판정 통합 · 2 아키텍처·데이터 모델·계약 · 3 수집·날짜·파싱·적재·KB · 4 그래프·검색·에이전트·전문가 검토 · 5 웹·평가·인프라·보안·운영 · 6 구현 계획·테스트 전략·추적표. 문서 16개 + 안내, 독립 검증·기계 검사(절 포인터·식별자) 거침. 사람이 정할 것·확인할 것은 루트 두 문서로 올림.
 - rqa 초기 세팅(D-015~D-017): 받은 묶음을 공개용으로 `docs/inputs/`(지금 `inputs/`, D-104)·`config/`에, `AGENTS.md` 7절·`memory/project.md`, gitleaks CI·계정 ID 검사.
-- AI-DLC 2.11.3 설치, Public 확정(D-014), `develop` 생성. 옛 초안 브랜치 삭제는 사람(H-05).

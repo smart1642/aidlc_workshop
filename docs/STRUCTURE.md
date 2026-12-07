@@ -42,7 +42,7 @@ aidlc_workshop/
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)
-├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml (코드가 읽는 데이터)
+├── config/                        ← 수집 대상 291행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml (코드가 읽는 데이터)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기)
 ├── .github/                       ← CI · Dependabot · PR 양식
