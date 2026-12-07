@@ -1,6 +1,6 @@
 # 수집 대상 메모 (2026-12-04 확인)
 
-`targets_public.csv`(291행 = 기준 247 + 확대 A 44, D-113)와 `s1_sample.csv`(50행)의 근거. 일부 사이트만 직접 열어 확인했고, 나머지는 같은 유형으로 추정했다.
+`targets_public.csv`(291행 = 기준 247 + 확대 A 44, D-174)와 `s1_sample.csv`(50행)의 근거. 일부 사이트만 직접 열어 확인했고, 나머지는 같은 유형으로 추정했다.
 
 - 1차 처리: `fetch`가 `api_law`·`api_admrul`·`http`인 행만 자동 수집. `hub_match`·`hub_search`·`browser`·`manual`은 손으로 넣거나 직접 주소로(D-029, `HANDOFF.md` H-27). 2차에서 허브(Q02)·브라우저(Q03)를 자동화.
 - 처리 규칙 전체는 [`06-collect-dates.md`](../agent-docs/design/06-collect-dates.md). 첫 실행은 표본 50행 + 골든 정답 문서(`golden_docs.csv`, P02) = 64행.
@@ -55,20 +55,20 @@
 - ICH Q1A~Q1E가 통합 Q1로 바뀌었는지(허브 화면에 `Q1` 카드가 보임) → `version_of` 후보.
 - 기타 4곳(AU·PH·MX·SA)의 실제 차단 여부.
 
-## 확대 A (D-113)
+## 확대 A (D-174)
 
-248~291행. 고른 근거·접속 시험은 [`docs/research/source-expansion.md`](../docs/research/source-expansion.md)(우선순위 A 25건 → 44행). `note` 끝에 `확대 A(D-113)`. 표본(`s1_sample.csv`)에는 넣지 않았다.
+248~291행. 고른 근거·접속 시험은 [`docs/research/source-expansion.md`](../docs/research/source-expansion.md)(우선순위 A 25건 → 44행). `note` 끝에 `확대 A(D-174)`. 표본(`s1_sample.csv`)에는 넣지 않았다.
 
 | source | 행 | 내용 | `fetch` | 수집 전 확인 |
 |---|---|---|---|---|
 | LAW | 7 | CDMO 특별법 · 첨단재생법 법·시행령·규칙 2 · 첨단바이오 품목허가·심사 규정 · 대한민국약전 | `api_law`·`api_admrul` | CDMO 시행령·시행규칙은 공포 뒤 추가 |
 | MFDS | 3 | PUPSIT · 동결건조 작업원 간섭 · 데이터 완전성 평가지침(공지 seq=44308) | `hub_search`·`http` | 국내 IP 실행으로 접속·검색 확인(`tests/live/kr_check.py`) |
-| FDA | 8 | 21 CFR 210·211·600·601·610(eCFR) · 공정 밸리데이션 · OOS · 데이터 무결성 Q&A | `http` | eCFR은 HTML인데 FDA `formats: [pdf]` → H-64 |
+| FDA | 8 | 21 CFR 210·211·600·601·610(eCFR) · 공정 밸리데이션 · OOS · 데이터 무결성 Q&A | `http` | eCFR은 HTML인데 FDA `formats: [pdf]` → H-197 |
 | EMA | 1 | 개정 변경 체계 적용 지침(EMA-020·021·041 대체) | `http` | — |
 | ICH | 3 | Q1(Q1A~E·Q5C 통합) · Q14 · Q5B | `hub_match` | — |
 | WHO | 3 | TRS 986 An.2 GMP 본문 · TRS 1044 An.2 무균 · TRS 996 An.3 바이오 GMP | `http` | — |
-| EC | 16 | EU 의약품 패키지 2026/2648·2026/2649 · 2001/83 통합본 · 726/2004 · EudraLex Vol.4 Part I 1~9장 · Annex 11·15·16 | `http`·`hub_match` | EUR-Lex 202(봇 확인) → H-64 |
+| EC | 16 | EU 의약품 패키지 2026/2648·2026/2649 · 2001/83 통합본 · 726/2004 · EudraLex Vol.4 Part I 1~9장 · Annex 11·15·16 | `http`·`hub_match` | EUR-Lex 202(봇 확인) → H-197 |
 | OTH-PICS | 3 | PIC/S PE 009-18 Part I · Part II · Annexes (PDF 직접, 첫 쪽으로 판 확인) | `http` | robots Crawl-delay 10 |
 
 - 옛 행(ICH Q1A~E·Q5C, EMA-020·021·041)은 지우지 않았다(날짜 비교·이력용). 대체 관계는 새 행 `note`에.
-- 새 출처 `OTH-PICS`(D-113): `sources.yaml` · `Agency` enum · `sources.schema.json` 패턴에 덧붙임. FDA `allowed_domains`에 `www.ecfr.gov`.
+- 새 출처 `OTH-PICS`(D-174): `sources.yaml` · `Agency` enum · `sources.schema.json` 패턴에 덧붙임. FDA `allowed_domains`에 `www.ecfr.gov`.

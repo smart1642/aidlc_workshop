@@ -10,6 +10,10 @@
 #   pause      stop what runs (Scheduler · web concurrency 0 · running SF); deletes nothing
 #   resume     web concurrency back (SCHEDULER=on also turns the Scheduler on)
 #   down       delete RqaObservability · RqaWeb · RqaIngest · RqaAgent (repair / reinstall)
+#   export     S3 data prefixes, registry, Aurora -> RQA_EXPORT_DIR outside the repo (13 6.7)
+#   restore    RQA_EXPORT_DIR -> the freshly deployed bucket, registry and Aurora; counts compared
+#   export-full  Aurora (CSV + JSONL) and the registry -> s3://rqa-data-*/export/{export_id}/, kept
+#              30 days by the bucket lifecycle (Q18, D-156). Not a down-all backup (same bucket)
 #   down-all   export -> down -> RqaData · RqaNetwork -> force-delete rqa/* secrets (SECURITY=1: also
 #              RqaSecurity). Refused for profile=prodlike.
 #   leftovers  list what is left (project=rqa resources, rqa/* secrets, log groups without
@@ -121,6 +125,7 @@ scheduler_off() {
     json=$(aws scheduler get-schedule --region "$REGION" --name "$SCHEDULE" --output json)
     aws scheduler update-schedule --region "$REGION" --name "$SCHEDULE" --state DISABLED \
       --schedule-expression "$(jq -r .ScheduleExpression <<<"$json")" \
+      --schedule-expression-timezone "$(jq -r '.ScheduleExpressionTimezone // "UTC"' <<<"$json")" \
       --flexible-time-window "$(jq -c .FlexibleTimeWindow <<<"$json")" \
       --target "$(jq -c .Target <<<"$json")" >/dev/null
   else
@@ -165,6 +170,7 @@ cmd_resume() {
     json=$(aws scheduler get-schedule --region "$REGION" --name "$SCHEDULE" --output json)
     aws scheduler update-schedule --region "$REGION" --name "$SCHEDULE" --state ENABLED \
       --schedule-expression "$(jq -r .ScheduleExpression <<<"$json")" \
+      --schedule-expression-timezone "$(jq -r '.ScheduleExpressionTimezone // "UTC"' <<<"$json")" \
       --flexible-time-window "$(jq -c .FlexibleTimeWindow <<<"$json")" \
       --target "$(jq -c .Target <<<"$json")" >/dev/null
     say "Scheduler: on"
@@ -197,13 +203,25 @@ cmd_down() {
   say "down done; RqaSecurity · RqaNetwork · RqaData stay"
 }
 
+cmd_export() {
+  $PY scripts/ops/backup.py export
+}
+
+cmd_export_full() {
+  $PY scripts/ops/backup.py export-full
+}
+
+cmd_restore() {
+  [ -n "${RQA_EXPORT_DIR:-}" ] || die "set RQA_EXPORT_DIR to the export folder to restore"
+  $PY scripts/ops/backup.py restore
+}
+
 cmd_down_all() {
   [ "$(ctx_value profile)" = prodlike ] && die "down-all is refused for profile=prodlike"
-  if grep -q '^export:' Makefile; then
-    make export
-  else
-    [ "${NO_EXPORT:-0}" = 1 ] || die "make export does not exist yet (P05); NO_EXPORT=1 to delete without it"
+  if [ "${NO_EXPORT:-0}" = 1 ]; then
     say "no export (NO_EXPORT=1): registry, Aurora and S3 data will be gone"
+  else
+    cmd_export
   fi
   cmd_down
   destroy RqaData
@@ -262,8 +280,8 @@ cmd_user() {
 
 target=${1:-}
 case "$target" in
-  outputs|env|deploy|pause|resume|down|down-all|leftovers|user) ;;
-  *) die "usage: scripts/ops.sh outputs|env|deploy|pause|resume|down|down-all|leftovers|user" ;;
+  outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|export-full|restore) ;;
+  *) die "usage: scripts/ops.sh outputs|env|deploy|pause|resume|down|down-all|leftovers|user|export|export-full|restore" ;;
 esac
 guard
 "cmd_${target//-/_}"

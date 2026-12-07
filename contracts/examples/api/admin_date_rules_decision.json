@@ -1,0 +1,8 @@
+{
+  "recorded": true,
+  "site_code": "MFDS",
+  "rule_hash": "f4761ebc8c49fa8e",
+  "decision": "approve",
+  "patch": "rqa pattern approval: MFDS date_rules approved: false -> true\nbase RQA_GIT_SHA: abc1234\n\n--- a/config/sources.yaml\n+++ b/config/sources.yaml\n@@ -63,7 +63,7 @@\n     # P03 draft (approved: false, H-30): body text rules only; page selectors after a person\n     # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft\n     date_rules:\n-      approved: false\n+      approved: true\n       approved_by: null\n       fields:\n         - {name: version_label, where: text, regex: '(?P<date>고시\\s*제\\s*\\d{4}-\\d+\\s*호)', basis: text}\n",
+  "pr_body": "## 날짜 규칙 승인: MFDS\n\n- 출처: MFDS (식품의약품안전처)\n- rule_hash: `f4761ebc8c49fa8e`\n- 기준 번들 RQA_GIT_SHA: `abc1234`\n- 최근 수집 실행: collect-2026-12-06\n- 추출률: 100.0% (1/1)\n\n### 표본 행\n\n| site_code | version_name | enacted_date | effective_date | revised_date | date_basis | date_snippet |\n| --- | --- | --- | --- | --- | --- | --- |\n| PUB-MFDS-001 | 제2024-30호 |  | 2024-08-01 |  | text_effective |  |\n\n메모: -\n\n웹 패턴 승인 화면이 만든 글이다(11-web.md 9.1). 반영은 이 PR 머지로만 한다(H-30).\n"
+}

@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "id": "rv-0123456789abcdef01234567",
+      "kind": "same_label_changed",
+      "target": {
+        "doc_id": "FDA-Q7",
+        "version_id": null,
+        "clause_ver_id": null
+      },
+      "reason": "same_label_held",
+      "evidence": null,
+      "run_id": "collect-2026-12-06",
+      "source_url": "https://www.fda.gov/x",
+      "confidence": null,
+      "impact": null,
+      "payload": {
+        "file_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "created_at": "2026-12-06T01:00:00Z",
+      "state": "open",
+      "decision": null,
+      "n_decisions": 1
+    },
+    {
+      "id": "rv-x",
+      "kind": "future_kind",
+      "target": {
+        "doc_id": "FDA-Q7",
+        "version_id": null,
+        "clause_ver_id": null
+      },
+      "reason": "same_label_held",
+      "evidence": null,
+      "run_id": "collect-2026-12-06",
+      "source_url": "https://www.fda.gov/x",
+      "confidence": null,
+      "impact": null,
+      "payload": {
+        "file_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "created_at": "2026-12-06T01:00:00Z",
+      "state": "closed",
+      "decision": {
+        "decision": "reject",
+        "memo": "틀림",
+        "pr_url": null,
+        "ts": null
+      },
+      "n_decisions": 1
+    }
+  ],
+  "next_cursor": null
+}

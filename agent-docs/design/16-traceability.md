@@ -463,7 +463,7 @@
 | H-34 | P06 → S6·S7 | 인증 방식(Cognito + Runtime JWT 인바운드) 배포 확인 | NFR-AUTH-01 · GR-33 |
 | H-35 | P07 → S0·S8 | 웹 배포 확인(POST·SSE 왕복·403·401·CSV) | F8-01~F8-04 · NFR-PERF-02 · NFR-SEC-04 |
 | H-36~H-38 | P08 → S9 | 골든셋 검수·보완 · 평가 실행·비용 · 조합 모델 비교 | F9-01~F9-03 · NFR-GND-02 · NFR-COST-03 · RISK-12 |
-| H-39~H-41 | P09 | 배포 전 점검 · 전체 확인과 `v0.1.0` · 쉬는 동안(`make pause`) 상시 비용 | NFR-PERF-04 · NFR-COST-01 · RISK-07 · RISK-30 |
+| H-39~H-41 | P09 | 배포 전 점검 · 전체 확인(태그 없음, D-173) · 쉬는 동안(`make pause`) 상시 비용 | NFR-PERF-04 · NFR-COST-01 · RISK-07 · RISK-30 |
 | H-42 | Q03 · Q05 · Q13 · Q14 | Playwright·Harness·Gateway·Policy·Memory 배포 시험 | F1-21 · F1-25 · F7-22 · F7-23 · RISK-25 |
 | H-43 · H-44 | Q04 · Q07 전 | 비용을 잰 뒤 Scheduler·247건 켜기 · 파싱 골든셋 검수(원문 범위 D-101) | F1-23 · F1-24 · F3-23 · NFR-COST-03 |
 | H-45 | Q09 · Q10 · R05 · R09 | 알림 메일 확인 · 간선 표본 정밀도 판정 | F4-24 · F5-22 · GR-06 · GR-08 · GR-36 |

@@ -65,7 +65,7 @@
 | `docs` · `design` | 그 밖의 문서 · 기능 변화 없는 화면 |
 | `refactor` · `perf` · `test` | 동작 변화 없는 개선 · 성능 · 테스트 |
 | `build` · `ci` · `chore` | 빌드·의존성 · CI · 기타 설정 |
-| `revert` · `release` | 되돌리기 · 릴리즈 PR(`release: v0.1.0`) |
+| `revert` · `release` | 되돌리기 · 릴리즈 PR(`release: v0.2.0`) |
 
 ```text
 feat(p02-collect): 수집 Lambda와 판정 추가

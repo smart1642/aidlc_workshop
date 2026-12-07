@@ -1,16 +1,20 @@
 """RqaData, P01 part (13-infra-security-ops.md 3.3, 04-data-model.md 1~5).
 
 KMS key `alias/rqa-data` -> data bucket -> registry table -> Aurora Serverless v2 (0 ACU, Data API)
--> DB user secrets -> AuroraDdl -> SSM `/rqa/infra/*`. KB (P05) and Cognito (P06) are added to this
-stack by their cards. Removal follows `profile` (6.4): dev = DESTROY, prodlike = RETAIN.
+-> DB user secrets -> AuroraDdl -> KB `rqa-kb-main` (P05, after AuroraDdl) -> Cognito `rqa-users`
++ SPA client `rqa-spa` + groups (P06, feature cognito; here so users and `sub` survive
+`make pause` / `make down`, D-100) -> SSM `/rqa/infra/*`. Removal follows `profile` (6.4):
+dev = DESTROY, prodlike = RETAIN.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
-from aws_cdk import Duration, RemovalPolicy, Stack
+from aws_cdk import Duration, RemovalPolicy, SecretValue, Stack
+from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_kms as kms
@@ -22,7 +26,10 @@ from constructs import Construct
 
 from rqa_cdk import naming
 from rqa_cdk.config import Ctx, check_snapshot_key
+from rqa_cdk.constructs import roles
 from rqa_cdk.constructs.aurora_ddl import AuroraDdl
+from rqa_cdk.constructs.kb import KnowledgeBase
+from rqa_cdk.models import embedding, foundation_model_arn
 from rqa_cdk.nag import acknowledge
 from rqa_cdk.stacks.network import NetworkStack
 
@@ -31,6 +38,15 @@ MASTER_USER = "rqa_master"
 RAW_TIERING_DAYS = 30
 QUARANTINE_DAYS = 30
 STAGING_DAYS = 7
+# SPA token lifetimes (D-064): access and id 30 minutes, refresh 8 hours.
+ACCESS_TOKEN_MINUTES = 30
+# Q17 M2M client (13 3.3): one scope of the resource server; the token lives as long as one
+# eval run needs it at most (eval.runtime_target refreshes it 5 minutes before the end).
+CI_SCOPE = "invoke"
+CI_ACCESS_TOKEN_MINUTES = 60
+# Construct id of CDK's AwsCustomResource singleton Lambda (UserPoolClient.user_pool_client_secret).
+AWS_CUSTOM_RESOURCE_ID = "AWS679f53fac002430cb0da5b7982bd2287"
+REFRESH_TOKEN_HOURS = 8
 
 
 class DataStack(Stack):
@@ -97,6 +113,7 @@ class DataStack(Stack):
 
         self.cluster: rds.DatabaseCluster | None = None
         self.ddl: AuroraDdl | None = None
+        self.kb: KnowledgeBase | None = None
         if network is not None:
             self.cluster = self._aurora(network, removal)
             self._param("RQA_AURORA_CLUSTER_ARN", self.cluster.cluster_arn)
@@ -111,6 +128,195 @@ class DataStack(Stack):
                     key=self.key,
                     removal=removal,
                 )
+            if ctx.feature("kb_main") and self.ddl is not None:
+                self.kb = self._kb(self.cluster, self.ddl)
+
+        self.user_pool: cognito.UserPool | None = None
+        self.spa_client: cognito.UserPoolClient | None = None
+        self.ci_client: cognito.UserPoolClient | None = None
+        self.cognito_domain: str | None = None
+        self.spa_client_config_hash: str | None = None
+        if ctx.feature("cognito"):
+            self._cognito(removal)
+
+    def _cognito(self, removal: RemovalPolicy) -> None:
+        """User Pool `rqa-users`, public SPA client `rqa-spa` (PKCE, no secret), 4 groups,
+        Hosted UI domain; ids to SSM (13 3.3 · 4, D-064 · D-096 · D-100)."""
+        ctx = self.ctx
+        pool = cognito.UserPool(
+            self,
+            "UserPool",
+            user_pool_name=naming.USER_POOL,
+            self_sign_up_enabled=False,
+            sign_in_aliases=cognito.SignInAliases(email=True),
+            auto_verify=cognito.AutoVerifiedAttrs(email=True),
+            mfa=cognito.Mfa.OPTIONAL,
+            mfa_second_factor=cognito.MfaSecondFactor(sms=False, otp=True),
+            password_policy=cognito.PasswordPolicy(
+                min_length=12,
+                require_lowercase=True,
+                require_uppercase=True,
+                require_digits=True,
+                require_symbols=True,
+                temp_password_validity=Duration.days(3),
+            ),
+            account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
+            removal_policy=removal,
+        )
+        acknowledge(
+            pool,
+            "Phase 1 has one person: MFA is optional TOTP and threat protection is left for the "
+            "production switch (13 12, D-103); the Essentials plan is enough for one user.",
+            "AwsSolutions-COG2",
+            "AwsSolutions-COG3",
+            "AwsSolutions-COG8",
+        )
+        if self.ctx.feature("pretoken_lambda"):  # Q13 (H-42): rqa_role claim for Cedar
+            from rqa_cdk.constructs.pretoken import PreTokenTrigger
+
+            PreTokenTrigger(self, "PreToken", ctx=self.ctx, pool=pool, removal=removal)
+        for rank, group in enumerate(naming.COGNITO_GROUPS):
+            cognito.CfnUserPoolGroup(
+                self,
+                "Group-" + group,
+                user_pool_id=pool.user_pool_id,
+                group_name=group,
+                precedence=rank,
+                description="rqa role " + group + " (11-web.md)",
+            )
+        # The CloudFront root is added by RqaWeb's CognitoCallback; context `web_origin` is the
+        # two-pass fallback when that custom resource cannot run (13 3.6, D-096).
+        callbacks = [naming.SPA_CALLBACK_LOCAL, *([ctx.web_origin] if ctx.web_origin else [])]
+        client = pool.add_client(
+            "SpaClient",
+            user_pool_client_name=naming.SPA_CLIENT,
+            generate_secret=False,
+            auth_flows=cognito.AuthFlow(user_srp=True),
+            o_auth=cognito.OAuthSettings(
+                flows=cognito.OAuthFlows(authorization_code_grant=True),
+                scopes=[cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL],
+                callback_urls=callbacks,
+                logout_urls=callbacks,
+            ),
+            supported_identity_providers=[cognito.UserPoolClientIdentityProvider.COGNITO],
+            access_token_validity=Duration.minutes(ACCESS_TOKEN_MINUTES),
+            id_token_validity=Duration.minutes(ACCESS_TOKEN_MINUTES),
+            refresh_token_validity=Duration.hours(REFRESH_TOKEN_HOURS),
+            prevent_user_existence_errors=True,
+            enable_token_revocation=True,
+        )
+        domain = pool.add_domain(
+            "HostedUi",
+            cognito_domain=cognito.CognitoDomainOptions(domain_prefix=ctx.domain_prefix),
+        )
+        self.user_pool = pool
+        self.spa_client = client
+        self.cognito_domain = ctx.domain_prefix + ".auth." + ctx.region + ".amazoncognito.com"
+        # RqaWeb's CognitoCallback re-runs when this changes (13 3.6, D-100).
+        settings = {
+            "callbacks": callbacks,
+            "scopes": ["openid", "email"],
+            "access_minutes": ACCESS_TOKEN_MINUTES,
+            "refresh_hours": REFRESH_TOKEN_HOURS,
+        }
+        self.spa_client_config_hash = hashlib.sha256(
+            json.dumps(settings, sort_keys=True).encode()
+        ).hexdigest()
+        domain.node.add_dependency(pool)
+        self._param("RQA_COGNITO_USER_POOL_ID", pool.user_pool_id)
+        self._param("RQA_COGNITO_CLIENT_ID", client.user_pool_client_id)
+        self._param("RQA_COGNITO_DOMAIN", self.cognito_domain)
+        if ctx.feature("oidc_ci"):
+            self._ci_client(pool, removal)
+
+    def _ci_client(self, pool: cognito.UserPool, removal: RemovalPolicy) -> None:
+        """Q17 (13 3.3, D-168): confidential client `rqa-ci-m2m` (client credentials only) with
+        the scope `rqa-api/invoke` of resource server `rqa-api`; its id, secret and scope go to
+        `rqa/ci-cognito` (read by the eval job, `eval.runtime_target`). The Runtime accepts this
+        client next to the SPA (RqaAgent) and skips Memory for it (D-084)."""
+        scope = cognito.ResourceServerScope(
+            scope_name=CI_SCOPE, scope_description="call the Q&A Runtime (evaluation)"
+        )
+        server = pool.add_resource_server(
+            "ApiResourceServer", identifier=naming.API_RESOURCE_SERVER, scopes=[scope]
+        )
+        client = pool.add_client(
+            "CiM2mClient",
+            user_pool_client_name=naming.CI_M2M_CLIENT,
+            generate_secret=True,
+            auth_flows=cognito.AuthFlow(),
+            o_auth=cognito.OAuthSettings(
+                flows=cognito.OAuthFlows(client_credentials=True),
+                scopes=[cognito.OAuthScope.resource_server(server, scope)],
+            ),
+            supported_identity_providers=[cognito.UserPoolClientIdentityProvider.COGNITO],
+            access_token_validity=Duration.minutes(CI_ACCESS_TOKEN_MINUTES),
+            prevent_user_existence_errors=True,
+        )
+        client.node.add_dependency(server)
+        self.ci_client = client
+        secret = sm.Secret(
+            self,
+            "CiCognitoSecret",
+            secret_name=naming.CI_COGNITO_SECRET,
+            description="Cognito client rqa-ci-m2m for the eval job (CDK puts the values)",
+            encryption_key=self.key,
+            secret_object_value={
+                "client_id": SecretValue.unsafe_plain_text(client.user_pool_client_id),
+                "client_secret": client.user_pool_client_secret,
+                "scope": SecretValue.unsafe_plain_text(naming.API_RESOURCE_SERVER + "/" + CI_SCOPE),
+            },
+            removal_policy=removal,
+        )
+        acknowledge(
+            secret,
+            "The client secret changes only with the client; rotating it means a new client "
+            "and a deploy, not a rotation Lambda (13 3.3).",
+            "AwsSolutions-SMG4",
+        )
+        # The client secret is read by CDK's AwsCustomResource (one singleton Lambda per stack).
+        reader = self.node.try_find_child(AWS_CUSTOM_RESOURCE_ID)
+        if isinstance(reader, Construct):
+            acknowledge(
+                reader,
+                "CDK's AwsCustomResource singleton that reads the client secret once per deploy "
+                "(DescribeUserPoolClient on this pool only): its role carries the managed basic "
+                "execution policy and CDK picks its Node.js runtime.",
+                "AwsSolutions-IAM4",
+                "AwsSolutions-L1",
+            )
+
+    def _kb(self, cluster: rds.DatabaseCluster, ddl: AuroraDdl) -> KnowledgeBase:
+        """KB + data source after AuroraDdl (13 3.3), ids to SSM (13 4)."""
+        secret = self.user_secrets["rqa_kb"]
+        role = roles.kb_main_role(
+            self,
+            bucket=self.bucket,
+            key=self.key,
+            cluster_arn=cluster.cluster_arn,
+            kb_secret_arn=secret.secret_arn,
+            embedding_model_arn=foundation_model_arn(self, embedding()[0]),
+        )
+        acknowledge(
+            role,
+            "Object ARNs end in the curated/kb/ prefix `/*`; the trust condition names knowledge "
+            "bases of this account (`knowledge-base/*`, the KB's own ARN would be a cycle).",
+            "AwsSolutions-IAM5",
+        )
+        kb = KnowledgeBase(
+            self,
+            "KbMain",
+            role=role,
+            bucket=self.bucket,
+            key=self.key,
+            cluster_arn=cluster.cluster_arn,
+            kb_secret_arn=secret.secret_arn,
+            database=naming.AURORA_DATABASE,
+            after=ddl,
+        )
+        self._param("RQA_KB_ID", kb.kb_id)
+        self._param("RQA_KB_DATA_SOURCE_ID", kb.data_source_id)
+        return kb
 
     def _bucket(self, removal: RemovalPolicy) -> s3.Bucket:
         ctx = self.ctx
@@ -148,6 +354,12 @@ class DataStack(Stack):
                 ),
                 s3.LifecycleRule(
                     id="staging", prefix="staging/", expiration=Duration.days(STAGING_DAYS)
+                ),
+                # Q18 full export (13 6.7, D-089): export/{export_id}/... expires after N days.
+                s3.LifecycleRule(
+                    id="export",
+                    prefix="export/",
+                    expiration=Duration.days(ctx.s3_export_expire_days),
                 ),
             ],
             removal_policy=removal,

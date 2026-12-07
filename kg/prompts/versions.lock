@@ -1,0 +1,10 @@
+{
+  "about_propose.md": {
+    "version": "about_propose@1",
+    "sha256": "sha256:3d81e33ffb3967f329b9d9d11df9f09416b2f2cf849959ecc1f4484af0d1787a"
+  },
+  "about_verify.md": {
+    "version": "about_verify@1",
+    "sha256": "sha256:4dbef83abe1e1439ba26a19d8e4f608589530d0b74106e351e4d46c7cf969e80"
+  }
+}

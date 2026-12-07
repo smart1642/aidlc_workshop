@@ -53,7 +53,7 @@
 
 | 구분 | 이름 | 내용 |
 | --- | --- | --- |
-| 입력 | `config/targets_public.csv` | 수집 대상 291행(기준 247 + 확대 A 44, D-113). 칸 `site_code, url, source, stratum, category, title, kind, doc_type, fetch, dup_of, note`. `site_code = PUB-{출처}-{nnn}` |
+| 입력 | `config/targets_public.csv` | 수집 대상 291행(기준 247 + 확대 A 44, D-174). 칸 `site_code, url, source, stratum, category, title, kind, doc_type, fetch, dup_of, note`. `site_code = PUB-{출처}-{nnn}` |
 | 입력 | `config/s1_sample.csv` | 첫 실행 표본 50행(국내 12 · 해외 38). 위 칸 + `pick, pick_reason`. 표본 대조 테스트의 기준이라 고치지 않는다. 줄이면 29건 |
 | 입력 | `config/golden_docs.csv` | 골든셋 정답 문서 24행(표본 안 10 · 밖 14). 받은 v0.1 `in_golden = Y`에서 결정적으로 만든다(P02). **첫 실행 입력 = `s1_sample` ∪ `golden_docs` = 64행**(D-031) |
 | 입력 | `config/s1_must.csv` | 표본에 꼭 넣는 행(`site_code, reason`). `eval/sample_s1.py --must`가 읽는다(D-033) |
@@ -134,7 +134,7 @@
 - 1차의 임시 예외와 단순형은 해당 Q 작업에서 2차 형태로 바꾼다. 바꿀 때 계약은 덧붙이기만 한다. 항목별 해소 작업의 정본은 `02-resolutions.md` 5절이다.
 - 1차에는 무효화가 없다. 잘못 실은 판은 재적재하거나 `RqaData`를 다시 배포해 고친다. 수동 SQL은 사람만 쓴다(D-042).
 - 2차 순서는 Q01 → Q19이고 의존이 우선이다. 의존을 어기지 않는 재배열은 결정 없이 할 수 있고 `agent-docs/PROGRESS.md`에 적는다(D-071).
-- 릴리즈 구분: 1차 끝(P09의 S0~S9 1차 증거) = `v0.1.0` · 2차 끝(Q01~Q19 전부 머지 + H-50) = `v0.2.0` · 3차는 묶음마다 MINOR(D-098 · D-102). 절차는 `CONTRIBUTING.md` 5절(`chore/release-vX.Y.Z` → `release: vX.Y.Z` → 태그).
+- 릴리즈 구분: 1차 끝(P09의 S0~S9 1차 증거)은 태그 없음(`v0.1.0`은 내지 않음, D-173) · 2차 끝(Q01~Q19 전부 머지 + H-50) = `v0.2.0` · 3차는 묶음마다 MINOR(D-098 · D-102). 절차는 `CONTRIBUTING.md` 5절(`chore/release-vX.Y.Z` → `release: vX.Y.Z` → 태그).
 
 ### 3.2 2차 작업 Q01~Q19 (받은 P10)
 

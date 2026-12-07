@@ -130,9 +130,19 @@ class Fetcher:
     retry_backoff_s: Sequence[float] = (2, 4)
     sleep: Callable[[float], None] = time.sleep
 
-    def get(self, url: str, allowed: Sequence[str], *, max_bytes: int | None = None) -> Response:
-        """GET with manual redirects. Every hop must be in `allowed` (DomainError otherwise)."""
-        headers = {"User-Agent": self.user_agent, "Accept": "*/*"}
+    def get(
+        self,
+        url: str,
+        allowed: Sequence[str],
+        *,
+        max_bytes: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Response:
+        """GET with manual redirects. Every hop must be in `allowed` (DomainError otherwise).
+
+        `extra_headers` (Q04: If-None-Match / If-Modified-Since) go with every hop; a 304 comes
+        back as the response, like any other status that is not a redirect."""
+        headers = {"User-Agent": self.user_agent, "Accept": "*/*", **(extra_headers or {})}
         current = url
         for _ in range(self.max_redirects + 1):
             if not domain_allowed(current, allowed):
@@ -152,12 +162,19 @@ class Fetcher:
             return resp
         raise TransportError("connection", "more than " + str(self.max_redirects) + " redirects")
 
-    def get_with_retry(self, url: str, allowed: Sequence[str], *, wait_s: float) -> Response:
+    def get_with_retry(
+        self,
+        url: str,
+        allowed: Sequence[str],
+        *,
+        wait_s: float,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Response:
         """`get` + retries on 5xx and read timeouts (6.3). Other errors are raised at once."""
         attempt = 0
         while True:
             try:
-                resp = self.get(url, allowed)
+                resp = self.get(url, allowed, extra_headers=extra_headers)
                 if resp.status < 500 or attempt >= self.retry_max:
                     return resp
             except TransportError as e:

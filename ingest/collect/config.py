@@ -19,6 +19,7 @@ from typing import Any
 import yaml
 
 from rqa_common.config import bundle_path
+from rqa_common.dates import check_rules
 from rqa_common.errors import ConfigError
 
 from . import PRODUCT
@@ -26,6 +27,7 @@ from . import PRODUCT
 SOURCES_FILE = "config/sources.yaml"
 SCHEMA_FILE = "contracts/sources.schema.json"
 AGENCY_GROUPS_FILE = "config/agency_groups.yaml"
+DOC_TYPE_TERMS_KEY = "doc_type_terms"
 DOMESTIC_SOURCES = frozenset({"LAW", "MFDS"})  # lang default ko (06 6.1)
 
 
@@ -146,6 +148,11 @@ def validate(data: Any, *, schema_path: Path | None = None) -> SourcesConfig:
             problems.append(doc["doc_id"] + ": source " + doc["source"] + " not in sources")
         elif not cfg.matches(doc["source"], doc["site_code"]):
             problems.append(doc["doc_id"] + ": site_code does not match source " + doc["source"])
+    for row in [*data["sources"], *(data.get("docs") or [])]:
+        try:  # 10.4: regexes compile with the group `date`, selectors in the supported subset
+            check_rules(row.get("date_rules"))
+        except ConfigError as e:
+            problems.append(str(row.get("doc_id") or row["source"]) + ": " + e.message)
     for doc in data.get("docs") or []:
         parent = doc.get("version_of")
         if parent is not None:
@@ -180,6 +187,8 @@ def load_agency_groups(cfg: SourcesConfig, path: Path | None = None) -> dict[str
         raise ConfigError(path.name + ": must map group names to lists of sources")
     groups: dict[str, list[str]] = {}
     for name, codes in data.items():
+        if name == DOC_TYPE_TERMS_KEY:  # search_clauses words, not a group (P06)
+            continue
         if not isinstance(codes, Sequence) or isinstance(codes, str) or not codes:
             raise ConfigError(path.name + ": group " + str(name) + " needs a list of sources")
         unknown = [c for c in codes if c not in cfg.sources]

@@ -1,7 +1,7 @@
 # Workspace root (agent-docs/design/03-architecture.md 2.1 · 3.2 · 7.3). Not a package itself.
-# Members: common (rqa-common, P00) · infra/cdk (rqa-cdk, P01) · web/api (P07).
+# Members: common (rqa-common, P00) · infra/cdk (rqa-cdk, P01) · web/api (rqa-web-api, P07).
 # Dependency groups: dev (P00, + moto · boto3 in P02) · cdk (P01, installs the rqa-cdk member) · collect (P02) · parse (P04) · manifest · glue (P05) · agent (P06) · eval (P08)
-# · reason (Q01) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
+# · reason (Q01) · browser (Q03) · tools (Q13). Pins are the versions installed in P00 (uv.lock is the full lock).
 [project]
 name = "rqa"
 version = "0.0.0"
@@ -12,6 +12,7 @@ dependencies = ["rqa-common[yaml]"]
 [dependency-groups]
 dev = [
   "boto3==1.44.19",
+  "cedarpy==4.12.2",
   "import-linter==2.17",
   "jsonschema==4.26.0",
   "moto[dynamodb,s3,stepfunctions]==5.2.6",
@@ -26,6 +27,8 @@ dev = [
 ]
 # CDK app (infra/cdk, P01): aws-cdk-lib · constructs · cdk-nag pins live in infra/cdk/pyproject.toml.
 cdk = ["rqa-cdk"]
+# Web API (P07, member web/api): FastAPI + uvicorn + httpx + PyJWT; pins in web/api/pyproject.toml.
+web = ["rqa-web-api"]
 # Collect Lambdas (P02, ingest/collect): bundled by `make build-lambdas` with the rqa_common wheel.
 # boto3 is the Lambda runtime's; urllib3 is pinned here because the HTTP transport uses it.
 collect = [
@@ -35,17 +38,59 @@ collect = [
   "pyyaml==6.0.4",
   "urllib3==2.8.0",
 ]
+# Manifest Lambda (P05, ingest/manifest): reads the manifest and thresholds only.
+manifest = ["pyyaml==6.0.4"]
+# Parse Lambda (P04, ingest/parse): container image (ingest/parse/Dockerfile) installs this group.
+# kordoc is the Python SDK (MIT, no dependencies) of the Node engine pinned in
+# ingest/parse/package.json; pdfplumber is the PDF helper (D-039: Python deps belong to the semver).
+parse = [
+  "defusedxml==0.7.1",
+  "jsonschema==4.26.0",
+  "kordoc==0.2.1",
+  "pdfplumber==0.11.11",
+  "pyyaml==6.0.4",
+]
+
+# Agent Runtime (P06, agent/ + tools/): container image (agent/Dockerfile) installs this group.
+# strands-agents: the router agent (09 3.1); bedrock-agentcore: the Runtime entry point (09 6).
+# mcp (Q13): the MCP client of the Gateway (agent/tools_gateway.py) and the local tools server
+# (tools/mcp_server.py); 2.x, so the server class is `MCPServer` / the low-level `Server`.
+agent = [
+  "bedrock-agentcore==1.30.0",
+  "boto3==1.44.19",
+  "jsonschema==4.26.0",
+  "mcp==2.3.0",
+  "pyyaml==6.0.4",
+  "strands-agents==1.69.0",
+]
+# Tool Lambdas (Q13, rqa-tools-search · rqa-tools-graph): bundle `tools` of `make build-lambdas`
+# (tools/ + kg/ + config). boto3 is the Lambda runtime's; the Gateway speaks MCP, not the Lambda.
+tools = [
+  "jsonschema==4.26.0",
+  "pyyaml==6.0.4",
+]
+
+# Browser Lambda (Q03, rqa-collect-browser): container image (ingest/collect/browser/Dockerfile)
+# installs this group. playwright equals the version of the Chromium image (mcr playwright/python);
+# awslambdaric is the runtime interface client of a non-Lambda base image.
+browser = [
+  "awslambdaric==4.2.3",
+  "jsonschema==4.26.0",
+  "playwright==1.65.3",
+  "pyyaml==6.0.4",
+]
 
 [tool.uv]
 package = false
 required-version = ">=0.11.32,<0.12"
 
 [tool.uv.workspace]
-members = ["common", "infra/cdk"]
+members = ["common", "infra/cdk", "web/api"]
 
 [tool.uv.sources]
 rqa-common = { workspace = true }
 rqa-cdk = { workspace = true }
+rqa-web-api = { workspace = true }
 
 # --- ruff (03-architecture.md 7.3) -------------------------------------------------------------
 [tool.ruff]
@@ -60,6 +105,8 @@ extend-exclude = ["inputs", "archive"]
 "glue/**/*.py" = "py39"
 "kg/**/*.py" = "py39"
 "tests/unit/common/**/*.py" = "py39"
+"tests/unit/test_dates.py" = "py39"
+"tests/unit/glue/**/*.py" = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "S", "RUF"]
@@ -73,22 +120,23 @@ keep-runtime-typing = true
 "kg/tests/**/*.py" = ["S101"]
 "infra/cdk/tests/**/*.py" = ["S101", "S105", "S106"]
 "web/api/tests/**/*.py" = ["S101"]
+"tests/unit/agent/*.py" = ["S101", "RUF001"]  # look-alike characters are the test data
 
 [tool.ruff.lint.isort]
-known-first-party = ["rqa_common", "rqa_cdk", "kg", "tools", "agent", "ingest", "glue", "eval"]
+known-first-party = ["rqa_common", "rqa_cdk", "rqa_web", "kg", "tools", "agent", "ingest", "glue", "eval"]
 
-# --- mypy (strict: rqa_common and rqa_cdk, 03-architecture.md 2.1, D-110) ---------------------
+# --- mypy (strict: rqa_common, rqa_cdk, glue, kg, tools, agent, rqa_web (P07); 03-architecture.md 2.1, D-110) -------
 # mypy 2.x cannot target 3.9 (lowest is 3.10). 3.9 syntax is enforced by ruff's per-file target
 # and the 3.9 runtime tests (make test-py39) instead (D-109).
 [tool.mypy]
 python_version = "3.10"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "common:infra/cdk"
-packages = ["rqa_common", "rqa_cdk"]
+mypy_path = "common:infra/cdk:web/api"
+packages = ["rqa_common", "rqa_cdk", "glue", "kg", "tools", "agent", "rqa_web"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "jsonschema", "jsonschema.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
@@ -114,7 +162,7 @@ markers = [
 
 [tool.coverage.run]
 branch = false
-source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval"]
+source = ["common/rqa_common", "infra/cdk/rqa_cdk", "ingest", "eval", "glue", "kg", "tools", "agent", "web/api/rqa_web"]
 # pg-only modules are measured by the pg job (15-test-strategy.md 9.3, D-102).
 omit = ["common/rqa_common/adapters/pg_local.py"]
 
@@ -128,7 +176,7 @@ exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]
 # rqa_common <- kg <- tools / glue / ingest <- agent <- eval. Packages that do not exist yet are
 # allowed to be missing (include_external_packages keeps the contract valid as folders appear).
 [tool.importlinter]
-root_packages = ["rqa_common"]
+root_packages = ["rqa_common", "tools", "agent", "rqa_web"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -136,4 +184,18 @@ name = "rqa_common imports no application package"
 type = "forbidden"
 source_modules = ["rqa_common"]
 forbidden_modules = ["kg", "tools", "agent", "ingest", "glue", "eval", "web"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "tools import no agent (one implementation for every entry point, 09 3.1)"
+type = "forbidden"
+source_modules = ["tools"]
+forbidden_modules = ["agent", "ingest", "glue", "eval", "web"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "web API imports rqa_common and the tools impl only (D-026, 03-architecture.md 3.2)"
+type = "forbidden"
+source_modules = ["rqa_web"]
+forbidden_modules = ["agent", "ingest", "glue", "eval"]
 allow_indirect_imports = true

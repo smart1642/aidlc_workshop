@@ -70,7 +70,7 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `staging/parse/run_id={run_id}/` | Map A 결과. 1차 파일은 `results.json`(받은 07 §8-2) | 적재 SF(`rqa-sfn-ingest`) | Glue | 7일 뒤 삭제 | [1차] P05 |
 | `staging/review/run_id={run_id}/{doc_id}.{file_sha}.jsonl` | 검토함 항목. 같은 문서의 판 여러 개가 한 실행에 와도 파일이 겹치지 않게 `file_sha`를 붙인다(받은 07 §2, D-102) | 파싱 Lambda(Map A·B) | Glue → `review.item` INSERT | 7일 | [1차] P04·P05 |
 | `staging/change/run_id={run_id}/` | Map B 조항 비교 결과 | Map B Lambda(파싱 역할) | Glue abox-load | 7일 | [2차] Q08 |
-| `staging/crawl/run_id={run_id}/` | 수집 Map 결과, 대상 목록 `targets.json`, 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`), 실행당 1번 읽은 `robots/{host}.txt`(덧붙임, D-102). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식, `review.item`에 싣는 것은 Q15 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) | 7일 | [1차] P02 |
+| `staging/crawl/run_id={run_id}/` | 수집 Map 결과(Q04부터 `ResultWriter`의 `{map run id}/manifest.json`·결과 파일), 대상 목록 `targets.json`, [2차] Q04 출처 목록 `sources.json`(Distributed Map `ItemReader`), 실행 요약 `summary.{json,md}`(손으로 받을 행 목록 포함 — `06-collect-dates.md`), 실행당 1번 읽은 `robots/{host}.txt`(덧붙임, D-102). [2차] Q02부터 수집 쪽 검토 항목 `review.jsonl`(`review.item` 줄 형식. Q15부터 적재가 `review.item`에 넣는다, D-170 — `06-collect-dates.md` 14.2절) | 수집 SF, `rqa-collect-targets` | 수집 finalize Lambda(매니페스트 생성) · Glue(Q15, `review.jsonl` → `review.item`) | 7일 | [1차] P02 |
 | `staging/load/run_id={run_id}/summary.json` | Glue 적재 요약. 싣지 않은 판은 `n_held`·`held[]`에 적는다(D-040) | Glue | 적재 SF(건수 게이트) | 7일 | [1차] P05 |
 | `staging/load/run_id={run_id}/plan.json` | Glue `--dry_run` 때만: 문서별 `{upsert, unchanged, closed, kb_write, kb_delete, held}`(덧붙임, D-102 · `07-parse-ingest-kb.md`) | Glue | 사람 | 7일 | [1차] P05 |
 | `staging/athena/` | Athena 결과 | 수집·적재 SF | — | 7일 | [3차] R03 |
@@ -159,9 +159,10 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | `check_codes` | L | 걸린 코드 전체 목록(덧붙임 속성, D-038) | [1차] P03 |
 | `hash_basis`·`hash_norm_version` | S | `content_hash`를 만든 근거와 정규화 규칙 판(`06-collect-dates.md`) | [1차] P02 |
 | `dates_sig` | S | 날짜 서명: 적용한 `date_rules`(`approved` + `fields`)와 날짜 모듈 버전 상수의 sha256 앞 8자. 바뀌면 저장 원문으로 날짜만 다시 계산한다(`06-collect-dates.md`, 덧붙임 — D-102) | [1차] P02(P03이 다시 계산) |
+| `renorm_hash` · `renorm_version` | S | `hash_norm_version`이 바뀐 뒤 옛 판의 `raw/` 원문을 새 규칙으로 다시 정규화한 해시와 그 규칙 버전(캐시, 판의 SK는 그대로). 다음 실행이 원문을 다시 읽지 않게 한다(`06-collect-dates.md` 14.1절, 덧붙임 — D-158) | [2차] Q04 |
 | `reason_summary`·`reason_quote` | S | 1차는 빈 값 | [1차 생성/2차 채움] Q01 |
 | `reason_verdict` | S | `CORRECT`·`UNSURE`(WRONG은 버림) | [2차] Q01 |
-| `revision_counts` | M | `{substantive: 3, editorial: 1}` | [2차] Q08 |
+| `revision_counts` | M | `{substantive: 3, editorial: 1}`. 분류 못 한 행이 있으면 `unclassified` 키를 더하고 그 수는 `substantive`에도 셈(D-127) | [2차] Q08 |
 | `source_keys` | L | `[site_code…]` | [1차] |
 
 `date_basis`(어디서 읽었나)와 `version_basis`(무슨 날짜인가)는 둘 다 저장한다(받은 06 §9-6). `effective_date`(수집의 날짜 식별 결과, 결과 CSV 재료)와 `effective_at`(적재가 본문으로 확정, 구간 계산)은 다를 수 있고 CSV는 `effective_date`만 본다.
@@ -171,13 +172,16 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 | 항목 | 속성 | 메모 |
 | --- | --- | --- |
 | `RES#{run_id}#{site_code}` | `site_code`·`url`·`kind`·`version_name`·`enacted_date`·`effective_date`·`revised_date`·`date_basis`·`date_snippet`·`confidence`·`row_status`·`reason_summary`·`reason_quote`·`source_url`·`check_needed` + `check_codes`·`linked_sk`·`res_run_id`·`fetched_at` + 덧붙임 `reason`(사유 코드 문자열, `06-collect-dates.md` 7.4절, D-102) | 결과 CSV 18칸에서 `is_current`·`ref_*`를 뺀 값. `row_status` = CSV `status` 칸 값(GSI1에 안 들어가게 이름만 다름). `linked_sk` = 그 행이 가리키는 판 SK(없으면 빈 값) |
-| `DOC` | `title`·`kind`·`trust`·`source_keys`·`last_status`·`last_checked_at`·`last_run_id` + `content_hash`·`etag`·`last_modified` + 덧붙임 `last_file_sha`·`hash_basis`·`hash_norm_version`(D-102) + [2차] Q02 `pending_review{file_sha, content_hash, s3_key, run_id}` · `doc_status`(문서 상태, 폐지면 `withdrawn` — D-099) | `content_hash`부터 `hash_norm_version`까지는 판을 만들지 않는 `kind`(`list_page` 등)의 변경 비교용이다. 판 없는 행의 날짜는 저장하지 않는다(결과 행 날짜 칸은 빈 값). `pending_review`는 `same_label_policy = review`에서 보관한 본문을 다시 보관하지 않게 하는 표시다(`06-collect-dates.md` 14.2절, D-072) |
+| `DOC` | `title`·`kind`·`trust`·`source_keys`·`last_status`·`last_checked_at`·`last_run_id` + `content_hash`·`etag`·`last_modified` + 덧붙임 `last_file_sha`·`hash_basis`·`hash_norm_version`(D-102) + `doc_status`(문서 상태, 폐지면 `withdrawn` — D-099. [1차] P05 Glue가 판 확정 때 쓴다, D-115) + [2차] Q02 `pending_review{file_sha, content_hash, s3_key, run_id}` | `content_hash`부터 `hash_norm_version`까지는 판을 만들지 않는 `kind`(`list_page` 등)의 변경 비교용이다. 판 없는 행의 날짜는 저장하지 않는다(결과 행 날짜 칸은 빈 값). `pending_review`는 `same_label_policy = review`에서 보관한 본문을 다시 보관하지 않게 하는 표시다(`06-collect-dates.md` 14.2절, D-072) |
 | `LATEST` | `ver_sk`·`version_id`·`version_ord`·`content_hash`·`file_sha`·`etag`·`last_modified`·`url`·`valid_from`·`doc_status`·`run_id`·`updated_at` + 덧붙임 `hash_basis`·`hash_norm_version`(P02, D-102) · `last_checked_at`([2차] Q04) | `doc_status`는 문서 상태다: 보통 `final`, 폐지 문서면 `withdrawn`(D-099). `ver_sk` = 가리키는 판의 SK(SK는 임시값으로 고정이라 `version_id`로는 못 찾는다). `version_ord`(N) = `version_id` 날짜 8자리 × 1000 + rN(접미사가 없으면 1). 예 `2024-08-01` → `20240801001`, `2024-08-01.r2` → `20240801002`(D-035) |
 | `RUN#{run_id}` / `META` (수집) | `counts{discovered,new,changed,unchanged,quarantined,blocked,not_found,error}`·`result_code`·`started_at`·`finished_at`·`trigger` | 부분 실패는 `counts.partial = true`(받은 06 §3-2) |
 | `RUN#{ingest_run_id}` / `META` (적재) | `result_code`·`started_at`·`finished_at`·`trigger`·`manifest_run_id`·`counts{items,loaded,held,failed,clauses,nodes,edges,kb_files,review}` | 적재 SF가 SDK 통합으로 쓴다. 잠금을 못 얻으면 `LOCKED`(D-095) |
 | `RUN` / `LATEST` | `run_id`·`started_at` | 결과 CSV 기본 대상. `result_code`가 `COLLECT_FAILED`가 아닌 수집 실행만 갱신한다. 조건 `attribute_not_exists(PK) OR started_at < :new` |
 | `RUN` / `LATEST_INGEST` | `run_id`·`started_at` + 덧붙임 `manifest_run_id`(D-102) | 마지막으로 끝난 적재 실행(`OK`·`LOAD_HELD`). 적재 SF 마지막 단계 `WriteRunMeta`가 SDK 통합으로 `RUN#…`/`META`와 함께 쓴다(`07-parse-ingest-kb.md` 8절). 웹의 수집 기준일(`collected_at`)은 이 항목 → `RUN#{manifest_run_id}`/`META` GetItem 2번으로 읽는다(3.6절) |
 | `LOCK#INGEST` / `LOCK` | `run_id`·`expires_at`·`acquired_at` | |
+| `ATT#{file_id}` (Q02) | `file_id`·`ver_sk`·`file_sha`·`url`·`run_id`·`updated_at` | 허브 검색(`hub_search`)으로 받은 첨부. 행과 같은 트랜잭션에 쓰고, 다음 실행에 같은 ID가 오면 받지 않고 `UNCHANGED`(`known_attachment`)로 `ver_sk` 판에 연결(D-122) |
+| `HOST#{host}` / `STATE` (Q02) | `host`·`run_id`·`streak`·`last_failure_reason`·`updated_at` | 한 실행 안 같은 호스트의 연속 실패 수. `collect.host_fail_streak`(2)에 닿으면 그 실행의 남은 요청은 `BLOCKED`(`host_skipped`). 다른 실행이면 0부터(D-122) |
+| 판·`LATEST` 덧붙임 (Q02) | `text_chars`(본문 글자 수, 스캔·글 없는 형식은 없음)·`fmt`(`formats` 값)·`bytes` | 급감 규칙·크기 급감 경고의 비교값. Q02 전 항목에는 없고 그 항목은 규칙 밖. 되돌림(`reverted`)은 `LATEST`를 과거 판 값으로 덮는다(조건 `ver_sk` = 현재 값, D-122) |
 
 저장하지 않는 값:
 
@@ -252,19 +256,19 @@ config/targets_public.csv → 수집 → S3 raw/ (+ .meta.json) → 파싱 → S
 
 | 테이블 | 핵심 컬럼 | 쓰는 / 읽는 사용자 | 순서 | 전문 |
 | --- | --- | --- | --- | --- |
-| `meta.clause` | PK `clause_ver_id` · `clause_key`·`doc_id`·`version_id`·`text`·`text_html`·`text_sha`·`valid_from`·`valid_to`(기본 99991231)·`doc_status`·`effective_override`·`file_sha`·`parsed_prefix` + (제안) `source`·`version_label`·`version_basis`·`published_at`·`window_state`·`section_path`·`number`·`lang`·`source_url`·`trust`(기본 `web_official`)·`rules_reviewed`(2차부터 채움)·`run_id`·`updated_at` + [2차] Q11 덧붙임 `codes text[]`(조항번호·코드 정규화 값, D-060) + GIN 인덱스. 인덱스 `clause_key_idx`(clause_key, valid_from)·`clause_doc_ver_idx`(doc_id, version_id)·`clause_status_idx`(doc_status) | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차] P05 · `codes` [2차] Q11 | §3.3 |
-| `meta.clause_change` | PK (`clause_key`, `from_ver`, `to_ver`) — 추가는 `from_ver = ''`, 삭제는 `to_ver = ''`(제안) · `change_type`·`match_method`·`match_score`·`change_class`·`summary`·`evidence_from`·`evidence_to`·`model`·`prompt_version`·`confidence`·`run_id` + (제안) `doc_id`·`created_at`. 인덱스 `clause_change_doc_idx`(doc_id, to_ver) | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차 생성/2차 채움] Q08 | §3.4 |
+| `meta.clause` | PK `clause_ver_id` · `clause_key`·`doc_id`·`version_id`·`text`·`text_html`·`text_sha`·`valid_from`·`valid_to`(기본 99991231)·`doc_status`·`effective_override`·`file_sha`·`parsed_prefix` + (제안) `source`·`version_label`·`version_basis`·`published_at`·`window_state`·`section_path`·`number`·`lang`·`source_url`·`trust`(기본 `web_official`)·`rules_reviewed`(2차: 파싱 `clauses[].rules_reviewed`를 Glue 적재가 그대로 옮김, 없으면 NULL — Q06·Q07)·`run_id`·`updated_at` + [2차] Q11 덧붙임 `codes text[]`(조항번호·코드 정규화 값, D-060) + GIN 인덱스 `clause_codes_gin`(마이그레이션 `0050_clause_codes`, 값은 Glue 적재(`glue/clause_rows.py`)가 `rqa_common.codes.clause_codes(number)`로 채움, 번호가 없으면 NULL이고 도구가 `number`로 찾음 — D-130). 인덱스 `clause_key_idx`(clause_key, valid_from)·`clause_doc_ver_idx`(doc_id, version_id)·`clause_status_idx`(doc_status) | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차] P05 · `codes` [2차] Q11 | §3.3 |
+| `meta.clause_change` | PK (`clause_key`, `from_ver`, `to_ver`) — 추가는 `from_ver = ''`, 삭제는 `to_ver = ''`(제안) · `change_type`·`match_method`·`match_score`·`change_class`·`summary`·`evidence_from`·`evidence_to`·`model`·`prompt_version`·`confidence`·`run_id` + (제안) `doc_id`·`created_at` + `from_key`(Q08 덧붙임, 마이그레이션 `0040`, 짝의 옛 쪽 키, D-128). 인덱스 `clause_change_doc_idx`(doc_id, to_ver) | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차 생성/2차 채움] Q08 | §3.4 |
 | `kg.node` | PK `id` · `label`·`props`(jsonb)·`valid_from`·`valid_to`·`doc_status`·`in_source`·`first_seen_at`·`last_seen_at`·`run_id`. 인덱스 `node_label_idx`·`node_props_gin` | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차] P05 | §3.5 |
 | `kg.edge` | PK `id` · `label`·`src`·`dst`·`props`·`how`·`source`·`confidence`·`evidence`·`draft`·`l3_status`·`valid_from`·`valid_to`·`in_source`·`first_seen_at`·`last_seen_at`·`run_id`. 인덱스 `edge_src_label`·`edge_dst_label` | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차] P05(3종) · [2차] Q08·Q10(나머지) | §3.5 |
 | `kg.judgement` | PK (`subject`, `object`, `kind`)(제안: 같은 쌍을 다시 묻지 않음) · `verdict`·`model`·`prompt_version`·`run_id`·`ts` | `rqa_etl` / `rqa_readonly`·`rqa_app` | [1차 생성/2차 채움] Q10. Q01 사유 요약은 레지스트리·결과 CSV에만 쓴다(D-102) | §3.5 |
-| `review.item` (제안 DDL — 원문은 필드 이름만) | PK `id`(제안, 아래 규칙) · `kind`·`doc_id`·`version_id`·`clause_ver_id`·`reason`·`evidence`·`run_id`·`source_url` + (제안) `confidence`·`impact`·`payload`(jsonb)·`created_at`. 인덱스 `review_item_kind_idx`(kind, created_at DESC) | `rqa_etl`·`rqa_logwriter`(Q12~, D-053) / `rqa_app` | [1차] P05(화면은 [2차] Q15) | §3.6 |
+| `review.item` (제안 DDL — 원문은 필드 이름만) | PK `id`(제안, 아래 규칙) · `kind`·`doc_id`·`version_id`·`clause_ver_id`·`reason`·`evidence`·`run_id`·`source_url` + (제안) `confidence`·`impact`·`payload`(jsonb)·`created_at`. 인덱스 `review_item_kind_idx`(kind, created_at DESC) | `rqa_etl`(Q15부터 수집 쪽 검토 줄도, D-170)·`rqa_logwriter`(Q12~, D-053) / `rqa_app` | [1차] P05(화면은 [2차] Q15) | §3.6 |
 | `review.decision` (제안 테이블) | PK (`item_id`, `ts`) · `item_id` → `review.item(id)` · `decision`·`memo`·`pr_url`·`user_sub`. 웹은 item을 고치지 않고 결정만 쌓는다 | `rqa_app` / `rqa_app`·`rqa_etl` | [1차 생성/2차 채움] Q15 | §3.6 |
-| `app.query_log` | PK `id`(제안: `query_id` UUID 그대로) · `ts`·`session_id`·`user_sub`·`q_type`·`tools`·`n_tool_calls`·`n_llm_calls`·`latency_ms`·`tokens`·`cannot_answer`·`cannot_answer_reason`·`citations`·`model_cfg`·`trace_id` + (제안) `question`·`intent`·`answer_basis`·`abort_reason`. 인덱스 `query_log_ts_idx`(ts DESC) | `rqa_logwriter` / `rqa_app` | [1차] P06 | §3.7 |
+| `app.query_log` | PK `id`(제안: `query_id` UUID 그대로) · `ts`·`session_id`·`user_sub`·`q_type`·`tools`·`n_tool_calls`·`n_llm_calls`·`latency_ms`·`tokens`·`cannot_answer`·`cannot_answer_reason`·`citations`·`model_cfg`·`trace_id` + (제안) `question`·`intent`·`answer_basis`·`abort_reason`. 인덱스 `query_log_ts_idx`(ts DESC) + [2차] Q18 `query_log_user_ts_idx`(user_sub, ts DESC, 마이그레이션 `0120` — 웹 일일 상한 집계, D-154) | `rqa_logwriter` / `rqa_app` | [1차] P06 | §3.7 |
 | `app.eval_run` | PK `run_id` · `ts`·`git_sha`·`profile`·`models`·`prompt_ver` + (제안) `kind`(기본 `qa`)·`parser_version`·`summary` | `rqa_logwriter` / `rqa_app` | [1차] P08 | §3.7 |
 | `app.eval_item` | PK (`run_id`, `q_id`)(제안) · `run_id` → `app.eval_run(run_id)` · `q_type`·`expected`·`actual`·`scores`·`router_ok`·`all_agencies_cited`·`passed` | `rqa_logwriter` / `rqa_app` | [1차] P08 | §3.7 |
 | `bedrock_integration.bedrock_kb` (테이블 이름 제안) | PK `id`(uuid) · `embedding` vector(1024) · `chunks` · `metadata`(json) · `custom_metadata`(jsonb). 인덱스: HNSW(`embedding vector_cosine_ops`) · GIN(`to_tsvector('simple', chunks)`) · GIN(`custom_metadata`) | `rqa_kb`(KB 서비스) / `rqa_kb` | [1차] P01(생성)·P05(채움) | §3.8 |
 | `meta.schema_migration` | PK `version` · `name`·`checksum`·`applied_at`. 마이그레이션 적용 장부(4.1절, D-095) | 마스터(커스텀 리소스) / — | [1차] P01 | — |
-| `app.pattern_decision` | PK (`site_code`, `rule_hash`, `ts`) · `decision`·`memo`·`pr_url`·`user_sub`. 패턴 승인 결정 기록(INSERT만, D-090). 컬럼 정본은 `11-web.md` 9.1절 | `rqa_app` / `rqa_app` | [2차] Q19 | — |
+| `app.pattern_decision` | PK (`site_code`, `rule_hash`, `ts`) · `decision`·`memo`·`pr_url`·`user_sub`. 패턴 승인 결정 기록(INSERT만, D-090). 컬럼 정본은 `11-web.md` 9.1절. 마이그레이션 `0170`: CHECK `decision` 3종 · `rule_hash` 16자 hex, `site_code`는 `sources.yaml` 항목의 `source` 코드(D-172) | `rqa_app` / `rqa_app` | [2차] Q19 | — |
 | `meta.source_candidate` | 이름만 | — | [3차] R01 | §3.1 |
 
 ```text
@@ -392,6 +396,7 @@ as_of를 지정한 질의는 추가: version_basis ≠ collection AND window_sta
 
 ```text
 run_id  = {collect|ingest|eval|qa}-{YYYY-MM-DD}[-{n}]        매니페스트 패턴 ^[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?$ (받은 04 §1)
+평가 run_id = eval-{qa|dates|parse}-{YYYYMMDDTHHMMSSZ}-{git_sha 7자}    app.eval_run.run_id(12-eval.md 4.1, D-120)
 간선 ID = E:{sha256(label + "|" + src + "|" + dst + "|" + source)[:32]}    바뀌지 않는 컬럼만(받은 결정 그래프-R7)
 ```
 
@@ -407,6 +412,7 @@ version_id      ^\d{4}-\d{2}-\d{2}(\.r\d+)?$                           계약 �
 file_sha        ^[0-9a-f]{64}$                                         content_hash도 같다
 text_sha        ^sha256:[0-9a-f]{64}$
 run_id          ^(collect|ingest|eval|qa)-\d{4}-\d{2}-\d{2}(-([2-9]|[1-9]\d{1,2}))?$    계약 패턴은 ^[a-z]+-\d{4}-\d{2}-\d{2}(-\d+)?$
+eval run_id     ^eval-(qa|dates|parse)-\d{8}T\d{6}Z-[0-9a-f]{7}$     app.eval_run.run_id만(D-120). make_eval_run_id
 parser_version  ^parse-\d+\.\d+\.\d+(\+[a-z][a-z0-9]*-[0-9A-Za-z.]+)*\+rules-[0-9a-f]{8}$
 경로 마디       ^[0-9A-Za-z가-힣.()-]+$
 clause_key      {source}/{doc_id}/{마디}(/{마디}){0,3}                 조항 경로는 마디 1~4개, 200자 이하(7.2절 문법)
@@ -480,8 +486,8 @@ row        = "r." 표 "." 행                            ; [2차] Q06 표 행
 
 | 이름 | 값 | 쓰는 곳 | 근거 |
 | --- | --- | --- | --- |
-| `source` · `agency` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{국가}`. 이 리포 목록의 `{국가}`: `AU`·`CA`·`PH`·`SA`·`MX`·`MY`·`CN`·`ASEAN`·`PICS`(D-113, 국가가 아닌 국제 기구 PIC/S) | S3 경로, 레지스트리 PK, `clause_key`, KB `agency` | 받은 12 #2, 13 §3 |
-| `stratum`(표본 층) | 기관 7개 + 기타 9곳(PICS 포함, D-113)은 `OTHER` 하나 | `sources.yaml`, 표본 | 받은 12 #2 |
+| `source` · `agency` | `LAW`·`MFDS`·`FDA`·`EMA`·`ICH`·`WHO`·`EC`·`OTH-{국가}`. 이 리포 목록의 `{국가}`: `AU`·`CA`·`PH`·`SA`·`MX`·`MY`·`CN`·`ASEAN`·`PICS`(D-174, 국가가 아닌 국제 기구 PIC/S) | S3 경로, 레지스트리 PK, `clause_key`, KB `agency` | 받은 12 #2, 13 §3 |
+| `stratum`(표본 층) | 기관 7개 + 기타 9곳(PICS 포함, D-174)은 `OTHER` 하나 | `sources.yaml`, 표본 | 받은 12 #2 |
 | `doc_status` | `draft`·`final`·`superseded`·`withdrawn`·`invalid` | 레지스트리, `meta.clause`, `kg.node`, KB | 받은 03 §2.2 |
 | `status`(판 항목 `VER.status`) | 받은 03 값 그대로: `NEW`·`UNCHANGED`·`CHANGED`·`REVISED`·`EDITORIAL`·`REVIEW`·`FAILED`·`QUARANTINED`·`WITHDRAWN`. 실제로 쓰는 값과 전이는 8.1절 | 판 항목 `status`(GSI1) | 받은 03 §2.2 |
 | `row_status`(결과 CSV `status`) · `last_status` | `NEW`·`CHANGED`·`UNCHANGED`·`QUARANTINED`·`BLOCKED`·`NOT_FOUND`·`ERROR` | `RES#` 항목, CSV 12칸, `DOC` 항목 | 받은 04 §5 |
@@ -516,7 +522,7 @@ row        = "r." 표 "." 행                            ; [2차] Q06 표 행
 - `doc_status`: KB·`meta.clause`·그래프·레지스트리 판 항목에서는 과거 판도 `final` 그대로 두고 `valid_to`로만 닫는다(받은 12 #3 — 필터가 `doc_status = final`이라 과거 시점 질의가 막히지 않게). `superseded`는 값만 예약하고 어디에도 쓰지 않는다(D-102).
 - `doc_status`: 초안(FDA 초안 가이던스 등)은 `draft` — `sources.yaml` `docs[]`의 선택 칸 `doc_status`(기본 `final`)로 정한다(D-102). 적재 대상은 `final`·`draft` 판이고, `draft`는 싣되 기본 필터 `final`에서 빠지며 초안 여부는 `notices[]`·레지스트리로 안내한다. 무효화는 `invalid`(받은 07 §2·§18).
 - `doc_status`: 폐지는 받은 07 §18의 `withdrawn` 값 규칙을 바꿨다(사람 승인, D-099). 폐지 문서의 판·조항(KB 사이드카·`meta.clause`·`kg.node`의 RegulationVersion·Clause·레지스트리 판 항목)은 `final` 그대로 두고 `valid_to = 폐지일`(API 폐지일자, `DateResult.repealed_date`)로 구간만 닫는다. `withdrawn`은 레지스트리 `DOC`·`LATEST`(문서 상태)와 Regulation 노드 `props.lifecycle`에만 쓴다. 그래서 폐지 전 시점 질의(`as_of` < 폐지일)는 그 판 본문으로 답하고 현행 질의에는 나오지 않는다. `doc_status`를 정하는 곳은 `rqa_common` 함수 하나다(P05부터).
-- `window_state`: [1차]는 4종(`closed`·`open`·`open_no_start`·`draft`), `conflict`·`same_date_review`는 [2차] Q10(받은 07 §10).
+- `window_state`: [1차]는 4종(`closed`·`open`·`open_no_start`·`draft`), `conflict`·`same_date_review`는 [2차] Q10(받은 07 §10). 두 값의 조건은 `08-graph.md` 10.1절(D-151).
 - `date_basis`의 `confidence` 시작값(추정, 키는 `06-collect-dates.md`): 0.95 · 0.95 · 0.9 · 0.8 · 0.7 · 0.3. `collection`이면 시행일 칸을 비우고 `collection_only`(받은 06 §9-2).
 - `kind`·`fetch`·`dup_of`의 입력 목록 값은 초안이다. 실제 응답으로 판정한 값이 다르면 실제 값을 쓰고 `docs/worklog.md`에 남긴다(받은 13 §3).
 

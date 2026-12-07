@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.2",
+  "run": {
+    "run_id": "collect-2026-12-06",
+    "finished_at": "2026-12-06T01:00:00Z",
+    "freshness_hours": 16.0
+  },
+  "items": [
+    {
+      "source": "LAW",
+      "name": "국가법령정보센터",
+      "stratum": "LAW",
+      "trust": "api_official",
+      "site_code_pattern": "^PUB-LAW-",
+      "allowed_domains": [
+        "www.law.go.kr"
+      ],
+      "formats": [
+        "api"
+      ],
+      "n_docs": 2,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "MFDS",
+      "name": "식품의약품안전처",
+      "stratum": "MFDS",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-MFDS-",
+      "allowed_domains": [
+        "www.mfds.go.kr"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {
+        "NEW": 1
+      }
+    },
+    {
+      "source": "FDA",
+      "name": "U.S. Food and Drug Administration",
+      "stratum": "FDA",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-FDA-",
+      "allowed_domains": [
+        "www.fda.gov"
+      ],
+      "formats": [
+        "pdf"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {
+        "BLOCKED": 1,
+        "ERROR": 1
+      }
+    },
+    {
+      "source": "EMA",
+      "name": "European Medicines Agency",
+      "stratum": "EMA",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-EMA-",
+      "allowed_domains": [
+        "www.ema.europa.eu"
+      ],
+      "formats": [
+        "pdf"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "ICH",
+      "name": "International Council for Harmonisation",
+      "stratum": "ICH",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-ICH-",
+      "allowed_domains": [
+        "ich.org"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "WHO",
+      "name": "World Health Organization",
+      "stratum": "WHO",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-WHO-",
+      "allowed_domains": [
+        "www.who.int",
+        "extranet.who.int",
+        "iris.who.int"
+      ],
+      "formats": [
+        "pdf"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "EC",
+      "name": "European Commission",
+      "stratum": "EC",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-EC-",
+      "allowed_domains": [
+        "health.ec.europa.eu",
+        "eur-lex.europa.eu"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-AU",
+      "name": "기타(호주)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-AU-",
+      "allowed_domains": [
+        "www.tga.gov.au"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-CA",
+      "name": "기타(캐나다)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-CA-",
+      "allowed_domains": [
+        "www.canada.ca"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-PH",
+      "name": "기타(필리핀)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-PH-",
+      "allowed_domains": [
+        "www.fda.gov.ph"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-SA",
+      "name": "기타(사우디아라비아)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-SA-",
+      "allowed_domains": [
+        "www.sfda.gov.sa"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-MX",
+      "name": "기타(멕시코)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-MX-",
+      "allowed_domains": [
+        "www.gob.mx"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-MY",
+      "name": "기타(말레이시아)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-MY-",
+      "allowed_domains": [
+        "www.npra.gov.my"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-CN",
+      "name": "기타(중국)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-CN-",
+      "allowed_domains": [
+        "www.cde.org.cn"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    },
+    {
+      "source": "OTH-ASEAN",
+      "name": "기타(ASEAN)",
+      "stratum": "OTHER",
+      "trust": "web_official",
+      "site_code_pattern": "^PUB-OTH-ASEAN-",
+      "allowed_domains": [
+        "docs.asean.org"
+      ],
+      "formats": [
+        "api",
+        "hwpx",
+        "pdf",
+        "hwp",
+        "html"
+      ],
+      "n_docs": 0,
+      "date_rules_approved": false,
+      "same_label_policy": "review",
+      "last_run_rows": {}
+    }
+  ],
+  "editable": false
+}

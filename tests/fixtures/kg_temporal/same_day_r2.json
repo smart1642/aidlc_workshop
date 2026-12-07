@@ -1,0 +1,11 @@
+{
+  "doc": {"source": "MFDS", "doc_id": "KGT-SAMEDAY", "title": "가상 같은 날 고시", "doc_type": "regulation", "lang": "ko", "issuer": "MFDS"},
+  "method": "law_kr",
+  "versions": {
+    "v1": {"version_id": "2026-01-01", "version_basis": "effective", "effective_at": "2026-01-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "첫 판의 목적."}]},
+    "v2": {"version_id": "2026-01-01.r2", "version_basis": "effective", "effective_at": "2026-01-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "같은 날 고친 판의 목적."}]}
+  },
+  "runs": [["v1", "v2"]]
+}

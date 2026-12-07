@@ -53,6 +53,10 @@ htmlcov/
 build/lambda/
 eval/out/
 
+# SPA runtime config is written at deploy time (11-web.md 8); only web/spa/config.example.json
+web/spa/config.json
+web/spa/public/config.json
+
 # Private input lists must never be committed (05-contracts.md 4: reference list files stay out of the repo)
 *수집 대상*.csv
 *ref*list*.csv

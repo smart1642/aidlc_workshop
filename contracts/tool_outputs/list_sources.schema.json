@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/tool_outputs/list_sources.schema.json",
+  "description": "list_sources 결과(05-contracts.md 8.3, Q13)",
+  "type": "object",
+  "required": [
+    "sources",
+    "not_confirmed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "agency": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "입력 agency 그대로"
+    },
+    "sources": {
+      "type": "array",
+      "description": "수집한 규정 문서(기관 · doc_id 순)",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "doc_id"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "doc_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latest_version_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "doc_status = final 판 중 가장 새 판"
+          },
+          "latest_valid_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fetched_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "레지스트리 DOC.last_checked_at(못 읽으면 null)"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "문서 상태 Regulation props.lifecycle(final · withdrawn …)"
+          },
+          "replaced_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "not_confirmed": {
+      "type": "boolean",
+      "description": "0건 = NOT_CONFIRMED('이번 조회로는 확인되지 않음'), '없다'가 아님"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "max_items·max_chars를 넘어 잘림(공통 출력)"
+    },
+    "next_offset": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "이어 읽을 offset(공통 출력)"
+    }
+  }
+}

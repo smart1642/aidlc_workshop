@@ -1,0 +1,86 @@
+# Model IDs: the source of truth (03-architecture.md 4.4, D-100). Change them by PR.
+# P05 adds the KB embedding model (read by CDK for rqa-kb-main, 07 12.1); P06 adds the agent
+# nodes and `allowed[]` (09-retrieval-agent.md 7). Values are model IDs only (never account IDs or
+# ARNs). The exact global inference profile IDs are checked in the Seoul console (H-21, H-70) —
+# the IDs below follow the received documents and are not confirmed in this session (H-76).
+kb_embedding:
+  provider: bedrock
+  model_id: amazon.titan-embed-text-v2:0
+  dimensions: 1024
+
+# Q11: the rerank model in the rerank region (CDK Ctx `rerank_region`). CDK builds its
+# foundation-model ARN for RQA_RERANK_MODEL_ARN and the Runtime role; not an SSM node. Model access
+# in that region is checked by a person (H-21, H-114).
+rerank:
+  provider: bedrock
+  model_id: cohere.rerank-v3-5:0
+
+# SSM /rqa/models/{node} is made from these values at every deploy (RqaAgent, D-100) and read by
+# rqa_common.models.get_model(node). `effort` and `max_tokens` are optional keys (09 1.2 · 7).
+nodes:
+  query:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 2000
+  router:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 4000
+  compose:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: medium
+    max_tokens: 8000
+  grader:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-opus-5-5
+    effort: medium
+    max_tokens: 2000
+  evaluate:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 2000
+  # Q01 (06-collect-dates.md 14.5): reason summary and its separate verify call in the collect
+  # state machine (Lambda rqa-collect-reason). Not a Runtime node.
+  reason:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1000
+  # Map B clause comparison (Q08, rqa-compare-lambda, 07 16): pair choice + change class/summary.
+  compare:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1500
+  # Q10 U3 ABOUT judgement (Glue rqa-glue-kg-propose, 08-graph.md 9 · 11, D-077): proposal on
+  # Haiku, verification on Sonnet. Not Runtime nodes.
+  kg_propose:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-haiku-5-5
+    effort: low
+    max_tokens: 1500
+  kg_verify:
+    provider: bedrock
+    model_id: bedrock/global.anthropic.claude-sonnet-5-5
+    effort: low
+    max_tokens: 1000
+
+# Q05 (06-collect-dates.md 14.4): model of the Harness rqa_collect_harness (AI assist of the collect
+# state machine). Read by CDK only and set on the Harness at deploy (no SSM parameter, no code
+# reads it). `max_tokens` = output tokens of one invocation, all model calls together. Whether the
+# Harness takes a global inference profile ID is not confirmed (H-171).
+harness:
+  provider: bedrock
+  model_id: bedrock/global.anthropic.claude-haiku-5-5
+  max_tokens: 8000
+
+# Allow list (D-060): an SSM value whose model_id is not here falls back to the node default above
+# and logs CONFIG_ERROR. Sonnet is here for the compose comparison of P08 (D-057, H-38).
+allowed:
+  - bedrock/global.anthropic.claude-haiku-5-5
+  - bedrock/global.anthropic.claude-sonnet-5-5
+  - bedrock/global.anthropic.claude-opus-5-5

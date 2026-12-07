@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from rqa_common.enums import (
     AbortReason,
     ApiKind,
+    AsOfSource,
     BlockAdapter,
     BlockType,
     CannotAnswerReason,
@@ -28,6 +29,7 @@ from rqa_common.enums import (
     ClauseMethod,
     CollectorStage,
     CollectStatus,
+    Cycle,
     DateBasis,
     DateFieldName,
     DatePick,
@@ -35,17 +37,24 @@ from rqa_common.enums import (
     DocRowStatus,
     DocStatus,
     DocType,
+    EdgeDirection,
     EnvelopeStatus,
     ErrorCode,
     HashBasis,
     HashMode,
+    KeyStability,
     Kind,
     Lang,
     ManifestAction,
     ManifestChangeType,
+    NoticeReason,
+    NumberSequence,
+    PairMethod,
     QuestionType,
     ReportVerdict,
+    SameLabelPolicy,
     ScoreSource,
+    SearchMatch,
     SourceFormat,
     StageNode,
     StageStatus,
@@ -53,6 +62,7 @@ from rqa_common.enums import (
     Trigger,
     Trust,
     VersionBasis,
+    WindowState,
 )
 from rqa_common.errors import InvalidError
 
@@ -60,7 +70,18 @@ SCHEMA_VERSION = "1.0"
 SCHEMA_VERSION_PATTERN = r"^1\.[0-9]+$"
 # Current version per schema file (`x-schema-version`, 05-contracts.md 1.1). A file without the
 # key is at SCHEMA_VERSION. Writers write this value; readers accept every 1.x.
-SCHEMA_VERSIONS: dict[str, str] = {"manifest.schema.json": "1.1"}
+SCHEMA_VERSIONS: dict[str, str] = {
+    "manifest.schema.json": "1.1",
+    "sources.schema.json": "1.2",
+    "sse_events.schema.json": "1.1",
+    "tool_outputs/search_clauses.schema.json": "1.2",
+    "tool_outputs/get_clause.schema.json": "1.1",
+    "tool_outputs/revision_chain.schema.json": "1.1",
+    "kb_metadata.schema.json": "1.1",
+    "clauses.schema.json": "1.1",
+    "report.schema.json": "1.1",
+    "clause_rules.schema.json": "1.1",
+}
 MANIFEST_SCHEMA_VERSION = SCHEMA_VERSIONS["manifest.schema.json"]
 
 
@@ -231,6 +252,13 @@ class ReportTables(Contract):
     row_col_mismatch: Optional[int] = None
 
 
+class ReportComparedTable(Contract):
+    found: Optional[bool] = None
+    blocks: Optional[int] = None
+    article_lines: Optional[int] = None
+    diff_lines: Optional[int] = None
+
+
 class ReportSchemaOk(Contract):
     blocks: Optional[bool] = None
     clauses: Optional[bool] = None
@@ -250,6 +278,7 @@ class Report(Contract):
     length: Optional[ReportLength] = None
     tables: Optional[ReportTables] = None
     scan_pages: Optional[list[int]] = None
+    compared_table: Optional[ReportComparedTable] = None
     schema_ok: ReportSchemaOk
     verdict: Annotated[str, EnumRef(ReportVerdict)]
     review_kinds: Optional[list[str]] = None
@@ -297,6 +326,7 @@ class SseMeta(Contract):
     as_of: str
     version_basis: Optional[str] = None
     filters: Optional[SseFilters] = None
+    as_of_source: Optional[Annotated[str, EnumRef(AsOfSource)]] = None
 
 
 class SseStage(Contract):
@@ -354,6 +384,7 @@ class SseError(Contract):
     code: str
     retryable: bool
     message: Optional[str] = None
+    detail: Optional[str] = None
 
 
 SseEvent = Union[SseMeta, SseStage, SseFinal, SseAbort, SseError]
@@ -441,6 +472,16 @@ class SearchClauseItem(Contract):
     source_url: str
     trust: Annotated[str, EnumRef(Trust)]
     dup_of: Optional[str] = None
+    dup_members: Optional[list[dict[str, Any]]] = None  # Q11 (D-082)
+    match: Optional[Annotated[str, EnumRef(SearchMatch)]] = None  # Q11 code channel (D-060)
+
+
+class Notice(Contract):
+    doc_id: str
+    doc_status: str
+    valid_to: Optional[str]
+    replaced_by_doc_id: Optional[str]
+    reason: Annotated[str, EnumRef(NoticeReason)]
 
 
 class SearchClausesResult(Contract):
@@ -452,6 +493,8 @@ class SearchClausesResult(Contract):
     not_confirmed: bool
     truncated: Optional[bool] = None
     next_offset: Optional[int] = None
+    rerank_fallback: Optional[bool] = None  # Q11
+    notices: Optional[list[Notice]] = None
 
 
 class ClauseDetail(Contract):
@@ -484,6 +527,8 @@ class GetClauseResult(Contract):
     clause: Optional[ClauseDetail] = None
     nearest_prior: Optional[dict[str, Any]] = None
     not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
 
 
 class RevisionStep(Contract):
@@ -501,6 +546,8 @@ class RevisionStep(Contract):
     summary: Optional[str] = None
     edge_confidence: Optional[float] = None
     is_current: Optional[bool] = None
+    pair_method: Optional[Annotated[str, EnumRef(PairMethod)]] = None
+    skipped: Optional[int] = None
 
 
 class RevisionChainResult(Contract):
@@ -508,6 +555,217 @@ class RevisionChainResult(Contract):
     clause_key: str
     steps: list[RevisionStep]
     not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+# --- tool_outputs, the 7 tools of the 2nd phase (05-contracts.md 8.3, Q13) ---------------------
+
+
+class HistoryVersion(Contract):
+    version_id: str
+    version_label: Optional[str] = None
+    valid_from: str
+    valid_to: str
+    version_basis: Optional[str] = None
+    window_state: Optional[str] = None
+    content_hash: Optional[str] = None
+    doc_status: str
+    substantive: int
+    editorial: int
+    compared: Optional[bool] = None
+
+
+class RevisionHistoryResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    doc_id: str
+    versions: list[HistoryVersion]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class VersionChange(Contract):
+    clause_key: str
+    from_key: Optional[str] = None
+    from_ver: str
+    to_ver: str
+    change_type: str
+    change_class: Optional[Annotated[str, EnumRef(ChangeClass)]] = None
+    match_method: Optional[str] = None
+    match_score: Optional[float] = None
+    summary: Optional[str] = None
+    evidence_from: Optional[str] = None
+    evidence_to: Optional[str] = None
+    diff: Optional[str] = None
+
+
+class CompareVersionsResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    clause_key: Optional[str] = None
+    doc_id: Optional[str] = None
+    from_ver: Optional[str] = None
+    to_ver: Optional[str] = None
+    changes: list[VersionChange]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class SourceDoc(Contract):
+    source: str
+    doc_id: str
+    title: Optional[str] = None
+    latest_version_id: Optional[str] = None
+    latest_valid_from: Optional[str] = None
+    fetched_at: Optional[str] = None
+    status: Optional[str] = None
+    replaced_by: Optional[str] = None
+
+
+class ListSourcesResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    agency: Optional[str] = None
+    sources: list[SourceDoc]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class CardEdge(Contract):
+    edge: str
+    direction: Annotated[str, EnumRef(EdgeDirection)]
+    labels: list[str]
+    asOf: Optional[str] = None  # the TBox key name
+
+
+class LabelCard(Contract):
+    label: str
+    props: list[str]
+    edges: list[CardEdge]
+    meaning: str
+    time_rule: str
+    enabled: Optional[bool] = None
+    count: Optional[int] = None
+
+
+class DescribeGraphResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    map: Optional[str] = None
+    card: Optional[LabelCard] = None
+    run_id: Optional[str] = None
+    generated_at: Optional[str] = None
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class AnchorCandidate(Contract):
+    node_id: str
+    label: str
+    name: str
+    score: float
+    match: Optional[str] = None
+    doc_status: Optional[str] = None
+    valid_to: Optional[str] = None
+
+
+class FindAnchorResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    text: Optional[str] = None
+    candidates: list[AnchorCandidate]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class GraphNode(Contract):
+    id: str
+    label: str
+    props: dict[str, Any]
+    valid_from: Optional[str] = None
+    valid_to: Optional[str] = None
+    doc_status: Optional[str] = None
+
+
+class GraphEdge(Contract):
+    id: str
+    label: str
+    src: str
+    dst: str
+    confidence: Optional[float]
+    evidence: Optional[str]
+    draft: bool
+    direction: Optional[Annotated[str, EnumRef(EdgeDirection)]] = None
+    depth: Optional[int] = None
+
+
+class GraphNeighborsResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    node_id: str
+    as_of: Optional[str] = None
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+class PathEdge(Contract):
+    id: str
+    label: str
+    src: str
+    dst: str
+    confidence: Optional[float]
+    evidence: Optional[str] = None
+
+
+class GraphPath(Contract):
+    route: Optional[int] = None
+    nodes: list[GraphNode]
+    edges: list[PathEdge]
+
+
+class TraverseResult(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    anchor_id: Optional[str] = None
+    as_of: Optional[str] = None
+    routes: Optional[list[list[str]]] = None
+    paths: list[GraphPath]
+    not_confirmed: bool
+    truncated: Optional[bool] = None
+    next_offset: Optional[int] = None
+
+
+# --- query_plan (09-retrieval-agent.md 4, D-022 · D-061) --------------------------------------
+
+
+class SubQuestion(Contract):
+    text: str
+    agency: Optional[str] = None
+    as_of: Optional[str] = None
+
+
+class PlanQueries(Contract):
+    ko: str
+    en: str
+
+
+class PlanFilters(Contract):
+    as_of: Optional[str] = None
+    agency: Optional[list[str]] = None
+    doc_type: Optional[list[str]] = None
+    include_draft: bool
+
+
+class QueryPlan(Contract):
+    schema_version: Optional[SchemaVersion] = None
+    question_type: Annotated[str, EnumRef(QuestionType)]
+    sub_questions: list[SubQuestion]
+    queries: PlanQueries
+    filters: PlanFilters
+    clause_refs: list[str]
+    out_of_scope: bool
 
 
 # --- sources (config/sources.yaml, 06-collect-dates.md 3, D-022) ------------------------------
@@ -520,6 +778,7 @@ class RateLimit(Contract):
     min_interval_s: Optional[float] = None
     max_concurrency: Optional[int] = None
     connect_timeout_s: Optional[int] = None
+    per_run_max: Optional[int] = None  # Q04 (1.1)
 
 
 class Robots(Contract):
@@ -541,6 +800,12 @@ class UnzipCfg(Contract):
 
 class MatchCfg(Contract):
     link_pattern: Optional[str] = None
+    attach_pattern: Optional[str] = None
+
+
+class HubCfg(Contract):
+    code_pattern: Optional[str] = None
+    file_id_pattern: Optional[str] = None
 
 
 class ParseCfg(Contract):
@@ -575,6 +840,9 @@ class DateRules(Contract):
 
 class FetchCfg(Contract):
     browser: Optional[bool] = None
+    wait_for: Optional[str] = None  # Q03 (06 14.3)
+    main_link: Optional[str] = None
+    version: Optional[str] = None
 
 
 class BackfillVersion(Contract):
@@ -592,10 +860,12 @@ class SourceDefaults(Contract):
     robots: Optional[Robots] = None
     hash: Optional[HashCfg] = None
     formats: Optional[list[Format]] = None
-    size: Optional[dict[str, list[int]]] = None
+    size: Optional[dict[str, Union[list[int], float]]] = None  # formats + drop_ratio (1.1)
     scan: Optional[ScanCfg] = None
     unzip: Optional[UnzipCfg] = None
     block_patterns: Optional[list[str]] = None
+    same_label_policy: Optional[Annotated[str, EnumRef(SameLabelPolicy)]] = None
+    cycle: Optional[Annotated[str, EnumRef(Cycle)]] = None  # Q04 (1.1)
 
 
 class SourceRow(SourceDefaults):
@@ -613,6 +883,7 @@ class SourceRow(SourceDefaults):
     date_rules: Optional[DateRules] = None
     parse: Optional[ParseCfg] = None
     kind_default: Optional[Annotated[str, EnumRef(Kind)]] = None
+    hub: Optional[HubCfg] = None
 
 
 class DocRow(Contract):
@@ -636,6 +907,9 @@ class DocRow(Contract):
     fetch: Optional[FetchCfg] = None
     expected_clauses: Optional[int] = None
     sets: Optional[list[str]] = None
+    replaces: Optional[list[str]] = None
+    robots_override: Optional[bool] = None
+    reason: Optional[str] = None
 
 
 class SourcesFile(Contract):
@@ -714,6 +988,127 @@ class RawMeta(Contract):
     attribution: str
 
 
+# --- clause_rules (config/clause_rules.yaml, 07-parse-ingest-kb.md 4 · 5, P04) ------------------
+
+
+class ClauseRulesReplace(Contract):
+    pattern: str
+    repl: str
+
+
+class ClauseRulesNormalize(Contract):
+    circled_prefix: str
+    replace: list[ClauseRulesReplace]
+    strip_trailing_dot: Optional[bool] = None
+
+
+class ClauseRulesSequences(Contract):
+    ko_letters: Optional[str] = None
+    lower_letters: Optional[str] = None
+    upper_letters: Optional[str] = None
+
+
+class ClauseRulesMarker(Contract):
+    pattern: str
+    own_only: Optional[bool] = None
+
+
+class ClauseRulesStyle(Contract):
+    name: str
+    pattern: str
+    depth: Optional[int] = None
+    sequence: Optional[Annotated[str, EnumRef(NumberSequence)]] = None
+
+
+class ClauseRulesOverride(Contract):
+    proviso: str
+    date: str
+    range: str
+    article: str
+    sub_unit: Optional[str] = None
+
+
+class ClauseRulesMethod(Contract):
+    key_stability: Annotated[str, EnumRef(KeyStability)]
+    clause_labels: Optional[list[str]] = None
+    context_labels: Optional[list[str]] = None
+    scope_markers: Optional[list[ClauseRulesMarker]] = None
+    styles: Optional[list[ClauseRulesStyle]] = None
+    paragraph_label: Optional[str] = None
+    max_depth: Optional[int] = None
+    max_skip: Optional[int] = None
+    unnumbered_headings: Optional[list[str]] = None
+    stop_headings: Optional[list[str]] = None
+    effective_override: Optional[ClauseRulesOverride] = None
+    symbols: Optional[dict[str, str]] = None
+    min_markers: Optional[int] = None
+
+
+class ClauseRulesMethods(Contract):
+    law_kr: ClauseRulesMethod
+    law_cfr: ClauseRulesMethod
+    numbered: ClauseRulesMethod
+    whole: ClauseRulesMethod
+    outline: Optional[ClauseRulesMethod] = None
+    parts_only: Optional[ClauseRulesMethod] = None
+    table_rows: Optional[ClauseRulesMethod] = None
+    webpage: Optional[ClauseRulesMethod] = None
+
+
+class ClauseRulesCleanup(Contract):
+    replace: Optional[list[ClauseRulesReplace]] = None
+    foreign_ratio_min: Optional[float] = None
+    foreign_min_chars: Optional[int] = None
+
+
+class ClauseRulesComparedTable(Contract):
+    name_pattern: str
+    article_line: str
+    diff_line: str
+    min_lines: int
+
+
+class ClauseRulesFile(Contract):
+    schema_version: SchemaVersion
+    normalize: ClauseRulesNormalize
+    deleted_pattern: Optional[str] = None
+    table_placeholder: Optional[str] = None
+    cleanup: Optional[ClauseRulesCleanup] = None
+    compared_table: Optional[ClauseRulesComparedTable] = None
+    sequences: Optional[ClauseRulesSequences] = None
+    methods: ClauseRulesMethods
+
+
+# --- kb_metadata (curated/kb/... .txt.metadata.json, 04-data-model.md 6, P05) -----------------
+
+
+class KbMetadataAttributes(Contract):
+    agency: str
+    doc_type: Annotated[str, EnumRef(DocType)]
+    doc_id: str
+    version: str
+    valid_from: int
+    valid_to: int
+    doc_status: str
+    published_at: Optional[int] = None
+    version_basis: Annotated[str, EnumRef(VersionBasis)]
+    window_state: Annotated[str, EnumRef(WindowState)]
+    language: Annotated[str, EnumRef(Lang)]
+    clause_key: str
+    clause_ver_id: str
+    piece_no: int
+    file_sha: str
+    trust: Annotated[str, EnumRef(Trust)]
+    codes: Optional[list[str]] = None  # Q11 (D-075)
+    dup_group: Optional[str] = None  # Q11 (D-075)
+
+
+class KbMetadata(Contract):
+    """Bedrock KB sidecar. No `schema_version` in the file (the KB fixes the shape)."""
+
+    metadataAttributes: KbMetadataAttributes  # name fixed by Bedrock KB
+
+
 # --- registry of contract files -> models -------------------------------------------------------
 
 # Schema file (relative to contracts/) -> model. sse_events maps each oneOf branch by title.
@@ -728,9 +1123,21 @@ CONTRACT_MODELS: dict[str, type[Contract]] = {
     "tool_outputs/search_clauses.schema.json": SearchClausesResult,
     "tool_outputs/get_clause.schema.json": GetClauseResult,
     "tool_outputs/revision_chain.schema.json": RevisionChainResult,
+    "tool_outputs/get_revision_history.schema.json": RevisionHistoryResult,
+    "tool_outputs/compare_versions.schema.json": CompareVersionsResult,
+    "tool_outputs/list_sources.schema.json": ListSourcesResult,
+    "tool_outputs/describe_graph.schema.json": DescribeGraphResult,
+    "tool_outputs/find_anchor.schema.json": FindAnchorResult,
+    "tool_outputs/graph_neighbors.schema.json": GraphNeighborsResult,
+    "tool_outputs/traverse.schema.json": TraverseResult,
     "sources.schema.json": SourcesFile,
     "raw_meta.schema.json": RawMeta,
+    "clause_rules.schema.json": ClauseRulesFile,
+    "kb_metadata.schema.json": KbMetadata,
+    "query_plan.schema.json": QueryPlan,
 }
+# Contract files whose objects carry no `schema_version` (05-contracts.md 1: the KB fixes it).
+NO_SCHEMA_VERSION_FIELD = frozenset({"kb_metadata.schema.json"})
 SSE_SCHEMA = "sse_events.schema.json"
 
 

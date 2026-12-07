@@ -7,8 +7,13 @@
 #   infra/cdk) come with it.
 # - npm /infra/cdk: active from P01 (the pinned CDK CLI `aws-cdk`, package-lock.json).
 # - By hand: the pgvector service image digest of the CI job `pg` (Dependabot does not read service images).
-# - Later: docker / npm for /ingest/parse (P04), docker for /agent (P06), npm for /web/spa and docker for /web/api
-#   (P07) (03-architecture.md 2.3).
+# - docker + npm /ingest/parse: active from P04 (base image digests of ingest/parse/Dockerfile; the kordoc engine
+#   in package-lock.json). A kordoc update changes parser_version (+kordoc-{v}): merge it on purpose (07 7.1).
+# - docker /agent: active from P06 (base image digests of agent/Dockerfile, the same pins as /ingest/parse).
+# - npm /web/spa + docker /web/api: active from P07 (SPA package-lock.json; base image digests of web/api/Dockerfile,
+#   the same Python pin as /agent plus the Lambda Web Adapter image).
+# - docker /ingest/collect/browser: active from Q03 (Playwright Chromium image digest; its version moves by hand
+#   with the playwright pin of the `browser` group).
 # Security alerts, security updates and secret scanning are repository settings (docs/guide/github-settings.md).
 version: 2
 updates:
@@ -56,3 +61,112 @@ updates:
     groups:
       cdk-cli:
         update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /ingest/parse
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      parse-images:
+        update-types: [minor, patch]
+    # Node stays on the .nvmrc line and Python on 3.12 (03-architecture.md 2.3): only patch / digest moves.
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: public.ecr.aws/lambda/python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: npm
+    directory: /ingest/parse
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      parse-engine:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /agent
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      agent-images:
+        update-types: [minor, patch]
+    # Python stays on 3.12 (03-architecture.md 2.3): only patch / digest moves.
+    ignore:
+      - dependency-name: public.ecr.aws/lambda/python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: npm
+    directory: /web/spa
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      spa:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /web/api
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      web-images:
+        update-types: [minor, patch]
+    # Python stays on 3.12 (03-architecture.md 2.3): only patch / digest moves.
+    ignore:
+      - dependency-name: public.ecr.aws/lambda/python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: docker
+    directory: /ingest/collect/browser
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      browser-images:
+        update-types: [minor, patch]
+    # The Playwright image version must equal the `browser` group's playwright pin (uv.lock):
+    # raise both by hand in one PR (Q03). Dependabot only moves the digest of the same tag.
+    ignore:
+      - dependency-name: mcr.microsoft.com/playwright/python
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]

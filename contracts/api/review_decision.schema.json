@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/review_decision.schema.json",
+  "x-schema-version": "1.0",
+  "title": "ReviewDecisionResponse",
+  "description": "POST /api/reviews/{id}/decision (Q15 WB-12): review.decision 1행 INSERT 결과. reject = 닫기(D-078)",
+  "type": "object",
+  "properties": {
+    "recorded": {
+      "const": true
+    },
+    "item_id": {
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "reject",
+        "memo"
+      ]
+    },
+    "closes": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "recorded",
+    "item_id",
+    "decision",
+    "closes"
+  ]
+}

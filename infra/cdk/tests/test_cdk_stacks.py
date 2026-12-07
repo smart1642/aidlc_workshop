@@ -15,15 +15,27 @@ from rqa_cdk.ddl.migrate import folder_hash
 REPO = Path(__file__).resolve().parents[3]
 
 
-def test_four_stacks(dev: Synth) -> None:
-    # P01: Security · Network · Data; P02 adds RqaIngest (13-infra-security-ops.md 1.2)
-    assert dev.stack_ids() == ["RqaData", "RqaIngest", "RqaNetwork", "RqaSecurity"]
+def test_seven_stacks(dev: Synth) -> None:
+    # P01: Security · Network · Data; P02 adds RqaIngest, P06 RqaAgent, P07 RqaWeb,
+    # Q18 RqaObservability (13 1.2)
+    assert dev.stack_ids() == [
+        "RqaAgent",
+        "RqaData",
+        "RqaIngest",
+        "RqaNetwork",
+        "RqaObservability",
+        "RqaSecurity",
+        "RqaWeb",
+    ]
     out = Path(dev.assembly.directory)
     assert sorted(p.name for p in out.glob("*.template.json")) == [
+        "RqaAgent.template.json",
         "RqaData.template.json",
         "RqaIngest.template.json",
         "RqaNetwork.template.json",
+        "RqaObservability.template.json",
         "RqaSecurity.template.json",
+        "RqaWeb.template.json",
     ]
 
 
@@ -203,10 +215,13 @@ def test_secrets_five_users_law_api_and_managed_master(dev: Synth) -> None:
         "rqa/aurora-kb",
         "rqa/aurora-logwriter",
         "rqa/aurora-readonly",
+        "rqa/ci-cognito",  # Q17 (phase 2): CDK puts the M2M client values, no generator
         "rqa/law-api",
     ]
     for s in secrets:
         assert "KmsKeyId" in s["Properties"]
+        if s["Properties"]["Name"] == "rqa/ci-cognito":
+            continue
         generator = s["Properties"]["GenerateSecretString"]
         if s["Properties"]["Name"].startswith("rqa/aurora-"):
             assert generator["ExcludePunctuation"] is True
@@ -222,7 +237,12 @@ def test_ssm_infra_keys(dev: Synth) -> None:
     assert sorted(p["Properties"]["Name"] for p in params) == [
         "/rqa/infra/aurora_cluster_arn",
         "/rqa/infra/aurora_database",
+        "/rqa/infra/cognito_client_id",
+        "/rqa/infra/cognito_domain",
+        "/rqa/infra/cognito_user_pool_id",
         "/rqa/infra/data_bucket",
+        "/rqa/infra/kb_data_source_id",
+        "/rqa/infra/kb_id",
         "/rqa/infra/registry_table",
     ]
     for stack_id in dev.stack_ids():

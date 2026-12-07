@@ -1,0 +1,28 @@
+# rqa-web-api: the FastAPI app of `rqa-web-api` (agent-docs/design/11-web.md 7, P07). uv workspace
+# member (03-architecture.md 3.2); its container (web/api/Dockerfile) installs this member's locked
+# dependencies. The import name is `rqa_web` (web/api/rqa_web/; `app` would collide with infra/cdk/app.py on the path, D-119); it imports rqa_common and the tools impl
+# only (D-026). Tests live in web/api/tests/ (root pytest testpaths).
+[project]
+name = "rqa-web-api"
+version = "0.1.0"
+description = "rqa web API: /api/chat SSE relay, result CSV, clause lookup, Cognito JWT (P07)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.165.2",
+  "httpx==0.29.0",
+  "jsonschema==4.26.0",
+  "pyjwt[crypto]==2.15.1",
+  "rqa-common[aws,yaml]",
+  "uvicorn==0.55.0",
+]
+
+[tool.uv.sources]
+rqa-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "rqa_web"
+module-root = ""

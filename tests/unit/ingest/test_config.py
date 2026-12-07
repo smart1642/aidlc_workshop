@@ -75,6 +75,12 @@ def test_merge_is_leaf_by_leaf_and_lists_are_replaced() -> None:
     assert cfg.doc("law-pharm-act") is cfg.docs_by_site["PUB-LAW-028"]
 
 
+def _rule(**kw: Any) -> dict[str, Any]:
+    """A date_rules field (10.4); None values are dropped."""
+    rule = {"name": "effective_date", "where": "text", "basis": "text_effective", **kw}
+    return {k: v for k, v in rule.items() if v is not None}
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -91,6 +97,20 @@ def test_merge_is_leaf_by_leaf_and_lists_are_replaced() -> None:
         (lambda d: d["docs"][0].update(site_code="PUB-FDA-001"), "loader"),
         (lambda d: d["sources"].append(copy.deepcopy(d["sources"][0])), "loader"),
         (lambda d: d["sources"][0]["date_rules"]["fields"].append({"name": "x"}), "schema"),
+        (
+            lambda d: d["sources"][1]["date_rules"]["fields"].append(_rule(regex="(?P<date>[")),
+            "loader",
+        ),
+        (
+            lambda d: d["sources"][1]["date_rules"]["fields"].append(_rule(regex="no group")),
+            "schema",
+        ),
+        (
+            lambda d: d["sources"][1]["date_rules"]["fields"].append(
+                _rule(where="page", selector="div > p", regex=None)
+            ),
+            "loader",
+        ),
     ],
 )
 def test_bad_files_fail(change: Any, message: str) -> None:

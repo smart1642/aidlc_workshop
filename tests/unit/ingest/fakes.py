@@ -37,8 +37,18 @@ class FakeTransport:
         if isinstance(answer, TransportError):
             raise answer
         resp = answer() if callable(answer) else answer
+        if resp.status == 200 and _not_modified(resp, headers):  # Q04 conditional requests
+            return Response(304, url, {"etag": resp.header("etag") or ""}, b"")
         body = resp.body[:max_bytes] if max_bytes else resp.body
         return Response(resp.status, url, dict(resp.headers), body)
 
     def urls(self) -> list[str]:
         return [u for u, _ in self.calls]
+
+
+def _not_modified(resp: Response, headers: Mapping[str, str]) -> bool:
+    """A server that honours If-None-Match / If-Modified-Since (exact match only)."""
+    etag, since = headers.get("If-None-Match"), headers.get("If-Modified-Since")
+    if etag is not None:
+        return etag == resp.header("etag")
+    return since is not None and since == resp.header("last-modified")

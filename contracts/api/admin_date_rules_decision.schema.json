@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/api/admin_date_rules_decision.schema.json",
+  "x-schema-version": "1.0",
+  "title": "AdminDateRulesDecision",
+  "description": "POST /api/admin/sources/{site_code}/date-rules/decision (Q19, reviewer+): app.pattern_decision 1행 INSERT 결과. approve면 사람이 PR로 올릴 패치 글·PR 설명 글(웹은 Git에 쓰지 않는다, D-090)",
+  "type": "object",
+  "properties": {
+    "recorded": {
+      "const": true
+    },
+    "site_code": {
+      "type": "string"
+    },
+    "rule_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "reject",
+        "memo"
+      ]
+    },
+    "patch": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "unified diff(config/sources.yaml approved: false → true, 머리에 RQA_GIT_SHA). approve가 아니면 null"
+    },
+    "pr_body": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "PR 설명 글(출처·추출률·표본 행). approve가 아니면 null"
+    }
+  },
+  "required": [
+    "recorded",
+    "site_code",
+    "rule_hash",
+    "decision",
+    "patch",
+    "pr_body"
+  ]
+}

@@ -18,7 +18,14 @@ import pytest
 
 from rqa_common import envelope, schemas
 from rqa_common.enums import values
-from tests.unit.helpers import CONTRACTS, EXAMPLES, REPO_ROOT, example_files, load_json
+from tests.unit.helpers import (
+    CONTRACTS,
+    EXAMPLES,
+    REPO_ROOT,
+    WEB_API,
+    example_files,
+    load_json,
+)
 from tests.unit.helpers import schema_for_example as schema_name
 
 # Not installed in the 3.9 venv (make test-py39 collects tests/unit, then keeps py39 only).
@@ -29,6 +36,7 @@ SCHEMA_FILES = sorted(
     p.relative_to(CONTRACTS).as_posix()
     for p in CONTRACTS.rglob("*.schema.json")
     if not p.is_relative_to(EXAMPLES)  # examples/history/ holds copies of old versions
+    and not p.is_relative_to(WEB_API)  # web API responses: web/api/tests (D-171)
 )
 
 
@@ -74,6 +82,9 @@ def test_examples_carry_the_current_version() -> None:
 @pytest.mark.parametrize("name", SCHEMA_FILES)
 def test_schema_version_accepts_1x_only(name: str) -> None:
     schema = _schema(name)
+    if name in schemas.NO_SCHEMA_VERSION_FIELD:
+        assert "schema_version" not in schema["properties"]
+        return
     # SSE: only `meta` carries schema_version (received 04); the other events inherit it.
     nodes = (
         [b for b in schema["oneOf"] if "schema_version" in b["properties"]]

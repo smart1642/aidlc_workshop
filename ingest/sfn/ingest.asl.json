@@ -1,0 +1,1684 @@
+{
+  "Comment": "rqa-ingest (agent-docs/design/07-parse-ingest-kb.md 8; 2nd phase Q08: MapB + Glue abox-load -> curated-build, 16; Q10: kg-propose between GuardMap and abox-load). ${...} = CDK DefinitionSubstitutions; MapA and MapB MaxConcurrency are set from context map_concurrency by the CDK construct. ingest_run_id = the execution name. Q06: a needs_ocr answer of Parse runs Textract (StartOcr .. OcrDone, 30 s x 40) and calls Parse again (07 14, D-125). Q09 (07 17): MarkInvalid marks the invalidated VER items, GuardMap runs Guardrails G3 per document, both Glue jobs get --allow_shrink, a held load gate ends LOAD_HELD (ops notice, no KB ingestion), a revision notice marks notified_at then publishes to rqa-revision once.",
+  "StartAt": "ValidateManifest",
+  "TimeoutSeconds": 14400,
+  "States": {
+    "ValidateManifest": {
+      "Type": "Task",
+      "Resource": "${ManifestFunctionArn}",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "manifest_key.$": "$.manifest_key",
+        "ingest_run_id.$": "$$.Execution.Name",
+        "execution_input.$": "$$.Execution.Input"
+      },
+      "ResultPath": "$.manifest",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "States.Timeout"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "HasTargetAccount"
+    },
+    "HasTargetAccount": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.manifest.target_account",
+          "StringEquals": "",
+          "Next": "AcquireLock"
+        }
+      ],
+      "Default": "CheckAccount"
+    },
+    "CheckAccount": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:sts:getCallerIdentity",
+      "TimeoutSeconds": 60,
+      "Parameters": {},
+      "ResultSelector": {
+        "account.$": "$.Account"
+      },
+      "ResultPath": "$.caller",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "AccountMatches"
+    },
+    "AccountMatches": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.caller.account",
+          "StringEqualsPath": "$.manifest.target_account",
+          "Next": "AcquireLock"
+        }
+      ],
+      "Default": "AccountMismatch"
+    },
+    "AccountMismatch": {
+      "Type": "Pass",
+      "Parameters": {
+        "Error": "AccountMismatch",
+        "Cause": "target_account differs from the caller account"
+      },
+      "ResultPath": "$.error",
+      "Next": "ReleaseLockOnError"
+    },
+    "AcquireLock": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Item": {
+          "PK": {
+            "S": "LOCK#INGEST"
+          },
+          "SK": {
+            "S": "LOCK"
+          },
+          "run_id": {
+            "S.$": "$$.Execution.Name"
+          },
+          "expires_at": {
+            "N.$": "States.Format('{}', $.manifest.lock_expires_epoch)"
+          }
+        },
+        "ConditionExpression": "attribute_not_exists(PK) OR expires_at < :now",
+        "ExpressionAttributeValues": {
+          ":now": {
+            "N.$": "States.Format('{}', $.manifest.now_epoch)"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "DynamoDB.ConditionalCheckFailedException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "WriteRunMetaLocked"
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "MarkInvalid"
+    },
+    "WriteRunMetaLocked": {
+      "Type": "Task",
+      "Comment": "Q18 (04 3 · D-095): the refused run leaves RUN#{run}/META result_code LOCKED; the lock itself is not touched",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Item": {
+          "PK": {
+            "S.$": "States.Format('RUN#{}', $$.Execution.Name)"
+          },
+          "SK": {
+            "S": "META"
+          },
+          "result_code": {
+            "S": "LOCKED"
+          },
+          "manifest_key": {
+            "S.$": "$.manifest_key"
+          },
+          "started_at": {
+            "S.$": "$$.Execution.StartTime"
+          },
+          "finished_at": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        },
+        "ConditionExpression": "attribute_not_exists(PK)"
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.meta_error",
+          "Next": "Locked"
+        }
+      ],
+      "Next": "Locked"
+    },
+    "Locked": {
+      "Type": "Fail",
+      "Error": "LOCKED",
+      "Cause": "another ingest run holds LOCK#INGEST"
+    },
+    "MarkInvalid": {
+      "Comment": "Q09 (07 17.2): the invalidated VER items get doc_status = invalid + reason before any step plans the document; LATEST is recomputed by abox-load (registry finalize).",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.invalidations",
+      "MaxConcurrency": 10,
+      "ItemSelector": {
+        "pk.$": "$$.Map.Item.Value.pk",
+        "sk.$": "$$.Map.Item.Value.sk",
+        "reason.$": "$$.Map.Item.Value.reason",
+        "at.$": "$$.State.EnteredTime"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MarkVersionInvalid",
+        "States": {
+          "MarkVersionInvalid": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
+            "TimeoutSeconds": 30,
+            "Parameters": {
+              "TableName": "${RegistryTableName}",
+              "Key": {
+                "PK": {
+                  "S.$": "$.pk"
+                },
+                "SK": {
+                  "S.$": "$.sk"
+                }
+              },
+              "UpdateExpression": "SET doc_status = :s, #r = :r, invalidated_at = :t",
+              "ConditionExpression": "attribute_exists(PK)",
+              "ExpressionAttributeNames": {
+                "#r": "reason"
+              },
+              "ExpressionAttributeValues": {
+                ":s": {
+                  "S": "invalid"
+                },
+                ":r": {
+                  "S.$": "$.reason"
+                },
+                ":t": {
+                  "S.$": "$.at"
+                }
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.TaskFailed"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "MarkInvalidFailed"
+              }
+            ],
+            "End": true
+          },
+          "MarkInvalidFailed": {
+            "Type": "Fail",
+            "Error": "INVALIDATE_MARK_FAILED",
+            "Cause": "the registry VER item of an invalidation could not be marked"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "MapA"
+    },
+    "MapA": {
+      "Type": "Map",
+      "ItemsPath": "$.manifest.groups",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "doc_id.$": "$$.Map.Item.Value.doc_id",
+        "items.$": "$$.Map.Item.Value.items",
+        "ingest_run_id.$": "$$.Execution.Name"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "DocQueue",
+        "States": {
+          "DocQueue": {
+            "Type": "Map",
+            "ItemsPath": "$.items",
+            "MaxConcurrency": 1,
+            "ItemSelector": {
+              "item.$": "$$.Map.Item.Value",
+              "group.$": "$.items",
+              "ingest_run_id.$": "$.ingest_run_id",
+              "ocr": true
+            },
+            "ItemProcessor": {
+              "StartAt": "Parse",
+              "States": {
+                "Parse": {
+                  "Type": "Task",
+                  "Resource": "${ParseFunctionArn}",
+                  "TimeoutSeconds": 900,
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.error",
+                      "Next": "MarkFailedOnError"
+                    }
+                  ],
+                  "Next": "ParseFailed"
+                },
+                "ParseFailed": {
+                  "Type": "Choice",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.status",
+                          "StringEquals": "failed"
+                        },
+                        {
+                          "Variable": "$.registry_sk",
+                          "IsString": true
+                        }
+                      ],
+                      "Next": "MarkFailed"
+                    },
+                    {
+                      "Variable": "$.status",
+                      "StringEquals": "needs_ocr",
+                      "Next": "StartOcr"
+                    }
+                  ],
+                  "Default": "ParseDone"
+                },
+                "MarkFailed": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::dynamodb:updateItem",
+                  "TimeoutSeconds": 60,
+                  "Parameters": {
+                    "TableName": "${RegistryTableName}",
+                    "Key": {
+                      "PK": {
+                        "S.$": "States.Format('DOC#{}#{}', $.source, $.doc_id)"
+                      },
+                      "SK": {
+                        "S.$": "$.registry_sk"
+                      }
+                    },
+                    "UpdateExpression": "SET #s = :failed",
+                    "ConditionExpression": "attribute_exists(PK)",
+                    "ExpressionAttributeNames": {
+                      "#s": "status"
+                    },
+                    "ExpressionAttributeValues": {
+                      ":failed": {
+                        "S": "FAILED"
+                      }
+                    }
+                  },
+                  "ResultPath": null,
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "States.TaskFailed"
+                      ],
+                      "IntervalSeconds": 2,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.mark_error",
+                      "Next": "ParseDone"
+                    }
+                  ],
+                  "Next": "ParseDone"
+                },
+                "ParseDone": {
+                  "Type": "Succeed"
+                },
+                "MarkFailedOnError": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::dynamodb:updateItem",
+                  "TimeoutSeconds": 60,
+                  "Parameters": {
+                    "TableName": "${RegistryTableName}",
+                    "Key": {
+                      "PK": {
+                        "S.$": "States.Format('DOC#{}#{}', $.item.source, $.item.doc_id)"
+                      },
+                      "SK": {
+                        "S.$": "States.Format('VER#{}#{}', $.item.version_id_provisional, $.item.content_hash)"
+                      }
+                    },
+                    "UpdateExpression": "SET #s = :failed",
+                    "ConditionExpression": "attribute_exists(PK)",
+                    "ExpressionAttributeNames": {
+                      "#s": "status"
+                    },
+                    "ExpressionAttributeValues": {
+                      ":failed": {
+                        "S": "FAILED"
+                      }
+                    }
+                  },
+                  "ResultPath": null,
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "States.TaskFailed"
+                      ],
+                      "IntervalSeconds": 2,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.mark_error",
+                      "Next": "FailedSummary"
+                    }
+                  ],
+                  "Next": "FailedSummary"
+                },
+                "FailedSummary": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "status": "failed",
+                    "doc_id.$": "$.item.doc_id",
+                    "source.$": "$.item.source",
+                    "file_sha.$": "$.item.file_sha"
+                  },
+                  "End": true
+                },
+                "StartOcr": {
+                  "Type": "Task",
+                  "Comment": "Q06 (07 14, D-124/D-125): Textract LAYOUT + TABLES on _ocr/scan.pdf only; output under _ocr/out/{JobId}/",
+                  "Resource": "arn:aws:states:::aws-sdk:textract:startDocumentAnalysis",
+                  "TimeoutSeconds": 60,
+                  "Parameters": {
+                    "DocumentLocation": {
+                      "S3Object": {
+                        "Bucket": "${DataBucketName}",
+                        "Name.$": "$.ocr.input_key"
+                      }
+                    },
+                    "FeatureTypes": [
+                      "LAYOUT",
+                      "TABLES"
+                    ],
+                    "OutputConfig": {
+                      "S3Bucket": "${DataBucketName}",
+                      "S3Prefix.$": "$.ocr.output_prefix"
+                    }
+                  },
+                  "ResultSelector": {
+                    "job_id.$": "$.JobId"
+                  },
+                  "ResultPath": "$.ocr_job",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Textract.ProvisionedThroughputExceededException",
+                        "Textract.ThrottlingException",
+                        "Textract.LimitExceededException"
+                      ],
+                      "IntervalSeconds": 10,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 6,
+                      "MaxDelaySeconds": 300,
+                      "JitterStrategy": "FULL"
+                    },
+                    {
+                      "ErrorEquals": [
+                        "States.TaskFailed"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.ocr_error",
+                      "Next": "OcrFailed"
+                    }
+                  ],
+                  "Next": "OcrInit"
+                },
+                "OcrInit": {
+                  "Type": "Pass",
+                  "Result": {
+                    "n": 0
+                  },
+                  "ResultPath": "$.ocr_wait",
+                  "Next": "OcrWait"
+                },
+                "OcrWait": {
+                  "Type": "Wait",
+                  "Seconds": 30,
+                  "Next": "OcrStatus"
+                },
+                "OcrStatus": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::aws-sdk:textract:getDocumentAnalysis",
+                  "TimeoutSeconds": 60,
+                  "Parameters": {
+                    "JobId.$": "$.ocr_job.job_id",
+                    "MaxResults": 1
+                  },
+                  "ResultSelector": {
+                    "status.$": "$.JobStatus"
+                  },
+                  "ResultPath": "$.ocr_status",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Textract.ProvisionedThroughputExceededException",
+                        "Textract.ThrottlingException",
+                        "Textract.LimitExceededException"
+                      ],
+                      "IntervalSeconds": 10,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 6,
+                      "MaxDelaySeconds": 300,
+                      "JitterStrategy": "FULL"
+                    },
+                    {
+                      "ErrorEquals": [
+                        "States.TaskFailed"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.ocr_error",
+                      "Next": "OcrFailed"
+                    }
+                  ],
+                  "Next": "OcrDone"
+                },
+                "OcrDone": {
+                  "Type": "Choice",
+                  "Choices": [
+                    {
+                      "Variable": "$.ocr_status.status",
+                      "StringEquals": "SUCCEEDED",
+                      "Next": "OcrParse"
+                    },
+                    {
+                      "Variable": "$.ocr_status.status",
+                      "StringEquals": "FAILED",
+                      "Next": "OcrFailed"
+                    },
+                    {
+                      "Variable": "$.ocr_status.status",
+                      "StringEquals": "PARTIAL_SUCCESS",
+                      "Next": "OcrFailed"
+                    },
+                    {
+                      "Variable": "$.ocr_wait.n",
+                      "NumericGreaterThanEquals": 39,
+                      "Next": "OcrFailed"
+                    }
+                  ],
+                  "Default": "OcrCount"
+                },
+                "OcrCount": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "n.$": "States.MathAdd($.ocr_wait.n, 1)"
+                  },
+                  "ResultPath": "$.ocr_wait",
+                  "Next": "OcrWait"
+                },
+                "OcrParse": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "item.$": "$.event.item",
+                    "group.$": "$.event.group",
+                    "ingest_run_id.$": "$.event.ingest_run_id",
+                    "ocr": true,
+                    "ocr_job_id.$": "$.ocr_job.job_id"
+                  },
+                  "Next": "Parse"
+                },
+                "OcrFailed": {
+                  "Type": "Pass",
+                  "Parameters": {
+                    "item.$": "$.event.item",
+                    "group.$": "$.event.group",
+                    "ingest_run_id.$": "$.event.ingest_run_id",
+                    "ocr": true,
+                    "ocr_failed": true
+                  },
+                  "Next": "Parse"
+                }
+              },
+              "ProcessorConfig": {
+                "Mode": "INLINE"
+              }
+            },
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.mapA",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "WriteMapAResults"
+    },
+    "WriteMapAResults": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:s3:putObject",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "Bucket": "${DataBucketName}",
+        "Key.$": "States.Format('staging/parse/run_id={}/results.json', $$.Execution.Name)",
+        "Body.$": "States.JsonToString($.mapA)",
+        "ContentType": "application/json"
+      },
+      "ResultSelector": {
+        "written": true
+      },
+      "ResultPath": "$.mapA",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "MapB"
+    },
+    "MapB": {
+      "Comment": "Map B (07 16, Q08): rqa-compare-lambda per document; inside a document the Lambda compares the adjacent final pairs in version order. A failed document leaves no staging/change file: abox-load reports it in compare_missing and keeps the version status.",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.groups",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "doc_id.$": "$$.Map.Item.Value.doc_id",
+        "ingest_run_id.$": "$$.Execution.Name",
+        "source.$": "$$.Map.Item.Value.source",
+        "invalidated.$": "$$.Map.Item.Value.invalidated"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "Compare",
+        "States": {
+          "Compare": {
+            "Type": "Task",
+            "Resource": "${CompareFunctionArn}",
+            "TimeoutSeconds": 900,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 5,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "CompareFailed"
+              }
+            ],
+            "End": true
+          },
+          "CompareFailed": {
+            "Type": "Pass",
+            "Parameters": {
+              "doc_id.$": "$.doc_id",
+              "status": "failed"
+            },
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "GuardMap"
+    },
+    "GuardMap": {
+      "Comment": "Q09 (07 17.3): Guardrails G3 per document (rqa-guard-lambda). Held clauses become guardrails review lines in staging/review/ that abox-load keeps out of curated/kb/. A failed Lambda fails the run (fail closed); a failed guardrail call holds its batch.",
+      "Type": "Map",
+      "ItemsPath": "$.manifest.groups",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "doc_id.$": "$$.Map.Item.Value.doc_id",
+        "ingest_run_id.$": "$$.Execution.Name"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "Guard",
+        "States": {
+          "Guard": {
+            "Type": "Task",
+            "Resource": "${GuardFunctionArn}",
+            "TimeoutSeconds": 240,
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException",
+                  "States.Timeout"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "GuardFailed"
+              }
+            ],
+            "End": true
+          },
+          "GuardFailed": {
+            "Type": "Fail",
+            "Error": "GUARD_FAILED",
+            "Cause": "rqa-guard-lambda failed for a document (fail closed)"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "KgPropose"
+    },
+    "KgPropose": {
+      "Type": "Task",
+      "Comment": "Q10 U3 (08-graph.md 9): ABOUT proposal + verification on the documents of the job argument --doc_ids (default empty = no call, D-103). A failure does not stop the load: abox-load uses the verdicts already in kg.judgement.",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "TimeoutSeconds": 1800,
+      "Parameters": {
+        "JobName": "${KgProposeJobName}",
+        "Arguments": {
+          "--run_id.$": "$$.Execution.Name",
+          "--manifest_key.$": "$.manifest.manifest_key"
+        }
+      },
+      "ResultSelector": {
+        "job_run_id.$": "$.Id",
+        "state.$": "$.JobRunState"
+      },
+      "ResultPath": "$.propose",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.propose_error",
+          "Next": "AboxLoad"
+        }
+      ],
+      "Next": "AboxLoad"
+    },
+    "AboxLoad": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "TimeoutSeconds": 2700,
+      "Parameters": {
+        "JobName": "${AboxJobName}",
+        "Arguments": {
+          "--run_id.$": "$$.Execution.Name",
+          "--manifest_key.$": "$.manifest.manifest_key",
+          "--allow_shrink.$": "$.manifest.allow_shrink"
+        }
+      },
+      "ResultSelector": {
+        "job_run_id.$": "$.Id",
+        "state.$": "$.JobRunState"
+      },
+      "ResultPath": "$.abox",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "CuratedBuild"
+    },
+    "CuratedBuild": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "TimeoutSeconds": 900,
+      "Parameters": {
+        "JobName": "${CuratedJobName}",
+        "Arguments": {
+          "--run_id.$": "$$.Execution.Name",
+          "--manifest_key.$": "$.manifest.manifest_key",
+          "--allow_shrink.$": "$.manifest.allow_shrink"
+        }
+      },
+      "ResultSelector": {
+        "job_run_id.$": "$.Id",
+        "state.$": "$.JobRunState"
+      },
+      "ResultPath": "$.load",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException",
+            "Glue.AWSGlueException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 2,
+          "MaxAttempts": 1
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "ReadSummary"
+    },
+    "ReadSummary": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:s3:getObject",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "Bucket": "${DataBucketName}",
+        "Key.$": "States.Format('staging/load/run_id={}/summary.json', $$.Execution.Name)"
+      },
+      "ResultSelector": {
+        "summary.$": "States.StringToJson($.Body)"
+      },
+      "ResultPath": "$.load_summary",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "IsHeld"
+    },
+    "IsHeld": {
+      "Comment": "Q09 (07 17.1): the KB count gate or the graph shrink guard held the run.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.load_summary.summary.gate.held",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.load_summary.summary.gate.held",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "NotifyHeld"
+        }
+      ],
+      "Default": "LoadOk"
+    },
+    "NotifyHeld": {
+      "Comment": "Ops notice to rqa-ops (RqaObservability, a name-rule ARN). The topic may not exist yet (13 5 rule 5): a failed publish goes on.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "TimeoutSeconds": 30,
+      "Parameters": {
+        "TopicArn": "${OpsTopicArn}",
+        "Subject.$": "States.Format('[rqa] LOAD_HELD - {}', $$.Execution.Name)",
+        "Message.$": "States.Format('RQA {} | LOAD_HELD | {}', $$.Execution.Name, States.JsonToString($.load_summary.summary.gate))"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.ops_notice_error",
+          "Next": "LoadHeld"
+        }
+      ],
+      "Next": "LoadHeld"
+    },
+    "LoadHeld": {
+      "Type": "Pass",
+      "Result": {
+        "result_code": "LOAD_HELD"
+      },
+      "ResultPath": "$.outcome",
+      "Next": "HeldNoIngestion"
+    },
+    "HeldNoIngestion": {
+      "Comment": "No StartIngestionJob and no ingested_at; curated/kb/ is synced by the next run.",
+      "Type": "Pass",
+      "Result": null,
+      "ResultPath": "$.kb",
+      "Next": "ReleaseLock"
+    },
+    "LoadOk": {
+      "Type": "Pass",
+      "Result": {
+        "result_code": "OK"
+      },
+      "ResultPath": "$.outcome",
+      "Next": "HasKbChanges"
+    },
+    "HasKbChanges": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.load_summary.summary.kb_changed",
+          "NumericGreaterThan": 0,
+          "Next": "StartIngestion"
+        }
+      ],
+      "Default": "NoIngestion"
+    },
+    "NoIngestion": {
+      "Type": "Pass",
+      "Result": null,
+      "ResultPath": "$.kb",
+      "Next": "MarkIngested"
+    },
+    "StartIngestion": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:bedrockagent:startIngestionJob",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "KnowledgeBaseId": "${KbId}",
+        "DataSourceId": "${KbDataSourceId}",
+        "Description.$": "$$.Execution.Name"
+      },
+      "ResultSelector": {
+        "ingestion_job_id.$": "$.IngestionJob.IngestionJobId"
+      },
+      "ResultPath": "$.ingestion",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "BedrockAgent.ConflictException"
+          ],
+          "IntervalSeconds": 60,
+          "BackoffRate": 1,
+          "MaxAttempts": 3
+        },
+        {
+          "ErrorEquals": [
+            "BedrockAgent.ThrottlingException"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 4
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "InitWait",
+      "Comment": "Throttling: retry (BackoffRate 2, MaxAttempts 4, 07 17.1). ServiceQuotaExceededException (the daily limit) is not retried: the run fails (LOAD_FAILED)."
+    },
+    "InitWait": {
+      "Type": "Pass",
+      "Result": {
+        "n": 0
+      },
+      "ResultPath": "$.wait",
+      "Next": "WaitIngestion"
+    },
+    "WaitIngestion": {
+      "Type": "Wait",
+      "Seconds": 30,
+      "Next": "GetIngestion"
+    },
+    "GetIngestion": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:bedrockagent:getIngestionJob",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "KnowledgeBaseId": "${KbId}",
+        "DataSourceId": "${KbDataSourceId}",
+        "IngestionJobId.$": "$.ingestion.ingestion_job_id"
+      },
+      "ResultSelector": {
+        "status.$": "$.IngestionJob.Status",
+        "stats.$": "$.IngestionJob.Statistics"
+      },
+      "ResultPath": "$.ingestion_job",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        },
+        {
+          "ErrorEquals": [
+            "BedrockAgent.ThrottlingException"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 4
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReleaseLockOnError"
+        }
+      ],
+      "Next": "IngestionDone"
+    },
+    "IngestionDone": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.ingestion_job.status",
+          "StringEquals": "COMPLETE",
+          "Next": "KbStats"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.ingestion_job.status",
+              "StringEquals": "FAILED"
+            },
+            {
+              "Variable": "$.ingestion_job.status",
+              "StringEquals": "STOPPED"
+            }
+          ],
+          "Next": "IngestionFailed"
+        },
+        {
+          "Variable": "$.wait.n",
+          "NumericGreaterThanEquals": 119,
+          "Next": "IngestionTimedOut"
+        }
+      ],
+      "Default": "CountWait"
+    },
+    "CountWait": {
+      "Type": "Pass",
+      "Parameters": {
+        "n.$": "States.MathAdd($.wait.n, 1)"
+      },
+      "ResultPath": "$.wait",
+      "Next": "WaitIngestion"
+    },
+    "IngestionFailed": {
+      "Type": "Pass",
+      "Parameters": {
+        "Error": "IngestionFailed",
+        "Cause.$": "$.ingestion_job.status"
+      },
+      "ResultPath": "$.error",
+      "Next": "ReleaseLockOnError"
+    },
+    "IngestionTimedOut": {
+      "Type": "Pass",
+      "Parameters": {
+        "Error": "IngestionTimedOut",
+        "Cause": "120 checks x 30 s"
+      },
+      "ResultPath": "$.error",
+      "Next": "ReleaseLockOnError"
+    },
+    "KbStats": {
+      "Type": "Pass",
+      "Parameters": {
+        "ingestion_job_id.$": "$.ingestion.ingestion_job_id",
+        "scanned.$": "$.ingestion_job.stats.NumberOfDocumentsScanned",
+        "indexed_new.$": "$.ingestion_job.stats.NumberOfNewDocumentsIndexed",
+        "indexed_modified.$": "$.ingestion_job.stats.NumberOfModifiedDocumentsIndexed",
+        "deleted.$": "$.ingestion_job.stats.NumberOfDocumentsDeleted",
+        "failed.$": "$.ingestion_job.stats.NumberOfDocumentsFailed"
+      },
+      "ResultPath": "$.kb",
+      "Next": "MarkIngested"
+    },
+    "MarkIngested": {
+      "Type": "Map",
+      "ItemsPath": "$.load_summary.summary.loaded",
+      "MaxConcurrency": 10,
+      "ItemSelector": {
+        "pk.$": "$$.Map.Item.Value.pk",
+        "sk.$": "$$.Map.Item.Value.sk",
+        "at.$": "$$.State.EnteredTime"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MarkVersion",
+        "States": {
+          "MarkVersion": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
+            "TimeoutSeconds": 60,
+            "Parameters": {
+              "TableName": "${RegistryTableName}",
+              "Key": {
+                "PK": {
+                  "S.$": "$.pk"
+                },
+                "SK": {
+                  "S.$": "$.sk"
+                }
+              },
+              "UpdateExpression": "SET ingested_at = :t",
+              "ConditionExpression": "attribute_exists(PK)",
+              "ExpressionAttributeValues": {
+                ":t": {
+                  "S.$": "$.at"
+                }
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.TaskFailed"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "MarkSkipped"
+              }
+            ],
+            "End": true
+          },
+          "MarkSkipped": {
+            "Type": "Pass",
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.mark_error",
+          "Next": "HasNotice"
+        }
+      ],
+      "Next": "HasNotice"
+    },
+    "HasNotice": {
+      "Comment": "Q09 (07 17.3): abox/curated built a revision notice (new version + substantive change, not backfill / reprocess, versions without notified_at).",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.load_summary.summary.notice",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.load_summary.summary.notice",
+              "IsNull": false
+            }
+          ],
+          "Next": "MarkNotified"
+        }
+      ],
+      "Default": "ReleaseLock"
+    },
+    "MarkNotified": {
+      "Comment": "notified_at first, then one publish: a retry never mails twice (a lost mail is possible, a duplicate is not).",
+      "Type": "Map",
+      "ItemsPath": "$.load_summary.summary.notice.targets",
+      "MaxConcurrency": 10,
+      "ItemSelector": {
+        "pk.$": "$$.Map.Item.Value.pk",
+        "sk.$": "$$.Map.Item.Value.sk",
+        "at.$": "$$.State.EnteredTime"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MarkVersionNotified",
+        "States": {
+          "MarkVersionNotified": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
+            "TimeoutSeconds": 30,
+            "Parameters": {
+              "TableName": "${RegistryTableName}",
+              "Key": {
+                "PK": {
+                  "S.$": "$.pk"
+                },
+                "SK": {
+                  "S.$": "$.sk"
+                }
+              },
+              "UpdateExpression": "SET notified_at = :t",
+              "ConditionExpression": "attribute_exists(PK) AND attribute_not_exists(notified_at)",
+              "ExpressionAttributeValues": {
+                ":t": {
+                  "S.$": "$.at"
+                }
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.TaskFailed"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "NotifiedSkipped"
+              }
+            ],
+            "End": true
+          },
+          "NotifiedSkipped": {
+            "Type": "Pass",
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.notice_error",
+          "Next": "ReleaseLock"
+        }
+      ],
+      "Next": "PublishRevision"
+    },
+    "PublishRevision": {
+      "Comment": "rqa-revision (published by rqa-sfn-ingest only). No retry: a timed-out publish may have gone out.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "TimeoutSeconds": 30,
+      "Parameters": {
+        "TopicArn": "${RevisionTopicArn}",
+        "Subject.$": "$.load_summary.summary.notice.subject",
+        "Message.$": "$.load_summary.summary.notice.message"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.notice_error",
+          "Next": "ReleaseLock"
+        }
+      ],
+      "Next": "ReleaseLock"
+    },
+    "ReleaseLock": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Key": {
+          "PK": {
+            "S": "LOCK#INGEST"
+          },
+          "SK": {
+            "S": "LOCK"
+          }
+        },
+        "ConditionExpression": "run_id = :me",
+        "ExpressionAttributeValues": {
+          ":me": {
+            "S.$": "$$.Execution.Name"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.release_error",
+          "Next": "WriteRunMeta"
+        }
+      ],
+      "Next": "WriteRunMeta"
+    },
+    "WriteRunMeta": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Item": {
+          "PK": {
+            "S.$": "States.Format('RUN#{}', $$.Execution.Name)"
+          },
+          "SK": {
+            "S": "META"
+          },
+          "result_code": {
+            "S.$": "$.outcome.result_code"
+          },
+          "manifest_run_id": {
+            "S.$": "$.manifest.manifest_run_id"
+          },
+          "started_at": {
+            "S.$": "$$.Execution.StartTime"
+          },
+          "finished_at": {
+            "S.$": "$$.State.EnteredTime"
+          },
+          "counts": {
+            "M": {
+              "items": {
+                "N.$": "States.Format('{}', $.manifest.n)"
+              },
+              "loaded": {
+                "N.$": "States.Format('{}', States.ArrayLength($.load_summary.summary.loaded))"
+              },
+              "held": {
+                "N.$": "States.Format('{}', $.load_summary.summary.n_held)"
+              },
+              "failed": {
+                "N.$": "States.Format('{}', States.ArrayLength($.load_summary.summary.failed_docs))"
+              },
+              "clauses": {
+                "N.$": "States.Format('{}', $.load_summary.summary.n_clauses_upserted)"
+              },
+              "nodes": {
+                "N.$": "States.Format('{}', $.load_summary.summary.n_nodes)"
+              },
+              "edges": {
+                "N.$": "States.Format('{}', $.load_summary.summary.n_edges)"
+              },
+              "kb_files": {
+                "N.$": "States.Format('{}', $.load_summary.summary.kb_changed)"
+              },
+              "review": {
+                "N.$": "States.Format('{}', $.load_summary.summary.n_review)"
+              }
+            }
+          }
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Next": "WriteLatestIngest"
+    },
+    "WriteLatestIngest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Item": {
+          "PK": {
+            "S": "RUN"
+          },
+          "SK": {
+            "S": "LATEST_INGEST"
+          },
+          "run_id": {
+            "S.$": "$$.Execution.Name"
+          },
+          "started_at": {
+            "S.$": "$$.Execution.StartTime"
+          },
+          "manifest_run_id": {
+            "S.$": "$.manifest.manifest_run_id"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Next": "Done"
+    },
+    "Done": {
+      "Type": "Pass",
+      "Parameters": {
+        "result_code.$": "$.outcome.result_code",
+        "summary_key.$": "States.Format('staging/load/run_id={}/summary.json', $$.Execution.Name)",
+        "counts.$": "$.load_summary.summary",
+        "kb.$": "$.kb"
+      },
+      "Next": "Succeeded"
+    },
+    "Succeeded": {
+      "Type": "Succeed"
+    },
+    "ReleaseLockOnError": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Key": {
+          "PK": {
+            "S": "LOCK#INGEST"
+          },
+          "SK": {
+            "S": "LOCK"
+          }
+        },
+        "ConditionExpression": "run_id = :me",
+        "ExpressionAttributeValues": {
+          ":me": {
+            "S.$": "$$.Execution.Name"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.release_error",
+          "Next": "WriteRunMetaFailed"
+        }
+      ],
+      "Next": "WriteRunMetaFailed"
+    },
+    "WriteRunMetaFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "TimeoutSeconds": 60,
+      "Parameters": {
+        "TableName": "${RegistryTableName}",
+        "Item": {
+          "PK": {
+            "S.$": "States.Format('RUN#{}', $$.Execution.Name)"
+          },
+          "SK": {
+            "S": "META"
+          },
+          "result_code": {
+            "S": "LOAD_FAILED"
+          },
+          "manifest_key": {
+            "S.$": "$.manifest_key"
+          },
+          "started_at": {
+            "S.$": "$$.Execution.StartTime"
+          },
+          "finished_at": {
+            "S.$": "$$.State.EnteredTime"
+          },
+          "error": {
+            "S.$": "States.JsonToString($.error)"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.meta_error",
+          "Next": "LoadFailed"
+        }
+      ],
+      "Next": "LoadFailed"
+    },
+    "LoadFailed": {
+      "Type": "Fail",
+      "Error": "LOAD_FAILED",
+      "CausePath": "States.JsonToString($.error)"
+    }
+  }
+}

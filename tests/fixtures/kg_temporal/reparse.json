@@ -1,0 +1,11 @@
+{
+  "doc": {"source": "MFDS", "doc_id": "KGT-REPARSE", "title": "가상 재파싱 고시", "doc_type": "regulation", "lang": "ko", "issuer": "MFDS"},
+  "method": "law_kr",
+  "versions": {
+    "v1": {"version_id": "2025-01-01", "version_basis": "effective", "effective_at": "2025-01-01", "parser": "parse-0.2.0+kordoc-4.25.45+rules-aaaaaaaa",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "가상의 목적."}, {"loc": "제2조", "title": "범위", "text": "가상의 범위."}]},
+    "v1b": {"version_id": "2025-01-01", "version_basis": "effective", "effective_at": "2025-01-01", "parser": "parse-0.2.1+kordoc-4.25.45+rules-bbbbbbbb",
+            "clauses": [{"loc": "제1조", "title": "목적", "text": "가상의 목적."}, {"loc": "제2조의2", "title": "범위", "text": "가상의 범위."}]}
+  },
+  "runs": [["v1"], ["v1b"]]
+}

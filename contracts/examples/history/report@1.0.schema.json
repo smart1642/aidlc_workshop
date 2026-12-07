@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/report.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_id",
+    "version_id",
+    "parser_version",
+    "clause_count",
+    "coverage",
+    "schema_ok",
+    "verdict"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "doc_id": {
+      "type": "string"
+    },
+    "version_id": {
+      "type": "string"
+    },
+    "parser_version": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "clause_count": {
+      "type": "integer"
+    },
+    "expected_clauses": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "numbering": {
+      "type": "object",
+      "properties": {
+        "skipped": {
+          "type": "integer"
+        },
+        "duplicated": {
+          "type": "integer"
+        }
+      }
+    },
+    "empty_clauses": {
+      "type": "integer"
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "missing"
+      ],
+      "properties": {
+        "pages_low": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "missing": {
+          "type": "integer"
+        },
+        "moved": {
+          "type": "integer"
+        },
+        "known": {
+          "type": "integer"
+        }
+      }
+    },
+    "length": {
+      "type": "object",
+      "properties": {
+        "median_tokens": {
+          "type": "number"
+        },
+        "p95_tokens": {
+          "type": "number"
+        },
+        "pieces": {
+          "type": "integer"
+        }
+      }
+    },
+    "tables": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "merged": {
+          "type": "integer"
+        },
+        "row_col_mismatch": {
+          "type": "integer"
+        }
+      }
+    },
+    "scan_pages": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "[2차] Textract 대상"
+    },
+    "schema_ok": {
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "type": "boolean"
+        },
+        "clauses": {
+          "type": "boolean"
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "ok",
+        "review"
+      ],
+      "description": "review면 staging/review/에 항목"
+    },
+    "review_kinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "03 문서 review.item.kind"
+    }
+  }
+}

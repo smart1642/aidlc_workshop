@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/query_plan.schema.json",
+  "title": "QueryPlan",
+  "description": "질의 처리 노드(query)의 출력. 칸의 정본은 09-retrieval-agent.md 4절(D-022 · D-061). 날짜 끝맺음과 impact 낮추기는 코드가 한다",
+  "type": "object",
+  "required": [
+    "question_type",
+    "sub_questions",
+    "queries",
+    "filters",
+    "clause_refs",
+    "out_of_scope"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "question_type": {
+      "enum": [
+        "clause_search",
+        "revision_history",
+        "agency_compare",
+        "impact",
+        "out_of_scope"
+      ]
+    },
+    "sub_questions": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "agency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+            "description": "하위 질문의 시점(D-061). 질문에 적힌 정밀도 그대로"
+          }
+        }
+      }
+    },
+    "queries": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "properties": {
+        "ko": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "filters": {
+      "type": "object",
+      "required": [
+        "include_draft"
+      ],
+      "properties": {
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "description": "YYYY · YYYY-MM · YYYY-MM-DD. 끝맺음은 rqa_common.dates.resolve_as_of"
+        },
+        "agency": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "doc_type": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "include_draft": {
+          "type": "boolean"
+        }
+      }
+    },
+    "clause_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "질문에 보이는 조항번호(원문 그대로)"
+    },
+    "out_of_scope": {
+      "type": "boolean"
+    }
+  }
+}

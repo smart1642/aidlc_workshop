@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.2",
   "as_of": "2026-12-10",
   "applied_filter": {
     "valid_on": 20261210,
@@ -11,7 +11,8 @@
     ]
   },
   "queries": [
-    "batch record review"
+    "batch record review",
+    "배치 기록 검토"
   ],
   "items": [
     {
@@ -23,8 +24,8 @@
         1
       ],
       "excerpt": "Each batch record shall be reviewed by the quality unit before release (example text).",
-      "score": 0.73,
-      "score_source": "kb",
+      "score": 0.91,
+      "score_source": "rerank",
       "version_id": "2026-03-01",
       "version_label": null,
       "valid_from": "2026-03-01",
@@ -34,10 +35,26 @@
       "window_state": "open",
       "source_url": "https://example.org/fda/21cfr211",
       "trust": "api_official",
-      "dup_of": null
+      "dup_of": null,
+      "dup_members": [
+        {
+          "clause_ver_id": "EMA/EMA-BATCH-GUIDE/4.1@2025-06-01",
+          "agency": "EMA"
+        }
+      ]
     }
   ],
   "not_confirmed": false,
   "truncated": false,
-  "next_offset": null
+  "next_offset": null,
+  "rerank_fallback": false,
+  "notices": [
+    {
+      "doc_id": "MFDS-OLD-GUIDE",
+      "doc_status": "withdrawn",
+      "valid_to": "2025-01-01",
+      "replaced_by_doc_id": "MFDS-GMP-REG",
+      "reason": "replaced"
+    }
+  ]
 }

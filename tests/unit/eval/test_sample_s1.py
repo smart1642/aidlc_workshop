@@ -26,11 +26,11 @@ COLUMNS = [
 ]
 
 
-BASELINE_ROWS = 247  # S1 sample is drawn from the first 247 rows; rows 248~ were appended by D-113
+BASELINE_ROWS = 247  # S1 sample is drawn from the first 247 rows; rows 248~ were appended by D-174
 
 
 def baseline_targets(tmp_path: Path) -> Path:
-    """config/targets_public.csv cut to the 247 rows the S1 sample was drawn from (D-113)."""
+    """config/targets_public.csv cut to the 247 rows the S1 sample was drawn from (D-174)."""
     raw = (REPO_ROOT / "config/targets_public.csv").read_bytes()
     lines = raw.splitlines(keepends=True)
     out = tmp_path / "targets_247.csv"

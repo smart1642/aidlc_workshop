@@ -110,3 +110,46 @@ def test_compare_follows_refs_and_tolerates_dropped_enum() -> None:
     loose = {"properties": {"f": {"type": "string"}}}
     assert cc.compare({"properties": {"f": {"enum": ["x"]}}}, loose) == []
     assert cc.check(Path("/nonexistent")) == []
+
+
+def test_history_in_a_sub_folder_maps_to_the_sub_folder_schema(tmp_path: Path) -> None:
+    root = tmp_path / "contracts"
+    hist = root / "examples/history/tool_outputs"
+    hist.mkdir(parents=True)
+    (root / "tool_outputs").mkdir()
+    name = "tool_outputs/revision_chain"
+    shutil.copy(CONTRACTS / (name + ".schema.json"), root / (name + ".schema.json"))
+    for p in (CONTRACTS / "examples/history/tool_outputs").glob("revision_chain@*"):
+        shutil.copy(p, hist / p.name)
+    assert cc.check(root) == []
+    schema = load_json(root / (name + ".schema.json"))
+    schema["properties"]["steps"]["items"]["properties"].pop("text_sha")
+    (root / (name + ".schema.json")).write_text(json.dumps(schema), encoding="utf-8")
+    findings = cc.check(root)
+    assert any(f.startswith("tool_outputs/revision_chain@1.0.schema.json") for f in findings)
+    assert any("text_sha: property dropped" in f for f in findings)
+
+
+def test_p06_bumps_have_1_0_copies() -> None:
+    hist = CONTRACTS / "examples/history"
+    for name in (
+        "sse_events",
+        "tool_outputs/search_clauses",
+        "tool_outputs/get_clause",
+        "tool_outputs/revision_chain",
+    ):
+        assert (hist / (name + "@1.0.schema.json")).is_file(), name
+        assert (hist / (name + "@1.0.json")).is_file(), name
+        # 1.1 from P06; search_clauses is 1.2 since Q11
+        assert load_json(CONTRACTS / (name + ".schema.json"))["x-schema-version"] in ("1.1", "1.2")
+
+
+def test_q02_sources_bump_has_a_1_0_copy() -> None:
+    # Q02 (05-contracts.md 10 · 11): sources.schema.json 1.1 adds optional keys only
+    hist = CONTRACTS / "examples/history"
+    assert (hist / "sources@1.0.schema.json").is_file()
+    assert (hist / "sources@1.0.json").is_file()
+    # Q10 (D-045): 1.2 adds the optional doc row key `replaces`, with a 1.1 copy
+    assert (hist / "sources@1.1.schema.json").is_file()
+    assert load_json(CONTRACTS / "sources.schema.json")["x-schema-version"] == "1.2"
+    assert cc.check(CONTRACTS) == []

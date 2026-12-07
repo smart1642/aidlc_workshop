@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/sse_events.schema.json",
+  "oneOf": [
+    {
+      "title": "meta",
+      "type": "object",
+      "required": [
+        "type",
+        "query_id",
+        "as_of"
+      ],
+      "properties": {
+        "type": {
+          "const": "meta"
+        },
+        "schema_version": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "query_id": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string"
+        },
+        "version_basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "agency": {
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "doc_type": {
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "include_draft": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "stage",
+      "type": "object",
+      "required": [
+        "type",
+        "node",
+        "status"
+      ],
+      "properties": {
+        "type": {
+          "const": "stage"
+        },
+        "node": {
+          "enum": [
+            "query",
+            "router",
+            "evaluate",
+            "compose",
+            "verify"
+          ],
+          "description": "질의 처리·라우터·평가·조합·인용 검증. 1차는 query·router·compose·verify (09 문서), evaluate는 2차"
+        },
+        "status": {
+          "enum": [
+            "start",
+            "done",
+            "skip"
+          ],
+          "description": "09 문서와 같음"
+        },
+        "tool_calls": {
+          "type": "integer"
+        }
+      }
+    },
+    {
+      "title": "final",
+      "type": "object",
+      "required": [
+        "type",
+        "answer",
+        "citations",
+        "cannot_answer"
+      ],
+      "properties": {
+        "type": {
+          "const": "final"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "low_evidence": {
+          "type": "boolean"
+        },
+        "cannot_answer": {
+          "type": "boolean"
+        },
+        "cannot_answer_reason": {
+          "enum": [
+            "no_evidence",
+            "version_not_found",
+            "out_of_scope",
+            "budget_exceeded",
+            "guardrail",
+            null
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "clause_ver_id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "question_type": {
+          "enum": [
+            "clause_search",
+            "revision_history",
+            "agency_compare",
+            "impact",
+            "out_of_scope"
+          ],
+          "description": "09 문서 QueryPlan 값과 같음(원문 예 revision_history). 시점 질의는 유형이 아니라 as_of로 표시"
+        },
+        "prompt_version": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "title": "abort",
+      "type": "object",
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "abort"
+        },
+        "reason": {
+          "enum": [
+            "time_limit",
+            "token_budget",
+            "llm_calls"
+          ]
+        }
+      }
+    },
+    {
+      "title": "error",
+      "type": "object",
+      "required": [
+        "type",
+        "code",
+        "retryable"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string",
+          "description": "02 문서 오류 코드"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "description": "제안: 사용자용 짧은 문구"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "citation": {
+      "type": "object",
+      "required": [
+        "n",
+        "clause_ver_id",
+        "clause_key",
+        "version_id",
+        "valid_from",
+        "doc_status",
+        "source_url",
+        "text_sha"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "description": "compose 출력과 같은 번호(제안: sse 원문 목록엔 없지만 [n] 연결에 필요)"
+        },
+        "clause_ver_id": {
+          "type": "string"
+        },
+        "clause_key": {
+          "type": "string"
+        },
+        "version_id": {
+          "type": "string"
+        },
+        "version_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "valid_from": {
+          "type": "string"
+        },
+        "valid_to": {
+          "type": "string"
+        },
+        "published_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effective_override": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version_basis": {
+          "type": "string"
+        },
+        "doc_status": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "text_sha": {
+          "type": "string"
+        },
+        "trust": {
+          "enum": [
+            "api_official",
+            "web_official",
+            "untrusted"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "description": "제안: compose 출력의 quote를 그대로"
+        },
+        "agency": {
+          "type": "string",
+          "description": "제안: 카드 표시"
+        },
+        "section_path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "제안: 카드 표시"
+        }
+      }
+    }
+  }
+}

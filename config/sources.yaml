@@ -1,15 +1,22 @@
 # Collect sources and documents (agent-docs/design/06-collect-dates.md 3, D-022 · D-028 · D-029).
 # Schema: contracts/sources.schema.json (unknown keys are errors). Loader: ingest/collect/config.py.
-# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override before Q02,
+# Policy (scripts/check-policy.sh): robots.respect stays true, no robots_override (the loader
+# supports it with a reason since Q02; relaxing the policy check is a person's change, H-28 · H-100),
 # no e-mail in user_agent, no wildcard in allowed_domains.
 #
 # Values come only from config/targets_public.csv and config/targets_notes.md (P02):
-# the 16 sources (OTH-PICS added by D-113), the hosts of the input URLs, formats [pdf] where the notes say "page -> PDF".
+# the 16 sources (OTH-PICS added by D-174), the hosts of the input URLs, formats [pdf] where the notes say "page -> PDF".
 # Not filled on purpose (people add them by PR after looking at the sites, H-27 · H-28 · H-30):
 # match.link_pattern, PDF/CDN hosts reached by the link step, document direct URLs,
-# api.base_url (H-61), licence terms, date_rules (approved: false until a person approves).
+# api.base_url (H-61), licence terms, date_rules approval (drafts stay approved: false, H-30).
 # The contact of the User-Agent is never committed: CDK context collector_contact (H-25).
-schema_version: "1.0"
+# 1.2 (Q10): doc rows may list `replaces` (old doc_ids, D-045; people add them by PR, REPLACES edges).
+# 1.1 (Q02): same_label_policy (auto_r2 until Q15, `review` from Q15 with the review box, D-072),
+# `hub` per source (filled by a person after looking at the hub screens, H-29: until then hub
+# rows stay manual_required).
+# 1.2 (Q10 · Q04): document row `replaces`; `cycle` (scheduled runs fetch a document again after
+# this period) and rate_limit.per_run_max (FDA 15; the rest goes to the next run as `deferred`).
+schema_version: "1.2"
 
 defaults:
   user_agent: "rqa-collector/{version} (+{contact})"
@@ -27,6 +34,8 @@ defaults:
   scan: {min_chars_per_page: 50}
   unzip: {max_bytes: 209715200}
   block_patterns: []
+  same_label_policy: review     # Q15 (D-072): the review box (WB-12) shows same_label_changed
+  cycle: weekly                 # Q04 (06 14.1): start value for scheduled runs (D-158, H-43)
 
 sources:
   - source: LAW
@@ -51,20 +60,33 @@ sources:
     trust: web_official
     license: 확인 필요
     attribution: "출처: 식품의약품안전처"
-    date_rules: {approved: false, fields: []}
+    # P03 draft (approved: false, H-30): body text rules only; page selectors after a person
+    # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft
+    date_rules:
+      approved: false
+      approved_by: null
+      fields:
+        - {name: version_label, where: text, regex: '(?P<date>고시\s*제\s*\d{4}-\d+\s*호)', basis: text}
 
   - source: FDA
     name: U.S. Food and Drug Administration
     stratum: FDA
     site_code_pattern: "^PUB-FDA-"
-    allowed_domains: [www.fda.gov, www.ecfr.gov]  # www.ecfr.gov: 21 CFR rows (D-113)
+    allowed_domains: [www.fda.gov, www.ecfr.gov]  # www.ecfr.gov: 21 CFR rows (D-174)
     trust: web_official
     license: 확인 필요
     attribution: "출처: U.S. FDA"
-    rate_limit: {min_interval_s: 60}
+    rate_limit: {min_interval_s: 60, per_run_max: 15}   # per_run_max: Q04 (06 14.1)
     formats: [pdf]
     block_patterns: [abuse-detection-apology]
-    date_rules: {approved: false, fields: []}
+    # P03 draft (approved: false, H-30): body text rules only; page selectors after a person
+    # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft
+    date_rules:
+      approved: false
+      approved_by: null
+      fields:
+        - {name: published_at, where: text, regex: 'Document issued on\s*:?\s*(?P<date>.{6,30})', basis: text}
+        - {name: version_label, where: text, regex: '(?P<date>Revision\s+\d+)', basis: text}
 
   - source: EMA
     name: European Medicines Agency
@@ -75,7 +97,14 @@ sources:
     license: 확인 필요
     attribution: "출처: European Medicines Agency"
     formats: [pdf]
-    date_rules: {approved: false, fields: []}
+    # P03 draft (approved: false, H-30): body text rules only; page selectors after a person
+    # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft
+    date_rules:
+      approved: false
+      approved_by: null
+      fields:
+        - {name: effective_date, where: text, regex: 'Date (?:for|of) coming into effect\s*:?\s*(?P<date>.{6,30})', pick: latest, basis: text_effective}
+        - {name: version_label, where: text, regex: '(?P<date>Rev(?:ision)?\.?\s*\d+)', basis: text}
 
   - source: ICH
     name: International Council for Harmonisation
@@ -85,7 +114,14 @@ sources:
     trust: web_official
     license: 확인 필요
     attribution: "출처: ICH"
-    date_rules: {approved: false, fields: []}
+    # P03 draft (approved: false, H-30): body text rules only; page selectors after a person
+    # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft
+    date_rules:
+      approved: false
+      approved_by: null
+      fields:
+        - {name: published_at, where: text, regex: '(?:Step\s*4\s+version\s+dated|Adopted\s+on)\s*(?P<date>.{6,30})', basis: text}
+        - {name: version_label, where: text, regex: '(?P<date>\b[EMQS]\d+[A-Z]?\(R\d+\))', basis: text}
 
   - source: WHO
     name: World Health Organization
@@ -97,7 +133,14 @@ sources:
     attribution: "출처: World Health Organization"
     formats: [pdf]
     block_patterns: ["/sorry"]
-    date_rules: {approved: false, fields: []}
+    # P03 draft (approved: false, H-30): body text rules only; page selectors after a person
+    # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft
+    date_rules:
+      approved: false
+      approved_by: null
+      fields:
+        - {name: enacted_date, where: text, regex: 'First issued\s*:?\s*(?P<date>.{6,30})', basis: text}
+        - {name: version_label, where: text, regex: '(?P<date>TRS\s*(?:No\.?\s*)?\d+(?:,?\s*Annex\s+\d+)?)', basis: text}
 
   - source: EC
     name: European Commission
@@ -107,7 +150,13 @@ sources:
     trust: web_official
     license: 확인 필요
     attribution: "출처: European Commission"
-    date_rules: {approved: false, fields: []}
+    # P03 draft (approved: false, H-30): body text rules only; page selectors after a person
+    # looks at the screens. Check with: python -m rqa_common.dates explain --preview-draft
+    date_rules:
+      approved: false
+      approved_by: null
+      fields:
+        - {name: effective_date, where: text, regex: 'Deadline for coming into operation\s*:?\s*(?P<date>.{6,30})', pick: latest, basis: text_effective}
 
   - {source: OTH-AU, name: 기타(호주), stratum: OTHER, site_code_pattern: "^PUB-OTH-AU-",
      allowed_domains: [www.tga.gov.au], trust: web_official, license: 확인 필요,
@@ -133,7 +182,7 @@ sources:
   - {source: OTH-ASEAN, name: 기타(ASEAN), stratum: OTHER, site_code_pattern: "^PUB-OTH-ASEAN-",
      allowed_domains: [docs.asean.org], trust: web_official, license: 확인 필요,
      attribution: "출처: docs.asean.org"}
-  # Added by D-113 (priority-A expansion): PIC/S GMP guide PDFs, robots Crawl-delay 10.
+  # Added by D-174 (priority-A expansion): PIC/S GMP guide PDFs, robots Crawl-delay 10.
   - {source: OTH-PICS, name: 기타(PIC/S), stratum: OTHER, site_code_pattern: "^PUB-OTH-PICS-",
      allowed_domains: [picscheme.org], trust: web_official, license: 확인 필요,
      attribution: "출처: PIC/S"}

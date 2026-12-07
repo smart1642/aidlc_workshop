@@ -1,0 +1,11 @@
+{
+  "doc": {"source": "MFDS", "doc_id": "KGT-REPEAL", "title": "가상 폐지 고시", "doc_type": "regulation", "lang": "ko", "issuer": "MFDS"},
+  "method": "law_kr",
+  "versions": {
+    "v1": {"version_id": "2024-01-01", "version_basis": "effective", "effective_at": "2024-01-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "폐지될 고시의 목적."}]},
+    "v2": {"version_id": "2025-01-01", "version_basis": "effective", "effective_at": "2025-01-01", "repealed_date": "2026-05-01",
+           "clauses": [{"loc": "제1조", "title": "목적", "text": "폐지될 고시의 고친 목적."}]}
+  },
+  "runs": [["v1", "v2"]]
+}

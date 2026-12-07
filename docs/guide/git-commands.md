@@ -64,18 +64,18 @@ git push origin HEAD:develop
 
 ```bash
 git switch develop && git pull
-git switch -c chore/release-v0.1.0      # CHANGELOG "미배포" → "## [0.1.0] - 날짜"
-git commit -am "chore: v0.1.0 릴리즈 준비"
+git switch -c chore/release-v0.2.0      # CHANGELOG "미배포" → "## [0.1.0] - 날짜"
+git commit -am "chore: v0.2.0 릴리즈 준비"
 git push -u origin HEAD                 # → develop PR, Merge commit
 ```
 
-1. GitHub에서 `develop` → `main` PR, 제목 `release: v0.1.0`, **Merge commit**
+1. GitHub에서 `develop` → `main` PR, 제목 `release: v0.2.0`, **Merge commit**
 2. 태그:
 
    ```bash
    git switch main && git pull
-   git tag -a v0.1.0 -m "v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.2.0 -m "v0.2.0"
+   git push origin v0.2.0
    ```
 
 3. GitHub Releases → 태그 선택 → Generate release notes

@@ -1,5 +1,5 @@
 {
-  "Comment": "rqa-collect (agent-docs/design/06-collect-dates.md 5). ${...} = CDK DefinitionSubstitutions; Download MaxConcurrency is set from context map_concurrency by the CDK construct.",
+  "Comment": "rqa-collect (agent-docs/design/06-collect-dates.md 5 · 14.1). ${...} = CDK DefinitionSubstitutions; Download MaxConcurrency is set from context map_concurrency by the CDK construct.",
   "StartAt": "Targets",
   "TimeoutSeconds": 14400,
   "States": {
@@ -27,17 +27,73 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "CollectFailed"
+          "Next": "AlertFailed"
         }
       ],
-      "Next": "Discover"
+      "Next": "IsHandoff"
     },
-    "Discover": {
+    "IsHandoff": {
+      "Type": "Choice",
+      "Comment": "Q04 (06-collect-dates.md 14.1): a Scheduler start restarts itself as collect-YYYY-MM-DD",
+      "Choices": [
+        {
+          "Variable": "$.handoff",
+          "IsPresent": true,
+          "Next": "Handoff"
+        }
+      ],
+      "Default": "Download"
+    },
+    "Handoff": {
+      "Type": "Task",
+      "Comment": "the same execution name on the same day is refused: the day runs once",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:startExecution",
+      "Parameters": {
+        "StateMachineArn": "${CollectStateMachineArn}",
+        "Name.$": "$.handoff.run_id",
+        "Input.$": "$.handoff.input"
+      },
+      "ResultPath": "$.started",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "Sfn.ExecutionAlreadyExistsException"
+          ],
+          "ResultPath": "$.error",
+          "Next": "AlreadyStarted"
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "AlertFailed"
+        }
+      ],
+      "End": true
+    },
+    "AlreadyStarted": {
+      "Type": "Succeed",
+      "Comment": "collect-YYYY-MM-DD already exists: not started twice a day"
+    },
+    "Download": {
       "Type": "Map",
-      "ItemsPath": "$.sources",
-      "MaxConcurrency": 8,
-      "ResultPath": "$.discovered",
-      "Iterator": {
+      "Comment": "Q04 (06-collect-dates.md 14.1): Distributed Map, one item = one source (no ItemBatcher); a child runs the source's documents in one line with Wait. MaxConcurrency = context map_concurrency (CDK construct); ToleratedFailurePercentage = collect.tolerated_failure_pct",
+      "ItemReader": {
+        "Resource": "arn:aws:states:::s3:getObject",
+        "ReaderConfig": {
+          "InputType": "JSON"
+        },
+        "Parameters": {
+          "Bucket": "${DataBucket}",
+          "Key.$": "$.sources_key"
+        }
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "DISTRIBUTED",
+          "ExecutionType": "STANDARD"
+        },
         "StartAt": "DiscoverSource",
         "States": {
           "DiscoverSource": {
@@ -64,7 +120,7 @@
                 "Next": "DiscoverFailed"
               }
             ],
-            "End": true
+            "Next": "SourceQueue"
           },
           "DiscoverFailed": {
             "Type": "Pass",
@@ -74,19 +130,7 @@
               "items": []
             },
             "End": true
-          }
-        }
-      },
-      "Next": "Download"
-    },
-    "Download": {
-      "Type": "Map",
-      "ItemsPath": "$.discovered",
-      "MaxConcurrency": 5,
-      "ResultPath": "$.discovered",
-      "Iterator": {
-        "StartAt": "SourceQueue",
-        "States": {
+          },
           "SourceQueue": {
             "Type": "Map",
             "ItemsPath": "$.items",
@@ -98,6 +142,70 @@
                 "Spacing": {
                   "Type": "Wait",
                   "SecondsPath": "$.wait_s",
+                  "Next": "NeedsBrowser"
+                },
+                "NeedsBrowser": {
+                  "Type": "Choice",
+                  "Comment": "Q03 (06-collect-dates.md 14.3): browser rows that are not skipped are rendered first",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.fetch_route",
+                          "IsPresent": true
+                        },
+                        {
+                          "Variable": "$.fetch_route",
+                          "StringEquals": "browser"
+                        },
+                        {
+                          "Or": [
+                            {
+                              "Not": {
+                                "Variable": "$.skip",
+                                "IsPresent": true
+                              }
+                            },
+                            {
+                              "Variable": "$.skip",
+                              "IsNull": true
+                            }
+                          ]
+                        }
+                      ],
+                      "Next": "RenderPage"
+                    }
+                  ],
+                  "Default": "DownloadDocument"
+                },
+                "RenderPage": {
+                  "Type": "Task",
+                  "Comment": "rqa-collect-browser: rendered HTML (gzip + base64) and the body link at $.rendered; writes nothing",
+                  "Resource": "${BrowserFunctionArn}",
+                  "TimeoutSeconds": 150,
+                  "ResultPath": "$.rendered",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.TooManyRequestsException",
+                        "States.Timeout"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2,
+                      "JitterStrategy": "FULL"
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.rendered_error",
+                      "Next": "DownloadDocument"
+                    }
+                  ],
                   "Next": "DownloadDocument"
                 },
                 "DownloadDocument": {
@@ -126,6 +234,191 @@
                       "Next": "DownloadFailed"
                     }
                   ],
+                  "Next": "NeedsRender"
+                },
+                "NeedsRender": {
+                  "Type": "Choice",
+                  "Comment": "Q03 (14.2 · 14.3): an http HTML body under collect.browser_retry_min_chars comes back as render_again (nothing recorded) and is rendered once",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.render_again",
+                          "IsPresent": true
+                        },
+                        {
+                          "Variable": "$.render_again",
+                          "BooleanEquals": true
+                        },
+                        {
+                          "Not": {
+                            "Variable": "$.rendered",
+                            "IsPresent": true
+                          }
+                        },
+                        {
+                          "Not": {
+                            "Variable": "$.rendered_error",
+                            "IsPresent": true
+                          }
+                        }
+                      ],
+                      "Next": "RenderPage"
+                    }
+                  ],
+                  "Default": "NeedsAssist"
+                },
+                "NeedsAssist": {
+                  "Type": "Choice",
+                  "Comment": "Q05 (06-collect-dates.md 14.4): a rule failure download sent back with `assist` (nothing recorded) is asked to the Harness once",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.assist",
+                          "IsPresent": true
+                        },
+                        {
+                          "Not": {
+                            "Variable": "$.harness",
+                            "IsPresent": true
+                          }
+                        },
+                        {
+                          "Not": {
+                            "Variable": "$.harness_error",
+                            "IsPresent": true
+                          }
+                        }
+                      ],
+                      "Next": "AskHarness"
+                    }
+                  ],
+                  "Default": "NeedsReason"
+                },
+                "AskHarness": {
+                  "Type": "Task",
+                  "Comment": "Harness rqa_collect_harness proposes the body address only (JSON in the last answer at $.harness); download checks and fetches it. Request Response only, at most 15 minutes",
+                  "Resource": "arn:aws:states:::bedrockagentcore:invokeHarness",
+                  "Parameters": {
+                    "HarnessArn": "${HarnessArn}",
+                    "RuntimeSessionId.$": "States.UUID()",
+                    "Messages": [
+                      {
+                        "Role": "user",
+                        "Content": [
+                          {
+                            "Text.$": "$.assist.prompt"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "TimeoutSeconds": 900,
+                  "ResultPath": "$.harness",
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "BedrockAgentCore.ThrottlingException"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2,
+                      "JitterStrategy": "FULL"
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.harness_error",
+                      "Next": "DownloadDocument"
+                    }
+                  ],
+                  "Next": "DownloadDocument"
+                },
+                "NeedsReason": {
+                  "Type": "Choice",
+                  "Comment": "Q01 (06-collect-dates.md 14.5): reason summary for NEW / CHANGED versions only",
+                  "Choices": [
+                    {
+                      "And": [
+                        {
+                          "Variable": "$.status",
+                          "IsPresent": true
+                        },
+                        {
+                          "Variable": "$.kind",
+                          "IsPresent": true
+                        },
+                        {
+                          "Or": [
+                            {
+                              "Variable": "$.status",
+                              "StringEquals": "NEW"
+                            },
+                            {
+                              "Variable": "$.status",
+                              "StringEquals": "CHANGED"
+                            }
+                          ]
+                        },
+                        {
+                          "Or": [
+                            {
+                              "Variable": "$.kind",
+                              "StringEquals": "regulation"
+                            },
+                            {
+                              "Variable": "$.kind",
+                              "StringEquals": "version_of"
+                            }
+                          ]
+                        }
+                      ],
+                      "Next": "ReasonSummary"
+                    }
+                  ],
+                  "Default": "Downloaded"
+                },
+                "ReasonSummary": {
+                  "Type": "Task",
+                  "Resource": "${ReasonFunctionArn}",
+                  "TimeoutSeconds": 150,
+                  "Retry": [
+                    {
+                      "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.TooManyRequestsException",
+                        "States.Timeout"
+                      ],
+                      "IntervalSeconds": 5,
+                      "BackoffRate": 2,
+                      "MaxAttempts": 2,
+                      "JitterStrategy": "FULL"
+                    }
+                  ],
+                  "Catch": [
+                    {
+                      "ErrorEquals": [
+                        "States.ALL"
+                      ],
+                      "ResultPath": "$.reason_error",
+                      "Next": "ReasonFailed"
+                    }
+                  ],
+                  "End": true
+                },
+                "ReasonFailed": {
+                  "Type": "Pass",
+                  "Comment": "the download result goes on unchanged; the columns stay empty",
+                  "Result": "lambda_error",
+                  "ResultPath": "$.reason_outcome",
+                  "End": true
+                },
+                "Downloaded": {
+                  "Type": "Pass",
                   "End": true
                 },
                 "DownloadFailed": {
@@ -154,6 +447,36 @@
           }
         }
       },
+      "MaxConcurrency": 5,
+      "ToleratedFailurePercentage": 20,
+      "ResultWriter": {
+        "Resource": "arn:aws:states:::s3:putObject",
+        "Parameters": {
+          "Bucket": "${DataBucket}",
+          "Prefix.$": "States.Format('staging/crawl/run_id={}', $.run_id)"
+        }
+      },
+      "ResultPath": "$.download",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ItemReaderFailed",
+            "States.ResultWriterFailed"
+          ],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "AlertFailed"
+        }
+      ],
       "Next": "Finalize"
     },
     "Finalize": {
@@ -162,7 +485,7 @@
       "TimeoutSeconds": 300,
       "Parameters": {
         "targets_key.$": "$.targets_key",
-        "discovered.$": "$.discovered"
+        "map_result.$": "$.download.ResultWriterDetails"
       },
       "ResultPath": "$.finalize",
       "Retry": [
@@ -185,7 +508,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "CollectFailed"
+          "Next": "AlertFailed"
         }
       ],
       "Next": "ShouldIngest"
@@ -196,8 +519,53 @@
         {
           "Variable": "$.finalize.result_code",
           "StringEquals": "COLLECT_FAILED",
-          "Next": "CollectFailed"
+          "Next": "AlertFailed"
         },
+        {
+          "Variable": "$.finalize.counts.partial",
+          "BooleanEquals": true,
+          "Next": "AlertPartial"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.finalize.n_items",
+              "NumericGreaterThan": 0
+            },
+            {
+              "Variable": "$.start_ingest",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "StartIngest"
+        }
+      ],
+      "Default": "Done"
+    },
+    "AlertPartial": {
+      "Type": "Task",
+      "Comment": "operations SNS rqa-ops (06 14.1); no topic yet (before Q18) -> the publish fails and is skipped",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${OpsTopicArn}",
+        "Subject": "rqa-collect partial",
+        "Message.$": "States.Format('rqa-collect {} finished with missing results (counts.partial); see {}', $$.Execution.Name, $.finalize.summary_key)"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": null,
+          "Next": "ShouldStartIngest"
+        }
+      ],
+      "Next": "ShouldStartIngest"
+    },
+    "ShouldStartIngest": {
+      "Type": "Choice",
+      "Choices": [
         {
           "And": [
             {
@@ -251,6 +619,27 @@
     },
     "Done": {
       "Type": "Succeed"
+    },
+    "AlertFailed": {
+      "Type": "Task",
+      "Comment": "operations SNS rqa-ops (06 14.1); no topic yet (before Q18) -> the publish fails and is skipped",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${OpsTopicArn}",
+        "Subject": "rqa-collect failed",
+        "Message.$": "States.Format('rqa-collect {} ended COLLECT_FAILED', $$.Execution.Name)"
+      },
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": null,
+          "Next": "CollectFailed"
+        }
+      ],
+      "Next": "CollectFailed"
     },
     "CollectFailed": {
       "Type": "Fail",

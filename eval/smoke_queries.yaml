@@ -1,0 +1,10 @@
+# One sample query per agency for kb_smoke check 3 (07-parse-ingest-kb.md 12.2). A person may
+# reword them after the first load; every agency with current pieces needs one line here.
+queries:
+  LAW: 의약품 제조업자의 준수 사항
+  MFDS: 의약품 제조 및 품질관리 기준
+  FDA: current good manufacturing practice for finished pharmaceuticals
+  EMA: good manufacturing practice guideline for medicinal products
+  ICH: quality risk management principles
+  WHO: good manufacturing practices for pharmaceutical products
+  EC: manufacture of sterile medicinal products

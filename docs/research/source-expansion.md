@@ -1,6 +1,6 @@
 # 수집 대상 확대 조사 (테스트 브랜치)
 
-> **반영됨(D-113)**: 사람 지시 "a만 해"로 우선순위 A 25건을 `config/targets_public.csv` 248~291행(44행)에 넣었다. PIC/S는 새 출처 `OTH-PICS`. 행별 정리는 `config/targets_notes.md` "확대 A", 남은 확인은 `HANDOFF.md` H-64. B·C는 넣지 않았다.
+> **반영됨(D-174)**: 사람 지시 "a만 해"로 우선순위 A 25건을 `config/targets_public.csv` 248~291행(44행)에 넣었다. PIC/S는 새 출처 `OTH-PICS`. 행별 정리는 `config/targets_notes.md` "확대 A", 남은 확인은 `HANDOFF.md` H-197. B·C는 넣지 않았다.
 > 기준일 2026-12-06. 클라우드 컨테이너(해외 IP)에서 시험.
 
 ## 1. 결론

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/kb_metadata.schema.json",
+  "title": "curated/kb/{doc_id}/{file}.txt.metadata.json",
+  "description": "Bedrock KB 메타데이터 사이드카(04-data-model.md 6, 07-parse-ingest-kb.md 11.4, D-022 · D-099). Glue rqa-load가 쓰기 전에 검사한다. KB가 정한 꼴이라 파일 안에 schema_version이 없고 버전은 x-schema-version만 본다(05-contracts.md 1). 2차 Q11이 codes·dup_group을 덧붙인다",
+  "type": "object",
+  "required": ["metadataAttributes"],
+  "additionalProperties": false,
+  "properties": {
+    "metadataAttributes": {
+      "type": "object",
+      "required": [
+        "agency",
+        "doc_type",
+        "doc_id",
+        "version",
+        "valid_from",
+        "valid_to",
+        "doc_status",
+        "version_basis",
+        "window_state",
+        "language",
+        "clause_key",
+        "clause_ver_id",
+        "piece_no",
+        "file_sha",
+        "trust"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "agency": {"type": "string", "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-[A-Z]{2,5})$", "description": "조항의 source(받은 12 #2)"},
+        "doc_type": {"enum": ["regulation", "guidance", "guideline", "annex", "webpage"]},
+        "doc_id": {"type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?$"},
+        "version": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(\\.r\\d+)?$", "description": "version_id"},
+        "valid_from": {"type": "integer", "minimum": 10000101, "maximum": 99991231, "description": "YYYYMMDD. 시작일 모름 10000101(D-043)"},
+        "valid_to": {"type": "integer", "minimum": 10000101, "maximum": 99991231, "description": "YYYYMMDD. 현행 99991231, 폐지 문서는 폐지일(D-099)"},
+        "doc_status": {"type": "string", "pattern": "^(final|draft)$", "description": "폐지 문서의 판도 final. withdrawn·invalid는 사이드카에 쓰지 않는다(D-099)"},
+        "published_at": {"type": "integer", "minimum": 10000101, "maximum": 99991231, "description": "모르면 키를 뺀다(null·0 금지)"},
+        "version_basis": {"enum": ["effective", "issue", "label", "collection"]},
+        "window_state": {"enum": ["closed", "open", "open_no_start", "draft", "conflict", "same_date_review"]},
+        "language": {"enum": ["ko", "en"]},
+        "clause_key": {"type": "string", "minLength": 1},
+        "clause_ver_id": {"type": "string", "pattern": "@\\d{4}-\\d{2}-\\d{2}(\\.r\\d+)?$"},
+        "piece_no": {"type": "integer", "minimum": 1},
+        "file_sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "trust": {"enum": ["api_official", "web_official", "untrusted"]}
+      }
+    }
+  }
+}

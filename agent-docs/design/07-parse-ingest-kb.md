@@ -38,7 +38,7 @@
 | [3차] | R03 · R06 · R07 · R10 | 이름·증거만 (§18) | — | — |
 
 - 1차·2차는 "만드는 순서"다. 최종 상태는 2차까지 들어간 것이다(받은 13 §4).
-- P04는 P02에만 의존한다(P03 ∥ P04). 날짜 확정(§3 6단계)은 P02의 자리 함수 `identify_dates`를 부르고, P03이 그 함수를 채운다(D-102).
+- P04는 P02에만 의존한다(P03 ∥ P04). 날짜 확정(§3 6단계)은 P02의 자리 함수 `identify_dates`를 부르고, P03이 그 함수를 채운다(D-102). 병합 뒤에는 P03 엔진을 그대로 부른다(`parse-0.2.0`, D-114).
 - 머지 뒤 확인은 그 작업의 단계를 다음 배포일에 한다(배포일 묶음 추천 P03·P05·P08 뒤, D-037 · D-102).
 - 1차의 예외(건수 게이트 2차 등)는 해당 Q 작업에서 2차 형태로 바꾼다. 바꿀 때 계약은 덧붙이기만 한다(받은 13 §4).
 
@@ -85,7 +85,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 실행 | 컨테이너(Python 3.12 + Node 24.22.2 + `kordoc`, ARM64). 판 1개 = 호출 1번. 메모리 3,008MB · 제한 900초 · `/tmp` 4GB 시작값(CDK context, 추정) |
-| 입력 | 매니페스트 항목 1개 + `ingest_run_id` + 같은 `doc_id` 묶음의 항목 목록(`.rN` 번호용, §8.2 Map A) |
+| 입력 | 매니페스트 항목 1개 + `ingest_run_id` + 같은 `doc_id` 묶음의 항목 목록(`.rN` 번호용, §8.2 Map A). 꼴 `{"item": {…}, "ingest_run_id": "ingest-…", "group": [{…}]}`(D-114) |
 | 읽기 | `raw/{source}/{doc_id}/{file_sha}.{ext}` + `.meta.json`(화면 본체면 `page.s3_key`의 화면 HTML도), `sources.yaml`(번들), `clause_rules.yaml`(번들), 레지스트리 판 항목(Query), 같은 묶음에서 먼저 처리한 항목의 `clauses.json` 머리 |
 | 쓰기 | `parsed/{source}/{doc_id}/{file_sha}/{parser_version}/{blocks,clauses,report}.json`(불변, 있으면 건너뜀) + 검토 줄 `staging/review/run_id={ingest_run_id}/{doc_id}.{file_sha}.jsonl`(판마다 한 파일, D-102) |
 | 반환 | 판 요약(8단계). SF가 `staging/parse/run_id={ingest_run_id}/results.json`에 모아 쓴다(받은 03 §1: 쓰는 주체 = 적재 SF) |
@@ -99,7 +99,7 @@
 | 3 | 머리글 | 여러 쪽 위·아래에 반복되는 줄(`parse.header_min_pages: 3`쪽 이상, 같은 위치 ±1줄, 숫자는 `#`로 바꿔 비교) + `parse.header_patterns`·`footer_patterns` → `header_footer` |
 | 4 | 분할 | §4 규칙 → 조항 목록 |
 | 5 | `clause_key` | §5 문법. 전부 `rqa_common.ids` 검사를 통과해야 한다 |
-| 6 | 판 확정 | 수집 때와 같은 입력 묶음으로 `rqa_common.dates.identify_dates`를 다시 호출한다(`06-collect-dates.md` 10절): `api_fields` · `page_html`(`.meta.json` `page.s3_key`) · `text_head`(본문 앞 6,000자) · `text_tail`(본문 끝 3,000자) · `file_name`(`.meta.json`) · `fetched_at`(D-102). → `version_id`·`version_basis`·`published_at`·`effective_at`·`repealed_date` 확정. 같은 날짜 번호: 확정 날짜가 같은 문서의 다른 `content_hash` 판과 같으면 다음 N을 붙인다(처음 겹치면 `.r2`). 비교 대상은 레지스트리 `VER#` 항목의 `version_id`와 같은 묶음에서 먼저 처리한 항목의 확정 `version_id`다. 같은 `doc_id` 묶음은 직렬이라 번호가 겹치지 않고, 이미 적재된 판의 `version_id`는 바꾸지 않는다(`04-data-model.md` 7.3절). 부칙 "다만" → 조항별 `effective_override`(§4.1) |
+| 6 | 판 확정 | 수집 때와 같은 입력 묶음으로 `rqa_common.dates.identify_dates`를 다시 호출한다(`06-collect-dates.md` 10절): `api_fields` · `page_html`(`.meta.json` `page.s3_key`) · `text_head`(본문 앞 `dates.text_head_chars` = 6,000자) · `text_tail`(본문 끝 `dates.text_tail_chars` = 3,000자) · `limits`(같은 `dates.*`) · `file_name`(`.meta.json`) · `fetched_at`(D-102). 본문 글은 수집과 같은 추출 함수·자르기로 만들고, `api_fields`는 본문 XML 기본정보에서 읽는다(수집 때의 검색 결과 필드는 저장되지 않음, D-114). → `version_id`·`version_basis`·`published_at`·`effective_at`·`repealed_date` 확정. 같은 날짜 번호: 확정 날짜가 같은 문서의 다른 `content_hash` 판과 같으면 다음 N을 붙인다(처음 겹치면 `.r2`). 비교 대상은 레지스트리 `VER#` 항목의 `version_id`와 같은 묶음에서 먼저 처리한 항목의 확정 `version_id`다. 같은 `doc_id` 묶음은 직렬이라 번호가 겹치지 않고, 이미 적재된 판의 `version_id`는 바꾸지 않는다(`04-data-model.md` 7.3절). 부칙 "다만" → 조항별 `effective_override`(§4.1) |
 | 7 | 검사 | §7 품질 검사 → `report.json`, 스키마 검사 ② |
 | 8 | 요약(반환) | `{doc_id, source, file_sha, registry_sk, version_id, version_basis, version_label, published_at, effective_at, repealed_date, doc_status, parsed_prefix, parser_version, clause_count, status, review_kinds[]}`. `status`는 `ok`·`review`·`failed`·`skipped` 중 하나 |
 
@@ -131,7 +131,7 @@
 | 머리글 | `header_footer` 블록은 건너뜀 |
 | 가지·삭제 조문 | `제38조의2`, "삭제" 조문은 키 유지. "삭제" 조문(본문이 `삭제`와 날짜 꺾쇠뿐)은 `is_deleted: true`로 두고 KB에 안 넣음 |
 | 같은 번호 | 위치(범위 마디)로 구분: 본문 `제1조` / `부칙/제1조` |
-| 부칙·별표·서식 | 범위 마디(§5). 부칙은 **그 판 자신의 부칙**만 조항으로 만든다(이 판의 공포번호·공포일과 맞는 부칙). 본문에 함께 실린 옛 부칙은 조항으로 만들지 않고 `report.coverage.known`에 센다(`04-data-model.md` 7.2절). 그 판의 부칙을 가려내지 못하면 부칙 조항을 만들지 않고 그 판을 검토 `parse_below`로. 조가 있는 부칙은 조마다, 조가 없는 부칙·별표는 통째로 한 조항 |
+| 부칙·별표·서식 | 범위 마디(§5). 부칙은 **그 판 자신의 부칙**만 조항으로 만든다(이 판의 공포번호·공포일과 맞는 부칙). 본문에 함께 실린 옛 부칙은 조항으로 만들지 않고 `report.coverage.known`에 센다(`04-data-model.md` 7.2절). 그 판의 부칙을 가려내지 못하면(번호, 번호가 없으면 공포일로 맞는 부칙이 정확히 1개가 아니면 — 부칙이 하나뿐이어도) 부칙 조항을 만들지 않고 그 판을 검토 `parse_below`(reason `addendum_unidentified`)로(D-114). 조가 있는 부칙은 조마다, 조가 없는 부칙·별표는 통째로 한 조항 |
 | 조항 안의 표 | 그 조항 본문에. `tables[]`에 표 HTML 문자열, 본문에는 자리표 `[표 n]`(받은 04 §3) |
 | 별표서식(빈 양식) | 첨부 + 제목 항목 1개(`서식{n}`) |
 | 그림 | 캡션만 |
@@ -245,7 +245,8 @@ num           = method별 번호(아래 표)
 | 스키마 | blocks ① · clauses ② · `clause_key` 문법 | 통과 | 판 실패 |
 
 - `expected_clauses`가 없으면(null) 조항 수·급감 검사는 `clause_count = 0`일 때만 급감으로 본다.
-- 누락 검사: 낱말 = NFKC 뒤 공백으로 나누고 문장부호를 뗀 것. `missing` = 쪽별 멀티셋 차의 합(`header_footer` 블록과 `parse.known_gaps` 제외, 제외한 수는 `known`). `moved` = 다른 쪽 조항에 들어간 낱말 수. `pages_low` = 덮임률이 `parse.coverage_page_min: 0.98` 미만인 쪽. 쪽이 없는 형식은 문서 전체가 1쪽이다. 비교 원천은 `blocks.json`이므로 분할 손실만 잡는다(어댑터 손실은 골든셋으로, §15).
+- 누락 검사: 낱말 = NFKC 뒤 공백으로 나누고 문장부호를 뗀 것. `missing` = 쪽별 멀티셋 차의 합(`header_footer` 블록·옛 부칙·`parse.known_gaps` 제외, 제외한 수는 `known`). `parse.known_gaps`는 `thresholds.yaml`의 전역 정규식 목록, 조항 쪽 낱말에는 `section_path`로 옮긴 제목 줄도 센다(D-114). `moved` = 다른 쪽 조항에 들어간 낱말 수. `pages_low` = 덮임률이 `parse.coverage_page_min: 0.98` 미만인 쪽. 쪽이 없는 형식은 문서 전체가 1쪽이다. 비교 원천은 `blocks.json`이므로 분할 손실만 잡는다(어댑터 손실은 골든셋으로, §15).
+- 실패 판(블록 스키마·키 문법·중복 키·어댑터 실패)은 `blocks.json`(유효할 때)과 `report.json`(`schema_ok.clauses = false`)만 쓰고 `clauses.json`은 쓰지 않는다. 요약 `status = failed`. `rules_mismatch` 판은 `status = review`로 돌려주고 Glue가 뺀다(D-114).
 - 검토 `kind` 이름 정본은 `04-data-model.md` §4.3(받은 03 §3.6). 1차에 만드는 값: `parse_below` · `rules_mismatch` · `format_changed` · `table_mismatch` · `effective_parse_fail` · `collection_basis` · `tbox_violation`. `window_conflict`는 값만 있고 1차에는 만들지 않는다(같은 날짜 겹침은 Map A가 `.rN`으로 풀고, 어긋남 검사는 Q10 — `08-graph.md`, D-102).
 
 ### 7.1 파서 버전 고정 (D-039)
@@ -256,7 +257,7 @@ num           = method별 번호(아래 표)
 | 부품 마디 | Python 잠금 파일 밖 부품만 적는다(1차 `kordoc` 하나). Python 의존성(pdfplumber·textractor 등)과 `rqa_common.dates`는 `parse-{semver}`에 귀속한다: 파싱 의존 그룹의 잠금이 바뀌었는데 semver가 같으면 테스트가 실패한다. Q06은 마디를 더하지 않는다 |
 | `h8` | sha256(`clause_rules.yaml`의 LF 바이트 + `\n` + 그 문서에 적용되는 `{parse, date_rules, expected_clauses}`의 키 정렬 JSON) 앞 8자. 날짜 규칙·기대 조항 수를 고쳐도 새 경로가 되어 옛 결과가 재사용되지 않는다 |
 | 읽는 쪽 | 문자열을 분해하지 않는다(같은지만 본다) |
-| 고정 | Python은 uv 잠금의 파싱 의존 그룹, Node는 `package-lock.json`으로 정확한 버전 고정. `kordoc` 버전은 P04 머지 뒤 WSL RIE 스모크 때 고정하고 이후 안 바꾼다 |
+| 고정 | Python은 uv 잠금의 파싱 의존 그룹, Node는 `package-lock.json`으로 정확한 버전 고정. `kordoc` 엔진은 P04에서 4.25.45로 고정했고(D-114) WSL RIE 스모크로 확인한다(H-31). 이후 바꾸면 `parser_version`이 바뀐다 |
 | 재파싱 | 같은 파일 + 같은 `parser_version`이면 안 한다. 같은 입력을 두 번 파싱하면 `parser_version`·`text_sha`가 같아야 한다(받은 P04 증거) |
 
 ## 8. 적재 SF `rqa-ingest` — 1차 단순형 [1차 P05] (받은 07 §8)
@@ -276,7 +277,7 @@ num           = method별 번호(아래 표)
 
 | # | 상태 | 종류 | 입력 → 출력 | Retry | Catch |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `ValidateManifest` | Task Lambda `rqa-manifest-lambda` | 매니페스트 읽기 → `manifest.schema.json` 검사 → `kind = regulation`·`action = ingest`만 남김 → `doc_id`별 묶음(묶음 안은 `fetched_at` 오름차순) → `{manifest_run_id, target_account, groups[], n, now_epoch, lock_expires_epoch}`. `action = invalidate` 항목이 하나라도 있으면 오류 `invalidate_not_supported`(D-042) | 2회 | 실패 → 실패 경로(`LOAD_FAILED`) |
+| 1 | `ValidateManifest` | Task Lambda `rqa-manifest-lambda` | 매니페스트 읽기 → `manifest.schema.json` 검사 → `kind = regulation`·`action = ingest`만 남김 → `doc_id`별 묶음(묶음 안은 `fetched_at` 오름차순) → `{manifest_key, manifest_run_id, ingest_run_id, target_account, groups[]{doc_id, items}, n, now_epoch, lock_expires_epoch}`(입력 `ingest_run_id`가 매니페스트 run_id와 다르면 오류, D-115). `action = invalidate` 항목이 하나라도 있으면 오류 `invalidate_not_supported`(D-042) | 2회 | 실패 → 실패 경로(`LOAD_FAILED`) |
 | 2 | `CheckAccount` | Task `aws-sdk:sts:getCallerIdentity` → Choice(`Account == target_account`, 매니페스트에 값이 있을 때) | — | 0회 | 다르면 실패 경로(`LOAD_FAILED`, 받은 결정 적재-R19) |
 | 3 | `AcquireLock` | DynamoDB PutItem(SDK) `PK=LOCK#INGEST`, `SK=LOCK`. 조건 `attribute_not_exists(PK) OR expires_at < :now`. `:now = now_epoch`, `expires_at = lock_expires_epoch`, `run_id` | — | 0회 | 조건 실패 → `Fail`(`LOCKED`, 잠금은 건드리지 않음) |
 | 4 | `MapA` | Map(inline, `ItemsPath $.groups`, MaxConcurrency = context `map_concurrency`(`13-infra-security-ops.md`, 시작값 5)) → 안쪽 Map(MaxConcurrency 1, 같은 `doc_id` 직렬. `ItemSelector`가 항목 + `ingest_run_id` + 묶음 항목 목록을 넘김) → Task `rqa-parse-lambda` → Choice(`status = failed`면 판 항목 `status = FAILED` UpdateItem) | 항목 → 판 요약(§3 8단계) | 2회, 지수 백오프 | `States.ALL` → DynamoDB `UpdateItem`(SDK) 판 항목 `status = FAILED` → Pass `{status: failed, doc_id, file_sha}`(D-102) |
@@ -293,7 +294,7 @@ num           = method별 번호(아래 표)
 - 결과 코드: `OK` · `LOAD_FAILED` · `LOCKED`(2차에 `LOAD_HELD` 추가, §17). 성공은 `Done` 출력의 `result_code`, 실패는 `Fail.Error`로 낸다(받은 05 §3.5). 수집 SF는 이 값을 읽는다.
 - `Done` 출력의 `kb` = `{ingestion_job_id, scanned, indexed_new, indexed_modified, deleted, failed}`(`getIngestionJob` 통계, 수집을 건너뛰면 null). 스모크의 실패 문서 검사와 재임베딩 확인에 쓴다.
 - `RUN`/`LATEST_INGEST`는 적재 SF가 성공 경로 끝(12번)에서만 쓴다(2차에는 `LOAD_HELD`로 끝난 실행도). 실패 경로는 `RUN#{ingest_run_id}`/`META`만 쓴다. 웹은 이 항목의 `manifest_run_id`로 수집 시각을 읽는다(GetItem 2번, `11-web.md`).
-- 시간(D-102): 모든 Task에 개별 `TimeoutSeconds`와 Catch(→ 실패 경로)를 둔다. 단계 상한(시작값): Lambda Task는 그 함수 제한 시간, `MapA` 3,600초, `Load` 3,600초(Glue 작업 제한 60분), `WaitIngestion`은 30초 × 120회 = 3,600초, `MarkIngested` 600초, 나머지 SDK Task 60초. SF 전체 `TimeoutSeconds`는 단계 상한의 합(약 11,400초)보다 큰 12,600초, 잠금 수명은 그보다 긴 14,400초(`ingest.lock_ttl_s`). SF가 시간 초과로 끝나면 실패 경로가 돌지 않으므로 잠금은 수명이 지나 풀린다. 시각 계산은 `ValidateManifest`가 돌려준 값만 쓴다(ASL 안에서 날짜를 더하지 않는다).
+- 시간(D-102): 모든 Task에 개별 `TimeoutSeconds`와 Catch(→ 실패 경로)를 둔다. 단계 상한(시작값): Lambda Task는 그 함수 제한 시간, `MapA` 3,600초(Map 상태에는 `TimeoutSeconds`가 없어 안쪽 Task 상한과 전체 상한으로 지킨다, D-115), `Load` 3,600초(Glue 작업 제한 60분), `WaitIngestion`은 30초 × 120회 = 3,600초, `MarkIngested` 600초, 나머지 SDK Task 60초. SF 전체 `TimeoutSeconds`는 단계 상한의 합(약 11,400초)보다 큰 12,600초, 잠금 수명은 그보다 긴 14,400초(`ingest.lock_ttl_s`). SF가 시간 초과로 끝나면 실패 경로가 돌지 않으므로 잠금은 수명이 지나 풀린다. 시각 계산은 `ValidateManifest`가 돌려준 값만 쓴다(ASL 안에서 날짜를 더하지 않는다).
 - `MarkIngested`는 Glue가 실제로 실은 판(`summary.loaded[]{pk, sk}`)만 돈다. 보류(`held`)·실패·`skipped` 판은 표시하지 않아 다음 실행이 다시 본다.
 - 1차는 매니페스트 항목이 작아 inline Map이고, 2차에 Distributed Map(`ItemReader`)으로 바꾼다(Q06). 바꾼 뒤에도 같은 `doc_id` 묶음은 한 자식 실행 안에서 직렬이다.
 - 잠금 중의 두 번째 실행은 `LOCKED`로 바로 끝난다. 수명이 지난 잠금은 덮어쓴다.
@@ -307,7 +308,7 @@ num           = method별 번호(아래 표)
 | 종류 | Glue Python Shell(Python 3.9 문법, 1 DPU 이하). 실행당 1회, 동시 실행 1(순서 보장) |
 | 코드 | 진입점 `glue/load.py` → `glue/abox_load.py` 함수 + `glue/curated_build.py` 함수를 차례로 부름. `abox_load.py`의 노드·간선 빌더·upsert·차집합 닫기와 시점 픽스처는 KG-02·KG-03(`08-graph.md`)이 맡고, 이 문서는 유효 구간·`meta.clause` 행·레지스트리 확정(PI-06)을 정한다(D-102). 2차에 작업만 나누고 코드는 재사용(§16) |
 | DB | Data API만(Glue Connection 없음). 시크릿 `rqa/aurora-etl` |
-| 역할 | `rqa-glue`. 이 문서가 쓰는 권한: `parsed/*`·`staging/*` 읽기 · `staging/load/*` 쓰기 · `curated/kb/*` 읽기·쓰기·삭제와 그 접두사 목록 조회 · `kg/*` 쓰기 · 레지스트리 읽기·`UpdateItem` · Data API(정본 `13-infra-security-ops.md`) |
+| 역할 | `rqa-glue`. 이 문서가 쓰는 권한: `parsed/*`·`staging/*` 읽기 · `staging/load/*` 쓰기 · `curated/kb/*` 읽기·쓰기·삭제 · 접두사 목록 조회 `curated/kb/`·`staging/review/`·`parsed/`(D-115) · `kg/*` 쓰기 · 레지스트리 읽기·`UpdateItem` · Data API(정본 `13-infra-security-ops.md`) |
 | 인자 | `--run_id`(`ingest_run_id`) · `--manifest_key` · `--data_bucket` · `--registry_table` · `--cluster_arn` · `--secret_arn` · `--kb_prefix curated/kb/` · `--dry_run` |
 | 분리 | 변환 함수(조항 → 행, 간선, 사이드카, 구간)는 순수 함수로 빼서 테스트한다. Data API는 가짜 어댑터로(받은 P05) |
 
@@ -319,22 +320,22 @@ num           = method별 번호(아래 표)
 | 2 | 문서 묶기 | 판을 문서별로 묶고 레지스트리에서 그 문서의 모든 판 항목을 읽는다(Query). 확정 `version_id`는 Map A 값을 그대로 쓴다(같은 날짜 번호는 Map A가 매김, §3 6단계). 그래서 1차에는 `window_conflict`를 만들지 않는다(어긋남 검사는 Q10, `08-graph.md`, D-102) |
 | 3 | 유효 구간 | §10으로 그 문서의 **모든 판**과 조항의 구간을 다시 계산 |
 | 4 | 목록 만들기 | 그 문서의 `final`·`draft` 판 전체의 `clauses.json`을 읽어 `meta.clause` 행 · 노드 3종 · 간선 3종(`HAS_VERSION`·`HAS_CLAUSE`·`SUPERSEDES`, `08-graph.md`) · curated 조각 목록을 처음부터 다시 만든다(순수 함수). 집합 불변식(아래)을 검사한다 |
-| 5 | Aurora | 문서 하나 = 트랜잭션 하나: `meta.clause` upsert(`clause_ver_id` PK) · `kg.node`·`kg.edge` upsert · 차집합 닫기(아래) · `review.item` INSERT(`staging/review/run_id=…/*.jsonl` + 1·2단계가 만든 줄, 같은 `run_id`+`target`+`kind`면 건너뜀). 바뀐 칸이 없는 행은 다시 쓰지 않는다(upsert의 UPDATE에 `IS DISTINCT FROM` 조건) |
-| 6 | curated | §11: 조각 + 사이드카 쓰기, 목록에 없는 파일 삭제. 내용 해시(S3 객체 메타 `sha256`)가 같으면 다시 쓰지 않는다. `valid_to`가 바뀐 조항은 사이드카만 다시 쓴다 |
+| 5 | Aurora | 문서 하나 = 트랜잭션 하나: `meta.clause` upsert(`clause_ver_id` PK) · `kg.node`·`kg.edge` upsert · 차집합 닫기(아래) · `review.item` INSERT(`staging/review/run_id=…/*.jsonl` + 1·2단계가 만든 줄, 같은 `run_id`+`target`+`kind`면 건너뜀). 바뀐 칸이 없는 행은 다시 쓰지 않는다(쓰기 전에 그 문서 행의 지문을 SELECT로 읽어 바뀐 행만 upsert, D-115) |
+| 6 | curated | §11: 조각 + 사이드카 쓰기, 목록에 없는 파일 삭제. 저장된 객체와 바이트가 같으면 다시 쓰지 않는다(S3 객체 메타 `sha256`은 쓰지 않음, D-115). `valid_to`가 바뀐 조항은 사이드카만 다시 쓴다 |
 | 7 | 레지스트리 | 판 항목에 확정 값(`version_id` · `version_ord` · `version_basis` · `published_at` · `effective_at` · `repealed_date` · `doc_status` · `valid_from` · `valid_to` · `window_state` · `parsed_prefix`) 기록. `LATEST`는 `final` 판 중 `version_ord`가 가장 큰 판으로 다시 쓴다(들어온 순서 아님, 받은 결정 수집-R6 · D-102). 초안만 있는 문서는 `LATEST`를 그대로 둔다. 그 판에 폐지일이 있으면 `DOC`·`LATEST`의 `doc_status = withdrawn`(판 항목은 `final`, D-099) |
 | 8 | 존재표·요약 | `kg/presence.json`(라벨·간선별 행 수, `run_id` = `ingest_run_id`, D-047) + `staging/load/run_id=…/summary.json` |
 
-`summary.json` = `{n_versions, n_clauses_upserted, n_nodes, n_edges, kb_files_written, kb_files_deleted, kb_changed, n_held, held[], loaded[]{pk, sk}, failed_docs[], n_closed_nodes, n_closed_edges, n_clauses_invalidated, header_version}`. `kb_changed` = 쓴 `.txt` 수 + 쓴 사이드카 수 + 지운 파일 수.
+`summary.json` = `{n_versions, n_clauses_upserted, n_nodes, n_edges, kb_files_written, kb_files_deleted, kb_changed, n_held, held[], loaded[]{doc_id, version_id, file_sha, registry_sk}, failed_docs[], n_closed_nodes, n_closed_edges, n_clauses_invalidated, n_review, header_version}`(`loaded[]` 모양·`n_review`는 D-115). `kb_changed` = 쓴 `.txt` 수 + 쓴 사이드카 수 + 지운 파일 수.
 
 차집합 닫기(GR-01, D-044):
 
 | 대상 | 닫는 법 |
 | --- | --- |
-| 범위 | 이번 실행에 판이 들어온 문서. 그 문서의 `final`·`draft` 판 `clauses.json`을 **모두** 읽었을 때만 닫는다(하나라도 못 읽으면 닫기를 건너뛴다) |
+| 범위 | 이번 실행에 판이 들어온 문서. 그 문서의 `final`·`draft` 판 `clauses.json`을 **모두** 읽었을 때만 닫는다(하나라도 못 읽으면 닫기를 건너뛰고 검토 줄 reason `clauses_unreadable`, D-115) |
 | `kg.node`·`kg.edge` | 그 문서의 기존 행 중 새 목록에 없는 ID를 `in_source = false`로(UPDATE만, 구간은 그대로). 과거판이 나중에 들어와 낡은 `SUPERSEDES`가 여기서 닫힌다 |
 | `meta.clause` | 그 문서의 기존 행 중 새 목록에 없는 `clause_ver_id`를 `doc_status = 'invalid'`로. 이 값의 쓰임은 "재파싱·재확정으로 사라진 행"까지다(무효화 경로는 Q09) |
 | curated | `curated/kb/{doc_id}/` 목록 중 새 조각 목록에 없는 `.txt`와 사이드카를 삭제(조각 수가 줄어 남은 `#p3`, 접미 없음 ↔ `#p1` 전환도 여기서 정리) |
-| 가드 | 닫히는 `meta.clause` 행이 그 문서 현행 행의 50%를 넘으면(`load.close_ratio_max: 0.5`) 그 문서는 닫지 않고 검토 `rules_mismatch`(reason `close_guard`) |
+| 가드 | 닫히는 `meta.clause` 행이 그 문서 현행 행의 50%를 넘거나(`load.close_ratio_max: 0.5`), 닫히는 `in_source` 노드·간선이 그 문서 그래프 행의 50%를 넘으면(`kg.close_ratio_max: 0.5`, `08-graph.md` 5절) 그 문서는 닫지 않고 검토 `rules_mismatch`(reason `close_guard`) |
 | 되살아남 | 다시 나타난 행은 upsert가 `in_source = true`·`doc_status = 'final'`로 되돌린다 |
 
 - 집합 불변식(최소형, 순수 함수 `glue/invariants.py`): 판마다 `clauses.json` 키 집합 = `meta.clause` 행 = `kg` Clause 노드 = curated 파일의 `clause_ver_id`(삭제 조문은 curated에서만 뺌) · 조항 노드당 나가는 `SUPERSEDES` 1개 이하. 4단계에서 만든 목록에 대해 돌리고, 어긋나면 그 문서를 싣지 않는다. P08 `eval/invariants.py`가 이 함수를 다시 쓴다.
@@ -345,7 +346,7 @@ num           = method별 번호(아래 표)
 - `meta.clause`는 `04-data-model.md` §4.2의 칸을 전부 채운다(받은 결정 검색-R6). 시점 필터 칸(`valid_from`·`valid_to`)만 KB와 같은 `YYYYMMDD` 정수이고 표시용 날짜는 `date`다.
 - 그래프 ID(`kg/ids.py`, 모델이 ID를 만들지 않음)와 1차 최소 검사 4항목(끊긴 간선·중복 ID·enum 밖·`evidence` 없음 = 0, D-046)은 `08-graph.md`가 정한다. 어긋나면 그 문서만 적재를 보류하고 검토 `tbox_violation`을 만든다(받은 08 §3).
 - 적재 대상은 매니페스트의 `kind = regulation` 항목(판 항목이 있는 문서, `version_of` 행은 부모 `doc_id`로)이고, 판의 `doc_status`가 `final`·`draft`인 것이다(받은 P05 · D-102). `sources.yaml` 문서 행이 없는 임시 문서 행도 실리며, 그 문서의 `title`·`doc_type`·`lang`·`issuer`는 매니페스트 항목 칸에서 읽는다(`06-collect-dates.md` 6.1절). `draft` 판은 `doc_status = draft`로 싣고 기본 필터(`final`)에서 빠진다. 초안이라는 안내는 `notices[]`와 레지스트리로 한다.
-- `meta.clause.source_url`은 그 판 `.meta.json`의 `final_url`(없으면 `url`)이다. 웹은 S3를 읽지 않고 이 값으로 출처 링크를 만든다(D-102).
+- `meta.clause.source_url`은 그 판 레지스트리 `VER#` 항목의 `url`이다(수집이 `.meta.json`과 같은 값을 적는다, D-115). 웹은 S3를 읽지 않고 이 값으로 출처 링크를 만든다(D-102).
 - 레지스트리 쓰기는 1차에 Glue가 한다(파싱 Lambda 역할에는 레지스트리 쓰기가 없음). 예외: 파싱 실패 `FAILED`는 적재 SF가 쓴다(§8.2). `RUN`/`LATEST_INGEST`도 적재 SF가 쓴다.
 - SQL(upsert·닫기)은 PR CI의 PostgreSQL 서비스 컨테이너에서 시험한다(마커 `pg`, 어댑터 `rqa_common/adapters/pg_local.py`, D-050).
 
@@ -427,7 +428,7 @@ num           = method별 번호(아래 표)
 | `language` | str | 조항의 `lang`(`ko` · `en`) |
 | `clause_key` · `clause_ver_id` · `piece_no` · `file_sha` | str·num | 조각이 1개여도 `piece_no = 1` |
 | `trust` | str | 판 항목 `trust`(받은 03 §5 표가 1차에 둠) |
-| 2차 추가 | — | `codes` · `dup_group`만(Q11, D-075). `rules_reviewed`는 `meta.clause`에만 둔다 |
+| 2차 추가 | — | `codes` · `dup_group`만(Q11, D-075). curated-build(`glue/curated_build.py` `sidecar`)가 `rqa_common.codes.clause_codes(number)`·`dup_group(title)`로 채우고, 값이 없으면 키를 뺀다. `rules_reviewed`는 `meta.clause`에만 둔다 |
 
 - 사이드카 테스트는 스키마 통과, 필수 칸 누락 0(`published_at`만 선택), 날짜 칸이 정수인지를 확인한다(받은 P05 증거).
 
@@ -479,7 +480,7 @@ num           = method별 번호(아래 표)
 
 | 항목 | 규칙 |
 | --- | --- |
-| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). `amazon-textract-textractor`로 블록 변환. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(받은 P10 Q06) |
+| 스캔 쪽 Textract | 쪽별 글자 수 기준 미만 쪽만. SF가 `StartDocumentAnalysis`(LAYOUT + TABLES) → Wait 루프 → `GetDocumentAnalysis`. 결과 `parsed/…/{file_sha}/_ocr/textract.json`을 파일당 1번(재파싱 때 안 부름). 블록 변환은 자체 코드(`adapters/textract.py`, D-124 — 받은 문서의 `amazon-textract-textractor`는 쓰지 않음). Textract에는 스캔 쪽만 자른 `_ocr/scan.pdf`, 출력은 `_ocr/out/{JobId}/`. 페이지 평균 신뢰도 기준 미만이면 검토 `ocr_low_conf`. 스로틀 시 동시 수를 낮춤(= 스로틀 오류 지수 백오프 + 지터 재시도, D-125)(받은 P10 Q06) |
 | 표 → 행 | 다단 머리행은 왼쪽 값 이어받기 · 쪽 넘김으로 첫 칸 빈 행은 앞 행에 붙이기 · 반복 머리행 버리기 · 기호 행렬(○·×)은 뜻을 열 이름으로. 행 키 `r.{표}.{행}`, method `table_rows` |
 | 줄바꿈 하이픈 | 줄 끝 하이픈으로 이은 낱말이 같은 문서에 따로 나오면 붙임 |
 | 신구조문 대비표 | 이름 표시 + 줄 머리 「제N조(」 5개 이상 + `-`·`+` 줄 5개 이상 → KB에서 빼고 `clause_change` 근거·개정 골든셋 정답으로만. 대비표는 조항(`clause_key`)으로 만들지 않고 `report.json`에 표시만 한다(받은 07의 문서 키 `~compared`는 04 경로 마디 정규식 밖이라 쓰지 않는다, D-102) |
@@ -488,7 +489,7 @@ num           = method별 번호(아래 표)
 | 작은 규칙 | 자리표시 `○○`·`△△` → `[값]` · 체크 상자·기입란 정리 · 짧은 서식 통째 1조각 · 칸만 있는 웹페이지는 `칸 이름: 값`(`webpage`) · 영·한 아닌 번역 블록 KB 제외 |
 
 - `blocks.src.adapter = textract`와 `ocr_conf`, `report.scan_pages`가 이때 채워진다. `parser_version`에는 마디를 더하지 않고 `parse-{semver}`를 올린다(§7.1).
-- Map A를 Distributed Map(`ItemReader`)으로 바꾸는 것도 Q06이다.
+- Map A를 Distributed Map(`ItemReader`)으로 바꾸는 것도 Q06이다. Q06 구현은 인라인 Map을 두고 `DocQueue` 안에 OCR 분기만 더했다. 실행 이력 한도에 닿으면 바꾼다(D-125, H-103).
 - 증거: 스캔 쪽이 섞인 PDF 골든셋 통과, 두 번째 파싱 때 Textract를 다시 부르지 않음.
 - 구현 조각: Textract·Distributed Map은 PI-10, 표 → 행·하이픈·대비표·개요식 번호·작은 규칙은 PI-17이다. PI-17은 Q06에만 속한다(§15 대체 경로는 PI-18).
 
@@ -496,6 +497,7 @@ num           = method별 번호(아래 표)
 
 - 조항 수가 `expected_clauses`의 절반 미만(또는 0)이면 `whole`·번호 사슬 일반 규칙으로 다시 파싱 → 결과 `method: baseline` → 검토 `rules_mismatch`. 두 배를 넘는 건 그대로 둔다(글은 다 있고 구조만 잃음).
 - 이때 §9 1단계의 "`rules_mismatch` 판은 싣지 않음"을 "`baseline` 결과는 싣고 검토에 남김"으로 바꾼다(D-040).
+- Q07 구현(D-126): 번호 사슬이 유효 키 2조 이상이면 그 결과, 아니면 `whole`. 검토 사유는 `baseline`. 나눌 글이 없으면 급감 그대로. 파싱 요약에 `method`. Glue `is_held`는 요약 `method = baseline`인 판을 빼지 않고 싣는다(`glue/load.py` `BASELINE_METHOD`, Q06·Q07·Q08 합친 뒤 반영). 검토 줄은 파싱이 남긴 그대로.
 - 구현 조각은 PI-18(대체 경로 + parse-ci 연결)이고 Q07에만 속한다. 골든셋 기준 계산은 EV-10(`12-eval.md`).
 
 | parse-ci 항목 | 규칙(받은 11 §11, `12-eval.md`가 정본) |
@@ -510,14 +512,14 @@ num           = method별 번호(아래 표)
 ## 16. 적재 SF 2차 — Map B · Glue 분리 [2차 Q08] (받은 07 §16, 받은 결정 적재-R10)
 
 ```text
-검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [kg-propose, Q10 U3부터] → abox-load → curated-build
+검사·잠금 → Map A(Distributed, 동시 map_concurrency) → Map B(문서마다, 판 순서) → [GuardMap(G3), Q09부터] → [kg-propose, Q10 U3부터] → abox-load → curated-build
 → [건수 게이트, Q09] → KB 수집 → 마무리(개정 알림 SNS · 잠금 해제 · 완료 이벤트)
 ```
 
 | 상태 | 실행 주체 | 입력 → 출력 | 실패 |
 | --- | --- | --- | --- |
 | Map B | Map(문서마다 병렬, 문서 안은 판 순서) + Lambda `rqa-compare-lambda`(역할 `rqa-parse-lambda`) | 이전 판과 조항 비교: 같은 `clause_key` → 번호, 아니면 유사도 → 애매한 것만 LLM. 바뀐 조항만 LLM 분류(substantive·editorial)·요약·근거 → `staging/change/run_id=…/` | 2회 · 낮은 신뢰도 검토 `change_low_conf` |
-| kg-propose | Glue `rqa-glue-kg-propose`. Q08이 아니라 Q10 U3에서 만들고 이 자리에 넣는다(D-102) | `08-graph.md` | 1회 |
+| kg-propose | Glue `rqa-glue-kg-propose`(`--stage propose`, 30분, SF 1,800초). Q08이 아니라 Q10 U3에서 만들고 이 자리에 넣는다(D-102). 인자 `--doc_ids` 기본 빈 값 = 호출 없음(표본 문서만, D-103 · D-153 ⑥) | `08-graph.md` 9절 | 1회 · 실패해도 `$.propose_error`에 남기고 abox-load로(저장된 판정으로 `ABOUT`). Q10이 SF 전체 상한을 12,600 → 14,400초로(D-153 ⑤) |
 | abox-load | Glue `rqa-glue-abox-load` | 1차 `glue/abox_load.py` + `clause_change` 적재 + 판 판정 → 레지스트리 + TBox 게이트(`08-graph.md`) | 1회 · TBox 위반 검토 |
 | curated-build | Glue `rqa-glue-curated-build` | 1차 `glue/curated_build.py` + 무효화 판 파일 삭제 | 1회 |
 | 마무리 | SDK 통합 | 개정 알림 SNS · 잠금 해제 · EventBridge 완료 이벤트 | — |
@@ -529,6 +531,17 @@ num           = method별 번호(아래 표)
 - Q08은 `rqa-load`를 abox-load·curated-build 두 작업으로 나눈다. 코드는 그대로이고 작업만 나눈다. kg-propose가 Q10 U3에 더해지면 받은 설계의 Glue 3종이 된다. 증거: 판 2개 문서의 `change_type` 산출, `rqa-load`와 같은 결과(지문 대조)(받은 P10 Q08).
 - GR-03 본형(유사도 Jaccard 검사·확신 낮추기)도 Q08이다. P05는 `key_stability` 표시만 한다(§9, D-048 보정 · D-103).
 - 사유 요약(Q01)은 적재 SF가 아니라 수집 SF의 날짜 단계 뒤에서 돈다(`06-collect-dates.md` 14.5절, D-102).
+
+### 16.1 Q08 구현 (D-127 · D-128 · D-129)
+
+| 항목 | 구현 |
+| --- | --- |
+| SF | `WriteMapAResults` → `MapB`(`$.manifest.groups`, 문서마다, `MaxConcurrency` = `map_concurrency`, 재시도 2회, 실패는 그 문서만 `failed`) → `AboxLoad`(`rqa-glue-abox-load`, 2,700초) → `CuratedBuild`(`rqa-glue-curated-build`, 900초) → `ReadSummary`. 1차 `Load` 상태는 없어짐 |
+| Map B Lambda | `ingest/compare/`(`handler.py`·`pairing.py`·`classify.py`·`prompts/`). 계획은 적재와 같은 코드(`glue/model.py`), 짝 순서·문턱·모델 호출 규칙은 D-127, 시작값 `thresholds.yaml` `compare.*` |
+| 파일 | `staging/change/run_id=…/{doc_id}.json`(`schema_version` 1.0, 판 쌍마다 `rows[]` = `meta.clause_change` 칸 + `from_key`) · 검토 줄 `staging/review/run_id=…/{doc_id}.compare.jsonl`(`change_low_conf`) |
+| abox-load | 1~6단계 + `glue/change_load.py`(파일 검사 → `meta.clause_change` upsert → 판 판정 → 레지스트리 `status`·`revision_counts`) + Map B 짝 `SUPERSEDES` + 존재표 → `staging/load/run_id=…/abox.json` |
+| curated-build | abox.json의 문서를 다시 계획 → 7단계 → `summary.json`(`fingerprints`·`revisions`·`n_changes`·`compare_missing`·`compare_stale`) |
+| 같음 증거 | `--stage abox` + `--stage curated` = `--stage all`(1차 `rqa-load`): 지문·curated 객체·레지스트리·Aurora 행 비교(`tests/unit/glue/test_load.py`, `pg` 마커 `test_load_pg.py`) |
 
 ## 17. 적재 게이트·개정 알림·무효화·Guardrails G3 [2차 Q09] (받은 07 §17·§18)
 
@@ -559,6 +572,19 @@ num           = method별 번호(아래 표)
 - 개정 알림: 새 버전 + 실질 변경만, `clause_change` 요약을 담는다. backfill·재처리 때는 끈다. `notified_at` 조건부로 재시도 때 두 번 안 간다. 토픽 `rqa-revision`, 게시 주체는 `rqa-sfn-ingest`뿐. 알림 형식은 `12-eval.md`(받은 11).
 - 적재 Guardrails G3: `rqa-ingest-guard`(Standard tier, 프롬프트 공격 필터만). `trust`별로 `api_official`은 건너뜀, `web_official`은 문서 묶음, `untrusted`는 조항마다. 탐지된 묶음의 조항만 검토 `guardrails` + KB 보류. 작업은 Q09다(Guardrails G1·G2와 Memory는 Q14).
 - 증거: 게이트별 테스트 · 의도적으로 줄인 실행이 `LOAD_HELD` · 무효화한 판이 KB 검색·`meta.clause` 조회에서 안 나오고 사슬이 남은 판으로 다시 이어짐 · 실질 변경이 있을 때만 메일 1통 · Guardrails G3 탐지 조항만 검토로 가고 나머지는 적재.
+
+### 17.4 구현 (Q09, D-148~D-150)
+
+| 항목 | 값 |
+| --- | --- |
+| SF 상태 | 잠금 → `MarkInvalid`(무효화 VER에 `doc_status = invalid`·`reason`·`invalidated_at`) → `MapA` → `MapB`(짝에 `source`·`invalidated`) → `GuardMap`(G3) → `KgPropose`(Q10, `--allow_shrink` 없음) → abox-load·curated-build(`--allow_shrink`) → `ReadSummary` → `IsHeld`(보류면 `NotifyHeld` `rqa-ops` → `LOAD_HELD`, KB 수집·`ingested_at` 없음) → … → `MarkIngested` → `HasNotice` → `MarkNotified`(`notified_at` 조건부) → `PublishRevision`(`rqa-revision`, 재시도 없음) → 잠금 해제. `RUN#…`/`META`·`Done`의 `result_code`는 `$.outcome` |
+| 무효화 | 매니페스트 Lambda가 항목을 VER 항목으로 찾는다(없으면 `invalidate_target_not_found`). Glue는 그 판을 계획에서 직접 뺀다. 문서별 닫기 가드 50%는 무효화가 있는 문서에서 건너뛴다(실행 단위 게이트는 그대로). 판이 하나도 안 남으면 `DOC`·`LATEST`도 `invalid`, curated 파일 전부 삭제 (D-148) |
+| `--allow_shrink` | 실행 입력 `allow_shrink`(500자 이하) → 매니페스트 Lambda(`$$.Execution.Input`) → Glue 2종. 없으면 `none`(Glue에 빈 인자를 넘기지 않음). 사유는 `summary.json` `gate.allow_shrink` (D-148) |
+| 건수 게이트 | curated-build 끝, 출처별 `meta.clause` `final`·`draft` 행 수. 기준 = 직전 `LATEST_INGEST` 실행의 `gate.kb.baseline_next`(보류면 옛 기준을 이어 감, 첫 실행은 건너뜀). curated 파일은 쓰고 KB 수집만 보류한다(다음 수집이 맞춘다) (D-149) |
+| 그래프 줄어듦 가드 | abox-load 끝, `kg/presence.json` 라벨·간선별 수. 보류면 저장된 파일을 그대로 둔다 (D-149) |
+| 알림 | curated-build가 `summary.json` `notice`를 만든다: 이번 실행 `REVISED` 판 중 실질 변경 있고 `notified_at` 없는 판만, `backfill`·`reprocess`면 안 만든다. 형식 검사 `eval/notice_format.py`(EV-14) (D-150) |
+| G3 | `rqa-guard-lambda`(역할 `rqa-parse-lambda`): 이번 실행에 들어온 판만. 묶음 `ingest.guard_batch_chars`, 호출 상한 `ingest.guard_max_calls`. 막힘·호출 실패(재시도 1회 뒤)·상한 초과 → `staging/review/run_id=…/{doc_id}.guard.jsonl` `guardrails` 줄(`clause_ver_id`) → abox-load가 그 조항을 curated/kb/에서만 뺀다. Lambda 자체가 실패하면 실행 실패(닫힘 쪽) (D-150) |
+| 못 한 것 | 스모크를 SF 마지막 Lambda 상태로 옮기기(17.1 "스모크")는 하지 않았다. `HANDOFF.md` H-151 |
 
 ## 18. 3차 [R03 · R06 · R07 · R10] (받은 07 3차, 받은 14 §1)
 
@@ -652,6 +678,7 @@ num           = method별 번호(아래 표)
 | D-099 | 폐지 문서의 판(DN-14) | 판·조항은 `final` + `valid_to` = 폐지일. `withdrawn`은 레지스트리 `DOC`·`LATEST`와 Regulation `props.lifecycle`에만. 폐지 전 시점 질의는 그 판으로 답함 | §0 · §3 · §9 · §10 · §11.4 · §19.2 |
 | D-101 | 파싱 골든셋 원문(DN-72) | H-28에서 이용 조건을 확인해 `license`에 적은 출처만 짧은 발췌, 그 밖은 직접 쓴 합성 글. Q07부터 | §15 · §19.2 |
 | D-102 | 정합성 보정 | P04 의존 = P02 · 배포 확인은 다음 배포일에 · `clause_key`는 04 문법·정규식 안의 덧붙임만(`~k`·`부칙(yyyymmdd)` 없음, 허용 밖 글자·중복은 판 실패 + `parse_below`, 부칙은 그 판 자신의 것만) · `.rN`은 Map A가 매기고 같은 `doc_id` 직렬, 1차 `window_conflict` 없음 · `FAILED`는 적재 SF가 · `LATEST` 재계산 = `final` 판 중 `version_ord` 최대 · `RUN`/`LATEST_INGEST` + `manifest_run_id` · 검토 줄 파일 `{doc_id}.{file_sha}.jsonl` · Task별 시간 상한·Catch · `ingest_run_id`는 수집 `run_id`에서 · 날짜 확정은 수집과 같은 입력 묶음 + `repealed_date` · 적재 범위와 임시 문서 행의 문서 정보 · `draft` 판도 적재 · `source_url` · `superseded`는 예약만 · kg-propose는 Q10 U3 · 사유 요약은 수집 SF · PI-17/PI-18 나눔 · PI-06은 KG-02·KG-03을 가리킴 · parse-ci는 필수 체크 아님 | §1 · §3 · §5 · §7 · §8 · §9 · §10 · §14~§16 · §19 |
+| D-114 | P04 구현 값 | 부칙 식별 엄격 · 판 확정 입력(수집 추출 함수, `api_fields`는 본문) · `.rN` 비교 대상 · 실패 판 파일 · `known_gaps` 전역 · 조 제목은 `section_path`만 · 파싱 Lambda 입력 꼴·검토 줄 칸 · 잠금 지문 · `kordoc` 4.25.45 · 로컬 CLI `python -m ingest.parse.cli` | §3 · §4.1 · §7 · §7.1 |
 | D-103 | 과도 정리 | eCFR 어댑터는 입력에 행이 생길 때(`law_cfr`는 enum·합성 픽스처만) · GR-03 유사도 검사는 Q08 | §2 · §4.2 · §5 · §9 · §16 |
 
 - 남은 사람 결정: 없음(DN-14 → D-099, DN-72 → D-101).
@@ -690,9 +717,9 @@ num           = method별 번호(아래 표)
 
 | 무엇 | 언제(작업 ID) | 어떻게 |
 | --- | --- | --- |
-| `kordoc` 버전·HWPX·PDF 파싱 품질, Node 24.22.2에서의 동작, 컨테이너 ARM64 빌드 | P04 머지 뒤 | 사람이 WSL에서 `docker buildx` + RIE 스모크 1건씩 (H-31) |
+| `kordoc` 4.25.45의 HWPX·PDF 파싱 품질, Node 24.22.2에서의 동작, 컨테이너 ARM64 빌드 | P04 머지 뒤 | CI `make engine-smoke`(합성 PDF, H-67) · 사람이 WSL에서 `docker buildx` + RIE 스모크 1건씩 (H-31) · 실제 문서 표본 로컬 파싱 (H-69) |
 | 파싱 Lambda 메모리 3,008MB · 900초 · `/tmp` 4GB | P04 뒤 | 표본 실행에서 실측 (H-31) |
-| 법령·행정규칙 API XML이 부칙 단위마다 공포일·공포번호를, eCFR XML이 Subpart·§ 표제를 주는지(추정) | P04 | 실제 응답 1건으로 만든 짧은 픽스처. 그 판 자신의 부칙을 가려내는 데 필요하다. 가려내지 못하는 꼴이면 그 판은 `parse_below`(§4.2) |
+| 법령·행정규칙 API XML이 부칙 단위마다 공포일·공포번호를, eCFR XML이 Subpart·§ 표제를 주는지(추정) | P04 → H-68 | 실제 응답 1건으로 만든 짧은 픽스처. 그 판 자신의 부칙을 가려내는 데 필요하다. 가려내지 못하는 꼴이면 그 판은 `parse_below`(§4.2) |
 | `.txt.metadata.json` 이름 규칙이 KB 데이터 소스와 맞는지, 키에 `#`·`@`·`+`·한글이 있어도 수집되는지 | P05 뒤 | 표본 적재 후 KB 문서와 대조. 안 되면 계약(조각 파일 이름) 변경이라 멈추고 묻는다 (H-32) |
 | KB 숫자 필터 + HYBRID 동시 동작 | P05 뒤 | 사람이 `Retrieve` 1회. 안 되면 도구 후처리 (H-32) |
 | 사이드카만 바뀐 판이 재임베딩되는지 | P05 뒤·Q09 | SF `Done` 출력의 수집 통계 (H-32) |

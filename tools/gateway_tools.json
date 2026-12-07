@@ -1,0 +1,435 @@
+{
+  "$comment": "Tool descriptions, input schemas and size limits (05-contracts.md 8, 09-retrieval-agent.md 3). Names and inputs are add-only (D-027); tests/unit/contracts/test_tool_inputs.py checks them. Order is fixed for the prompt cache: the 1st-phase 3, then the 7 of Q13 in the 05 8.3 order.",
+  "tools": [
+    {
+      "name": "search_clauses",
+      "target": "rqa-tools-search",
+      "description": "[When to use] Find regulation clauses for a question or a clause number (one call per sub-question and agency). [Call first] Nothing; pass doc_id when you already know the document. [Fields for the answer] clause_ver_id, clause_key, excerpt, version_id, valid_from, valid_to, version_basis, window_state, trust, notices. [Continue reading] If truncated is true, call again with offset = next_offset. [Zero results / errors] not_confirmed = true means 'not confirmed by this search', not 'does not exist'; try other words or revision_chain. INVALID means fix the argument named in the hint. [Do not invent] Never cite a clause_ver_id, date or number that is not in a result.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Search words in the language of `lang`"
+          },
+          "lang": {
+            "enum": [
+              "ko",
+              "en"
+            ],
+            "description": "Language of `query`"
+          },
+          "query_translated": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "The same question in the other language, copied from the plan (QueryPlan.queries); omit when there is none"
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "agency": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Agency codes named in the question"
+              },
+              "doc_type": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Document types named in the question"
+              }
+            }
+          },
+          "include_draft": {
+            "type": "boolean",
+            "default": false,
+            "description": "true only when the question asks about drafts"
+          },
+          "doc_id": {
+            "type": "string",
+            "description": "Limit to one document"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "YYYY-MM-DD; omit for today"
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Items to skip (continue reading)"
+          },
+          "kb": {
+            "enum": [
+              "main",
+              "compare"
+            ],
+            "default": "main",
+            "description": "Only main until R07"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/search_clauses.schema.json",
+      "max_items": 5,
+      "max_chars": 6000
+    },
+    {
+      "name": "get_clause",
+      "target": "rqa-tools-search",
+      "description": "[When to use] Read the full text of one clause when the excerpt is not enough to choose. [Call first] search_clauses, to get clause_ver_id or clause_key. [Fields for the answer] clause.text, clause.version_id, clause.valid_from, clause.valid_to, clause.doc_status, clause.version_basis, nearest_prior. [Continue reading] If truncated is true, call again with offset = next_offset (characters of text). [Zero results / errors] found = false with nearest_prior means no version on that date; NOT_FOUND means call search_clauses first. [Do not invent] Quote only text that is in clause.text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "clause_ver_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One version; wins when both are given"
+          },
+          "clause_key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Clause across versions; read with as_of"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "With clause_key only; omit for today"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Characters of text to skip"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/get_clause.schema.json",
+      "max_items": 1,
+      "max_chars": 8000
+    },
+    {
+      "name": "revision_chain",
+      "target": "rqa-tools-graph",
+      "description": "[When to use] Revision and history questions: the versions of one clause from old to new. [Call first] search_clauses, to get clause_key. [Fields for the answer] steps[].clause_ver_id, version_id, valid_from, valid_to, change_type, edge_confidence (below 0.8 say 'possibly'), skipped, is_current. [Continue reading] If truncated is true, call again with offset = next_offset (steps). [Zero results / errors] not_confirmed = true means the graph has no chain for this key, not that nothing changed. [Do not invent] Do not compute dates or name versions that are not in steps.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "clause_key"
+        ],
+        "properties": {
+          "clause_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Start at the version valid on this date; omit for today"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Steps to skip"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/revision_chain.schema.json",
+      "max_items": 20,
+      "max_chars": 4000
+    },
+    {
+      "name": "get_revision_history",
+      "target": "rqa-tools-search",
+      "description": "[When to use] Revision history of one whole document: its versions in date order and how many clauses changed in each (substantive / editorial). [Call first] search_clauses or list_sources, to get doc_id. [Fields for the answer] versions[].version_id, version_label, valid_from, valid_to, version_basis, window_state, substantive, editorial, compared. [Continue reading] If truncated is true, call again with offset = next_offset (versions). [Zero results / errors] not_confirmed = true means no final version of that doc_id was found in this lookup, not that the document has no history; compared = false means the counts were not computed, not 'no change'. [Do not invent] Never name a version, date or count that is not in versions.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "doc_id"
+        ],
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The document (from search_clauses or list_sources)"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Versions valid on or after this date; omit for all"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Versions that started on or before this date; omit for all"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Versions to skip (continue reading)"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/get_revision_history.schema.json",
+      "max_items": 20,
+      "max_chars": 4000
+    },
+    {
+      "name": "compare_versions",
+      "target": "rqa-tools-search",
+      "description": "[When to use] What changed between two versions, for one clause (clause_key) or a whole document (doc_id); impact questions start here. [Call first] get_revision_history or revision_chain, to get from_ver and to_ver (version_id values). [Fields for the answer] changes[].clause_key, change_type, change_class (substantive / editorial), summary, evidence_from, evidence_to, diff, match_method, match_score. [Continue reading] If truncated is true, call again with offset = next_offset (changes). [Zero results / errors] not_confirmed = true means no stored comparison for that pair, not 'nothing changed'; INVALID names the missing argument. [Do not invent] Quote only evidence_from / evidence_to / diff; never state a change that is not in changes.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "from_ver",
+          "to_ver"
+        ],
+        "properties": {
+          "clause_key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One clause; wins when both are given"
+          },
+          "doc_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A whole document"
+          },
+          "from_ver": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Older version_id"
+          },
+          "to_ver": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Newer version_id"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Changes to skip (continue reading)"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/compare_versions.schema.json",
+      "max_items": 10,
+      "max_chars": 8000
+    },
+    {
+      "name": "list_sources",
+      "target": "rqa-tools-search",
+      "description": "[When to use] Which regulation documents were collected (per agency), with the latest version and when they were last fetched. [Call first] Nothing. [Fields for the answer] sources[].source, doc_id, title, latest_version_id, latest_valid_from, fetched_at, status (final / withdrawn), replaced_by. [Continue reading] If truncated is true, call again with offset = next_offset (sources). [Zero results / errors] not_confirmed = true means nothing was collected for that agency code, not that the agency has no rules. [Do not invent] Never name a document or date that is not in sources.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Agency code as collected (e.g. MFDS, FDA); omit for all"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Sources to skip (continue reading)"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/list_sources.schema.json",
+      "max_items": 30,
+      "max_chars": 6000
+    },
+    {
+      "name": "describe_graph",
+      "target": "rqa-tools-graph",
+      "description": "[When to use] Before a graph lookup: the map of node labels and edges that exist now, or the card of one label (properties, edges, time rule). [Call first] Nothing. [Fields for the answer] map, or card.label, card.props, card.edges, card.time_rule; run_id and generated_at tell which load made the map. [Continue reading] Not needed (one map or one card). [Zero results / errors] not_confirmed = true means the graph map is empty in this lookup, not that no relation exists; INVALID means an unknown label. [Do not invent] Use only labels, edges and properties shown here.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "enum": [
+              "Agency",
+              "Regulation",
+              "RegulationVersion",
+              "Clause",
+              "Topic",
+              "ExternalRef"
+            ],
+            "description": "One node label for its card; omit for the whole map"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/describe_graph.schema.json",
+      "max_items": 1,
+      "max_chars": 4000
+    },
+    {
+      "name": "find_anchor",
+      "target": "rqa-tools-graph",
+      "description": "[When to use] Turn a name in the question (agency, regulation title, doc_id, clause_key) into graph node IDs. [Call first] describe_graph when unsure which label fits. [Fields for the answer] candidates[].node_id, label, name, score, doc_status, valid_to (a closed valid_to means not current). [Continue reading] If truncated is true, call again with offset = next_offset (candidates). [Zero results / errors] not_confirmed = true means no node matched these words in this lookup, not that it does not exist; try other words or search_clauses. [Do not invent] Use only node_id values from candidates in graph_neighbors / traverse.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The name as written in the question"
+          },
+          "label": {
+            "enum": [
+              "Agency",
+              "Regulation",
+              "RegulationVersion",
+              "Clause",
+              "Topic",
+              "ExternalRef"
+            ],
+            "description": "Only this node label"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Candidates to skip (continue reading)"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/find_anchor.schema.json",
+      "max_items": 10,
+      "max_chars": 3000
+    },
+    {
+      "name": "graph_neighbors",
+      "target": "rqa-tools-graph",
+      "description": "[When to use] Relations around one node (versions, clauses, superseded clauses, issuing agency) up to depth 2. [Call first] find_anchor, to get node_id. [Fields for the answer] nodes[].id, label, props, valid_from, valid_to; edges[].label, src, dst, confidence (below 0.8 say 'possibly'), evidence. [Continue reading] If truncated is true, call again with offset = next_offset (edges). [Zero results / errors] not_confirmed = true means this lookup found no relation, not that none exists; depth above 2 is INVALID. [Do not invent] Never state a relation or date that is not in edges / nodes.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "node_id"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "From find_anchor (e.g. Regulation:<doc_id>)"
+          },
+          "rel_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Edge labels from describe_graph; omit for every edge"
+          },
+          "direction": {
+            "enum": [
+              "out",
+              "in"
+            ],
+            "description": "Only outgoing or incoming edges; omit for both"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2,
+            "default": 1,
+            "description": "Steps from node_id, 2 at most"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "YYYY-MM-DD; omit for today"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Edges to skip (continue reading)"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/graph_neighbors.schema.json",
+      "max_items": 30,
+      "max_chars": 6000
+    },
+    {
+      "name": "traverse",
+      "target": "rqa-tools-graph",
+      "description": "[When to use] Paths from one anchor node to nodes of another label (e.g. Agency -> Regulation -> Clause) along the routes the graph map allows. [Call first] find_anchor, to get anchor_id; describe_graph for the labels. [Fields for the answer] paths[].nodes (id, label, props, valid_from, valid_to), paths[].edges (label, src, dst, confidence), routes. [Continue reading] If truncated is true, call again with offset = next_offset (paths). [Zero results / errors] not_confirmed = true means no path was found in this lookup, not that none exists; INVALID means anchor_id is not a from_label node. [Do not invent] Never state a path that is not in paths.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "from_label",
+          "to_label",
+          "anchor_id"
+        ],
+        "properties": {
+          "from_label": {
+            "enum": [
+              "Agency",
+              "Regulation",
+              "RegulationVersion",
+              "Clause",
+              "Topic",
+              "ExternalRef"
+            ],
+            "description": "Label of anchor_id"
+          },
+          "to_label": {
+            "enum": [
+              "Agency",
+              "Regulation",
+              "RegulationVersion",
+              "Clause",
+              "Topic",
+              "ExternalRef"
+            ],
+            "description": "Label to reach"
+          },
+          "anchor_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "From find_anchor"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "YYYY-MM-DD; omit for today"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Paths to skip (continue reading)"
+          }
+        }
+      },
+      "output_schema": "contracts/tool_outputs/traverse.schema.json",
+      "max_items": 10,
+      "max_chars": 6000
+    }
+  ]
+}

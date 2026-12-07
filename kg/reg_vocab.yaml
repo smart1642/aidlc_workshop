@@ -1,0 +1,126 @@
+# Name table (agent-docs/design/08-graph.md 7.2, Q10 U1). Schema: kg/schema/reg_vocab.schema.json.
+# Draft written by the agent from config/sources.yaml (source names, doc titles) and the
+# 04-data-model.md doc_type list; a person reviews it in the PR and fills reviewedAt (H-154).
+# Rows only: a value missing here goes to kg/staging/vocab_queue.jsonl, never into the graph.
+# Jurisdiction groups (domestic = LAW + MFDS) live in config/agency_groups.yaml, not here (D-030).
+# There is no Agency:LAW: LAW is a collection path, the issuer of those documents is MFDS (D-030).
+- id: agency.mfds
+  kind: agency
+  node: "Agency:MFDS"
+  pref: {ko: 식품의약품안전처, en: MFDS}
+  aliases: [식약처, 식품의약품안전처, MFDS]
+  reviewedAt: null
+- id: agency.fda
+  kind: agency
+  node: "Agency:FDA"
+  pref: {en: U.S. Food and Drug Administration}
+  aliases: [FDA, U.S. Food and Drug Administration, 미국 FDA]
+  reviewedAt: null
+- id: agency.ema
+  kind: agency
+  node: "Agency:EMA"
+  pref: {en: European Medicines Agency}
+  aliases: [EMA, European Medicines Agency, 유럽의약품청]
+  reviewedAt: null
+- id: agency.ich
+  kind: agency
+  node: "Agency:ICH"
+  pref: {en: International Council for Harmonisation}
+  aliases: [ICH, International Council for Harmonisation]
+  reviewedAt: null
+- id: agency.who
+  kind: agency
+  node: "Agency:WHO"
+  pref: {en: World Health Organization}
+  aliases: [WHO, World Health Organization, 세계보건기구]
+  reviewedAt: null
+- id: agency.ec
+  kind: agency
+  node: "Agency:EC"
+  pref: {en: European Commission}
+  aliases: [EC, European Commission, 유럽연합 집행위원회]
+  reviewedAt: null
+- id: agency.oth_au
+  kind: agency
+  node: "Agency:OTH-AU"
+  pref: {ko: 기타(호주)}
+  aliases: [OTH-AU]
+  reviewedAt: null
+- id: agency.oth_ca
+  kind: agency
+  node: "Agency:OTH-CA"
+  pref: {ko: 기타(캐나다)}
+  aliases: [OTH-CA]
+  reviewedAt: null
+- id: agency.oth_ph
+  kind: agency
+  node: "Agency:OTH-PH"
+  pref: {ko: 기타(필리핀)}
+  aliases: [OTH-PH]
+  reviewedAt: null
+- id: agency.oth_sa
+  kind: agency
+  node: "Agency:OTH-SA"
+  pref: {ko: 기타(사우디아라비아)}
+  aliases: [OTH-SA]
+  reviewedAt: null
+- id: agency.oth_mx
+  kind: agency
+  node: "Agency:OTH-MX"
+  pref: {ko: 기타(멕시코)}
+  aliases: [OTH-MX]
+  reviewedAt: null
+- id: agency.oth_my
+  kind: agency
+  node: "Agency:OTH-MY"
+  pref: {ko: 기타(말레이시아)}
+  aliases: [OTH-MY]
+  reviewedAt: null
+- id: agency.oth_cn
+  kind: agency
+  node: "Agency:OTH-CN"
+  pref: {ko: 기타(중국)}
+  aliases: [OTH-CN]
+  reviewedAt: null
+- id: agency.oth_asean
+  kind: agency
+  node: "Agency:OTH-ASEAN"
+  pref: {ko: 기타(ASEAN)}
+  aliases: [OTH-ASEAN]
+  reviewedAt: null
+- id: agency.oth_pics
+  kind: agency
+  node: "Agency:OTH-PICS"
+  pref: {ko: 기타(PIC/S)}
+  aliases: [OTH-PICS, PIC/S]
+  reviewedAt: null
+- id: doctype.regulation
+  kind: doc_type
+  value: regulation
+  pref: {ko: 규정, en: Regulation}
+  aliases: [규정, 고시, regulation]
+  reviewedAt: null
+- id: doctype.guidance
+  kind: doc_type
+  value: guidance
+  pref: {ko: 가이던스, en: Guidance}
+  aliases: [가이던스, 안내서, guidance]
+  reviewedAt: null
+- id: doctype.guideline
+  kind: doc_type
+  value: guideline
+  pref: {ko: 가이드라인, en: Guideline}
+  aliases: [가이드라인, 지침, guideline]
+  reviewedAt: null
+- id: doctype.annex
+  kind: doc_type
+  value: annex
+  pref: {ko: 부속서, en: Annex}
+  aliases: [부속서, 별표, annex]
+  reviewedAt: null
+- id: regulation.law_pharm_act
+  kind: regulation
+  node: "Regulation:LAW-PHARM-ACT"
+  pref: {ko: 약사법}
+  aliases: [약사법]
+  reviewedAt: null

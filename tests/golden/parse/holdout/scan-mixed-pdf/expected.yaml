@@ -1,0 +1,32 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: EMA/EMA-VIRTUAL-LABEL/1.1
+  start_text: 1.1 This guideline covers labe
+  text_sha: sha256:61ff3a61388778cabe552f538aba72275c1fec539b6e60cabadaf347654bec1e
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-LABEL/1.2
+  start_text: 1.2 Labels are printed in a co
+  text_sha: sha256:6377a94d4d6882b454f489bb24b8e9b3b025b96e8b750aa4548b6411f76b5cef
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-LABEL/2.1
+  start_text: 2.1 Each label shows the batch
+  text_sha: sha256:80eaca0fa29eae648154f238b40f121e0675a47dbb0573ebe4a89bf4627f1b30
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-LABEL/3.1
+  start_text: 3.1 Printed labels are stored
+  text_sha: sha256:bec7fb7fc213cf9cff0daaa345ad895e42024b0eabf2ee0dbf9c1d9dc0e7b5f9
+  n_tables: 0
+  merged_cells: false
+- clause_key: EMA/EMA-VIRTUAL-LABEL/3.2
+  start_text: 3.2 Unused labels are counted
+  text_sha: sha256:8b26a5719b40fc66111bb950b141c01aa630323b65c1da611778ac787fed99a8
+  n_tables: 1
+  merged_cells: false
+scan_pages:
+- 2
+status: draft

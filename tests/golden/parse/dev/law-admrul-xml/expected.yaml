@@ -1,0 +1,36 @@
+# Parse golden case (12-eval.md 1.3). Claude draft from the synthetic source; a person
+# checks every clause against source.* before `verified` (H-44). Do not edit holdout/
+# answers to make a parser change pass (12-eval.md 1.3).
+clauses:
+- clause_key: LAW/LAW-VIRTUAL-RULE/제1조
+  start_text: 이 규정은 가상 시험실의 관리 방법을 정한다.
+  text_sha: sha256:766665bf67eaeac37984f97f33ca81fc6e5c3ca2fa875de783153c16845c2c87
+  n_tables: 0
+  merged_cells: false
+- clause_key: LAW/LAW-VIRTUAL-RULE/제2조
+  start_text: ① 책임자는 시험 전에 계획서를 쓴다.
+  text_sha: sha256:ccb82f01b333739d697362caad6b8a2085e9b05166c6fa75494298bba37116be
+  n_tables: 0
+  merged_cells: false
+- clause_key: LAW/LAW-VIRTUAL-RULE/제3조
+  start_text: 시약은 이름과 받은 날을 적어 보관한다.
+  text_sha: sha256:768659a5802683632b1228f433193bbbfce80d80698bf5cd6a5aa09fd154b9d9
+  n_tables: 0
+  merged_cells: false
+- clause_key: LAW/LAW-VIRTUAL-RULE/제3조의2
+  start_text: 유효기간이 지난 시약은 폐기하고 기록한다.
+  text_sha: sha256:beba945ba4bd3505b43a36b769aa738d29c362dd9bd8f98db83d82939cdc5e01
+  n_tables: 0
+  merged_cells: false
+- clause_key: LAW/LAW-VIRTUAL-RULE/제4조
+  start_text: 시험자는 해마다 교육을 받는다.
+  text_sha: sha256:c89a025d0fe08f97647717758c14d7e5dd51acfeffe850e25af3aa122226a026
+  n_tables: 0
+  merged_cells: false
+- clause_key: LAW/LAW-VIRTUAL-RULE/부칙
+  start_text: 이 규정은 발령한 날부터 시행한다.
+  text_sha: sha256:6d76cdcabc15038cc0590eef1d2ae9e9acc5320d15be456a2fa9559f723b5477
+  n_tables: 0
+  merged_cells: false
+scan_pages: []
+status: draft

@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "doc_id": "MFDS-GMP-REG",
+  "version_id": "2024-08-01",
+  "parser_version": "parse-0.4.0+kordoc-4.25.0+rules-1a2b3c4d",
+  "method": "law_kr",
+  "clause_count": 1,
+  "expected_clauses": 1,
+  "numbering": {
+    "skipped": 0,
+    "duplicated": 0
+  },
+  "empty_clauses": 0,
+  "coverage": {
+    "pages_low": [],
+    "missing": 0,
+    "moved": 0,
+    "known": 0
+  },
+  "length": {
+    "median_tokens": 42.0,
+    "p95_tokens": 42.0,
+    "pieces": 1
+  },
+  "tables": {
+    "count": 1,
+    "merged": 0,
+    "row_col_mismatch": 0
+  },
+  "schema_ok": {
+    "blocks": true,
+    "clauses": true
+  },
+  "verdict": "ok",
+  "review_kinds": []
+}

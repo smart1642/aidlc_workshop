@@ -8,6 +8,82 @@ aurora:
   # The DataApi signature default stays 3; callers pass this value (03-architecture.md 5).
   resume_retries: 5
 
+parse:
+  # 07-parse-ingest-kb.md 3 · 7 (P04). Changing one: a line in docs/worklog.md.
+  header_min_pages: 3           # a line repeated at the same place on this many pages = header/footer
+  clause_count_tolerance: 0.10  # |clause_count - expected_clauses| over this share -> parse_below
+  clause_drop_ratio: 0.5        # clause_count below expected * this (or 0) -> rules_mismatch (D-040)
+  coverage_page_min: 0.98       # page word coverage below this -> coverage.pages_low
+  known_gaps: []                # regexes of block texts known to be left out (counted in coverage.known)
+  ocr_conf_min: 80              # Q06: mean Textract line confidence of a scan page below this -> ocr_low_conf (추정)
+  gold:
+    # 12-eval.md 9.1 parse metrics (P08 compare functions eval/parse_gold.py; cases and parse-ci are Q07).
+    boundary_f1_min: 0.95       # clause boundary F1, mean over cases
+    count_tolerance: 0.02       # |predicted - expected clause count| / expected
+    body_match_min: 0.98        # share of matched clauses with the same text_sha
+
+curated:
+  # 07-parse-ingest-kb.md 11.3 (read by P04 report.length, used by curated-build in P05).
+  piece_max_tokens: 1500        # body tokens per piece; tokens = Hangul/Han chars + ceil(rest / 4)
+  head_sentence_max_chars: 200  # head sentence repeated from piece 2 on (GR-20); longer -> cut + …
+
+load:
+  # 07-parse-ingest-kb.md 9 (P05, Glue rqa-load). Changing one: a line in docs/worklog.md.
+  close_ratio_max: 0.5          # closing more than this share of a document's current rows -> no close, rules_mismatch
+  batch_rows: 200               # Data API batch: rows per call ...
+  batch_bytes: 1000000          # ... or request bytes, whichever comes first
+  # 07-parse-ingest-kb.md 17.1 (Q09 KB count gate, D-076): live meta.clause rows per source falling
+  # by more than max(ratio x previous, floor) from the last run that was not held -> LOAD_HELD
+  shrink_ratio_max: 0.1
+  shrink_floor_rows: 5
+
+ingest:
+  # 07-parse-ingest-kb.md 8.2 (P05, state machine rqa-ingest).
+  lock_ttl_s: 14400             # LOCK#INGEST lifetime; longer than the state machine timeout (12,600 s)
+  # 07 17.3 · 13 11 (Q09 revision notice, EV-14)
+  notice_max_chars: 6000        # mail body cut here (a closing line says how many lines were left out)
+  notice_summary_chars: 200     # one clause_change summary in the mail
+  # 07 17.3 (Q09 Guardrails G3, rqa-guard-lambda)
+  guard_batch_chars: 20000      # web_official: clauses joined up to this many characters per ApplyGuardrail call (추정)
+  guard_max_calls: 200          # ApplyGuardrail calls per document; over -> the rest is held + review
+
+kg:
+  # 08-graph.md 5 (P05). Changing one: a line in docs/worklog.md.
+  close_ratio_max: 0.5          # graph rows closed per document over this share of its current rows -> no close
+  batch_size: 200               # rows per BatchExecuteStatement
+  # 08-graph.md 4.3 · 4.4 (Q08, GR-03, D-048 · D-127).
+  pair_sim_min: 0.3             # positional same-key pair: 3-gram Jaccard below this -> confidence 0.6 (and Map B re-aligns it)
+  pair_conf: 0.75               # SUPERSEDES confidence of a Map B similarity / LLM pair
+  # 08-graph.md 11.1 (Q09 graph shrink guard, D-076; Q10 KG-09 widens it): presence label / edge
+  # counts falling by more than max(ratio x previous, floor) -> LOAD_HELD, presence.json kept
+  shrink_ratio_max: 0.1
+  shrink_floor_rows: 5
+  # 08-graph.md 9 · 11.2 · 13.2 (Q10, D-079 · D-092). The gate thresholds equal the kg/kg_schema.yaml
+  # edge `gate.threshold` (kg.lint checks); changing one: both places + a line in docs/worklog.md.
+  presence_ttl_s: 300           # kg/presence.json cache of the tool Lambda / Runtime (S3, then the bundle copy)
+  about_max_topics: 3           # topics one ABOUT proposal may pick (closed list of kg/topics.yaml)
+  about_max_calls: 400          # model calls of one kg-propose run (propose + verify); over -> the rest waits for the next run
+  about_text_max_chars: 4000    # clause text sent to the ABOUT proposal / verification
+  gate:
+    references_precision: 0.9   # REFERENCES sample precision to turn the edge on (20 -> 19, 16~18 -> 30 -> 27)
+    about_precision: 0.8        # ABOUT sample precision to turn the edge on (20 -> 18, 14~17 -> 30 -> 24)
+
+compare:
+  # 07-parse-ingest-kb.md 16 (Q08, Map B rqa-compare-lambda, D-127). Changing one: a line in docs/worklog.md.
+  sim_match_min: 0.5            # pool pair (number not accepted) with 3-gram Jaccard at or above this -> similarity pair
+  sim_llm_min: 0.2              # best candidate between this and sim_match_min -> the model decides the pair
+  llm_candidates: 3             # candidates shown to the model for one ambiguous clause
+  pool_max: 400                 # clauses per side above this -> no similarity alignment (added / deleted)
+  max_llm_calls: 200            # model calls per document; over -> change_class null + change_low_conf
+  low_confidence: 0.7           # classification confidence below this -> review change_low_conf
+  text_max_chars: 4000          # clause text sent to the model, per side
+  summary_max_chars: 300        # summary longer than this is cut
+
+kb:
+  # 07-parse-ingest-kb.md 12.2 (P05, eval/kb_smoke.py, run by a person).
+  smoke_sample: 20              # agency-stratified sample of current final pieces (seed = run_id)
+  smoke_self_top1_min: 19       # pieces whose own clause_ver_id must rank first
+
 collect:
   # 06-collect-dates.md 5.2 · 6.3 · 7.1 · 9.2 (P02). Changing one: a line in docs/worklog.md.
   crawl_delay_max_s: 60         # cap of wait_s (robots Crawl-delay, min_interval_s)
@@ -21,3 +97,148 @@ collect:
   hash_min_text_chars: 200      # below: content_hash = file_sha, hash_basis = file
   failed_source_ratio: 0.5      # FAILED sources / sources >= this -> COLLECT_FAILED
   html_sniff_bytes: 1024        # head scanned for <html / <!DOCTYPE
+  # [2차] Q02 (06 14.2, D-122)
+  shrink_prev_min_chars: 2000   # shrink rule: previous body text at least this long
+  shrink_ratio: 0.2             # ... and the new body under this share of it -> BLOCKED(shrink)
+  host_fail_streak: 2           # failures in a row of one host in one run -> skip the rest
+  # [2차] Q04 (06 14.1, D-157 · D-158)
+  tolerated_failure_pct: 20     # Download Distributed Map: failed child executions (sources) tolerated
+  renorm_max_versions: 5        # hash_norm_version changed: at most this many past raw/ bodies re-hashed per document
+  # [2차] Q03 (06 14.3, Lambda rqa-collect-browser, D-139)
+  browser_nav_timeout_s: 30     # page.goto until DOMContentLoaded; over -> ERROR(browser_error)
+  browser_wait_for_timeout_s: 15  # fetch.wait_for attached; over -> ERROR(browser_wait_timeout)
+  browser_idle_timeout_s: 5     # without wait_for: network idle at most this long, then read
+  browser_max_html_bytes: 10485760  # rendered HTML over this -> ERROR(browser_page_too_large)
+  browser_max_payload_bytes: 200000  # gzip + base64 HTML in the state (Step Functions 256 KiB)
+  browser_retry_min_chars: 200  # http HTML body text under this -> rendered again (14.2 · 14.3)
+  # [2차] Q05 (06 14.4, Harness rqa_collect_harness, D-160)
+  harness_answer_max_chars: 4000  # Harness answer text read at most; longer -> ERROR(ai_assist_failed)
+  harness_url_max_chars: 2048   # proposed url / page_url longer than this -> ERROR(ai_assist_failed)
+
+reason:
+  # 06-collect-dates.md 14.5 (Q01, Lambda rqa-collect-reason). Changing one: a line in docs/worklog.md.
+  quote_min_chars: 8            # reason_quote shorter than this is refused
+  quote_pass_min: 0.7           # quote check pass rate below this -> warning in the run summary
+  summary_max_chars: 300        # reason_summary longer than this is refused (1~2 lines)
+  material_max_chars: 4000      # agency reason text sent to the model, from the first heading
+
+dates:
+  # 06-collect-dates.md 10.1 · 10.2 · 10.4 · 10.5 (P03). Changing one: a line in docs/worklog.md.
+  text_head_chars: 6000         # body head passed to identify_dates
+  text_tail_chars: 3000         # body tail (empty when the body is shorter than head + tail)
+  min_year: 1950                # dates before 1950-01-01 are not read (before_min_year)
+  conflict_days: 7              # same-rank dates further apart than this -> date_conflict
+  label_window_chars: 120       # date_rules page rule: first date within this after the label
+  low_confidence: 0.8           # below: yellow mark on screen, "possibly" in answers
+  confidence:                   # start value per date_basis (10.2)
+    api_field: 0.95
+    text_effective: 0.95
+    page_field: 0.9
+    text: 0.8
+    file_name: 0.7
+    collection: 0.3
+
+agent:
+  # 09-retrieval-agent.md 1.2 · 5.1 · 5.3 (P06, Runtime rqa_qa_runtime). Changing one: a line in docs/worklog.md.
+  timeout_s: 60                 # whole request; over -> abort{time_limit}
+  router_deadline_s: 35         # from request start; the router stops and compose uses what it has
+  compose_min_remaining_s: 15   # compose (or recompose) does not start with less time left -> abort
+  max_tool_calls: 5             # tool calls the router LLM makes (ko + en search counts once)
+  max_code_calls: 8             # code lookups: evidence full text, today re-search (5.2)
+  max_llm_calls: 12             # retries included; Q12: 2 kept for compose + 2 for evaluate (router gets remaining - 4)
+  max_tokens_total: 120000      # Q12 in + out per request; over -> abort{token_budget}. Start value until golden mean x 3 (H-121)
+  max_research: 2               # Q12 evaluate re-searches (code calls search_clauses, no LLM); apart from max_tool_calls
+  max_evaluate_calls: 2         # Q12 evaluate LLM calls per request (none after the last re-search, D-102)
+  max_node_executions: 8        # Q12 Strands Graph: 6 nodes + one compose/verify loop
+  tool_timeout_s: 15            # Q13 one tool call through the Gateway (MCP read timeout; tool Lambda KB 5 + SQL 5 + rerank 2)
+  low_evidence_max: 0.5         # confidence below this -> low_evidence
+  edge_low_confidence: 0.8      # revision edge below this -> "possibly" and low_evidence
+  llm_timeout_s:
+    query: 10
+    router: 15                  # per call
+    compose: 25
+    evaluate: 10                # Q12
+  evidence:
+    max_clauses: 8
+    max_chars_per_clause: 4000
+    max_chars_total: 24000
+    fallback_top: 5             # router `used` empty or broken -> top scores
+    head_chars: 200             # head sentence kept when a long clause is cut around its pieces
+  checks:
+    enforce: false              # 5.3 code checks: record only until the false-positive rate is known
+
+search:
+  # 09-retrieval-agent.md 2.1 (P06 search_clauses; Q11 rerank, translated query, folding, relaxing).
+  kb_results: 30                # numberOfResults of one HYBRID Retrieve
+  rrf_k: 60                     # ko + en merge (tools/search/impl.py since Q11)
+  per_doc_max: 3                # off with doc_id, revision_history or filter.agency
+  code_max: 5                   # code lookup channel rows
+  excerpt_chars: 600
+  tau:
+    rerank: 0.3                 # not checked while score_source = kb or rerank_fallback (D-062)
+  rerank_timeout_s: 2           # Q11 one Rerank call (read timeout of the client)
+  rerank:
+    enabled: true               # Q11: runs when the runtime also has a rerank adapter
+    query: original             # original | en | max: rerank query language (09 2.1 Q11 comparison)
+    retries: 1                  # retries of a retryable rerank error, then KB order + rerank_fallback
+    doc_chars: 6000             # text of one candidate: best piece + adjacent pieces (~4,096 tokens with the query)
+
+tools:
+  # 09-retrieval-agent.md 1.2 · 3.3 (P06). Limits per tool are in tools/gateway_tools.json.
+  kb_timeout_s: 5
+  sql_timeout_s: 5
+
+eval:
+  # 12-eval.md 5 · 6.1 · 7.1 · 9.3 (P08). Changing one: thresholds.yaml + the 7.1 table + a line in docs/worklog.md.
+  r5_alert: 0.6                 # stage S6 alert when r@5 is below
+  check_gold_max_fail: 0.2      # check_gold failures / (passed + failures) over this -> exit 1
+  judge_error_max: 0.1          # judge errors / graded items over this -> the run fails
+  min_denominator: 10           # |A_c| below this -> r@5 is reference only (summary.reference_only)
+  model_compare:                # compose model comparison Haiku vs Sonnet (D-057, 7 step 8)
+    cite_drop_pp: 5             # citation drop rate worse by this many points -> Sonnet
+    correctness: 0.05           # correctness mean worse by this -> Sonnet
+    false_refusal_pp: 5         # false refusal rate worse by this many points -> Sonnet
+  gate:                         # CI gate values (Q17 runs them; P08 computes gate_check for the meta test)
+    r5_hit_drop: 2              # r@5 hit items fewer than the baseline by this many -> fail
+    gold_cited_min: 0.7
+    refusal_recall_min: 1.0
+    false_refusal_max: 0.2
+    promptfoo_fail_max: 0       # Q16
+  compare:                      # Q16 set comparison (12-eval.md 9.1, D-103): exact McNemar only
+    min_discordant: 4           # this many discordant items or fewer -> "not significant"
+    alpha: 0.05                 # two-sided p below this (with more discordant items) -> significant
+  wilson_z: 1.96                # Q16 Wilson interval on proportions (95 %)
+  lang_cells_min_items: 50      # Q16 query lang x gold doc lang table only from this many items (D-103)
+ops:
+  # 13-infra-security-ops.md 8.2 · 06-collect-dates.md 14.6 (Q18, D-103: Lambda Errors · SF failures only).
+  # Freshness · discovery drop · AI repeat alarms come with the Scheduler (H-43); not here yet.
+  alarm:
+    period_s: 300               # one evaluation window (5 minutes)
+    lambda_errors: 0            # Lambda Errors (every function of the account) > this -> alarm
+    collect_failed: 1           # rqa-collect ExecutionsFailed >= this -> alarm
+    load_failed: 0              # rqa-ingest ExecutionsFailed > this -> alarm (TimedOut >= 1 too)
+web:
+  # 11-web.md 2.2 · 4.1 (P07). The SPA keeps the same confidence values in src/constants.ts.
+  ping_interval_s: 10           # `: ping` after this many quiet seconds (and once at the start)
+  runtime_connect_timeout_s: 5
+  runtime_read_timeout_s: 75
+  runtime_total_timeout_s: 100  # shorter than the 120 s Lambda, longer than the 60 s agent limit
+  confidence_high: 0.8
+  confidence_mid: 0.5
+  collected_at_cache_s: 60      # GET /api/auth/me collected_at (2.6)
+  jwks_cache_s: 3600            # Cognito JWKS kept in the Lambda
+  daily_requests_per_sub: 200   # POST /api/chat per Cognito sub per Asia/Seoul day (11-web.md 11, D-057)
+
+guardrails:
+  # 09-retrieval-agent.md 11.1 (Q14 Guardrails G1 rqa-input-guard · G2 rqa-output-guard, D-142).
+  grounding_min: 0.7            # G2 contextual grounding score; below it is recorded (blocked only with grounding_enforce)
+  grounding_enforce: false      # record first; turn on after the golden normal questions show 0 blocks (H-42)
+  timeout_s: 3                  # one ApplyGuardrail call (read timeout of the client)
+  max_source_chars: 100000      # TODO(확인 필요) grounding source limit of ApplyGuardrail (H-135); longer -> cut
+  max_query_chars: 1000         # TODO(확인 필요) query limit (H-135)
+  max_answer_chars: 5000        # TODO(확인 필요) guarded answer limit (H-135); longer -> cut, `guard.cut` recorded
+
+memory:
+  # 09-retrieval-agent.md 11.2 (Q14 AgentCore Memory, D-084 · D-143).
+  max_turns: 3                  # turns read by the query node (newest first); the newest one is used
+  timeout_s: 2                  # one Memory call (read timeout of the client)

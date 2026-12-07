@@ -245,6 +245,25 @@ class ClauseMethod(_StrEnum):
     TABLE_ROWS = "table_rows"
     WHOLE = "whole"
     BASELINE = "baseline"
+    OUTLINE = "outline"  # 1.1 (Q06, D-074)
+    PARTS_ONLY = "parts_only"  # 1.1 (Q06, D-074)
+
+
+class KeyStability(_StrEnum):
+    """clause_rules.yaml `key_stability` (D-048, P04)."""
+
+    STABLE = "stable"
+    POSITIONAL = "positional"
+
+
+class NumberSequence(_StrEnum):
+    """clause_rules.yaml style `sequence`: how the next number token is found (P04)."""
+
+    DIGITS = "digits"
+    KO_LETTERS = "ko_letters"
+    LOWER_LETTERS = "lower_letters"
+    UPPER_LETTERS = "upper_letters"  # clause_rules 1.1 (Q06 outline)
+    ROMAN = "roman"  # clause_rules 1.1 (Q06 outline): I, II, III ...
 
 
 class Lang(_StrEnum):
@@ -297,6 +316,12 @@ class ScoreSource(_StrEnum):
     RERANK = "rerank"
 
 
+class SearchMatch(_StrEnum):
+    """`search_clauses.items[].match` (Q11, D-060): how a non-KB channel found the item."""
+
+    CODE = "code"
+
+
 class StepChangeType(_StrEnum):
     """`revision_chain.steps[].change_type`: first + ChangeType + unchanged."""
 
@@ -311,6 +336,37 @@ class StepChangeType(_StrEnum):
 class ChangeClass(_StrEnum):
     SUBSTANTIVE = "substantive"
     EDITORIAL = "editorial"
+
+
+class EdgeDirection(_StrEnum):
+    """Direction of a graph step seen from the node asked about (Q13 graph tools)."""
+
+    OUT = "out"
+    IN = "in"
+
+
+class AsOfSource(_StrEnum):
+    """SSE `meta.as_of_source` (D-056): where the applied as_of came from, in priority order."""
+
+    REQUEST = "request"
+    QUESTION = "question"
+    MEMORY = "memory"
+    DEFAULT = "default"
+
+
+class NoticeReason(_StrEnum):
+    """`search_clauses.notices[].reason` (D-045)."""
+
+    WITHDRAWN = "withdrawn"
+    REPLACED = "replaced"
+
+
+class PairMethod(_StrEnum):
+    """`revision_chain.steps[].pair_method`: how the SUPERSEDES pair was made (first: null)."""
+
+    RULE = "rule"
+    SIMILARITY = "similarity"
+    LLM = "llm"
 
 
 class FetchRoute(_StrEnum):
@@ -348,10 +404,26 @@ class SourceFormat(_StrEnum):
 
 
 class HashMode(_StrEnum):
-    """`hash.mode` of phase 1 (`rows` is Q02)."""
+    """`hash.mode`: `text` · `file` (phase 1), `rows` (Q02: sorted normalized lines)."""
 
     TEXT = "text"
     FILE = "file"
+    ROWS = "rows"
+
+
+class SameLabelPolicy(_StrEnum):
+    """`same_label_policy` of sources.yaml (Q02, D-072). Q15 moves the default to `review`."""
+
+    AUTO_R2 = "auto_r2"
+    REVIEW = "review"
+
+
+class Cycle(_StrEnum):
+    """`cycle` of sources.yaml (Q04, 06-collect-dates.md 14.1): how often a scheduled run looks."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
 
 
 class HashBasis(_StrEnum):
