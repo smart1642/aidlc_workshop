@@ -31,6 +31,7 @@ MFDS_SEARCH = (
     "https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq="
     "&data_stts_gubun=C9999&srchTp=0&srchWord="
 )
+MFDS_NOTICE = "https://www.mfds.go.kr/brd/m_74/list.do?srchTp=0&srchWord="
 
 # (id, what, url)
 TARGETS = [
@@ -52,6 +53,32 @@ TARGETS = [
         "https://www.law.go.kr/법령/바이오의약품위탁개발생산기업등의규제지원에관한특별법",
     ),
     ("LAW-KP", "대한민국약전(후보)", "https://www.law.go.kr/행정규칙/대한민국약전"),
+    (
+        "LAW-ATMP-DEC",
+        "첨단재생바이오법 시행령(후보)",
+        "https://www.law.go.kr/법령/첨단재생의료및첨단바이오의약품안전및지원에관한법률시행령",
+    ),
+    (
+        "LAW-ATMP-RULE",
+        "첨단바이오의약품의 안전 및 지원에 관한 규칙(후보)",
+        "https://www.law.go.kr/법령/첨단바이오의약품의안전및지원에관한규칙",
+    ),
+    (
+        "LAW-ATMP-REV",
+        "첨단바이오의약품의 품목허가·심사 규정(후보)",
+        "https://www.law.go.kr/행정규칙/첨단바이오의약품의 품목허가·심사 규정",
+    ),
+    (
+        "LAW-CDMO-DEC",
+        "CDMO 특별법 시행령(후보)",
+        "https://www.law.go.kr/법령/바이오의약품위탁개발생산기업등의규제지원에관한특별법시행령",
+    ),
+    (
+        "LAW-CDMO-RULE",
+        "CDMO 특별법 시행규칙(후보)",
+        "https://www.law.go.kr/법령/바이오의약품위탁개발생산기업등의규제지원에관한특별법시행규칙",
+    ),
+    ("LAW-BE", "의약품동등성시험기준(후보)", "https://www.law.go.kr/행정규칙/의약품동등성시험기준"),
     ("LAW-OPENAPI", "법령 Open API 안내", "https://open.law.go.kr/"),
     ("MFDS-HOME", "식약처 첫 화면", "https://www.mfds.go.kr/"),
     (
@@ -71,6 +98,16 @@ TARGETS = [
         "MFDS-DI-EXT",
         "식약처 공지: 데이터 완전성 평가지침 적용 확대(행정지시)",
         "https://www.mfds.go.kr/brd/m_74/view.do?seq=44308",
+    ),
+    (
+        "MFDS-DI-BIO",
+        "식약처 공지 검색: 바이오의약품 제조업체 데이터 완전성(후보)",
+        MFDS_NOTICE + "바이오의약품 제조업체 데이터 완전성",
+    ),
+    (
+        "MFDS-DI-NEW",
+        "식약처 공지 검색: 데이터 완전성(2022년 뒤 개정 공지 확인)",
+        MFDS_NOTICE + "데이터 완전성",
     ),
     ("NIFDS", "식품의약품안전평가원", "https://www.nifds.go.kr/"),
     ("NEDRUG", "의약품안전나라", "https://nedrug.mfds.go.kr/"),

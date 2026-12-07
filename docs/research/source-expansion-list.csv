@@ -1,6 +1,6 @@
 no,priority,group,source,title,url,kind,status,relation_to_current,why,verified
 1,A,0·1,ICH,ICH Q1 Stability Testing of Drug Substances and Drug Products (통합판),https://database.ich.org/sites/default/files/ICH_Q1_Step4_FinalGuideline_2026_1711.pdf,regulation,Step 4(2026-11-17),Q1A(R2)~Q1E(PUB-ICH-001~005) 대체 → version_of/SUPERSEDES,안정성 기준 5개가 1개로 통합. 지금 목록은 옛 판만 있음,검색(RAPS·ICH PDF)
-2,A,0,EUR-Lex,EU 의약품 패키지 Regulation (EU) 2026/2648 · Directive (EU) 2026/2649,,regulation,관보 2026-12-03·발효 2026-12-23·2년 이행,Directive 2001/83·Reg 726/2004 대체 예정,EU 의약품 기본법 20년 만의 전면 개정. 번호는 보도 기준(관보 확인 필요),검색(EMA·RAPS)
+2,A,0,EUR-Lex,EU 의약품 패키지 Regulation (EU) 2026/2648 · Directive (EU) 2026/2649,https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ%3AL_202602648 ; https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ%3AL_202602649,regulation,관보 2026-12-03·발효 2026-12-23·2년 이행,Directive 2001/83·Reg 726/2004 대체 예정,EU 의약품 기본법 20년 만의 전면 개정. 번호는 보도 기준(관보 확인 필요),검색(EUR-Lex 페이지·보도). 이 컨테이너에서 EUR-Lex가 202(봇 확인) 응답 → 재시험 필요. 발효일 12-23/12-24 보도 엇갈림
 3,A,0,EUR-Lex,Directive 2001/83/EC 통합본,https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02001L0083-20220101,regulation,현행(패키지 이행 전까지),신규,EU 의약품 기본법. 2번과 개정 쌍,접속 OK(44만 자)
 4,A,0,EUR-Lex,Regulation (EC) No 726/2004 통합본,https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0726,regulation,현행(패키지 이행 전까지),신규,EMA·중앙허가 근거법,주소만(미시험)
 5,A,0·1,EC/EMA,EU 변경허가: Delegated Reg (EU) 2024/1701 + 새 Variations Guidelines,https://www.ema.europa.eu/en/guidance-application-revised-variations-framework,regulation,지침 시행 2026-01-15,PUB-EMA-020·021·041(개정안) 대체,지금 목록은 '제안 단계' 문서만 있음. 제조 변경 질문의 핵심,검색(EMA)
@@ -9,45 +9,45 @@ no,priority,group,source,title,url,kind,status,relation_to_current,why,verified
 8,A,1,EC,EudraLex Vol.4 Part I Chapter 1~9,https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en,regulation,현행,신규(지금 Annex 1·2·13·21·Part IV만),EU GMP 본문. Annex만 있고 본문 장이 없음,접속 OK(링크 40개)
 9,A,1,EC,EudraLex Vol.4 Annex 11(컴퓨터화 시스템) · 15(적격성·밸리데이션) · 16(QP 출하 인증),https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en,regulation,현행(Annex 11은 개정 진행),신규,실사 최다 지적 영역(CSV·밸리데이션·출하),접속 OK(같은 화면)
 10,A,1,PIC/S,PIC/S GMP Guide PE 009-18 Part I · Part II · Annexes,https://picscheme.org/docview/11333,regulation,현행(2026-09-23),신규,식약처 GMP의 모델(한국은 PIC/S 가입국). 국내 규정과 비교 질문에 필수,접속 OK(PDF 4개)
-11,A,1,WHO,TRS 986 Annex 2 WHO GMP for pharmaceutical products: main principles,,regulation,현행(2014),신규,WHO GMP 본문. PQ·개도국 수출 기준,미시험(주소 확인 필요)
+11,A,1,WHO,TRS 986 Annex 2 WHO GMP for pharmaceutical products: main principles,https://www.who.int/publications/m/item/trs986-annex2,regulation,현행(2014),신규,WHO GMP 본문. PQ·개도국 수출 기준,접속 OK(제목 일치)
 12,A,1,WHO,TRS 1044 Annex 2 WHO GMP for sterile pharmaceutical products,https://www.who.int/publications/m/item/trs1044-annex2,regulation,현행(2022),신규,EU Annex 1 대응. WHO PQ 실사 인용 1위(47%),검색(WHO)
 13,A,2,WHO,TRS 996 Annex 3 WHO GMP for biological products,https://www.who.int/publications/m/item/trs996-annex3,regulation,현행(2016),신규,백신·바이오 GMP의 국제 기준,접속 OK
-14,A,1,FDA,Process Validation: General Principles and Practices,,regulation,최종(2011),신규,공정 밸리데이션 3단계 개념의 원전. 업계 표준 인용,FDA 목록 JSON에 있음(주소 미기재)
-15,A,1,FDA,Investigating Out-of-Specification (OOS) Test Results for Pharmaceutical Production,,regulation,최종(2022 개정),신규,QC 실무 최다 질문(OOS 조사),FDA 목록 JSON에 있음(주소 미기재)
+14,A,1,FDA,Process Validation: General Principles and Practices,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/process-validation-general-principles-and-practices,regulation,최종(2011),신규,공정 밸리데이션 3단계 개념의 원전. 업계 표준 인용,FDA 목록 JSON(2011-01-25 Final)
+15,A,1,FDA,Investigating Out-of-Specification (OOS) Test Results for Pharmaceutical Production,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/investigating-out-specification-oos-test-results-pharmaceutical-production-level-2-revision,regulation,최종(2022 개정),신규,QC 실무 최다 질문(OOS 조사),FDA 목록 JSON(2022-05-16 Final)
 16,A,1·3,FDA,Data Integrity and Compliance With Drug CGMP: Questions and Answers,https://www.fda.gov/media/119267/download,regulation,최종(2018),신규,데이터 무결성 기준 원전,접속 OK(PDF 17쪽)
-17,A,1,ICH,ICH Q14 Analytical Procedure Development,,regulation,Step 4(2023),신규,Q2(R2)(있음)와 짝. 분석법 질문에 함께 필요,미시험
-18,A,2,ICH,ICH Q5B Analysis of the Expression Construct in Cells Used for Production of r-DNA Derived Protein Products,,regulation,Step 4,신규(Q5A·C·D·E만 있음),Q5 시리즈 중 유일하게 빠짐(재조합 백신·단백질),미시험
-19,A,1,MFDS,PUPSIT(필터 사용 전 멸균 후 완전성 시험) 수행 시 고려사항,,regulation,민원인안내서 제정 2026-11-27,신규,개정 무균 기준(별표 1) 시행 2026-12-29와 연계,국내 IP: 민원인안내서 게시·첨부 PDF 확인
-20,A,1,MFDS,동결건조공정 중 작업원 간섭 최소화 관련 고려사항,,regulation,민원인안내서 제정 2026-11-27,신규,19번과 같은 묶음. 백신 동결건조 제형과 직결,국내 IP: 민원인안내서 게시·첨부 PDF 확인
+17,A,1,ICH,ICH Q14 Analytical Procedure Development,https://ich.org/page/quality-guidelines,regulation,Step 4(2023),신규,Q2(R2)(있음)와 짝. 분석법 질문에 함께 필요,기존 ICH 행과 같은 허브(hub_match). 이 컨테이너에서 ich.org 접속 실패
+18,A,2,ICH,ICH Q5B Analysis of the Expression Construct in Cells Used for Production of r-DNA Derived Protein Products,https://ich.org/page/quality-guidelines,regulation,Step 4,신규(Q5A·C·D·E만 있음),Q5 시리즈 중 유일하게 빠짐(재조합 백신·단백질),기존 ICH 행과 같은 허브(hub_match)
+19,A,1,MFDS,PUPSIT(필터 사용 전 멸균 후 완전성 시험) 수행 시 고려사항,https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq=&data_stts_gubun=C9999&srchTp=0&srchWord=PUPSIT,regulation,민원인안내서 제정 2026-11-27,신규,개정 무균 기준(별표 1) 시행 2026-12-29와 연계,국내 IP: 게시·첨부 PDF 확인(검색 화면 = 기존 MFDS 행과 같은 hub_search)
+20,A,1,MFDS,동결건조공정 중 작업원 간섭 최소화 관련 고려사항,https://www.mfds.go.kr/brd/m_1060/list.do?multi_itm_seq=0&board_id=data0011&seq=&data_stts_gubun=C9999&srchTp=0&srchWord=동결건조공정,regulation,민원인안내서 제정 2026-11-27,신규,19번과 같은 묶음. 백신 동결건조 제형과 직결,국내 IP: 게시·첨부 PDF 확인(hub_search)
 21,A,1·3,MFDS,의약품(한약·생약제제 포함) 제조업체 데이터 완전성 평가지침,https://www.mfds.go.kr/brd/m_74/view.do?seq=43915,regulation,행정지시(2020-10-29 제정 · 적용 확대 행정지시 seq=44308: 완제 2022-06-30 · 원료 등 2022-12-31까지 기준서 반영),신규,국내 GMP 실사 핵심. 민원인안내서가 아니라 공지 게시판(m_74)에 행정지시 첨부로 있음 → 직접 주소(http),국내 IP: 공지 2건 200·첨부 PDF 확인(현행 = seq=44308 [붙임2])
-22,A,1,LAW,바이오의약품 위탁개발생산 기업 등의 규제지원에 관한 특별법 · 시행령 · 시행규칙,,regulation,시행 2026-12-31(하위법령 심사 중),신규,CDMO 수출제조업 등록·GMP 적합인증 신설. 곧 시행,국내 IP: 법령 화면 제목 확인
-23,A,3,LAW,첨단재생의료 및 첨단바이오의약품 안전 및 지원에 관한 법률 · 시행령 · 첨단바이오의약품의 안전 및 지원에 관한 규칙,,regulation,현행,신규,세포·유전자치료제 국내 근거법. 지금 목록에 없음,국내 IP: 법령 화면 제목 확인
-24,A,3,LAW,첨단바이오의약품의 품목허가·심사 규정(고시),,regulation,현행(2023 개정 예고 확인),신규,23번 하위 고시,검색(보도)
-25,A,0·1,LAW,대한민국약전(고시),,regulation,현행,신규,국내 시험법·규격의 법적 근거(공정서),국내 IP: 법령 화면 제목 확인
+22,A,1,LAW,바이오의약품 위탁개발생산 기업 등의 규제지원에 관한 특별법 · 시행령 · 시행규칙,https://www.law.go.kr/법령/바이오의약품위탁개발생산기업등의규제지원에관한특별법,regulation,시행 2026-12-31(하위법령 심사 중),신규,CDMO 수출제조업 등록·GMP 적합인증 신설. 곧 시행,국내 IP: 법 화면 제목 확인. 시행령·시행규칙 주소는 kr_check로 확인 중
+23,A,3,LAW,첨단재생의료 및 첨단바이오의약품 안전 및 지원에 관한 법률 · 시행령 · 첨단바이오의약품의 안전 및 지원에 관한 규칙,https://www.law.go.kr/법령/첨단재생의료및첨단바이오의약품안전및지원에관한법률,regulation,현행,신규,세포·유전자치료제 국내 근거법. 지금 목록에 없음,국내 IP: 법 화면 제목 확인. 시행령·규칙 주소는 kr_check로 확인 중
+24,A,3,LAW,첨단바이오의약품의 품목허가·심사 규정(고시),https://www.law.go.kr/행정규칙/첨단바이오의약품의 품목허가·심사 규정,regulation,현행(2023 개정 예고 확인),신규,23번 하위 고시,주소 형식만(kr_check로 확인 중)
+25,A,0·1,LAW,대한민국약전(고시),https://www.law.go.kr/행정규칙/대한민국약전,regulation,현행,신규,국내 시험법·규격의 법적 근거(공정서),국내 IP: 화면 제목 확인
 26,B,0·1,ICH,ICH Q3E Extractables and Leachables,https://www.ema.europa.eu/en/scientific-guidelines/ich-q3e-extractables-leachables,regulation,초안 Step 2(2025-08),신규,초안 상태 판정 사례. 최종 목표 2027,검색(EMA)
-27,B,0,ICH,ICH E6(R3) Good Clinical Practice,,regulation,최종 여부 확인 필요,신규,임상 일반. 지금 목록에 임상 문서가 꽤 있어 짝이 맞음,미확인
-28,B,2,ICH,ICH S6(R1) Preclinical Safety Evaluation of Biotechnology-Derived Pharmaceuticals,,regulation,Step 4,신규,바이오 비임상. 식약처 생물의약품 비임상 가이드라인(있음)과 비교,미시험
-29,B,1,FDA,Contract Manufacturing Arrangements for Drugs: Quality Agreements,,regulation,최종(2016),신규,CDMO 특별법(22번)과 비교 질문,FDA 목록 JSON에 있음
-30,B,1,FDA,Responding to FDA Form 483 Observations at the Conclusion of a Drug CGMP Inspection,,regulation,초안(2026-03),신규,초안 판정 사례 + 실사 대응,검색(보도)
+27,B,0,ICH,ICH E6(R3) Good Clinical Practice,https://database.ich.org/sites/default/files/ICH%20E6%28R3%29_Step4_FinalConsolidatedGuideline_2026_0616_.pdf,regulation,"최종(2025-01-06), 통합판 2026-06-16",신규,임상 일반. 지금 목록에 임상 문서가 꽤 있어 짝이 맞음,"검색: 최종 2025-01-06 채택, Annex 2 포함 통합판 2026-06-16"
+28,B,2,ICH,ICH S6(R1) Preclinical Safety Evaluation of Biotechnology-Derived Pharmaceuticals,https://ich.org/page/safety-guidelines,regulation,Step 4,신규,바이오 비임상. 식약처 생물의약품 비임상 가이드라인(있음)과 비교,허브(hub_match). 이 컨테이너에서 ich.org 접속 실패
+29,B,1,FDA,Contract Manufacturing Arrangements for Drugs: Quality Agreements,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/contract-manufacturing-arrangements-drugs-quality-agreements-guidance-industry,regulation,최종(2016),신규,CDMO 특별법(22번)과 비교 질문,FDA 목록 JSON(2016-11-23 Final)
+30,B,1,FDA,Responding to FDA Form 483 Observations at the Conclusion of a Drug CGMP Inspection,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/responding-fda-form-483-observations-conclusion-drug-cgmp-inspection,regulation,초안(2026-03),신규,초안 판정 사례 + 실사 대응,FDA 목록 JSON(2026-03-06 Draft)
 31,B,3,FDA,CMC Flexibilities for Developing Human Cellular and Gene Therapy Products for a BLA,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/chemistry-manufacturing-and-controls-flexibilities-developing-human-cellular-and-gene-therapy,regulation,최종(2026-05),신규,CGT 제조 최신 기준,검색(FDA)
-32,B,3,FDA,Potency Assurance for Cellular and Gene Therapy Products,,regulation,최종(2026),신규,2011 역가 가이던스 대체 → SUPERSEDES 사례,검색(FDA)
+32,B,3,FDA,Potency Assurance for Cellular and Gene Therapy Products,https://www.fda.gov/regulatory-information/search-fda-guidance-documents/guidance-industry-potency-assurance-cellular-and-gene-therapy-products,regulation,최종(2026-11-02),신규,2011 역가 가이던스 대체 → SUPERSEDES 사례,FDA 목록 JSON(2026-11-02 Final). 2023-12-27 초안은 별도 주소 → 판 쌍
 33,B,3,FDA(eCFR),21 CFR Part 1271 (HCT/P),https://www.ecfr.gov/api/versioner/v1/versions/title-21.json?part=1271,regulation,현행,신규,세포·조직 제품 법조문,접속 OK(판 54개)
 34,B,3,EUR-Lex,Regulation (EC) No 1394/2007 (ATMP),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32007R1394,regulation,현행,신규,EU ATMP 근거법(Part IV는 있음),접속 OK
 35,B,3,EUR-Lex,EU GDP Guidelines 2013/C 343/01,https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:52013XC1123(01),regulation,현행,신규,유통·콜드체인(백신 운송과 연결),접속 OK
-36,B,3,WHO,TRS 1025 Annex 7 Good storage and distribution practices,,regulation,현행(2020),신규,WHO GDP,미시험
+36,B,3,WHO,TRS 1025 Annex 7 Good storage and distribution practices,https://www.who.int/publications/m/item/trs-1025-annex-7,regulation,현행(2020),신규,WHO GDP,접속 OK(제목 일치)
 37,B,1·3,WHO,TRS 1033 Annex 4 WHO Guideline on data integrity,https://www.who.int/publications/m/item/annex-4-trs-1033,regulation,현행(2021),신규,WHO DI(TRS 996 Annex 5 대체),검색(WHO)
 38,B,1·3,MHRA,GxP Data Integrity Guidance and Definitions,https://www.gov.uk/api/content/government/publications/guidance-on-gxp-data-integrity,regulation,현행,신규,DI 3대 원전(FDA·MHRA·PIC/S) 중 하나,접속 OK(JSON)
-39,B,1·3,PIC/S,PI 041-1 Good Practices for Data Management and Integrity,,regulation,현행(2021),신규,DI 3대 원전,미시험
+39,B,1·3,PIC/S,PI 041-1 Good Practices for Data Management and Integrity,https://picscheme.org/docview/4234,regulation,현행(2021),신규,DI 3대 원전,"검색: PI 041-1 최종(2021-07-01, 63쪽)"
 40,B,1,EC,EudraLex Vol.4 Chapter 4 · Annex 11 개정안 · Annex 22(AI) 신설안,https://health.ec.europa.eu/consultations/stakeholders-consultation-eudralex-volume-4-good-manufacturing-practice-guidelines-chapter-4-annex_en,regulation,초안(의견수렴 종료·최종안 2026 Q4 목표),9번 개정판,확정되면 바로 SUPERSEDES. 초안 판정 사례,검색(EC)
 41,B,2,EDQM,EU OCABR 백신별 가이드라인 · 행정 절차,https://www.edqm.eu/en/human-ocabr-guidelines,regulation,현행,신규,EU 공식 국가출하승인. 국내 국가출하승인 고시(있음)와 비교,403(자동 불가 → manual)
 42,B,2,Health Canada,Guidance on the Lot Release Program for Schedule D (biologic) drugs,https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents/lot-release-program-schedule-d-drugs.html,regulation,개정 2026-04-15,신규,출하승인 국가 비교 3번째 축,접속 OK
 43,B,2,WHO,백신별 제조·관리 권고(예: B형간염 TRS 978 Annex 4 · 폐렴구균 · 폴리오 · BCG 등),https://www.who.int/teams/health-product-policy-and-standards/standards-and-specifications/norms-and-standards/guidelines-for-biologicals,regulation,백신마다 다름,신규(지금 WHO는 일반 지침 위주),백신 품목별 질문용. 목록에서 골라 넣기,접속 OK(목록)
 44,B,1,Health Canada,GMP guide for drug products (GUI-0001),https://www.canada.ca/en/health-canada/services/drugs-health-products/compliance-enforcement/good-manufacturing-practices/guidance-documents/gmp-guidelines-0001.html,regulation,현행,신규,캐나다 GMP(지금 캐나다는 1건),접속 OK
 45,B,1,PMDA,Ministerial Order on GMP for Pharmaceuticals (영문 가역),https://www.pmda.go.jp/files/000269146.pdf,regulation,가역 2024-06-21,신규(일본 0건),일본 GMP. 가역 표시 필요(일본어 우선),접속 OK(PDF 41쪽)
-46,B,0,LAW,의약품동등성시험기준(고시),,regulation,현행,신규,제네릭 일반. 제조보다 허가 쪽,검색 안 함
-47,B,2,MFDS,바이오의약품 제조업체 데이터 완전성 평가지침,,regulation,2020,신규,21번의 바이오 전용판,검색(보도)
+46,B,0,LAW,의약품동등성시험기준(고시),https://www.law.go.kr/행정규칙/의약품동등성시험기준,regulation,현행,신규,제네릭 일반. 제조보다 허가 쪽,주소 형식만(kr_check로 확인 중)
+47,B,2,MFDS,바이오의약품 제조업체 데이터 완전성 평가지침,https://www.mfds.go.kr/brd/m_74/list.do?srchTp=0&srchWord=바이오의약품 제조업체 데이터 완전성,regulation,2020,신규,21번의 바이오 전용판,공지 게시판 검색(kr_check로 확인 중). 보도: 2020-07 마련
 48,C,1,FDA,Warning Letters(경고장),https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/compliance-actions-and-activities/warning-letters,case,수시,신규,규정 아님(실사 지적 사례). 별도 kind 필요,접속 OK
 49,C,1,openFDA,의약품 회수(enforcement) 데이터,https://api.fda.gov/drug/enforcement.json,case,수시,신규,규정 아님(사례 데이터),접속 OK
 50,C,0,Federal Register,FDA 규칙·가이던스 공고,https://www.federalregister.gov/api/v1/documents.json,metadata,수시,신규,문서가 아니라 날짜 근거(공고일·시행일) 보조,접속 OK
 51,C,0,FDA,가이던스 전체 목록 JSON,https://www.fda.gov/files/api/datatables/static/search-for-guidance.json,metadata,수시,신규,문서가 아니라 FDA 행의 초안/최종·발행일 판정 보조,접속 OK(2790건)
-52,C,0,기타,싱가포르 HSA · 중국 NMPA 영문 · 브라질 ANVISA · ICMRA · 스위스 · 인도,,list,—,신규,우선순위 낮음(질문 수요·영문 품질),일부 접속 OK
+52,C,0,기타,싱가포르 HSA · 중국 NMPA 영문 · 브라질 ANVISA · ICMRA · 스위스 · 인도,"(묶음 행, 주소 없음)",list,—,신규,우선순위 낮음(질문 수요·영문 품질),일부 접속 OK
