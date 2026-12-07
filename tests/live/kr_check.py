@@ -167,6 +167,28 @@ def refresh_target(body: bytes) -> str:
     return m.group(1).strip()[:80] if m else ""
 
 
+FILE_TEXT = re.compile(r"[^/\\<>]{2,}\.(pdf|hwpx?|docx?|xlsx?|zip)\b", re.I)
+
+
+def attachments(body: bytes) -> str:
+    """File names shown as link text (board attachments), e.g. '...평가지침.pdf'."""
+    text = body.decode("utf-8", errors="replace")
+    names: list[str] = []
+    for inner in re.findall(r"<a\b[^>]*>(.*?)</a>", text, re.I | re.S):
+        t = html.unescape(re.sub(r"<[^>]+>|\s+", " ", inner)).strip()
+        m = FILE_TEXT.search(t)
+        if m and m.group(0).strip() not in names:
+            names.append(m.group(0).strip()[:80])
+    if not names:  # some boards show the file name outside <a> (button / onclick)
+        visible = re.sub(r"<script.*?</script>|<style.*?</style>", " ", text, flags=re.I | re.S)
+        visible = html.unescape(re.sub(r"<[^>]+>", "\n", visible))
+        for line in visible.splitlines():
+            m = FILE_TEXT.search(line.strip())
+            if m and m.group(0).strip() not in names:
+                names.append(m.group(0).strip()[:80])
+    return " / ".join(names[:6])
+
+
 def search_hits(url: str, body: bytes) -> tuple[str, str]:
     """For a board search URL (srchWord=): result count text and titles containing the word."""
     word = parse_qs(urlsplit(url).query).get("srchWord", [""])[0].strip()
@@ -209,6 +231,7 @@ def main() -> int:
             "total": "",
             "hits": "",
             "refresh": "",
+            "files": "",
             "error": "",
         }
         if host not in robots:
@@ -240,6 +263,7 @@ def main() -> int:
                 row["title"], links, docs = summarize(body)
                 row["links"], row["doc_links"] = str(links), str(docs)
                 row["total"], row["hits"] = search_hits(url, body)
+                row["files"] = attachments(body)
                 if len(body) < 2000:
                     row["refresh"] = refresh_target(body)
         results.append(row)
@@ -249,6 +273,8 @@ def main() -> int:
         )
         if row["total"]:
             print(f"{'':12} -> 검색 결과 총 {row['total']}건 | {row['hits'] or '(제목 일치 없음)'}")
+        if row["files"]:
+            print(f"{'':12} -> 첨부: {row['files']}")
         if row["refresh"]:
             print(f"{'':12} -> 이동: {row['refresh']}")
         if row["robots"] == "disallow":
