@@ -7,7 +7,8 @@
       "FDA",
       "EC",
       "OTH-AU",
-      "OTH-ASEAN"
+      "OTH-ASEAN",
+      "OTH-PICS"
     ],
     "invalid": [
       "",
@@ -47,7 +48,8 @@
       "PUB-LAW-001",
       "PUB-MFDS-012",
       "PUB-OTH-AU-001",
-      "PUB-OTH-ASEAN-002"
+      "PUB-OTH-ASEAN-002",
+      "PUB-OTH-PICS-001"
     ],
     "invalid": [
       "PUB-LAW-1",

@@ -19,7 +19,8 @@
 | `inputs/README.md` | 받은 원본 폴더 안내: 정본 관계·경로 메모(0절)·파일별 상태(1절)·리포 정책과 다른 곳(2절)·바꾼 용어(3절)·읽는 순서(4절) (D-015 · D-016 · D-104) |
 | `inputs/design/` | rqa 설계 v10 00~13, 14(3차·실험), `DECISIONS_FOR_DONGRYUL.md`, `_brief.md`, `prompts/` P00~P10 — 받은 원본(고치지 않음), 우선순위 13 → 14 → 판단 0절 → 12 → 03·04·05. 안쪽 `docs/inputs/…` 경로 = `inputs/…` |
 | `inputs/{reference,setup,golden/v0.1,aidlc-v1,kickoff}/` | 아키텍처 HTML·비용 · AWS 설정 · 골든셋(`build_golden.py`로 재생성 가능) · v1 입력(참고) · 첫 세션 초안(대체됨) |
-| `config/` | `targets_public.csv` 247행 · `s1_sample.csv` 50행 · `targets_notes.md` (설계 13 §3) |
+| `docs/research/source-expansion.md` · `source-expansion-list.csv` · `source-expansion-probe.csv` | 수집 대상 확대 조사(추가 후보 52건 중요도 A·B·C, 현재 목록 점검, 접속 시험). A 25건은 `config/`에 반영(D-174) |
+| `config/` | `targets_public.csv` 291행(D-174) · `s1_sample.csv` 50행 · `targets_notes.md` (설계 13 §3) |
 | `agent-docs/PROGRESS.md` · `DECISIONS.md` | 상태 · 결정 기록(D-001~D-018 · D-104 리포 운영, D-019~D-021 설계 방침·스택, D-022~D-103 설계 결정, D-105~D-108 현재 전제, D-109~ 구현 결정 — 주제별·작업별 색인) |
 | `agent-docs/design/README.md` · `NN-*.md` | **rqa 설계 기준선**(D-018 · D-019): 받은 묶음을 이 리포 전제로 정리 + GraphRAG·에이전트 전문가 검토 + 재검토·결정 확정. 설계·구현 일의 첫 입력. 문서 목록·위상·읽는 순서는 README |
 | `agent-docs/design/00-conventions.md` | 번호·이름·순서·문서 틀 규칙의 정본(D-020): 장부 `D`·`DN`·`H`·`RISK`, 작업 `P·Q·R·X`, 구현 조각 `CL·PI·KG·AG·WB·EV`, 받은 번호 접두, 폐지한 ID 대응 |
@@ -161,6 +162,7 @@
 | `tests/unit/ingest/` · `eval/` | 수집 테스트(가짜 전송 `fakes.py`·가짜 출처 `fake_cfg.py`·흐름 `flow.py`, 소켓 차단, 3.12 미만 건너뜀) · 재현 테스트 [P02] |
 | `tests/unit/ingest/test_browser.py` · `test_q03_flow.py` · `test_browser_image.py` · `fake_browser.py` | Q03: 가짜 포트·가짜 playwright api로 렌더·어댑터 · moto 흐름(SF 분기 흉내) · Dockerfile 정적 검사(digest·핀·폰트) [Q03] |
 | `tests/live/test_collect_live.py` | 실사이트 수동 확인(`RQA_LIVE=1`, `live` 마커, 자동 실행 안 함) [P02] |
+| `tests/live/probe_candidates.py` · `candidates.csv` · `kr_check.py` | 수집 후보 출처 접속 시험(수동, `RQA_LIVE=1`, robots는 수집기 모듈) · 국내 사이트 점검 단일 파일(표준 라이브러리, 사람 PC에서) |
 | `eval/kb_smoke.py` · `smoke_queries.yaml` | KB 스모크 6검사(사람이 실행, H-32) · 기관별 표본 질의 [P05, D-115] |
 | `tests/golden/` | 골든셋: `schema/{qa,dates,parse}.schema.json` · `qa/qa_gold.jsonl`·`dates/dates_gold.csv`(v0.1 변환, 전부 `draft`, H-36·H-94) · `*/template.*` 빈 틀 · `parse/{dev,holdout}/`(합성 사례 7건 `source.*`·`case.yaml`·`expected.yaml` draft, `test_parse_golden.py` = `make golden`, Q07 · D-126) · `check_gold.py`(→ `eval.check_gold`) [P08, D-068~D-070] |
 | `eval/golden.py` · `convert_v01.py` · `sources.py` · `check_gold.py` | 골든 로더·형식 검사·`golden_sha`·경로 검사 · v0.1 → 리포 형식 · 원문 읽기(픽스처·Aurora·`parsed/`) · 정답 인용 검사(EV-01) [P08] |

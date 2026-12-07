@@ -66,3 +66,4 @@ web/spa/public/config.json
 logs/
 test-results/
 playwright-report/
+tests/live/kr_check_result.csv

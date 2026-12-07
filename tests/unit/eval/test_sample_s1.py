@@ -26,6 +26,18 @@ COLUMNS = [
 ]
 
 
+BASELINE_ROWS = 247  # S1 sample is drawn from the first 247 rows; rows 248~ were appended by D-174
+
+
+def baseline_targets(tmp_path: Path) -> Path:
+    """config/targets_public.csv cut to the 247 rows the S1 sample was drawn from (D-174)."""
+    raw = (REPO_ROOT / "config/targets_public.csv").read_bytes()
+    lines = raw.splitlines(keepends=True)
+    out = tmp_path / "targets_247.csv"
+    out.write_bytes(b"".join(lines[: BASELINE_ROWS + 1]))
+    return out
+
+
 def _row(code: str, source: str, stratum: str, dup_of: str = "", category: str = "해외") -> dict:
     return {
         "site_code": code,
@@ -193,7 +205,7 @@ def test_reproduces_config_s1_sample_byte_for_byte(tmp_path: Path) -> None:
     rc = s.main(
         [
             "--input",
-            str(REPO_ROOT / "config/targets_public.csv"),
+            str(baseline_targets(tmp_path)),
             "--must",
             str(REPO_ROOT / "config/s1_must.csv"),
             "--sources",
@@ -213,8 +225,10 @@ def test_s1_must_lists_the_must_rows_of_the_sample() -> None:
     assert len(must) == 14
 
 
-def test_reduced_sample_without_must_has_29_rows(capsys: pytest.CaptureFixture[str]) -> None:
-    rc = s.main(["--in", str(REPO_ROOT / "config/targets_public.csv"), "--per-site", "3"])
+def test_reduced_sample_without_must_has_29_rows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = s.main(["--in", str(baseline_targets(tmp_path)), "--per-site", "3"])
     captured = capsys.readouterr()
     assert rc == 0
     assert len(_parse(captured.out.encode("utf-8"))) == 29

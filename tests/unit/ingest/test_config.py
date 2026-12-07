@@ -32,7 +32,7 @@ def _targets() -> list[dict[str, str]]:
 
 def test_committed_file_passes_schema_model_and_loader() -> None:
     cfg = c.load_sources(SOURCES)
-    assert len(cfg.sources) == 15
+    assert len(cfg.sources) == 16
     assert set(cfg.docs_by_site) == {"PUB-LAW-028", "PUB-LAW-029"}
     schemas.parse(schemas.SourcesFile, cfg.data)
     cfg.check_input(_targets())  # every input row matches its source

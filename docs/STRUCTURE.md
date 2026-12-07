@@ -23,6 +23,7 @@
 | 설계 자세히 | [`agent-docs/design/`](../agent-docs/design/README.md) |
 | 처음 받은 설계 원본 | [`inputs/`](../inputs/README.md) |
 | 수집 대상 목록 | [`config/`](../config/targets_notes.md) |
+| 수집 대상 확대 조사(후보·접속 시험) | [`research/source-expansion.md`](research/source-expansion.md) |
 | 비밀을 올렸다 | [`SECURITY.md`](../SECURITY.md) |
 | 바뀐 것 | [`CHANGELOG.md`](../CHANGELOG.md) |
 | 지난 안(4인 협업·AI-DLC v1·Kiro) · 분리 전 결정 기록 · AI-DLC 설치 안내 | [`archive/`](../archive/README.md) |
@@ -39,11 +40,12 @@ aidlc_workshop/
 │   ├── STRUCTURE.md               ← 이 지도
 │   ├── worklog.md                 ← 작업 로그 (덧붙이기만)
 │   ├── licenses.md                ← 의존성 라이선스 표
-│   └── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령 · 배포 확인 순서표
+│   ├── guide/                     ← 따라하기: GitHub 설정 · git 명령 · make 명령 · 배포 확인 순서표
+│   └── research/                  ← 조사: 수집 대상 확대 후보·접속 시험 결과
 ├── agent-docs/                    ← 에이전트용(자세함): PROGRESS · DECISIONS · INDEX
 │   └── design/                    ← rqa 설계 기준선 (README + 00~17)
 ├── inputs/                        ← 처음 받은 설계 묶음·골든셋 원본 (보존, 고치지 않음)
-├── config/                        ← 수집 대상 247행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml · 조항 규칙 clause_rules.yaml · 모델 ID models.yaml (코드가 읽는 데이터)
+├── config/                        ← 수집 대상 291행 · 표본 50행 · 골든 문서 · 출처 설정 sources.yaml · 조항 규칙 clause_rules.yaml · 모델 ID models.yaml (코드가 읽는 데이터)
 ├── archive/                       ← 끝난·대체된 문서 (고치지 않음)
 ├── scripts/ · .githooks/          ← 검사 스크립트 · 커밋 훅 (clone마다 켜기) · scripts/ops/ 반출·복원 (P05)
 ├── .github/                       ← CI · parse-ci(Q07) · 수동 배포 cd.yml·평가 eval.yml (Q17) · Dependabot · PR 양식

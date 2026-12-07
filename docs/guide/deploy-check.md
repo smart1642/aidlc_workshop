@@ -263,16 +263,17 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 | 2 | H-100 | robots 예외 검사 완화(**예외가 필요할 때만**, 아니면 건너뜀) | 에이전트에게 요청 | 없음 | [5절][h5] |
 | 3 | H-98 | 허브 매칭 칸(`hub`·`match.attach_pattern`) PR | 화면 보고 PR | 없음 | [5절][h5] |
 | 4 | H-99 | 같은 입력 2회 수집(같은 날·다음 날) → 가짜 새 판 0 | 2-2의 `plan`·`start` | 호출당 | [5절][h5] |
-| 5 | H-165 | Q04 수집 SF 시험(Distributed Map·`AlreadyStarted`·알림 단계) | 콘솔에서 `{"trigger":"schedule"}` 2회 | 호출당 | [5절][h5] |
-| 6 | H-129 | 브라우저 이미지 빌드 + RIE 렌더 1건 | `make build-images` → [make 안내 1.0.3절](make.md#103-브라우저-컨테이너-사람만-wsl-h-129--h-42) | 없음 | [5절][h5] |
-| 7 | H-130 | browser 행 사이트 값 PR | `sources.yaml` | 없음 | [5절][h5] |
-| 8 | H-131 | `features`에서 `-playwright`를 지우고 배포 → browser 행 표본 수집 | `make deploy STACKS="RqaIngest"` | 호출당 | [5절][h5] |
-| 9 | H-132 | 짧은 HTML 재렌더링(`rendered_again`) | summary | 없음 | [5절][h5] |
-| 10 | H-170 | (**선택**) Harness 1회 배포 시험. 실패하면 두 `-c`를 빼고 다시 배포 | `CDK_CTX`에 `-c layers=base,aurora,kb,agent,ingest,web,obs,harness`, `features`에 `+harness` → `make deploy STACKS="RqaAgent RqaIngest"`([make 안내 1.0.4절](make.md#104-harness-수집-보완-사람만-wsl-h-170--h-42)) | 호출당 | [5절][h5] |
-| 11 | H-171 | (선택) Harness 모델 ID·관리형 Browser ARN | 10번 때 | — | [5절][h5] |
-| 12 | H-172 | (선택) AI 보완 실사이트 결과 대조 | summary "AI 보완" 절 | 호출당 | [5절][h5] |
-| 13 | H-166 | 주기·건수 시작값(weekly·FDA 15건·03:00) 판단 | — | 없음 | [5절][h5] |
-| 14 | H-43 | (**선택**) Scheduler 켜기. 비용을 잰 뒤에만 | Cost Explorer → `make resume SCHEDULER=on` | **켜 두면 계속** | [5절][h5] |
+| 5 | H-197 | 확대 A 44행(D-174) 수집 전 확인: eCFR 형식 · EUR-Lex 202 · CDMO 하위법령 | `tests/live` 1건씩 · `sources.yaml` PR | 호출당 | [5절][h5] |
+| 6 | H-165 | Q04 수집 SF 시험(Distributed Map·`AlreadyStarted`·알림 단계) | 콘솔에서 `{"trigger":"schedule"}` 2회 | 호출당 | [5절][h5] |
+| 7 | H-129 | 브라우저 이미지 빌드 + RIE 렌더 1건 | `make build-images` → [make 안내 1.0.3절](make.md#103-브라우저-컨테이너-사람만-wsl-h-129--h-42) | 없음 | [5절][h5] |
+| 8 | H-130 | browser 행 사이트 값 PR | `sources.yaml` | 없음 | [5절][h5] |
+| 9 | H-131 | `features`에서 `-playwright`를 지우고 배포 → browser 행 표본 수집 | `make deploy STACKS="RqaIngest"` | 호출당 | [5절][h5] |
+| 10 | H-132 | 짧은 HTML 재렌더링(`rendered_again`) | summary | 없음 | [5절][h5] |
+| 11 | H-170 | (**선택**) Harness 1회 배포 시험. 실패하면 두 `-c`를 빼고 다시 배포 | `CDK_CTX`에 `-c layers=base,aurora,kb,agent,ingest,web,obs,harness`, `features`에 `+harness` → `make deploy STACKS="RqaAgent RqaIngest"`([make 안내 1.0.4절](make.md#104-harness-수집-보완-사람만-wsl-h-170--h-42)) | 호출당 | [5절][h5] |
+| 12 | H-171 | (선택) Harness 모델 ID·관리형 Browser ARN | 11번 때 | — | [5절][h5] |
+| 13 | H-172 | (선택) AI 보완 실사이트 결과 대조 | summary "AI 보완" 절 | 호출당 | [5절][h5] |
+| 14 | H-166 | 주기·건수 시작값(weekly·FDA 15건·03:00) 판단 | — | 없음 | [5절][h5] |
+| 15 | H-43 | (**선택**) Scheduler 켜기. 비용을 잰 뒤에만 | Cost Explorer → `make resume SCHEDULER=on` | **켜 두면 계속** | [5절][h5] |
 
 - Scheduler는 `v0.2.0` 조건이 아니다. 켜지 않으면 "꺼짐 유지"로 H-43을 닫는다.
 
@@ -444,7 +445,7 @@ export CDK_CTX="-c account=$ACCOUNT -c allowed_accounts=$ACCOUNT -c env=dev -c p
 
 ## H-번호 대조
 
-[`HANDOFF.md`](../../HANDOFF.md) 0.1~6절의 열린 H 164개가 이 문서에 모두 있다(H-51은 범위 밖으로). 문서를 고친 뒤 확인:
+[`HANDOFF.md`](../../HANDOFF.md) 0.1~6절의 열린 H 165개가 이 문서에 모두 있다(H-51은 범위 밖으로). 문서를 고친 뒤 확인:
 
 ```bash
 for h in $(grep -oP '^- \[ \] \*\*\KH-\d+' HANDOFF.md); do
@@ -459,7 +460,7 @@ done
 | 0단계 | H-52 · H-53 · H-03 · H-18 · H-04 · H-05 · H-06 · H-12 · H-16 · H-62 · H-67 · H-75 · H-82 · H-88 · H-89 · H-195 · H-14 · H-10 |
 | 1단계 | H-54 · H-19 · H-23 · H-20 · H-22 · H-21 · H-76 · H-70 · H-91 · H-102 · H-24 · H-61 · H-25 · H-26 · H-28 · H-81 · H-86 · H-189 |
 | 2단계 | H-39 · H-58 · H-57 · H-59 · H-71 · H-87 · H-60 · H-33 · H-97 · H-63 · H-27 · H-29 · H-68 · H-96 · H-30 · H-65 · H-64 · H-31 · H-69 · H-73 · H-108 · H-72 · H-126 · H-32 · H-95 · H-74 · H-77 · H-78 · H-83 · H-79 · H-80 · H-34 · H-84 · H-35 · H-85 · H-13 · H-36 · H-94 · H-90 · H-37 · H-38 · H-93 · H-40 · H-41 |
-| 3단계 | H-101 · H-42 · H-100 · H-98 · H-99 · H-165 · H-129 · H-130 · H-131 · H-132 · H-170 · H-171 · H-172 · H-166 · H-43 · H-103 · H-104 · H-44 · H-109 · H-110 · H-111 · H-112 · H-113 · H-147 · H-148 · H-149 · H-150 · H-151 · H-152 · H-156 · H-154 · H-155 · H-157 · H-158 · H-153 · H-45 · H-117 · H-114 · H-115 · H-116 · H-120 · H-122 · H-123 · H-177 · H-178 · H-179 · H-135 · H-136 · H-137 · H-139 · H-191 · H-46 · H-193 · H-194 · H-196 · H-192 · H-190 · H-141 · H-47 · H-188 · H-144 · H-183 · H-159 · H-161 · H-162 · H-164 |
+| 3단계 | H-101 · H-42 · H-100 · H-98 · H-99 · H-197 · H-165 · H-129 · H-130 · H-131 · H-132 · H-170 · H-171 · H-172 · H-166 · H-43 · H-103 · H-104 · H-44 · H-109 · H-110 · H-111 · H-112 · H-113 · H-147 · H-148 · H-149 · H-150 · H-151 · H-152 · H-156 · H-154 · H-155 · H-157 · H-158 · H-153 · H-45 · H-117 · H-114 · H-115 · H-116 · H-120 · H-122 · H-123 · H-177 · H-178 · H-179 · H-135 · H-136 · H-137 · H-139 · H-191 · H-46 · H-193 · H-194 · H-196 · H-192 · H-190 · H-141 · H-47 · H-188 · H-144 · H-183 · H-159 · H-161 · H-162 · H-164 |
 | 4단계 | H-142 · H-121 · H-138 · H-143 · H-92 |
 | 5단계 | H-160 · H-163 · H-50 |
 | 7단계 | H-184 · H-48 · H-185 · H-49 · H-186 · H-187 · H-140 |

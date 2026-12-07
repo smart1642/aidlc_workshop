@@ -39,6 +39,7 @@ class Agency(_StrEnum):
     OTH_MY = "OTH-MY"
     OTH_CN = "OTH-CN"
     OTH_ASEAN = "OTH-ASEAN"
+    OTH_PICS = "OTH-PICS"
 
 
 class DocStatus(_StrEnum):

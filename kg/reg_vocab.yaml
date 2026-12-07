@@ -88,6 +88,12 @@
   pref: {ko: 기타(ASEAN)}
   aliases: [OTH-ASEAN]
   reviewedAt: null
+- id: agency.oth_pics
+  kind: agency
+  node: "Agency:OTH-PICS"
+  pref: {ko: 기타(PIC/S)}
+  aliases: [OTH-PICS, PIC/S]
+  reviewedAt: null
 - id: doctype.regulation
   kind: doc_type
   value: regulation

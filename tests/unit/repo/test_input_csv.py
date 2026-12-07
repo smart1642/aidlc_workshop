@@ -74,7 +74,7 @@ def check_rows(rows: list[dict[str, Any]]) -> list[str]:
 def test_targets_columns_and_rows() -> None:
     header, rows = read(TARGETS)
     assert header == INPUT_COLUMNS
-    assert len(rows) == 247
+    assert len(rows) == 291
     assert check_rows(rows) == []
     codes = {r["site_code"] for r in rows}
     dangling = [r["dup_of"] for r in rows if r["dup_of"] and r["dup_of"] not in codes]
