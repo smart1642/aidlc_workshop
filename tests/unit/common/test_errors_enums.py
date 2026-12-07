@@ -110,5 +110,6 @@ def test_selected_value_lists() -> None:
     }
     assert "html" in enums.values(enums.BlockAdapter)
     assert enums.Agency("OTH-ASEAN") is enums.Agency.OTH_ASEAN
+    assert enums.Agency("OTH-PICS") is enums.Agency.OTH_PICS
     with pytest.raises(ValueError, match="KFDA"):
         enums.Agency("KFDA")

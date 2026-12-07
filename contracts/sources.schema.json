@@ -58,7 +58,7 @@
         "properties": {
           "source": {
             "type": "string",
-            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))$"
+            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN|PICS))$"
           },
           "name": {
             "type": "string",
@@ -189,7 +189,7 @@
           },
           "source": {
             "type": "string",
-            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))$"
+            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN|PICS))$"
           },
           "title": {
             "type": "string",
@@ -197,7 +197,7 @@
           },
           "site_code": {
             "type": "string",
-            "pattern": "^PUB-(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))-\\d{3}$"
+            "pattern": "^PUB-(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN|PICS))-\\d{3}$"
           },
           "url": {
             "type": "string",
@@ -218,7 +218,7 @@
           },
           "issuer": {
             "type": "string",
-            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN))$"
+            "pattern": "^(LAW|MFDS|FDA|EMA|ICH|WHO|EC|OTH-(AU|CA|PH|SA|MX|MY|CN|ASEAN|PICS))$"
           },
           "doc_type": {
             "enum": [
