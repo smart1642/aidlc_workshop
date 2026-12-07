@@ -62,6 +62,16 @@ TARGETS = [
     ("MFDS-PUPSIT", "식약처 검색: PUPSIT(후보)", MFDS_SEARCH + "PUPSIT"),
     ("MFDS-LYO", "식약처 검색: 동결건조공정(후보)", MFDS_SEARCH + "동결건조공정"),
     ("MFDS-DI", "식약처 검색: 데이터 완전성(후보)", MFDS_SEARCH + "데이터 완전성"),
+    (
+        "MFDS-DI-ORIG",
+        "식약처 공지: 데이터 완전성 평가지침 제정(행정지시)",
+        "https://www.mfds.go.kr/brd/m_74/view.do?seq=43915",
+    ),
+    (
+        "MFDS-DI-EXT",
+        "식약처 공지: 데이터 완전성 평가지침 적용 확대(행정지시)",
+        "https://www.mfds.go.kr/brd/m_74/view.do?seq=44308",
+    ),
     ("NIFDS", "식품의약품안전평가원", "https://www.nifds.go.kr/"),
     ("NEDRUG", "의약품안전나라", "https://nedrug.mfds.go.kr/"),
     ("KDCA", "질병관리청", "https://www.kdca.go.kr/"),
@@ -238,9 +248,7 @@ def main() -> int:
             f"docs={row['doc_links'] or '-':>3}  {row['title'] or row['error']}"
         )
         if row["total"]:
-            print(
-                f"{'':12} -> 검색 결과 총 {row['total']}건 | {row['hits'] or '(제목 일치 없음)'}"
-            )
+            print(f"{'':12} -> 검색 결과 총 {row['total']}건 | {row['hits'] or '(제목 일치 없음)'}")
         if row["refresh"]:
             print(f"{'':12} -> 이동: {row['refresh']}")
         if row["robots"] == "disallow":
